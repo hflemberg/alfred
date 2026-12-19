@@ -1,0 +1,64 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>peci · Today</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#18372e;font:15px/1.45 system-ui,sans-serif}main,header{max-width:1080px;margin:auto;padding:0 3%}header,nav,.row,.title,button{display:flex;align-items:center;justify-content:space-between}header{padding-block:21px;border-bottom:1px solid #daded6}b{font-size:27px;letter-spacing:-1.6px}b:before{content:"";display:inline-block;width:19px;height:19px;background:#1f755a;border-radius:60% 0;margin-right:8px;box-shadow:inset 6px 0 #99ca6f}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:9px 13px;border-radius:30px;font-weight:550;font-size:13px}button:hover,button[aria-pressed=true]{background:#193e32;color:white}.avatar{border-radius:50%;background:#dfebcd;padding:10px;font-size:12px;font-weight:bold}.title{margin:32px 0 23px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;font-weight:550}h2{font-size:17px;font-weight:600;letter-spacing:-.4px}small,footer{font-size:12px;color:#607069}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border:1px solid #e3e7df;padding:22px;border-radius:22px;min-width:0}article:first-child{background:#173f34;color:white}article:first-child small{color:#bed3c9}article:first-child button{color:#cff49c}article:first-child button:hover{background:#30574b}.row{gap:10px}.row button{padding:7px}.item{margin-top:16px;display:grid;grid-template-columns:53px 1fr;align-items:center;font-size:14px}.item p{padding-left:14px;border-left:3px solid #bdea89}.item:nth-child(3) p{border-color:#f6bf80}.item:last-of-type p{border-color:#b6c8ff}strong{font-size:30px;letter-spacing:-1px;font-weight:550;display:block;margin:10px 0 0}em{font-size:13px;letter-spacing:0;font-style:normal;color:#66746d}svg{display:block;width:100%;height:86px;margin:10px 0}.bars{display:flex;gap:7%;height:86px;align-items:end;margin:10px 0}.bars i{flex:1;background:#dae8d9;border-radius:6px}.bars i:last-child{background:#247b5d}details{margin-top:18px;border-top:1px solid #89998e55;padding-top:13px;font-size:14px}summary{cursor:pointer}footer{padding:20px 0 36px}[hidden]{display:none}section:has(article[hidden]){grid-template-columns:1fr}section:has(article[hidden]) article{max-width:650px;width:100%;margin:auto}
+@media(max-width:780px){article{padding:16px}section{gap:12px}button{padding:8px 10px}}@media(max-width:640px){header{flex-wrap:wrap}nav{order:3;width:100%;margin-top:14px;overflow:auto}button{font-size:12px;padding:8px}section{grid-template-columns:1fr}.title{margin:18px 0}.title small{font-size:11px}main,header{padding-inline:4%}}
+</style>
+<header><b>peci</b><nav aria-label="Dashboard view"><button aria-pressed="true">Today</button><button>Calendar</button><button>Money</button><button>Training</button><button>Car</button></nav><span class="avatar">AM</span></header>
+<main>
+<div class="title"><div><small>SATURDAY · 19 DEC 2026</small><h1>Good morning, Alex</h1></div><small>Copenhagen</small></div>
+<section>
+<article>
+<div class="row"><h2>Today’s agenda</h2><button>Calendar ↗</button></div>
+<div class="item"><small>09:30</small><p>Strength training<br><small>60 min · Østerbro</small></p></div>
+<div class="item"><small>12:00</small><p>Lunch with Sofie<br><small>90 min · Torvehallerne</small></p></div>
+<div class="item"><small>17:30</small><p>Family dinner<br><small>3 hours · Frederiksberg</small></p></div>
+<details><summary>Tomorrow · 1 event</summary>10:00 · Walk at the lakes</details>
+</article>
+<article>
+<div class="row"><h2>December spending</h2><button>Money ↗</button></div>
+<strong>8,460 <em>of 15,000 DKK</em></strong>
+<small>6,540 DKK left this month</small>
+<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Cumulative spend rises to 8,460 DKK on 19 December, below the proportional budget"><path d="M0 80L300 5" stroke="#99a39b" stroke-dasharray="4 4"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10V86H0" fill="#ecf6df"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10" fill="none" stroke="#247b5d" stroke-width="2.5"/><circle cx="296" cy="10" r="4" fill="#247b5d"/></svg>
+<div class="row"><small>1 Dec</small><small>–– Budget pace</small><small>19 Dec</small></div>
+<details><summary>Spending by category</summary>Housing 5,000 · Groceries 2,100 · Transport 860 · Other 500 DKK</details>
+</article>
+<article>
+<div class="row"><h2>Bench press</h2><button>Training ↗</button></div>
+<strong>72.5 kg <em>3 sets × 8 reps</em></strong>
+<small>+7.5 kg over six sessions</small>
+<div class="bars" role="img" aria-label="Bench press weights from 65 to 72.5 kilograms, baseline 60"><i style="height:40%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+<div class="row"><small>30 Nov · 65 kg</small><small>16 Dec · 72.5 kg</small></div>
+<details><summary>Last workout · 16 Dec</summary>Bench press 72.5 kg × 8 · Squat 95 kg × 5 · Row 55 kg × 10</details>
+</article>
+<article>
+<div class="row"><h2>Last drive</h2><button>Car ↗</button></div>
+<strong>14.2 km <em>26 min</em></strong>
+<small>Yesterday · 16:42 – 17:08</small>
+<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Illustrative GPS route from Lyngby to Østerbro"><defs><pattern id="grid" width="38" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="38" height="28" fill="#eef0e9" stroke="white" stroke-width="3"/></pattern></defs><rect width="300" height="86" rx="10" fill="url(#grid)"/><path fill="#cee7eb" d="M300 0H244L255 24 240 37 276 86H300Z"/><path fill="#cfe5bc" d="M60 0H118L124 20 70 40Z M154 86L150 57 178 47 200 86Z"/><path stroke="#247b5d" stroke-width="4" fill="none" stroke-linejoin="round" d="M27 21L42 56 105 33 116 49 176 27 207 64 236 54"/><g stroke="#173f34" stroke-width="3" fill="white"><circle cx="27" cy="21" r="5"/><circle cx="236" cy="54" r="5"/></g></svg>
+<div class="row"><small>Lyngby</small><small>Østerbro</small></div>
+<details><summary>Week to date</summary>8 drives · 112.6 km · 3 hours 21 min</details>
+</article>
+</section>
+<footer>Design draft 01 · Fictional data · Illustrative route</footer>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('nav button')], cards=[...document.querySelectorAll('article')];
+function show(n){
+ tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===n)));
+ cards.forEach((card,i)=>{
+ card.hidden=n!==0&&i!==n-1;
+ card.querySelector('button').hidden=n!==0;
+ card.querySelector('details').open=n!==0;
+ });
+ document.querySelector('h1').textContent=n?tabs[n].textContent:'Good morning, Alex';
+ window.scrollTo(0,0);
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>show(i));
+cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
+</script>
+</html>
+
