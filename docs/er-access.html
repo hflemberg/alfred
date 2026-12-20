@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alfred · Workspace access and connections</title>
+<title>Alfred · Access to one owner dataset</title>
 <style>
 body{margin:0;color:var(--foreground,#193254);font:14px/1.5 var(--font-sans,system-ui)}
 main{max-width:900px;margin:auto;overflow:auto}
@@ -15,20 +15,15 @@ text{fill:currentColor;font-size:15px}
 .label{font-size:14px;text-anchor:middle;paint-order:stroke;stroke:var(--background,#fff);stroke-width:7px;stroke-linejoin:round}
 </style></head>
 <body><main>
-<svg viewBox="0 0 710 520" role="img" aria-label="Workspace access and connections. Arrows point from parent to child.">
+<svg viewBox="0 0 710 530" role="img" aria-label="Access to one owner dataset">
 <defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="currentColor" d="M0 0L10 5 0 10Z"/></marker></defs>
-<g transform="translate(8 8)"><rect width="270" height="91" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">AppUser</text><text class="key" x="14" y="58">PK  UserId</text><text x="14" y="79">IsActive</text></g>
-<g transform="translate(432 8)"><rect width="270" height="112" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ExternalIdentity</text><text class="key" x="14" y="58">PK  IdentityId</text><text x="14" y="79">UserId</text><text x="14" y="100">Issuer · Subject</text></g>
-<path class="edge" d="M278 52H430" marker-end="url(#end)"/><text class="label" x="355" y="42">0..* identities</text>
-<g transform="translate(8 190)"><rect width="355" height="91" rx="10"/><path class="head" d="M0 10Q0 0 10 0H345Q355 0 355 10V35H0Z"/><text class="title" x="14" y="24">SectionGrant</text><text class="key" x="14" y="58">PK  OwnerId · RecipientId · SectionCode</text><text x="14" y="79">RevokedAtUtc</text></g>
-<path class="edge" d="M66 99V188" marker-end="url(#end)"/><text class="label" x="66" y="151">0..* issued</text>
-<path class="edge" d="M216 99V188" marker-end="url(#end)"/><text class="label" x="216" y="151">0..* received</text>
-<g transform="translate(432 190)"><rect width="270" height="112" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">SourceConnection</text><text class="key" x="14" y="58">PK  ConnectionId</text><text x="14" y="79">OwnerId · Provider</text><text x="14" y="100">ExternalSourceId</text></g>
-<path class="edge" d="M278 80H384V160H567V188" marker-end="url(#end)"/><text class="label" x="483" y="151">0..* connections</text>
-<g transform="translate(432 375)"><rect width="270" height="91" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ReceiptSetting</text><text class="key" x="14" y="58">PK  OwnerId</text><text x="14" y="79">ConnectionId · FolderId</text></g>
-<path class="edge" d="M567 302V373" marker-end="url(#end)"/><text class="label" x="567" y="346">0..1 setting</text>
-<g transform="translate(8 375)"><rect width="270" height="91" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">AccountGroup</text><text class="key" x="14" y="58">PK  GroupId</text><text x="14" y="79">OwnerId · Name · Position</text></g>
-<path class="edge" d="M8 80H2V337H144V373" marker-end="url(#end)"/><text class="label" x="102" y="329">0..* groups</text>
-<text x="10" y="507">One folder setting per owner at most. Each grant names a different recipient.</text>
-</svg>
-</main></body></html>
+<g transform="translate(8 8)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">AppUser</text><text class="key" x="14" y="58">PK  UserId</text><text x="14" y="83">Role · IsActive</text></g>
+<g transform="translate(432 8)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ExternalIdentity</text><text class="key" x="14" y="58">PK  IdentityId</text><text x="14" y="83">UserId · Issuer · Subject</text></g>
+<g transform="translate(8 178)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">SectionGrant</text><text class="key" x="14" y="58">PK  ViewerId · SectionCode</text><text x="14" y="83">RevokedAtUtc</text></g>
+<g transform="translate(432 178)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">SourceConnection</text><text class="key" x="14" y="58">PK  ConnectionId</text><text x="14" y="83">Provider · ExternalSourceId</text></g>
+<g transform="translate(432 348)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ReceiptSetting</text><text class="key" x="14" y="58">PK  SettingId</text><text x="14" y="83">ConnectionId · FolderId</text></g><path class="edge" d="M278 58H430" marker-end="url(#end)"/><text class="label" x="355" y="46">0..* identities</text>
+<path class="edge" d="M143 107v69" marker-end="url(#end)"/><text class="label" x="143" y="148">Viewer · 0..* grants</text>
+<path class="edge" d="M567 277v69" marker-end="url(#end)"/><text class="label" x="567" y="318">0..1 setting</text>
+<text x="8" y="485">One owner. Only manually provisioned viewers can receive read-only section grants.</text>
+<text x="8" y="511">Connections and folder settings are owner-only.</text>
+</svg></main></body></html>
