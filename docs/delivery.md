@@ -2,11 +2,11 @@
 
 ## Connection baseline
 
-During initial setup, Git could read the remote with `git ls-remote`. T3 could not list pull requests because its server lacked a GitHub credential. Git access alone leaves issue and PR automation unverified.
+Git can read the remote. GitHub CLI can list issues and T3 can list pull requests. The foundation PR (#1) merged into `main`. An empty open PR list excludes merged work. Issue creation and automated deployment remain untested.
 
-1. On the T3 server host, authenticate the intended account with `gh auth login` under the account running T3. Keep credentials outside the repository.
-2. Check `gh auth status`, then list issues and pull requests for this repository. Repeat the PR listing through T3.
-3. Verify write access with the first agreed issue and its linked draft PR. Record the results here.
+## Branching
+
+Use the repository configured by `origin`. Start each selected issue from the latest `origin/main` on a short-lived branch such as `issue/42-account-list`. Target `main` via a pull request. After merge, retire the branch and start new work from updated `main`. Test and production use the same revision without separate environment branches.
 
 ## From idea to deployment
 
@@ -14,6 +14,6 @@ During initial setup, Git could read the remote with `git ls-remote`. T3 could n
 2. The owner selects an issue by number. Unselected issues remain in the backlog.
 3. A temporary worker creates a branch from the default branch, implements the selected scope, updates documentation and adds tests.
 4. The worker runs relevant checks and opens a PR with a closing reference, test evidence, deployment impact and rollback steps. A separate review worker checks acceptance criteria and privacy risks.
-5. Proposed automation runs build and test checks on PRs. After merge, GitHub Actions deploys the tested revision to a development environment, runs smoke tests and requests production approval. Record the deployed revision and verification results on the PR.
+5. Proposed automation runs build and test checks on PRs. After merge, GitHub Actions deploys the tested revision to `rg-alfred-test`, runs smoke tests and requests approval to promote the same artifact to `rg-alfred-prod` in the same subscription. Record the deployed revision and verification results on the PR.
 
 CI, environment approvals and Azure deployment remain to be configured. Agree on merge authority and production approval before enabling automatic releases.

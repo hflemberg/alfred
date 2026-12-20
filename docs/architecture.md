@@ -1,6 +1,6 @@
 # Architecture proposal
 
-All technology and hosting choices below are open for review. Bicep is the initial choice for Azure infrastructure because the project targets one cloud.
+The owner has selected one employer-provided Azure subscription with separate test and production resource groups. Bicep is the initial choice for Azure infrastructure because the project targets one cloud.
 
 ## Logical design
 
@@ -8,22 +8,62 @@ Use a responsive React and TypeScript client and an ASP.NET Core JSON API. Keep 
 
 Each module owns its writes. The daily view queries module summaries using the owner's local day boundaries. Provider adapters translate external records into module commands. Preserve provider identifiers per connection so repeat imports can update records safely.
 
+```mermaid
+flowchart LR
+  Web[Web browser] --> API[ASP.NET Core API]
+  Phone[Future iPhone app] -.-> API
+  API --> Policy[Authenticate and authorize each request]
+  Policy --> Daily[Daily overview]
+  Policy --> Modules[Finance / Calendar / Trips / Training]
+  Daily -->|Authorized summaries only| Modules
+  Modules --> DB[(Owner-scoped records)]
+  Sources[External providers] --> Adapters[Server-side adapters]
+  Adapters -->|Owner-bound commands| Modules
+```
+
+Launch with a single approved owner accessing the app over HTTPS from the internet. Use OpenID Connect with a personal identity provider and match the issuer and subject to an approved user. Deny unknown identities even after successful sign-in. Use secure, HTTP-only session cookies and CSRF protection for browser writes. Require authentication for all private pages, data and files. Only sign-in infrastructure and non-sensitive static assets need anonymous access.
+
+Later each user owns a private workspace identified by their user ID. Inviting or approving a user gives them no access to the owner's workspace. Only the owner can explicitly grant a named user read access to selected sections, one [section grant](data-model.md#identity-and-access) per section. The recipient cannot write, share onward or access credentials or connection settings. Check the workspace owner, recipient and current section grant on every shared read so revocation applies to the next request. Apply the same rules to summaries, searches, exports and receipt images. Test direct object URLs, cross-owner joins, revoked grants and aggregate leakage before enabling sharing.
+
 ## Proposed Azure layout
 
-Serve the web build and API together on Azure App Service. Authenticate the owner through OpenID Connect and check ownership on every request. Use a managed identity for access to Azure Key Vault. Store records in Azure Database for PostgreSQL Flexible Server. Add scheduled import jobs when the first integration requires them.
+Serve the web build and API together on Azure App Service. Authenticate the owner through OpenID Connect and check ownership on every request. Use a managed identity for access to Azure Key Vault. Store records in Azure SQL Database using the app identity with narrowly scoped database permissions. Add scheduled import jobs when the first integration requires them.
 
-Before provisioning, agree on the identity provider, region, monthly cost limit, network access, backup retention and recovery targets. Keep development and production data separate.
+See the [physical layout and cost plan](azure.md). Before provisioning, agree on the identity provider, region, monthly cost limit, network access, backup retention and recovery targets. Keep data, managed identities and credentials separate between `rg-alfred-test` and `rg-alfred-prod`.
 
 ## Relational model sketch
 
-Use PostgreSQL with EF Core migrations. Give each record a primary key and enforce relationships with foreign keys. Scope records to an owner directly or through their parent.
+Version EF Core migrations alongside the API. Give each record a primary key and enforce relationships with foreign keys. Scope records to an owner directly or through their parent.
 
 | Module | Relationships and constraints |
 | --- | --- |
 | Identity | An owner has many provider connections. Each connection belongs to one owner. |
+| Access | A user has a unique issuer and subject pair. A section grant links owner, recipient and section with a unique combination and optional revocation time. Enforce owner consistency across related rows. |
 | Calendar | A calendar has many events. Keep timed instants with the source time zone and use dates for all-day events. |
 | Finance | An account has many transactions. Keep signed decimal amounts and currency codes. |
 | Trips | A vehicle has many trips. Device observations may be unassigned until grouped into a trip. |
 | Training | A workout has ordered sets. Each set references an exercise and records reps, optional load and unit. Derive the last load from completed sets. |
 
-Review recurring events, transfers, device reassignment and deletion rules before implementing the relevant modules. Evaluate PostGIS if route queries need spatial indexing.
+Review recurring events, transfers, device reassignment and deletion rules before implementing the relevant modules. Evaluate SQL spatial types if route queries need spatial indexing.
+
+## Development database
+
+Assume one developer running the API under their Windows account. Use [SQL Server Express LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb) with Windows authentication and the automatic instance `(localdb)\MSSQLLocalDB`. It starts on demand and inherits Express limitations. Keep database files outside the checkout. Commit migrations and a deterministic synthetic seed so a clean database can be recreated.
+
+Use [Microsoft.EntityFrameworkCore.SqlServer](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/) for both LocalDB and Azure SQL Database. Run migration and query tests against SQL Server in CI and smoke-test on Azure SQL before release. LocalDB cannot validate Azure identity, networking or service limits.
+
+This proposal supersedes the PostgreSQL draft to keep a single Microsoft SQL provider throughout development and hosting. PostgreSQL remains an option if PostGIS becomes essential. SQLite simplifies setup but changes query and migration behavior. Prefer SQL Server Developer for a shared development service or a supported SQL Server container for isolated CI runs.
+
+## Integration boundaries
+
+Keep provider credentials and API calls on the server. An account import adapter maps source transactions into finance records. Enforce uniqueness per source account and external transaction ID when available. Resolve ambiguous matches before importing. A separate Google Drive adapter reads only the agreed receipt scope and tracks file IDs and revisions. Treat extracted line items as candidates pending review. Linking a receipt to a transaction must never create a second expense. Keep raw images and provider responses out of logs and Git.
+
+## Proposed implementation roadmap
+
+The [use cases](use-cases/README.md) guide acceptance criteria. The finance workflow below supersedes the earlier workout-first suggestion for planning. The owner still selects each issue under the [delivery process](delivery.md).
+
+1. **Establish authenticated access.** Build a minimal web page and protected API for the approved owner. Verify anonymous and unapproved access is denied. Use Bicep for an internet-accessible test environment in `rg-alfred-test` with synthetic records. Keep test identities confined to automated tests.
+2. **Browse accounts and transactions.** Seed two synthetic accounts with distinct postings and a third empty account. Serve an owner-scoped account list and paged transaction query through the API. Open an account in the web client, filter by inclusive posting dates and return to the list. Store posting dates as dates and order by date and ID for stable paging. Verify both date boundaries, empty results, invalid ranges, failed requests and denial of another owner's account. Keep this slice read-only behind the same access checks locally and online.
+3. **Review receipts.** Use synthetic files and itemized previews to validate folder selection, filtering and missing extraction results. Agree on provider permissions, retention and review rules before connecting Drive or adding automated extraction.
+4. **Prepare production.** Validate owner isolation, migrations and restore procedures in `rg-alfred-prod` before using personal data. See [subscription terms and ownership risks](azure.md#credit-and-ownership).
+5. **Add integrations individually.** Confirm the bank source and duplicate handling, then validate each adapter against synthetic fixtures. Schedule calendar, training and GPS work according to the owner's priorities.

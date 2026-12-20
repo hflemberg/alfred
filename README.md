@@ -1,12 +1,16 @@
-# privatebanking
+﻿# Alfred
 
-A personal web app for reviewing calendar events, finances, vehicle trips and training in one place. A future iPhone client should use the same API.
+Alfred is the working name for a personal assistant that brings your calendar, finances, vehicle trips and training together in one web app. A future iPhone client should use the same API.
 
 ## Project map
 
-- [Product brief](docs/product.md) covers the first proposed workflow and questions for review.
+- [Product brief](docs/product.md) covers the original scope and open questions.
+- [Use cases](docs/use-cases/README.md) describe the proposed workflows and acceptance criteria.
 - [Design](design/) holds mockups and synthetic examples.
-- [Architecture](docs/architecture.md) proposes the application boundaries, data model and Azure deployment.
+- [Architecture](docs/architecture.md) proposes the implementation roadmap, LocalDB setup, data model and Azure deployment.
+- [Data model](docs/data-model.md) shows private workspaces, section grants, accounts and receipts.
+- [Azure hosting](docs/azure.md) covers the physical layout and cost plan.
+- [Banking integration](docs/banking-integration.md) explores importing bank records.
 - [Infrastructure](infra/) holds Azure Bicep work.
 - [Source](src/) is reserved for application code.
 - [Delivery](docs/delivery.md) describes GitHub setup and how selected work reaches production.

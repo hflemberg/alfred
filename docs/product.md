@@ -1,6 +1,6 @@
 # Product brief
 
-The first user is the owner. The web app should answer “What happened today?” across four areas, with a way to inspect the records behind each summary.
+Alfred is a personal assistant for the owner. Its daily overview should answer “What happened today?” across four areas, with a way to inspect the records behind each summary.
 
 | Area | Question | Candidate records |
 | --- | --- | --- |
