@@ -4,19 +4,21 @@ The owner has selected one employer-provided Azure subscription with separate te
 
 ## Logical design
 
-Use a responsive React and TypeScript client and an ASP.NET Core JSON API. Keep calendar, finance, trips and training in separate modules within one deployable application. A future iPhone client can call the same API. Publish an OpenAPI contract with the implementation.
+Build the responsive web client with React and TypeScript. Use Vite for local development and production builds. Serve the built assets and ASP.NET Core JSON API from one application. A future iPhone client can call the same API. Publish an OpenAPI contract with the implementation.
+
+Keep finance, receipts, calendar, training and trips as logical modules within that application. One deployment simplifies operations, but the modules release and scale together. See the [logical architecture diagram](logical-architecture.png).
 
 Each module owns its writes. The daily view queries module summaries using the owner's local day boundaries. Provider adapters translate external records into module commands. Preserve provider identifiers per connection so repeat imports can update records safely.
 
 ```mermaid
 flowchart LR
-  Web[Web browser] --> API[ASP.NET Core API]
+  Web[React and TypeScript built with Vite] --> API[ASP.NET Core API]
   Phone[Future iPhone app] -.-> API
   API --> Policy[Authenticate and authorize each request]
   Policy --> Daily[Daily overview]
-  Policy --> Modules[Finance / Calendar / Trips / Training]
+  Policy --> Modules[Finance / Receipts / Calendar / Training / Trips]
   Daily -->|Authorized summaries only| Modules
-  Modules --> DB[(Owner-scoped records)]
+  Modules --> DB[(Workspace records in dbo)]
   Sources[External providers] --> Adapters[Server-side adapters]
   Adapters -->|Owner-bound commands| Modules
 ```
@@ -33,7 +35,7 @@ See the [physical layout and cost plan](azure.md). Before provisioning, agree on
 
 ## Relational model sketch
 
-Version EF Core migrations alongside the API. Give each record a primary key and enforce relationships with foreign keys. Scope records to an owner directly or through their parent.
+Give each environment a separate database. All application tables in that database share the `dbo` schema. Version EF Core migrations alongside the API. A shared schema simplifies migrations and foreign keys across modules. Enforce [module ownership](data-model.md#module-ownership) in code and test workspace and section authorization on every access path.
 
 | Module | Relationships and constraints |
 | --- | --- |
@@ -41,6 +43,7 @@ Version EF Core migrations alongside the API. Give each record a primary key and
 | Access | A user has a unique issuer and subject pair. A section grant links owner, recipient and section with a unique combination and optional revocation time. Enforce owner consistency across related rows. |
 | Calendar | A calendar has many events. Keep timed instants with the source time zone and use dates for all-day events. |
 | Finance | An account has many transactions. Keep signed decimal amounts and currency codes. |
+| Receipts | A receipt has ordered lines and may link to a posting in the same workspace. Reading a match requires access to both sections. |
 | Trips | A vehicle has many trips. Device observations may be unassigned until grouped into a trip. |
 | Training | A workout has ordered sets. Each set references an exercise and records reps, optional load and unit. Derive the last load from completed sets. |
 

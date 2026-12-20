@@ -4,6 +4,19 @@ Start with one approved owner and synthetic records. Each future user has a priv
 
 This logical model supports the [finance and receipt use cases](use-cases/README.md). It proposes SQL Server LocalDB for development and Azure SQL Database for hosting, following the [architecture](architecture.md). No schema has been deployed.
 
+## Module ownership
+
+Use one database per environment and the same `dbo` schema for all Alfred tables in each database. This keeps migrations and cross-module foreign keys straightforward. The schema provides no isolation between modules or workspaces. The API must authorize the acting user for the workspace and every section involved before reading or changing records.
+
+| Logical owner | Records it can change |
+| --- | --- |
+| Identity and access | AppUser, ExternalIdentity, SectionGrant |
+| Integrations | SourceConnection |
+| Finance | AccountGroup, Account, Posting |
+| Receipts | ReceiptSetting, Receipt, ReceiptLine, ReceiptMatch |
+
+Other modules request changes through the owning module. For example, receipts checks a posting through finance before saving a match and never changes the posting. The daily overview reads authorized summaries from each module. Calendar, training and trips will own their respective records when added.
+
 ## Relationships
 
 The diagram shows selected fields. Every private relationship also checks the owner as described below. A connection represents a data source, independent of how someone signs in.
