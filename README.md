@@ -8,7 +8,7 @@ Alfred is the working name for a personal assistant that brings your calendar, f
 - [Use cases](docs/use-cases/README.md) describe the proposed workflows and acceptance criteria.
 - [Design](design/) holds mockups and synthetic examples.
 - [Architecture](docs/architecture.md) proposes the implementation roadmap, LocalDB setup, data model and Azure deployment.
-- [Data model](docs/data-model.md) shows private workspaces, section grants, accounts and receipts.
+- [Data model](docs/data-model.md) shows one owner, read-only viewers, section grants, accounts and receipts.
 - [Azure hosting](docs/azure.md) covers the physical layout and cost plan.
 - [Banking integration](docs/banking-integration.md) explores importing bank records.
 - [Infrastructure](infra/) holds Azure Bicep work.

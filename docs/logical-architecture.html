@@ -32,11 +32,11 @@ footer{border-color:var(--chart-2,#138577)}
 <div class="flow">↓ &nbsp; Shared HTTPS API · JSON</div>
 <article>
 <header>Alfred · One ASP.NET Core application</header>
-<section><strong>Sign-in and access checks</strong><small>OpenID Connect · Approved identity · Workspace and section permissions</small></section>
+<section><strong>Sign-in and access checks</strong><small>Microsoft Entra External ID · OpenID Connect · No self-signup</small><small>One owner provisions viewers directly in Entra. Viewers require explicit read grants per section.</small></section>
 <div class="flow">↓ &nbsp; Authorized requests</div>
 <div class="row">
 <section><strong>Daily overview</strong><small>Combines permitted summaries</small></section>
-<section><strong>Section API</strong><small>Reads and edits</small></section>
+<section><strong>Section API</strong><small>Granted reads · Owner-only changes</small></section>
 </div>
 <div class="row">
 <div class="flow">↓ &nbsp; Summary queries</div>
@@ -52,8 +52,8 @@ footer{border-color:var(--chart-2,#138577)}
 <div class="flow">↑ &nbsp; Owner’s imports</div>
 </div>
 <div class="row">
-<section><strong>Data access</strong><small>Queries scoped to one workspace</small></section>
-<section class="later"><strong>Provider adapters</strong><small>Translate and deduplicate</small></section>
+<section><strong>Data access</strong><small>Check section grants and exclude raw provider JSON from viewer responses</small></section>
+<section class="later"><strong>Provider adapters</strong><small>Import records and reconcile overlapping receipt photos</small></section>
 </div>
 </article>
 <div class="row">
@@ -61,8 +61,8 @@ footer{border-color:var(--chart-2,#138577)}
 <div class="flow">↑ &nbsp; Consented data</div>
 </div>
 <div class="row">
-<footer><strong>SQL Server</strong><small>LocalDB locally · Azure SQL when hosted</small></footer>
-<footer class="later"><strong>External sources</strong><small>Bank · Drive · Calendar · GPS</small></footer>
+<footer><strong>SQL Server</strong><small>LocalDB locally · Azure SQL when hosted · Singular tables in dbo</small></footer>
+<footer class="later"><strong>External services</strong><small>Bank · Drive · Receipt extraction · Calendar · GPS</small></footer>
 </div>
 </main>
 </body>

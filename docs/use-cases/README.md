@@ -1,6 +1,8 @@
 # Alfred use cases
 
-The owner is the actor in each scenario. Open the [Danish mockup](../../design/index.html) with synthetic data. Follow the steps and use the checkboxes as review criteria. Future behavior is a proposal and does not select work for development.
+The owner is the primary actor. The owner provisions viewers directly in Microsoft Entra External ID. Alfred offers no self-signup. A viewer starts with no access and can read only explicitly granted sections. Only the owner may change data, settings or grants. Verify denial of direct links, files and summaries outside the grant, including immediately after revocation.
+
+Open the [Danish mockup](../../design/index.html) with synthetic data. Follow the steps and use the checkboxes as review criteria. Future behavior is a proposal and does not select work for development.
 
 | Use case | Owner goal | Current scope |
 | --- | --- | --- |

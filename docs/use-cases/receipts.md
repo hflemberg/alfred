@@ -16,3 +16,5 @@ Unknown fields display a dash. Invalid ranges show an error. A valid unmatched s
 ## Scope and future integration
 
 The demo uses fixed rows. Drive discovery and automatic extraction require a future integration.
+
+Group multiple overlapping photos of one receipt into one result. Preserve their order and original filenames so searching any filename locates the receipt. Allow the owner to correct grouping. Count each purchase once and allow at most one linked payment. Viewers need grants for both receipts and finance to see a payment link.
