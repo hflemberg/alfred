@@ -19,6 +19,18 @@ Other modules request changes through the owning module. For example, receipts c
 
 ## Relationships
 
+These two views show the same `dbo` schema. Arrows point from parent to child. Each label counts children per parent. `0..*` means zero or more and `0..1` means at most one. PK marks the primary key. Repeated entities connect the views. Owner references are implicit wherever OwnerId appears.
+
+### [Workspace access and connections](er-access.html)
+
+![User identities, grants, connections, groups and the optional folder setting](er-access.png)
+
+### [Accounts, receipts and matching](er-finance.html)
+
+![Accounts have postings and receipts have lines. Each match joins one posting to one receipt.](er-finance.png)
+
+### Combined model
+
 The diagram shows selected fields. Every private relationship also checks the owner as described below. A connection represents a data source, independent of how someone signs in.
 
 ```mermaid
@@ -149,4 +161,14 @@ erDiagram
 3. Replay an import, rename a receipt file and change folders. Check that records remain unique and only the selected folder appears.
 4. Present two plausible postings for one receipt. Verify neither is confirmed automatically and concurrent confirmations cannot both succeed.
 
-Agree on provider identifiers, access administration, receipt retention, matching date tolerance and deletion behavior before writing the corresponding migrations.
+## Decisions for review
+
+- **Disabled owner.** Should disabling the owner immediately suspend existing grants and imports? What requires fresh authorization after reactivation?
+- **Account identity.** Which provider identifier survives a reconnect? How should the owner verify continuity when both the connection and external account ID change?
+- **Pending payments.** Should pending items appear before booking? How should a booked posting replace a pending item when its identifier, amount or date changes?
+- **Daily sync.** Where should each import save a checkpoint after a successful batch? How should overlapping workers acquire a lease, recover an expired lease and resume without duplicates?
+- **Consent.** Which expiry and revocation signals pause imports? When should Alfred notify the owner to renew consent manually?
+- **Receipt revisions.** Which file revisions and field confidence scores should be retained, and which readings require manual review? What happens when the source image is deleted?
+- **Match validity.** What booking-date tolerance is acceptable? Which changes to a receipt or posting invalidate a confirmed match and require another review? How should split payments and refunds work?
+
+Resolve each decision before writing the affected migrations.
