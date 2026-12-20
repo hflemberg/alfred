@@ -56,6 +56,7 @@ The [West Europe B1 price query](https://prices.azure.com/api/retail/prices?$fil
 | --- | ---: | ---: | ---: | ---: |
 | Two [Linux B1](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) plans | 0.018 | 26.28 | 41.13 | 8.87 under |
 | Two [Windows B1](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/) plans | 0.075 | 109.50 | 124.35 | 74.35 over |
+| Windows B1 production and Linux B1 test | 0.075 and 0.018 | 67.89 | 82.74 | 32.74 over |
 | One Windows B1 plan hosting two apps | 0.075 | 54.75 | 69.60 | 19.60 over |
 
 Both B1 variants provide one core and 1.75 GB RAM per instance. On a [shared plan](https://learn.microsoft.com/en-us/azure/app-service/overview-hosting-plans), both apps and their scheduled tasks compete for that capacity and scale together. Separate databases and identities still apply. Keep two Linux plans for independent compute within budget. Windows development with LocalDB remains compatible with this choice because hosted environments use Azure SQL.
