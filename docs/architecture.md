@@ -6,6 +6,10 @@ The owner has selected one employer-provided Azure subscription with separate te
 
 Build the responsive web client with React and TypeScript. Use Vite for local development and production builds. Serve the built assets and ASP.NET Core JSON API from one application. A future iPhone client can call the same API. Publish an OpenAPI contract with the implementation.
 
+On a PC, open Alfred in a normal desktop browser. Require no installation and show no install or notification prompts. On iPhone, optionally add Alfred to the Home Screen as a progressive web app for [opt-in renewal reminders](banking-integration.md#proposed-phone-reminder-and-renewal-flow). All core features, including manual consent renewal, remain available in the browser without push.
+
+Set [`Cache-Control: no-store`](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/response) on authenticated pages, API responses, downloads and receipt images. Allow the service worker to cache only explicitly listed public static assets. Keep private records out of browser storage and notification payloads. Clear in-memory data on sign-out and verify that browser history and offline navigation cannot reveal the previous session.
+
 Keep finance, receipts, calendar, training and trips as logical modules within that application. One deployment simplifies operations, but the modules release and scale together. See the [logical architecture diagram](logical-architecture.png).
 
 Each module owns its writes. The daily view queries module summaries using the owner's local day boundaries. Provider adapters translate external records into module commands. Preserve provider identifiers per connection so repeat imports can update records safely.
@@ -31,7 +35,18 @@ Later each user owns a private workspace identified by their user ID. Inviting o
 
 Serve the web build and API together on Azure App Service. Authenticate the owner through OpenID Connect and check ownership on every request. Use a managed identity for access to Azure Key Vault. Store records in Azure SQL Database using the app identity with narrowly scoped database permissions. Add scheduled import jobs when the first integration requires them.
 
-See the [physical layout and cost plan](azure.md). Before provisioning, agree on the identity provider, region, monthly cost limit, network access, backup retention and recovery targets. Keep data, managed identities and credentials separate between `rg-alfred-test` and `rg-alfred-prod`.
+Propose West Europe with a separate Linux App Service Basic B1 plan and Azure SQL Database Basic single database in each of `rg-alfred-test` and `rg-alfred-prod`. Isolate identities, credentials, data and push subscriptions. Use synthetic providers in test. See the [physical architecture diagram](physical-architecture.html) and [Azure plan](azure.md). Confirm regional availability, subscription permissions, identity provider, spending limit, network access, backup retention and recovery targets before provisioning.
+
+### Scheduled work and recovery
+
+Run an ASP.NET Core `BackgroundService` alongside the API for the initial daily bank import. Enable [Always On in Basic](https://learn.microsoft.com/azure/app-service/webjobs-execution) in each environment. [App Service sends a request to the root every five minutes](https://learn.microsoft.com/en-us/azure/app-service/configure-common) to prevent idle unloading. Keep that request inexpensive and free of private data. Deployments, maintenance and crashes can still interrupt work. [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/hosted-services) share the web process and may never receive a graceful shutdown callback.
+
+1. Persist one schedule per workspace, connection and job type in SQL. Track the next due time, last success, import cursor, lease token and lease expiry in UTC. Check for overdue work at startup and periodically thereafter. Coalesce missed daily runs into one catch-up from the saved cursor.
+2. Claim due work with one conditional SQL update using database time and a fresh token. Only the successful claimant proceeds. Renew the lease during long runs. Keep provider calls outside database transactions. Stop if renewal fails or consent is no longer valid.
+3. In a short transaction, verify the unexpired lease and token, apply idempotent writes and advance the cursor. Reject stale workers. Release the lease on completion. After abrupt termination, allow another worker to reclaim expired work. Exercise crash recovery, overlapping instances and repeat imports in tests.
+4. Bound retries, respect provider limits and pause for [consent renewal](banking-integration.md#sync-and-consent) when required. Alert on overdue runs without logging financial records. The server runs independently of the owner's devices.
+
+The web process and imports compete for resources. [SQL Basic provides 5 DTUs and up to 2 GB](https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-dtu-single-databases). Monitor storage, query latency and missed schedules. Keep receipt images out of SQL and review GPS retention before enabling continuous tracking. Consider a separate worker if imports degrade interactive requests or need independent availability.
 
 ## Relational model sketch
 
