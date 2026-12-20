@@ -2,7 +2,7 @@
 
 Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. No database changes have been deployed.
 
-Use SQL Server LocalDB for development and Azure SQL Database for hosting. Each environment has its own database. Use singular table names in one `dbo` schema. The schema simplifies migrations and foreign keys. Enforce access through the API on every request.
+Use SQL Server LocalDB for development and a paid Azure SQL Database Basic database in each hosted environment. Each environment has its own database. Use singular table names in one `dbo` schema. The schema simplifies migrations and foreign keys. Enforce access through the API on every request.
 
 The diagrams show selected fields. Arrows run from parent to child. Labels count children per parent. PK marks the primary key and a question mark marks an optional field. Each entity repeated across views represents the same table.
 
@@ -12,7 +12,7 @@ The diagrams show selected fields. Arrows run from parent to child. Labels count
 | --- | --- |
 | Identity and access | AppUser, ExternalIdentity, SectionGrant |
 | Integrations | SourceConnection |
-| Finance | AccountGroup, Account, Posting, Category |
+| Finance | AccountGroup, Account, Posting, Category, CategoryRule |
 | Receipts | ReceiptSetting, Receipt, ReceiptImage, ImageExtraction, ReceiptExtraction, ExtractionInput, ReceiptLine, LineClassification |
 
 Only the owning module changes its tables. For example, receipts checks a posting through finance before linking it. The daily overview requests permitted summaries. Calendar, training and trips will own their records when introduced.
@@ -34,12 +34,12 @@ Only the owning module changes its tables. For example, receipts checks a postin
 
 ![Groups, accounts, transaction categories and optional receipt links](er-finance.png)
 
-- Each Account belongs to one AccountGroup and optionally one bank connection. Order accounts by Position and AccountId within each group. Save reorders atomically. Store balance, currency and observation time together because imported history can be incomplete.
+- Each Account belongs to one AccountGroup and optionally one bank connection. Maintain group definitions, group order and membership directly in the database. No application endpoint can change them. The owner may change only account positions within a group. Reject cross-group, incomplete, duplicate or stale reorder requests atomically. Order accounts by Position and AccountId within each group. Save reorders atomically. Store balance, currency and observation time together because imported history can be incomplete.
 - Posting represents a transaction on exactly one account. Retain the original description, payment method and booking date. Store signed amounts as decimal(19,4) in the account's char(3) currency. Use date for booking and purchase days. Filter by absolute amount and inclusive dates. Index by AccountId, BookingDate and PostingId for stable paging.
-- A Category has zero or one parent and any number of children. Reject self-links and cycles. A posting can reference one category or remain uncategorized. Roll up descendants once per posting. Retire obsolete categories without losing historical references.
+- A Category has zero or one parent and any number of children. Reject self-links and cycles. A posting can reference one category or remain uncategorized. Roll up descendants once per posting. Retire obsolete categories without losing historical references. Apply ordered CategoryRule records on import, for example NETTO to Dagligvarer. Record the chosen rule and version or the manual source of the assignment. Manual choices survive retries and rule changes until the owner clears the override. Use explicit priority and leave unresolved ties or unknown descriptions for review. See [category tests](use-cases/transactions.md#application-acceptance-tests).
 - Use filtered unique indexes on (ConnectionId, ExternalAccountId) and (AccountId, ExternalPostingId) when provider identifiers exist. Replaying a batch must preserve internal IDs. Hold ambiguous duplicates for review. Equal amounts and dates alone are insufficient evidence.
 - A physical receipt can reference zero or one posting through nullable Receipt.PostingId. **Assumption for review:** several receipts may refer to the same posting. If the owner requires the reverse to be unique too, add a filtered unique index on non-null PostingId. Never create an extra posting for a receipt.
-- Suggest links from verified amounts, currency, direction, merchant and date proximity. Require owner confirmation before setting PostingId. Unverified or missing totals stay out of automatic suggestions and statistics. A missing amount is never zero.
+- Block every candidate query until [visual grouping](#receipt-workflow) is certain. Bind each suggestion and confirmation to the current grouping revision, extraction version and posting revision. Reject stale confirmation attempts. Suggest links from verified amounts, currency, direction, merchant and date proximity. Require owner confirmation before setting PostingId. Unverified or missing totals stay out of automatic suggestions and statistics. A missing amount is never zero.
 
 ## Receipt workflow
 
@@ -47,18 +47,18 @@ Only the owning module changes its tables. For example, receipts checks a postin
 
 ![One receipt combines ordered images into versioned readings and original item lines](er-receipts.png)
 
-1. **Capture.** One Receipt represents one physical purchase document with one or more ReceiptImage rows. Save a unique position within each receipt. Track the connection, folder, stable file ID, file revision, capture time and content hash. Deduplicate repeated imports of a file revision by connection, file ID and revision. A rename does not create another receipt. Preserve earlier evidence when an image changes.
+1. **Capture.** A ReceiptImage may initially be unassigned. Once grouped, one Receipt represents a physical purchase document with one or more ordered photos. Keep provisional groups separate from confirmed reporting. Determine membership and order solely from visible evidence on the photos, never from bank entries or upload metadata. Use store, printed identifiers, date, total and overlapping line sequences. Accept complete high-confidence groups automatically. For missing, conflicting or ambiguous evidence, require the owner to split, combine, reorder or confirm photos visually. Record grouping state, revision, evidence and whether confirmation was automatic or manual. Recheck completeness even for one image. Save a unique position within each receipt. Track the connection, folder, stable file ID, file revision, capture time and content hash. Deduplicate repeated imports of a file revision by connection, file ID and revision. A rename does not create another receipt. Preserve earlier evidence when an image changes.
 2. **Read each image.** Append an ImageExtraction version with immutable raw JSON, source revision, engine version, time and confidence where available. Keep raw payloads out of logs. A failed reading must not replace a successful one.
 3. **Merge.** Append a ReceiptExtraction version per receipt with merged JSON, merge algorithm version, review state, merchant, purchase date, currency and total. ExtractionInput links each version to the exact ImageExtraction rows in source order. Its key is (ExtractionId, ImageExtractionId). Enforce a unique position per extraction and require all inputs to belong to the same receipt.
 4. **Resolve overlap.** Compare adjacent image boundaries using ordered line sequences, positions and amounts. Record the source image and line references for each merged line. Collapse verified overlap only. Two identical purchases on one image remain two lines. Flag ambiguous overlap or inconsistent totals for review.
-5. **Preserve evidence.** Each ReceiptLine retains its original text, order, quantity and amount when known, unique by extraction and line number. Keep old versions immutable. Point the receipt to its current reviewed extraction from the same receipt. Pending receipts may lack any extraction. Report only one reviewed version per receipt.
+5. **Preserve evidence.** Each ReceiptLine retains its original text, order, quantity and amount when known, unique by extraction and line number. Keep old versions immutable. On source replacement, membership or order edits, mark all affected groups for revalidation, including the former receipt when a photo moves. Invalidate dependent merges, affected classifications, proposals and active bank links in the same transaction. Retain prior approvals as history. Revalidate corrected extraction fields and changed postings before reuse. An unrelated category change does not change the visual evidence. Point the receipt to its current reviewed extraction from the same receipt. Pending receipts may lack any extraction. Report only one reviewed version per receipt.
 6. **Classify optionally.** LineClassification can cache a versioned AI suggestion or record an owner override for a line. Store source, category reference, timestamp and applicable model, prompt version, confidence and input fingerprint. Reuse an inference only when the input and versions match. The latest active owner override wins. Never overwrite original wording or require a product catalogue. Reconcile overrides against new extraction versions before reuse.
 
 ## Historical archive
 
 Keep original images and immutable raw and merged readings linked to the receipt, even after folder changes or later reprocessing. Retain normalized lines, source references, category decisions and confirmed link history so an earlier report can be explained. Record effective times and the actor for changed links and overrides. Separate historical versions from the current reporting view to avoid double counting.
 
-Proposed storage uses private, versioned object storage for archived image bytes and SQL for metadata, hashes, extraction JSON and relational history. Archive the bytes before depending on a Drive file that may later disappear. Apply the same section checks to archive retrieval. Test restoring an older receipt and verifying its hash and exact extraction inputs. Archive retention, deletion and storage costs require a decision before copying personal files. Backups serve disaster recovery separately.
+Keep original images in the selected private Drive source. Retain metadata, hashes, extraction JSON and structured history in SQL. A Drive reference alone cannot recover a deleted image. Flag unavailable evidence and request owner review. If independent image preservation is required, agree on a private copy policy and cost first. Follow the [optional cold export procedure](azure.md#optional-cold-exports) for structured history. Apply the same section checks to archive retrieval. Test restoring an older receipt and verifying its hash and exact extraction inputs. Archive retention, deletion and storage costs require a decision before copying personal files. Backups serve disaster recovery separately.
 
 ## Checks before implementation
 
@@ -71,7 +71,7 @@ Proposed storage uses private, versioned object storage for archived image bytes
 ## Decisions for review
 
 - Should disabling the sole owner suspend viewer reads and background imports?
-- Which stable identifiers survive reconnects and pending-to-booked changes? Where should sync checkpoints, worker leases, consent expiry and renewal reminders be stored?
-- Can several physical receipts share one posting? How should refunds, split payments, date tolerance and link revalidation after corrections work?
-- How should images be grouped, reordered or replaced? Which confidence thresholds require review, and how should a changed extraction affect confirmed links?
+- Which stable identifiers survive reconnects and pending-to-booked changes? How should consent expiry and renewal reminders relate to the [SQL job schedule](architecture.md#scheduled-work-and-recovery)?
+- Can several physical receipts share one posting? How should refunds, split payments and date tolerance work?
+- Which visual confidence thresholds and completeness checks pass the synthetic overlap and ambiguity cases? Until validated, route uncertain cases to the owner.
 - How long should original files, provider payloads, old classifications and category hierarchies be kept? Which archive storage and deletion policies apply?

@@ -16,3 +16,8 @@ When browser storage is unavailable, the selection still works until reload and 
 ## Scope and future integration
 
 All three folders are simulated. A future Drive connection must handle denied access and removed folders without silently switching to another source.
+
+## Application acceptance tests
+
+- [ ] Only the owner can read settings, choose a Drive folder or start provider authorization. Verify direct requests from a viewer fail even with all section grants.
+- [ ] Switching folders preserves imported evidence and confirmed history. A revoked Drive connection pauses processing and requests owner action.

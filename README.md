@@ -1,15 +1,15 @@
-﻿# Alfred
+# Alfred
 
 Alfred is the working name for a personal assistant that brings your calendar, finances, vehicle trips and training together in one web app. A future iPhone client should use the same API.
 
 ## Project map
 
 - [Product brief](docs/product.md) covers the original scope and open questions.
-- [Use cases](docs/use-cases/README.md) describe the proposed workflows and acceptance criteria.
+- [Use cases](docs/use-cases/README.md) distinguish the demo from required behavior. See [account ordering](docs/use-cases/accounts.md#application-acceptance-tests), [category rules](docs/use-cases/transactions.md#application-acceptance-tests), [photo grouping](docs/use-cases/receipts.md#application-acceptance-tests) and [bank matching](docs/use-cases/receipt-details.md#application-acceptance-tests).
 - [Design](design/) holds mockups and synthetic examples.
 - [Architecture](docs/architecture.md) proposes the implementation roadmap, LocalDB setup, data model and Azure deployment.
 - [Data model](docs/data-model.md) shows one owner, read-only viewers, section grants, accounts and receipts.
-- [Azure hosting](docs/azure.md) covers the physical layout and cost plan.
+- [Azure hosting](docs/azure.md) covers separate test and production environments, each with a paid Azure SQL Basic database.
 - [Banking integration](docs/banking-integration.md) explores importing bank records.
 - [Infrastructure](infra/) holds Azure Bicep work.
 - [Source](src/) is reserved for application code.

@@ -1,4 +1,4 @@
-﻿# Architecture proposal
+# Architecture proposal
 
 The owner has selected one employer-provided Azure subscription with separate test and production resource groups. Bicep is the initial choice for Azure infrastructure because the project targets one cloud.
 
@@ -35,7 +35,7 @@ Alfred has exactly one owner, who provisions viewers directly in Entra. Disable 
 
 Serve the web build and API together on Azure App Service. Check the authenticated role and section permissions on every request. Use a managed identity for access to Azure Key Vault. Store records in Azure SQL Database using the app identity with narrowly scoped database permissions. Add scheduled import jobs when the first integration requires them.
 
-The owner approved two separate Linux App Service Basic B1 plans, one in `rg-alfred-test` and one in `rg-alfred-prod`. This isolates scheduled jobs and web traffic between environments while meeting the [combined cost target](azure.md#windows-and-linux-comparison). West Europe and one Azure SQL Database Basic database per environment remain proposed. Isolate identities, credentials, data and push subscriptions. Use synthetic providers in test. See the [physical architecture diagram](physical-architecture.html) and [Azure plan](azure.md). Confirm regional availability, subscription permissions, Entra tenant configuration, spending limit, network access, backup retention and recovery targets before provisioning.
+The owner approved two separate Linux App Service Basic B1 plans, one in `rg-alfred-test` and one in `rg-alfred-prod`. This isolates scheduled jobs and web traffic between environments while meeting the [combined cost target](azure.md#windows-and-linux-comparison). Use one paid Azure SQL Database Basic database per environment in West Europe. The free SQL offer is outside the deployment plan. Isolate identities, credentials, data and push subscriptions. Use synthetic providers in test. See the [physical architecture diagram](physical-architecture.html) and [Azure plan](azure.md). Confirm regional availability, subscription permissions, Entra tenant configuration, spending limit, network access, backup retention and recovery targets before provisioning.
 
 ### Scheduled work and recovery
 
@@ -57,7 +57,7 @@ Give each environment a separate database. Use singular table names. All applica
 | Identity | Only the single owner manages provider connections. |
 | Access | A user has a unique issuer and subject pair. A viewer needs a current read grant for each permitted section. Only the owner can change grants. |
 | Calendar | A calendar has many events. Keep timed instants with the source time zone and use dates for all-day events. |
-| Finance | An account has many transactions. Keep signed decimal amounts and currency codes. |
+| Finance | Maintain groups and membership in the database. The owner can reorder accounts within a group. Apply [category rules](use-cases/transactions.md#application-acceptance-tests) to postings and preserve manual overrides. |
 | Receipts | A receipt groups one or more ordered photos, potentially overlapping, and one reconciled set of lines. It links to at most one payment. Reading a match requires access to both sections. |
 | Trips | A vehicle has many trips. Device observations may be unassigned until grouped into a trip. |
 | Training | A workout has ordered sets. Each set references an exercise and records reps, optional load and unit. Derive the last load from completed sets. |
@@ -82,9 +82,17 @@ Evaluate [Azure AI Document Intelligence v4.0](https://learn.microsoft.com/en-us
 
 Start with [F0's 500 free pages per month](https://azure.microsoft.com/en-us/pricing/details/document-intelligence/). [F0 limits](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits) include 4 MB per document and analysis of only the first two pages. Check subscription and regional availability. Count retries against the trial budget. Route oversized, incomplete or unsupported inputs to [manual review](use-cases/receipt-details.md#proposed-extraction-workflow). Pause at quota and confirm regional S0 per-page pricing and owner approval before any paid upgrade.
 
-Before enabling cloud processing, obtain owner approval for the selected folder and processing region. The server sends only the selected receipt bytes over HTTPS. Preserve original images in a [private versioned archive](data-model.md#historical-archive). Store immutable raw JSON per photo revision and merged JSON per receipt version in SQL alongside structured candidates, confidence where available and review state. Restrict raw JSON to the owner and extraction service. Define retention and deletion before live ingestion. [Microsoft documents regional processing and 24-hour retention of inputs and results after analysis](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security). Request early deletion with Delete Analyze Result after saving the candidates. Retry failed deletion requests without logging document content. Offer manual entry without cloud submission.
+Before enabling cloud processing, obtain owner approval for the selected folder and processing region. The server sends only the selected receipt bytes over HTTPS. Keep original images in Drive and follow the [historical archive policy](data-model.md#historical-archive). Store immutable raw JSON per photo revision and merged JSON per receipt version in SQL alongside structured candidates, confidence where available and review state. Restrict raw JSON to the owner and extraction service. Define retention and deletion before live ingestion. [Microsoft documents regional processing and 24-hour retention of inputs and results after analysis](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security). Request early deletion with Delete Analyze Result after saving the candidates. Retry failed deletion requests without logging document content. Offer manual entry without cloud submission.
+
+### Photo grouping and bank matching
+
+Group [receipt photos](use-cases/receipts.md#application-acceptance-tests) solely from visible evidence. Use the store, date, total, printed identifiers and ordered overlapping lines. Never use bank data, filenames, upload order or folder proximity to resolve grouping. Accept an unambiguous complete group automatically. Otherwise let the owner inspect, split, merge and order photos manually. Keep unassigned images available without inventing receipts.
+
+Require a complete, unambiguous group before even generating candidate bank matches. Check this for a single photo too. Require verified purchase fields and reconciled totals independently. Only then may the server suggest a posting for [owner confirmation](use-cases/receipt-details.md#application-acceptance-tests). Changes to evidence invalidate affected results and stale background jobs must not restore them. Enforce these checks on the server. Viewers cannot invoke processing or see proposed matches.
 
 ### Product matching recommendation
+
+The owner selected a hybrid approach for product searches. This is separate from transaction category rules and bank matching. The design decision does not authorize paid inference or disclosure of personal data.
 
 Preserve original receipt lines and their photo references. Align overlapping sequences by position, description and price. Keep repeated purchases on the same receipt distinct and flag ambiguous overlaps for review.
 

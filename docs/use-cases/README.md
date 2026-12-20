@@ -2,7 +2,7 @@
 
 The owner is the primary actor. The owner provisions viewers directly in Microsoft Entra External ID. Alfred offers no self-signup. A viewer starts with no access and can read only explicitly granted sections. Only the owner may change data, settings or grants. Verify denial of direct links, files and summaries outside the grant, including immediately after revocation.
 
-Open the [Danish mockup](../../design/index.html) with synthetic data. Follow the steps and use the checkboxes as review criteria. Future behavior is a proposal and does not select work for development.
+Open the [Danish mockup](../../design/index.html) with synthetic data. Follow the steps and use the checkboxes as review criteria. Application acceptance tests specify required behavior beyond the mockup. Follow the [UI testing requirements](../ui-testing.md) when implementing them. Documenting requirements does not select an issue for development.
 
 | Use case | Owner goal | Current scope |
 | --- | --- | --- |
