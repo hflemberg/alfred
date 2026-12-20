@@ -83,21 +83,21 @@ The current [free tier FAQ](https://learn.microsoft.com/en-us/azure/azure-sql/da
 
 ## Optional AI usage
 
-The combined $41.13 already includes both paid SQL Basic databases. With the text classification example below and free receipt extraction, plan for **$41.44/month**, leaving about **$8.56** before the $50 target. Prices exclude tax and credits. No model deployment or paid usage is approved by this estimate.
+The combined $41.13 already includes both paid SQL Basic databases. With the text classification example below and free receipt extraction, plan for **$41.38/month**, leaving about **$8.62** before the $50 target. Prices exclude tax and credits. No model deployment or paid usage is approved by this estimate.
 
 ### Text classification
 
-Use [West Europe Azure OpenAI retail meters](https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27westeurope%27%20and%20contains%28meterName%2C%20%27gpt%204.1%20mini%27%29%20and%20contains%28meterName%2C%20%27Data%20Zone%27%29) for GPT-4.1 mini, EU Data Zone Standard, as a pricing benchmark checked 21 December 2026. Data Zone processing can occur elsewhere in the EU. [Microsoft lists this model as deprecated](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule). Verify availability and reprice a supported replacement before implementation.
+Use [West Europe Azure OpenAI retail meters](https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27westeurope%27%20and%20contains%28meterName%2C%20%275.4%20nano%27%29%20and%20contains%28meterName%2C%20%27Dz%27%29) for GPT-5.4 nano (2026-03-17), EU Data Zone Standard, as a pricing benchmark checked 21 December 2026. Data Zone processing can occur elsewhere in the EU. [Microsoft lists this model as generally available](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule). Verify deployment availability, quota and current pricing before implementation.
 
-Assume 1,000 classification requests across both environments per month including retries, each averaging 500 uncached input tokens for instructions, categories and minimized merchant or item text, and 50 billed output tokens for a structured suggestion. No images, tools or provisioned capacity.
+Assume 1,000 classification requests across both environments per month including retries, each averaging 500 uncached input tokens for instructions, categories and minimized merchant or item text, and 100 billed output tokens including any reasoning tokens for a structured suggestion. No images, tools or provisioned capacity.
 
 | Meter | Monthly calculation | USD |
 | --- | --- | ---: |
-| Input | 500,000 tokens × $0.44 per million | 0.220 |
-| Output | 50,000 tokens × $1.76 per million | 0.088 |
-| Total | 1,000 requests | 0.308 |
+| Input | 500,000 tokens × $0.22 per million | 0.1100 |
+| Output | 100,000 tokens × $1.375 per million | 0.1375 |
+| Total | 1,000 requests | 0.2475 |
 
-At 10,000 similar requests, inference costs $3.08 and the combined estimate reaches $44.21. Doubling input length alone at 1,000 requests raises inference to $0.528. [Foundry tools and connected services](https://azure.microsoft.com/en-us/pricing/details/ai-foundry/) may add costs. Confirm owner permission, region and quota before submitting data. Enforce request and token limits, [monitor billed usage](https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs) and fall back to manual categorization.
+At 10,000 similar requests, inference costs $2.475 and the combined estimate reaches $43.61. Doubling input length alone at 1,000 requests raises inference to $0.3575. [Foundry tools and connected services](https://azure.microsoft.com/en-us/pricing/details/ai-foundry/) may add costs. Confirm owner permission, region and quota before submitting data. Enforce request and token limits, [monitor billed usage](https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs) and fall back to manual categorization.
 
 ### Receipt photographs
 
