@@ -131,7 +131,20 @@ aside.open span{display:inline}
 #settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
-</style>
+#collect,#grouping button{background:#2159b6;color:white;margin-bottom:12px;border-radius:6px;min-height:40px}
+#grouping{padding:16px;background:white;border-radius:9px;margin-bottom:16px;font-size:14px}
+#grouping p,#receipt-view p{margin:10px 0}
+#photos,.group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
+#photos label,.group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
+#photos label:has(:checked){border-color:#2159b6;background:#edf4ff}
+#photos img,.group-images img{width:100%;max-width:260px;display:block;margin:auto auto 6px}
+#grouping button:disabled{background:#e2e8f2;color:#566984;cursor:default}
+#sequence{padding-left:20px;margin:6px 0}
+#sequence button{display:inline-flex;justify-content:center;min-width:40px;margin:2px 0 2px 5px}
+.group-actions{display:flex;flex-wrap:wrap;gap:6px}
+#grouping #cancel-group{color:#174eae;background:#edf4ff}
+#grouping #group-note{color:#536988}
+@media(max-width:450px){#sequence{font-size:12px}#sequence button{min-width:34px}}</style>
 <aside>
 <button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
 <nav aria-label="Hovedmenu">
@@ -209,6 +222,16 @@ aside.open span{display:inline}
  <button id="home" onclick="show(0)">← Tilbage til i dag</button>
 </div>
 <div id="receipts" hidden>
+ <button id="collect" hidden>Saml billeder</button>
+ <div id="grouping" hidden>
+  <h2 tabindex="-1">Saml billeder af én bon</h2>
+  <p>Vælg billederne i læserækkefølge. Sammenlign overlap og kontrollér butikken og datoen.</p>
+  <div id="photos"></div>
+  <h2>Rækkefølge</h2>
+  <ol id="sequence"></ol>
+  <p id="group-note" role="status"></p>
+  <div class="group-actions"><button id="confirm-group" disabled>Bekræft én kvittering</button><button id="cancel-group">Annuller</button></div>
+ </div>
  <div class="source"><span id="folder-path"></span>
  <small>Demo · Fiktive billeder og varelinjer. Ingen forbindelse til Google Drive eller automatisk aflæsning.</small><button onclick="show(6)">Skift mappe</button></div>
  <div id="receipt-filters">
@@ -570,6 +593,8 @@ function filterReceipts(){
 receiptFilters.oninput=filterReceipts;
 document.querySelector('#receipt-reset').onclick=resetReceipts;
 function showReceipts(){
+ grouping.hidden=true;
+ collect.hidden=folder.value!=='main'||available.length<2;
  document.querySelector('#folder-path').textContent='Google Drive › '+folder.selectedOptions[0].textContent;
  receiptFilters.hidden=false;
  receiptView.hidden=true;
@@ -591,6 +616,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main"])=>{
  const row=document.createElement('tr');
  row.innerHTML=`<td><button aria-label="Åbn kvittering ${file}">${file}</button></td><td>${pending?'—':date}</td><td>${pending?'—':store}</td><td>${pending||review?'—':total+' kr.'}</td>`;
  row.onclick=()=>{
+  collect.hidden=true;
   receiptFilters.hidden=true;
   receiptList.hidden=true;
   receiptView.hidden=false;
@@ -612,5 +638,85 @@ receipts.forEach(([file,day,store,status,items,color,source="main"])=>{
   amount:pending||review?NaN:Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100});
  receiptList.querySelector('tbody').append(row);
 });
+const grouping=document.querySelector('#grouping'),collect=document.querySelector('#collect');
+const sequence=document.querySelector('#sequence'),confirmGroup=document.querySelector('#confirm-group');
+// Independent demo photos. Only the owner's selection determines membership and order.
+let available=[
+ ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
+ ['SCAN_03.jpg','Torvehallen','19-12-2026',['Smør      22,00','Kaffe     49,00','I ALT    118,00']],
+ ['IMG_8143.jpg','Min Købmand','17-12-2026',['Kaffe     39,00','Ris       18,50','I ALT     57,50']]
+].map(([name,shop,date,lines])=>{
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="16" fill="#162844">
+ <rect width="216" height="172" fill="#dae6f8"/><rect x="11" y="6" width="194" height="160" fill="white"/>
+ <text x="108" y="34" text-anchor="middle" font-weight="bold">${shop}</text><text x="108" y="55" text-anchor="middle" font-size="13">${date}</text>
+ <path d="M25 67H191" stroke="#90a6c1" stroke-dasharray="4"/>
+ ${lines.map((line,i)=>'<text xml:space="preserve" x="30" y="'+(93+i*25)+'">'+line+'</text>').join('')}</svg>`;
+ return {name,alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+});
+let chosen=[];
+function orderPhotos(){
+ sequence.replaceChildren();
+ chosen.forEach((photo,i)=>{
+  const li=document.createElement('li');
+  li.textContent=photo.name;
+  for(const step of [-1,1]){
+   const button=document.createElement('button');
+   button.textContent=step<0?'↑':'↓';
+   button.disabled=!chosen[i+step];
+   button.setAttribute('aria-label','Flyt '+photo.name+(step<0?' op':' ned'));
+   button.onclick=()=>{
+    chosen.splice(i,1);
+    chosen.splice(i+step,0,photo);
+    orderPhotos();
+    sequence.children[i+step].querySelector('button:enabled').focus();
+   };
+   li.append(button);
+  }
+  sequence.append(li);
+ });
+ confirmGroup.disabled=chosen.length<2;
+ document.querySelector('#group-note').textContent=chosen.length+' valgt · Bankmatch er blokeret. Bekræft kun, hvis alle billeder viser samme bon.';
+}
+collect.onclick=()=>{
+ collect.hidden=receiptFilters.hidden=receiptList.hidden=true;
+ grouping.hidden=false;
+ chosen=[];
+ const photos=document.querySelector('#photos');
+ photos.replaceChildren();
+ for(const photo of available){
+  const label=document.createElement('label');
+  label.innerHTML=`<img src="${photo.src}" alt="${photo.alt}"><input type="checkbox" aria-label="Vælg ${photo.name}"> ${photo.name}`;
+  label.querySelector('input').onchange=e=>{
+   chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
+   orderPhotos();
+  };
+  photos.append(label);
+ }
+ orderPhotos();
+ grouping.querySelector('h2').focus();
+};
+document.querySelector('#cancel-group').onclick=()=>{showReceipts();collect.focus()};
+confirmGroup.onclick=()=>{
+ if(grouping.hidden||chosen.length<2)return;
+ const group=[...chosen];
+ available=available.filter(photo=>!group.includes(photo));
+ const row=document.createElement('tr');
+ row.innerHTML=`<td><button>${group[0].name} (+${group.length-1})</button></td><td>—</td><td>—</td><td>—</td>`;
+ row.onclick=()=>{
+  collect.hidden=receiptList.hidden=receiptFilters.hidden=true;
+  receiptView.hidden=false;
+  receiptView.innerHTML=`<button id="receipt-back">← Alle kvitteringer</button><h2>Én kvittering · ${group.length} billeder</h2>
+   <p>Rækkefølge bekræftet. Bankmatch er blokeret, indtil varelinjer og total er kontrolleret.</p>
+   <div class="group-images">${group.map((photo,i)=>`<div><img src="${photo.src}" alt="${photo.alt}">${i+1}. ${photo.name}</div>`).join('')}</div>`;
+  const back=receiptView.querySelector('button');
+  back.onclick=()=>{showReceipts();row.querySelector('button').focus()};
+  back.focus();
+ };
+ receiptRows.unshift({row,source:'main',text:group.map(p=>p.name.toLowerCase()).join(' '),date:NaN,amount:NaN});
+ receiptList.querySelector('tbody').prepend(row);
+ resetReceipts();
+ showReceipts();
+ row.querySelector('button').focus();
+};
 </script>
 </html>

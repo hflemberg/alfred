@@ -1,0 +1,9 @@
+# Receipt grouping test plan
+
+Reference revision dc9a404. The owner needs to combine overlapping images manually. The existing list and image details remain available. No provider, real identity, persistence, bank matching or deployment is included.
+
+- Vitest and Testing Library exercise the standalone DOM. Require explicit selection, ordering, confirmation and a blocked state before review. No initial filename grouping.
+- Playwright runs at 1024 and 360 pixels with Danish locale and Copenhagen time. Check existing list navigation, keyboard ordering, cancel, folder isolation, a single confirmed result searchable by either name and no payment action. Images are inline synthetic fixtures, with no network loading. Production authorization remains separate.
+- Compare the original list and proposed change separately. Review the grouping screen at both widths. Never overwrite accepted references without review.
+
+Run npm ci, npx playwright install chromium --only-shell and npm test in this directory on Windows. The reference captures use the locked Chromium build and Windows system fonts.
