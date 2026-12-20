@@ -1,4 +1,4 @@
-# Architecture proposal
+﻿# Architecture proposal
 
 The owner has selected one employer-provided Azure subscription with separate test and production resource groups. Bicep is the initial choice for Azure infrastructure because the project targets one cloud.
 
@@ -35,7 +35,7 @@ Later each user owns a private workspace identified by their user ID. Inviting o
 
 Serve the web build and API together on Azure App Service. Authenticate the owner through OpenID Connect and check ownership on every request. Use a managed identity for access to Azure Key Vault. Store records in Azure SQL Database using the app identity with narrowly scoped database permissions. Add scheduled import jobs when the first integration requires them.
 
-Propose West Europe with a separate Linux App Service Basic B1 plan and Azure SQL Database Basic single database in each of `rg-alfred-test` and `rg-alfred-prod`. Isolate identities, credentials, data and push subscriptions. Use synthetic providers in test. See the [physical architecture diagram](physical-architecture.html) and [Azure plan](azure.md). Confirm regional availability, subscription permissions, identity provider, spending limit, network access, backup retention and recovery targets before provisioning.
+The owner approved two separate Linux App Service Basic B1 plans, one in `rg-alfred-test` and one in `rg-alfred-prod`. This isolates scheduled jobs and web traffic between environments while meeting the [combined cost target](azure.md#windows-and-linux-comparison). West Europe and one Azure SQL Database Basic database per environment remain proposed. Isolate identities, credentials, data and push subscriptions. Use synthetic providers in test. See the [physical architecture diagram](physical-architecture.html) and [Azure plan](azure.md). Confirm regional availability, subscription permissions, identity provider, spending limit, network access, backup retention and recovery targets before provisioning.
 
 ### Scheduled work and recovery
 

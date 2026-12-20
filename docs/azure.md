@@ -1,6 +1,6 @@
-﻿# Azure hosting proposal
+﻿# Azure hosting plan
 
-Start with one small deployment for authenticated internet access. Keep the web build and API together. Use one employer-provided Azure subscription with separate resource groups and access controls. Deploy synthetic test workloads to `rg-alfred-test` and live workloads to `rg-alfred-prod`. The diagram shows one environment. No resources have been provisioned.
+The owner approved two separate Linux App Service Basic B1 plans, one for test and one for production. This choice isolates compute and keeps the combined estimate at $41.13 per month within the $50 target. Keep the web build and API together. Use one employer-provided Azure subscription with separate resource groups and access controls. Deploy synthetic test workloads to `rg-alfred-test` and live workloads to `rg-alfred-prod`. The diagram shows one environment. No resources have been provisioned.
 
 ```mermaid
 flowchart LR
@@ -63,4 +63,4 @@ Both B1 variants provide one core and 1.75 GB RAM per instance. On a [shared pla
 
 ## Deployment approval
 
-Follow the [delivery process](delivery.md). After merge, deploy the tested build to the test group and run smoke tests. Require explicit owner approval before promoting that same artifact to production. Verify subscription eligibility before enabling the live environment.
+Follow the [delivery process](delivery.md). After merge, deploy the tested build to the test group and run smoke tests. The owner must manually approve and initiate promotion of that same artifact to production. Verify subscription eligibility before enabling the live environment.
