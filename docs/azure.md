@@ -47,3 +47,19 @@ The $5 reserve is a planning assumption. Confirm actual ingestion, egress and sh
 Enable Always On in each plan. Serve React from ASP.NET Core and run scheduled work in a hosted BackgroundService in the same process. Persist due times and acquire expiring SQL leases atomically per job and owner in the environment database. Renew while working, retry safely after restarts and deduplicate side effects. Keep synthetic test jobs isolated from live integrations and push subscriptions. No separate worker compute is budgeted.
 
 Set combined budget alerts at USD 25, 40 and 50 and review actual charges after one week. Alerts do not cap charges. If projected costs exceed USD 50, reduce telemetry first, then recreate the test plan and app only for test windows using Bicep. At 100 test hours this saves $11.34 per month with both databases retained. Delete the idle test plan to end its compute charges. Keep production independent and always on.
+
+## Windows and Linux comparison
+
+The [West Europe B1 price query](https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27westeurope%27%20and%20serviceName%20eq%20%27Azure%20App%20Service%27%20and%20skuName%20eq%20%27B1%27) returns the Windows B1 App meter and the Linux B1 meter. Use Consumption prices for both environments. The separate Windows DevTestConsumption rate of $0.044/hour requires eligibility and cannot be used for production. The comparison retains both databases and vaults and the $5 allowance in every scenario.
+
+| Hosting option | Hourly USD per instance | Compute over 730 hours | Combined monthly USD | Against $50 target |
+| --- | ---: | ---: | ---: | ---: |
+| Two [Linux B1](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) plans | 0.018 | 26.28 | 41.13 | 8.87 under |
+| Two [Windows B1](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/) plans | 0.075 | 109.50 | 124.35 | 74.35 over |
+| One Windows B1 plan hosting two apps | 0.075 | 54.75 | 69.60 | 19.60 over |
+
+Both B1 variants provide one core and 1.75 GB RAM per instance. On a [shared plan](https://learn.microsoft.com/en-us/azure/app-service/overview-hosting-plans), both apps and their scheduled tasks compete for that capacity and scale together. Separate databases and identities still apply. Keep two Linux plans for independent compute within budget. Windows development with LocalDB remains compatible with this choice because hosted environments use Azure SQL.
+
+## Deployment approval
+
+Follow the [delivery process](delivery.md). After merge, deploy the tested build to the test group and run smoke tests. Require explicit owner approval before promoting that same artifact to production. Verify subscription eligibility before enabling the live environment.
