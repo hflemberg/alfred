@@ -64,3 +64,23 @@ Both B1 variants provide one core and 1.75 GB RAM per instance. On a [shared pla
 ## Deployment approval
 
 Follow the [delivery process](delivery.md). After merge, deploy the tested build to the test group and run smoke tests. The owner must manually approve and initiate promotion of that same artifact to production. Verify subscription eligibility before enabling the live environment.
+
+## SQL capacity and retention
+
+Retain the two paid Basic databases in the estimate. The West Europe B DTU rate above is $0.161 per database per day, about $4.90 per database for 730 hours. Monitor each 2 GB limit separately, including indexes. Review growth at 70% and plan a capacity increase or a verified export at 85%. These proposed alerts never authorize deletion. Keep structured history online by default and original receipt images in Drive. Avoid retaining duplicate source payloads.
+
+The [Azure SQL free tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier?view=azuresql) offers up to ten new General Purpose serverless databases per subscription. Each gets 100,000 vCore-seconds, 32 GB data and 32 GB backup storage monthly. It has no SLA and cannot accept an existing database via conversion or restore. Repeated job polling can consume the allowance. For an eligible synthetic trial, pause at exhaustion until the next month and require separate approval for paid overages.
+
+The current [free tier FAQ](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier-faq?view=azuresql) does not establish a blanket Visual Studio Enterprise exclusion. Verify the exact offer and free-tier option in the target subscription before counting any savings. Individual Visual Studio Enterprise credits still exclude live workloads under the terms above, even if a free database can be created.
+
+### Optional cold exports
+
+1. Agree on retention by record type and owner. Export a consistent snapshot of closed periods to a private, encrypted Blob container per environment. Use owner-scoped paths, restricted managed identities and immutable export IDs. Include schema version, source range, UTC timestamp, record counts, checksums and totals by currency in a protected manifest. Keep each revision separately. Exclude credentials and preserve links, corrections and source IDs needed to prevent duplicate imports.
+2. Read back the stored bytes and verify checksums. Restore into an isolated database, validate relationships and owner isolation, reconcile counts and totals, and test representative queries. Record the restore outcome without private values. Keep database backups independent of these exports.
+3. Present the exact proposed deletion scope, affected reports and recovery steps to the owner. Only prune after explicit approval for that batch and a successful restore test. Recheck that rows are unchanged and no live dependencies would break. On failure, missing approval or low space, preserve the data and escalate. Never delete automatically based on age, budget or storage pressure.
+
+[West Europe retail capacity](https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27westeurope%27%20and%20productName%20eq%20%27General%20Block%20Blob%20v2%27%20and%20%28meterName%20eq%20%27Cold%20LRS%20Data%20Stored%27%20or%20meterName%20eq%20%27Archive%20LRS%20Data%20Stored%27%29) for 10 GB of locally redundant block blobs costs about $0.045/month in Cold or $0.018/month in Archive. Prefer online Cold for recovery. [Archive requires rehydration](https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview), potentially up to 15 hours. Early deletion can incur charges before 90 days in Cold or 180 days in Archive. The baseline excludes export capacity, retained versions, operations, retrieval, rehydration, transfer and temporary restore resources.
+
+## Optional AI usage
+
+[Microsoft Foundry](https://azure.microsoft.com/en-us/pricing/details/ai-foundry/) has no general platform access fee. Model inference, tools and connected services can each incur charges. The baseline assumes zero paid AI calls. Before enabling a model, verify regional availability, quotas and data processing terms. Estimate monthly input and output tokens separately at the selected deployment rates, including retries, tools and storage. Obtain owner approval for both data use and the revised budget. Apply application limits and [monitor usage](https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs). Keep manual review available on quota exhaustion or unreliable results. The [receipt extraction trial](architecture.md) has its own page limits and does not provide free model tokens.
