@@ -76,6 +76,14 @@ This proposal supersedes the PostgreSQL draft to keep a single Microsoft SQL pro
 
 Keep provider credentials and API calls on the server. An account import adapter maps source transactions into finance records. Enforce uniqueness per source account and external transaction ID when available. Resolve ambiguous matches before importing. A separate Google Drive adapter reads only the agreed receipt scope and tracks file IDs and revisions. Treat extracted line items as candidates pending review. Linking a receipt to a transaction must never create a second expense. Keep raw images and provider responses out of logs and Git.
 
+### Receipt extraction trial
+
+Evaluate [Azure AI Document Intelligence v4.0](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/receipt?view=doc-intel-4.0.0) with `prebuilt-receipt` and API version `2024-11-30`. Microsoft [lists Danish (`da`) for thermal receipts](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/language-support/prebuilt?view=doc-intel-4.0.0#receipt). Test synthetic Danish shop receipts before relying on merchant, purchase date, total and item descriptions, quantities, unit prices or line totals. Measure missing fields and reconciliation failures for discounts, deposits and decimal commas. Language coverage alone cannot establish accuracy.
+
+Start with [F0's 500 free pages per month](https://azure.microsoft.com/en-us/pricing/details/document-intelligence/). [F0 limits](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits) include 4 MB per document and analysis of only the first two pages. Check subscription and regional availability. Count retries against the trial budget. Route oversized, incomplete or unsupported inputs to [manual review](use-cases/receipt-details.md#proposed-extraction-workflow). Pause at quota and confirm regional S0 per-page pricing and owner approval before any paid upgrade.
+
+Before enabling cloud processing, obtain owner approval for the selected folder and processing region. The server sends only the selected receipt bytes over HTTPS. Keep originals in Drive and retain only necessary structured fields, confidence where available, review state and source revision in owner-scoped storage. [Microsoft documents regional processing and 24-hour retention of inputs and results after analysis](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security). Request early deletion with Delete Analyze Result after saving the candidates. Retry failed deletion requests without logging document content. Offer manual entry without cloud submission.
+
 ## Proposed implementation roadmap
 
 The [use cases](use-cases/README.md) guide acceptance criteria. The finance workflow below supersedes the earlier workout-first suggestion for planning. The owner still selects each issue under the [delivery process](delivery.md).
