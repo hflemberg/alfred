@@ -14,7 +14,7 @@ With the default folder configured, open the **Kvitteringer** tab and select IMG
 Open a row from the proposed [Kvitteringer table](receipts.md#proposed-receipt-list-and-photo-review). The owner can inspect a single original or step through the full ordered sequence without navigating to a different receipt.
 
 - [ ] Verify the displayed photo count equals **Antal billeder** in the list. For a two-photo receipt, inspect both originals in the confirmed order and compare the overlapping lines against the single merged result.
-- [ ] Verify the sequence follows the [numbered badges](receipts.md#proposed-mockup-acceptance-criteria), even when the owner clicked photos in a different order from their grid positions.
+- [ ] Verify the sequence follows the [numbered badges](receipts.md#proposed-mockup-acceptance-criteria), even when the owner selected photos in a different order from their grid positions. Inspecting a photo before confirmation must not change its saved position.
 - [ ] Return to the same filtered **Kvitteringer** tab and restore focus to the receipt row. No assigned photo reappears under **Uidentificerede billeder**.
 - [ ] Confirming photo completeness alone never confirms a payment. Block bank suggestions while the group is incomplete or the extracted purchase information remains unverified.
 
