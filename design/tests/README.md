@@ -18,3 +18,6 @@ All seven checks passed on f0a432c. Retain the inbox and review images. Vitest c
 ## Final confirmation
 
 All nine checks passed on 407a226. Preserve the earlier zoom and partial-order snapshots. The proposed viewer has only a close control. The grid retains tap ordering without a zoom button. Test incomplete order, explicit confirmation, cancellation and Escape preserving selections, return focus and duplicate submission. Review new viewer, grid and confirmation captures at both widths.
+## Unidentified photo grid
+
+All nine checks passed on 2d5fdf6. Replace only the lower table with a list of uncropped images. Verify independent preview buttons and labeled checkboxes, selected cards, full-width mobile stacking and desktop alignment. Review grid and viewer references against the preserved inbox and full-image captures. Existing order and confirmation references must remain unchanged.

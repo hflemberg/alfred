@@ -146,19 +146,16 @@ aside.open span{display:inline}
 #grouping #group-note{color:#536988}
 
 #receipt-tables h2{margin:18px 0 8px}
-#inbox table{width:100%;border-collapse:collapse;text-align:left;background:white;border-radius:9px;overflow:hidden;font-size:14px;margin:10px 0}
-#inbox th{background:#e6effc;font-size:13px}
-#inbox td,#inbox th{padding:7px 12px;border-bottom:1px solid #e1e9fa}
-#inbox td:first-child{width:64px}
-#inbox td:nth-child(2){width:110px}
-#inbox tr:has(:checked){background:#eaf3ff}
-#inbox img{display:block;width:82px}
+#inbox ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:12px;list-style:none;padding:0;margin:12px 0}
+#inbox li{padding:6px 6px 0;border:3px solid transparent;border-radius:9px;background:white;min-width:0}
+#inbox li:has(:checked){background:#e4eeff;border-color:#1556c7}
+#inbox img{display:block;width:100%;height:auto;object-fit:contain}
 #inbox input{width:20px;height:20px;accent-color:#2159b6}
-#inbox label{cursor:pointer;display:flex;align-items:center;min-height:44px}
+#inbox label{cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
 #collect:disabled{background:#dce4f2;color:#435879;cursor:default}
 #receipt-list .multi{color:#174eae;font-weight:650}
 #photos figure{margin:0;position:relative}
-#inbox .preview-photo{padding:0;cursor:pointer;background:transparent}
+#inbox .preview-photo{padding:0;cursor:pointer;background:transparent;width:100%;border-radius:4px}
 #photos .place{position:relative;display:block;width:100%;margin:0;padding:6px 6px 0;color:#142c52;background:#f3f6fb;border:3px solid #d6e0ef}
 #photos .place[aria-pressed=true]{border-color:#1556c7;background:#e4eeff}
 #photos .rank{position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
@@ -174,12 +171,6 @@ aside.open span{display:inline}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
 #viewer img{display:block;width:100%}
-@media(max-width:500px){
- #inbox td,#inbox th{padding:6px 4px;font-size:12px}
- #inbox td:first-child{width:42px}
- #inbox td:nth-child(2){width:70px}
- #inbox img{width:62px}
-}
 </style>
 <aside>
 <button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
@@ -294,10 +285,7 @@ aside.open span{display:inline}
  <div id="inbox">
   <h2>Uidentificerede billeder</h2>
   <small>Vælg ét eller flere billeder af samme bon. Filtrene ovenfor gælder kun kvitteringer.</small>
-  <table aria-label="Uidentificerede billeder">
-   <thead><tr><th scope="col">Vælg</th><th scope="col">Billede</th><th scope="col">Filnavn</th></tr></thead>
-   <tbody></tbody>
-  </table>
+  <ul role="list" aria-label="Uidentificerede billeder"></ul>
   <button id="collect" disabled>Opret kvittering (0)</button>
  </div>
  </div>
@@ -713,16 +701,16 @@ const tables=document.querySelector('#receipt-tables'), inbox=document.querySele
 let chosen=[];
 function renderInbox(){
  chosen=[];
- const body=inbox.querySelector('tbody');
+ const body=inbox.querySelector('ul');
  body.replaceChildren();
  inbox.hidden=folder.value!=='main'||available.length===0;
  updateSelection();
  if(inbox.hidden)return;
- for(const [index,photo] of available.entries()){
-  const row=body.insertRow(), id='photo-'+index;
-  row.innerHTML=`<td><label><input id="${id}" type="checkbox" aria-label="Vælg ${photo.name}"></label></td>
-   <td><button class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button></td>
-   <td><label for="${id}">${photo.name}</label></td>`;
+ for(const photo of available){
+  const row=document.createElement('li');
+  row.innerHTML=`<button class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button>
+   <label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
+  body.append(row);
   row.querySelector('button').onclick=e=>openViewer(photo,e.currentTarget);
   row.querySelector('input').onchange=e=>{
    chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
