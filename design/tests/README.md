@@ -1,4 +1,4 @@
-﻿# Receipt grouping test plan
+# Receipt grouping test plan
 
 Reference revision dc9a404. The owner needs to combine overlapping images manually. The existing list and image details remain available. No provider, real identity, persistence, bank matching or deployment is included.
 
@@ -28,3 +28,10 @@ All eleven checks passed on 11efbef. Retain the prior combined page, viewer, ord
 ## Order during selection
 
 The 13 checks passed at 3adee8e. Replace the ordering step with numbered checkbox selections in the inbox. Preserve the previous references for comparison. Check stable image positions, keyboard selection, compact numbering after removal, reselect appending, independent preview, direct confirmation and preserved order on cancellation or Escape. Verify the resulting receipt uses the chosen order and that duplicate submits still create only one record.
+## Unidentified image count
+
+All 13 checks passed at a18ed73. Verify the total and its accessible description on both tabs, including after filtering, selecting, cancelling, confirming and changing folders. Preserve older screenshots and compare the new badge references at both widths.
+
+## Processing status
+
+Check all three visible Danish status labels, the Status header and the initial status for new receipts. Retain the table's existing columns and horizontal scrolling on small screens.

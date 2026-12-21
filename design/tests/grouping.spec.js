@@ -1,6 +1,10 @@
 ﻿const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const inbox=page=>page.getByRole('tab',{name:'Uidentificerede billeder'})
+async function checkCount(page,n){
+ await expect(inbox(page).locator('#image-count')).toHaveText(String(n))
+ await expect(inbox(page)).toHaveAccessibleDescription(n+(n===1?' billede i mappen':' billeder i mappen'))
+}
 test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
  await page.goto(pathToFileURL(require('node:path').resolve('../index.html')).href)
@@ -11,6 +15,11 @@ test.beforeEach(async({page})=>{
  await page.locator('#inbox img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
 })
 test('receipt navigation',async({page})=>{
+ await expect(page.getByRole('columnheader')).toHaveText(['Filnavn','Billeder','Status','Dato','Butiksnavn','Totalbeløb'])
+ await expect(page.getByRole('columnheader',{name:'Status'})).toBeVisible()
+ for(const name of ['Behandles','Behandlet','Ikke påbegyndt']){
+  await expect(page.getByRole('cell',{name,exact:true}).first()).toBeVisible()
+ }
  await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(5)
  await page.getByRole('button',{name:/Åbn kvittering IMG_0416/}).click()
  await expect(page.locator('#receipt-view')).toContainText('86,45')
@@ -24,6 +33,7 @@ test('group manually',async({page})=>{
  await inbox(page).click()
  await photos.nth(1).check()
  await photos.first().check()
+ await checkCount(page,3)
  const create=button('Opret kvittering (2)')
  await expect(page.locator('#grouping')).toHaveCount(0)
  const dialog=page.getByRole('dialog',{name:'Er du sikker på, at du vil oprette kvitteringen?'})
@@ -33,15 +43,18 @@ test('group manually',async({page})=>{
   if(cancel==='Escape')await page.keyboard.press('Escape')
   else await dialog.getByText('Annuller').click()
   await expect(create).toBeFocused()
+  await checkCount(page,3)
   await expect(page.locator('#inbox :checked')).toHaveCount(2)
   await expect(page.locator('#inbox .rank')).toHaveText(['2','1',''])
   await expect(page.locator('#receipt-list tbody tr')).toHaveCount(8)
  }
  await create.click()
- await expect(page).toHaveScreenshot('direct-confirmation.png')
+ await expect(page).toHaveScreenshot('badge-confirmation.png')
  await dialog.getByText('Opret kvittering').click()
  await expect(page.locator('#receipt-list tbody tr').first()).toContainText('2 billeder')
+ await expect(page.locator('#receipt-list tbody tr').first()).toContainText('Ikke påbegyndt')
  await expect(photos).toHaveCount(1)
+ await checkCount(page,1)
  await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(6)
  for(const name of ['IMG_8142.jpg','SCAN_03.jpg']){
   await page.locator('#receipt-term').fill(name)
@@ -55,13 +68,16 @@ test('group manually',async({page})=>{
  await page.locator('#folder').selectOption('home')
  await button('Vis kvitteringer →').click()
  await expect(photos).toHaveCount(0)
+ await checkCount(page,0)
  await inbox(page).click()
  await expect(page.getByText('Ingen uidentificerede billeder.')).toBeVisible()
 })
 test('single photo and filter recovery',async({page})=>{
- await expect(page).toHaveScreenshot('tab-receipts.png',{fullPage:true})
+ await checkCount(page,3)
+ await expect(page).toHaveScreenshot('badge-receipts.png',{fullPage:true})
  await expect(page.locator('#inbox img')).toHaveCount(3)
  await page.locator('#receipt-term').fill('Ingen fund')
+ await checkCount(page,3)
  await inbox(page).click()
  await page.getByRole('checkbox',{name:'Vælg IMG_8143.jpg'}).check()
  await page.getByText('Opret kvittering (1)').click()
@@ -70,6 +86,7 @@ test('single photo and filter recovery',async({page})=>{
  await expect(page.locator('#receipt-term')).toHaveValue('')
  await expect(page.locator('#receipt-list tbody tr').first()).toContainText('1 billede')
  await expect(page.locator('#receipt-result')).toContainText('nulstillet')
+ await checkCount(page,2)
  await expect(page.locator('#inbox img')).toHaveCount(2)
 })
 test('full image isolates selection and grid only orders',async({page})=>{
@@ -79,7 +96,7 @@ test('full image isolates selection and grid only orders',async({page})=>{
  await thumb.click()
  const dialog=page.getByRole('dialog')
  await expect(dialog).toBeVisible()
- await expect(page).toHaveScreenshot('direct-viewer.png')
+ await expect(page).toHaveScreenshot('badge-viewer.png')
  await expect(dialog.getByRole('button')).toHaveCount(1)
  expect((await dialog.locator('img').boundingBox()).width).toBeGreaterThan(216)
  await page.keyboard.press('Escape')
@@ -92,7 +109,11 @@ test('full image isolates selection and grid only orders',async({page})=>{
  const ranks=page.locator('#inbox .rank')
  const labels=page.locator('#inbox label')
  const original=await labels.allTextContents()
- for(const i of [1,2,0])await boxes.nth(i).press('Space')
+ for(const i of [1,2,0]){
+  await boxes.nth(i).press('Space')
+  await expect(boxes.nth(i)).toBeChecked()
+  await expect(boxes.nth(i)).toBeFocused()
+ }
  await expect(ranks).toHaveText(['3','1','2'])
  await boxes.nth(2).uncheck()
  await expect(ranks).toHaveText(['2','1',''])
@@ -119,7 +140,7 @@ test('uncropped photo grid separates preview and selection',async({page})=>{
  await grid.getByRole('button').first().click()
  await page.keyboard.press('Escape')
  await expect(grid.locator(':checked')).toHaveCount(2)
- await expect(grid).toHaveScreenshot('direct-selected-grid.png')
+ await expect(grid).toHaveScreenshot('badge-selected-grid.png')
 })
 test('tab navigation preserves filters and selections',async({page})=>{
  const receipts=page.getByRole('tab',{name:'Kvitteringer',exact:true})
@@ -136,5 +157,6 @@ test('tab navigation preserves filters and selections',async({page})=>{
  await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(1)
  await inbox(page).click()
  await expect(page.getByRole('checkbox').first()).toBeChecked()
- await expect(page).toHaveScreenshot('direct-inbox.png',{fullPage:true})
+ await checkCount(page,3)
+ await expect(page).toHaveScreenshot('badge-inbox.png',{fullPage:true})
 })

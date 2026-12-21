@@ -8,6 +8,8 @@ In [settings](settings.md) choose Mit drev › Kvitteringer. Open the list, sear
 
 - [ ] The default unfiltered table starts with five receipts. Case-insensitive filename or extracted shop searches combine with inclusive date and total ranges.
 - [ ] A date filter excludes pending rows. An amount filter also excludes unverified totals. Reset restores the folder's rows.
+- [ ] Both tabs show the current folder's total on **Uidentificerede billeder**, including zero. Announce count changes to assistive technology. Filters, selection and cancellation leave the count unchanged. Confirming a receipt removes its photos from the count exactly once.
+- [ ] The **Status** column uses visible text and distinct styling for **Ikke påbegyndt**, **Behandles** and **Behandlet**. New receipts start at **Ikke påbegyndt**. Processing status is independent of payment matching and owner approval.
 
 ## Exceptions
 
@@ -18,7 +20,7 @@ Unknown fields display a dash. Invalid ranges show an error. A valid unmatched s
 Open **Kvitteringer** by default. Switching between **Kvitteringer** and **Uidentificerede billeder** preserves receipt filters and photo selections. Only [Indstillinger](settings.md) shows the Drive folder, path and folder controls.
 
 1. On the **Kvitteringer** tab, keep the Danish search, date and amount filters at the top, with **Nulstil filtre**.
-2. Show the receipt table directly below the filters. Each row represents one complete physical receipt. Include an explicit **Antal billeder** column. Completeness means that all photos belong together and cover the whole receipt. Extraction and payment verification can still be pending.
+2. Show the receipt table directly below the filters with **Filnavn**, **Billeder**, **Status**, **Dato**, **Butiksnavn** and **Totalbeløb**. Each row represents one complete physical receipt. Completeness means that all photos belong together and cover the whole receipt. Extraction and payment verification can still be pending.
 3. On **Uidentificerede billeder**, show a responsive grid of large thumbnails. Each item shows the full photo and its filename. Open the photo to inspect it. Use its separately labelled checkbox to select one or several images, then choose **Opret kvittering**.
 4. Select photos in reading order directly in the **Uidentificerede billeder** grid. Each selection adds a border and the next numbered badge in the upper-right corner. Keep thumbnails in place. Deselecting a photo removes its badge and closes the gap. Reselecting appends it to the sequence. Opening a full-size image leaves the sequence unchanged.
 5. Choose **Opret kvittering** to open a confirmation dialog directly over the grid. Check that the selected images show one complete receipt. The dialog asks **Er du sikker på, at du vil oprette kvitteringen?** Choose **Annuller** or press Escape to return to the unchanged order. Choose **Opret kvittering** to remove only the selected thumbnails, create one receipt and return to the **Kvitteringer** tab. Preserve active filters even if they hide the new row. The [receipt detail](receipt-details.md#proposed-photo-review) shows all originals in confirmed order.

@@ -166,7 +166,9 @@ aside.open span{display:inline}
 #receipt-tabs button{flex:1;justify-content:center;min-height:44px;text-align:center;border-radius:6px;color:#254778;padding:7px;overflow-wrap:anywhere}
 #receipt-tabs button:hover{background:#edf4ff}
 #receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
-#receipt-tabs button:last-child{flex-grow:1.55}
+#receipt-tabs button:last-child{flex-grow:1.7;gap:6px}
+#image-count{flex-shrink:0;min-width:22px;padding:2px 6px;border-radius:20px;background:#2159b6;color:white;font:600 12px/18px system-ui}
+#count-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #inbox-empty{padding:18px;border-radius:9px;background:white}
 </style>
 <aside>
@@ -250,8 +252,9 @@ aside.open span{display:inline}
  <div id="receipt-tables">
  <div id="receipt-tabs" role="tablist" aria-label="Kvitteringer og billeder">
   <button id="records-tab" role="tab" aria-controls="records" aria-selected="true">Kvitteringer</button>
-  <button id="images-tab" role="tab" aria-controls="images-panel" aria-selected="false" tabindex="-1">Uidentificerede billeder</button>
+  <button id="images-tab" role="tab" aria-controls="images-panel" aria-selected="false" tabindex="-1" aria-describedby="count-status">Uidentificerede billeder<span id="image-count" aria-hidden="true"></span></button>
  </div>
+ <span id="count-status" aria-live="polite" aria-atomic="true"></span>
  <div role="tabpanel" id="records" aria-labelledby="records-tab">
  <div id="receipt-filters">
   <input id="receipt-term" type="search" aria-label="Søg på filnavn eller butik" placeholder="Søg på filnavn eller butik">
@@ -269,7 +272,7 @@ aside.open span{display:inline}
  <div id="receipt-list" role="region" aria-label="Kvitteringer fra Google Drive" tabindex="0">
   <table>
    <caption>— betyder, at feltet ikke er udlæst eller skal kontrolleres.</caption>
-   <thead><tr><th scope="col">Filnavn</th><th scope="col">Billeder</th><th scope="col">Udlæst dato</th><th scope="col">Udlæst butiksnavn</th><th scope="col">Udlæst totalbeløb</th></tr></thead>
+   <thead><tr><th scope="col">Filnavn</th><th scope="col">Billeder</th><th scope="col">Status</th><th scope="col">Dato</th><th scope="col">Butiksnavn</th><th scope="col">Totalbeløb</th></tr></thead>
    <tbody></tbody>
   </table>
  </div>
@@ -669,7 +672,8 @@ receipts.forEach(([file,day,store,status,items,color,source="main"])=>{
  const image='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  const state=`<span class="state ${pending?'wait':review?'review':''}">${status}</span>`;
  const row=document.createElement('tr');
- row.innerHTML=`<td><button aria-label="Åbn kvittering ${file}">${file}</button></td><td>1 billede</td><td>${pending?'—':date}</td><td>${pending?'—':store}</td><td>${pending||review?'—':total+' kr.'}</td>`;
+ const processing=pending?'<span class="state wait">Ikke påbegyndt</span>':review?'<span class="state review">Behandles</span>':'<span class="state">Behandlet</span>';
+ row.innerHTML=`<td><button aria-label="Åbn kvittering ${file}">${file}</button></td><td>1 billede</td><td>${processing}</td><td>${pending?'—':date}</td><td>${pending?'—':store}</td><td>${pending||review?'—':total+' kr.'}</td>`;
  row.onclick=()=>{
   tables.hidden=true;
   receiptFilters.hidden=true;
@@ -713,7 +717,13 @@ function renderInbox(){
  chosen=[];
  const body=inbox.querySelector('ul');
  body.replaceChildren();
- inbox.hidden=folder.value!=='main'||available.length===0;
+ const count=folder.value==='main'?available.length:0;
+ const badge=document.querySelector('#image-count');
+ if(badge.textContent!==String(count)){
+  badge.textContent=count;
+  document.querySelector('#count-status').textContent=count+(count===1?' billede i mappen':' billeder i mappen');
+ }
+ inbox.hidden=count===0;
  document.querySelector('#inbox-empty').hidden=!inbox.hidden;
  updateSelection();
  if(inbox.hidden)return;
@@ -722,7 +732,10 @@ function renderInbox(){
   row.innerHTML=`<button class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button>
    <span class="rank" aria-hidden="true"></span><label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
   body.append(row);
-  row.querySelector('button').onclick=e=>openViewer(photo,e.currentTarget);
+  row.querySelector('button').onclick=e=>{
+   e.currentTarget.focus();
+   openViewer(photo);
+  };
   row.querySelector('input').onchange=e=>{
    chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
    updateSelection();
@@ -739,14 +752,13 @@ function updateSelection(){
  collect.textContent='Opret kvittering ('+chosen.length+')';
 }
 const viewer=document.querySelector('#viewer');
-function openViewer(photo,trigger){
+function openViewer(photo){
  const img=viewer.querySelector('img');
  const close=viewer.querySelector('button');
  viewer.querySelector('h2').textContent=photo.name;
  img.src=photo.src;
  img.alt=photo.alt;
  close.onclick=()=>viewer.close();
- viewer.onclose=()=>trigger.focus();
  viewer.showModal();
  img.parentElement.scrollTo(0,0);
 }
@@ -762,7 +774,7 @@ document.querySelector('#submit-receipt').onclick=()=>{
  const group=[...chosen];
  available=available.filter(photo=>!group.includes(photo));
  const row=document.createElement('tr');
- row.innerHTML=`<td><button>${group[0].name}</button></td><td class="${group.length>1?'multi':''}">${group.length} ${group.length===1?'billede':'billeder'}</td><td>—</td><td>—</td><td>—</td>`;
+ row.innerHTML=`<td><button>${group[0].name}</button></td><td class="${group.length>1?'multi':''}">${group.length} ${group.length===1?'billede':'billeder'}</td><td><span class="state wait">Ikke påbegyndt</span></td><td>—</td><td>—</td><td>—</td>`;
  row.onclick=()=>{
   tables.hidden=receiptList.hidden=receiptFilters.hidden=true;
   receiptView.hidden=false;
