@@ -20,12 +20,16 @@ The proposed design puts the owner’s receipts and unresolved photos on one pag
 1. Keep the Danish search, date and amount filters at the top, with **Nulstil filtre**.
 2. Show **Kvitteringer** directly below the filters. Each row represents one complete physical receipt. Include an explicit **Antal billeder** column. Completeness means that all photos belong together and cover the whole receipt. Extraction and payment verification can still be pending.
 3. Below the table, show **Uidentificerede billeder** as thumbnails with individually labelled checkboxes. Select one complete photo or several photos of the same receipt and choose **Opret kvittering**.
-4. Inspect the selected photos in reading order. Change their order where necessary, compare overlaps and confirm that the selection shows exactly one complete receipt. Cancel or go back if the evidence is incomplete.
+4. In **Opret kvittering**, keep the selected images in a stable grid. Click the images in reading order. Each numbered image gains a border and a numbered badge in its upper-right corner. Clicking a numbered image removes its number and closes the gap in the sequence. A separate zoom control opens the full-size image without changing its number. Confirm only when all selected images are numbered and show one complete receipt.
 5. On confirmation, remove only the selected thumbnails and add exactly one row to **Kvitteringer**. The [receipt detail](receipt-details.md#proposed-photo-review) shows all originals in confirmed order.
 
 ### Proposed mockup acceptance criteria
 
-- [ ] With no selection, **Opret kvittering** is disabled. Selecting a single photo enables review. Confirming a complete single photo adds one row with **Antal billeder** equal to 1.
+- [ ] Open a thumbnail under **Uidentificerede billeder** at full size without changing its checkbox. Close the viewer with its close control or Escape. Restore focus to the thumbnail and preserve the filters, selected photos and scroll position.
+- [ ] With no selection, **Opret kvittering** is disabled. A single selected photo starts review automatically numbered 1. The owner still confirms completeness before the table gains a row with **Antal billeder** equal to 1.
+- [ ] Select three images A, B and C. Start with no numbers and confirmation disabled. Click C, A and B. The badges read 1 on C, 2 on A and 3 on B. The grid remains A, B, C throughout. Confirmation becomes available only after the third click.
+- [ ] Click A again. Its border and badge disappear, B becomes 2 and C remains 1. All three images remain in the grid and confirmation is disabled. Click A once more to assign 3. Confirm and verify the saved order C, B, A.
+- [ ] At desktop and mobile widths, open the independent zoom control on numbered and unnumbered images. Closing the full-size view preserves the grid, numbers and confirmation state. Verify keyboard activation and accessible labels for ordering and zoom.
 - [ ] Start with three unidentified photos. Select the two overlapping parts of one receipt, reorder them using the keyboard and confirm. With filters cleared, the table gains one row with a count of 2. The unrelated thumbnail remains unchecked below. Repeated confirmation cannot create another row.
 - [ ] Cancelling review leaves both collections unchanged. A missing section of the receipt keeps the photos unresolved. Never initiate bank matching from selection or review.
 - [ ] Search by either original filename to find the same receipt. Reset the filters to recover the full table. Show a clear empty state when all photos have been identified.
