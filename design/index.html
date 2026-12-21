@@ -171,6 +171,12 @@ aside.open span{display:inline}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
 #viewer img{display:block;width:100%}
+#receipt-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px}
+#receipt-tabs button{flex:1;justify-content:center;min-height:44px;text-align:center;border-radius:6px;color:#254778;padding:7px;overflow-wrap:anywhere}
+#receipt-tabs button:hover{background:#edf4ff}
+#receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#receipt-tabs button:last-child{flex-grow:1.55}
+#inbox-empty{padding:18px;border-radius:9px;background:white}
 </style>
 <aside>
 <button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
@@ -258,8 +264,12 @@ aside.open span{display:inline}
   <p id="group-note" role="status"></p>
   <div class="group-actions"><button id="confirm-group" disabled>Opret kvittering</button><button id="cancel-group">Annuller</button></div>
  </div>
- <div class="source"><span id="folder-path"></span>
- <small>Demo · Fiktive billeder og varelinjer. Ingen forbindelse til Google Drive eller automatisk aflæsning.</small><button onclick="show(6)">Skift mappe</button></div>
+ <div id="receipt-tables">
+ <div id="receipt-tabs" role="tablist" aria-label="Kvitteringer og billeder">
+  <button id="records-tab" role="tab" aria-controls="records" aria-selected="true">Kvitteringer</button>
+  <button id="images-tab" role="tab" aria-controls="images-panel" aria-selected="false" tabindex="-1">Uidentificerede billeder</button>
+ </div>
+ <div role="tabpanel" id="records" aria-labelledby="records-tab">
  <div id="receipt-filters">
   <input id="receipt-term" type="search" aria-label="Søg på filnavn eller butik" placeholder="Søg på filnavn eller butik">
   <div class="ranges">
@@ -272,8 +282,6 @@ aside.open span{display:inline}
   <p id="receipt-error" role="alert"></p>
   <small id="receipt-result" role="status"></small>
  </div>
- <div id="receipt-tables">
- <h2>Kvitteringer</h2>
  <small class="scroll-hint">Rul til højre for at se alle kolonner →</small>
  <div id="receipt-list" role="region" aria-label="Kvitteringer fra Google Drive" tabindex="0">
   <table>
@@ -282,11 +290,14 @@ aside.open span{display:inline}
    <tbody></tbody>
   </table>
  </div>
+ </div>
+ <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
+ <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
-  <h2>Uidentificerede billeder</h2>
-  <small>Vælg ét eller flere billeder af samme bon. Filtrene ovenfor gælder kun kvitteringer.</small>
+  <small>Tryk på et billede for at se det i fuld størrelse. Vælg billeder af samme bon med afkrydsningsfelterne.</small>
   <ul role="list" aria-label="Uidentificerede billeder"></ul>
   <button id="collect" disabled>Opret kvittering (0)</button>
+ </div>
  </div>
  </div>
  <div id="receipt-view" hidden></div>
@@ -635,11 +646,29 @@ function filterReceipts(){
 }
 receiptFilters.oninput=filterReceipts;
 document.querySelector('#receipt-reset').onclick=resetReceipts;
+const receiptTabs=[...document.querySelectorAll('#receipt-tabs button')];
+function selectReceiptTab(index){
+ receiptTabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',String(index===i));
+  tab.tabIndex=index===i?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=index!==i;
+ });
+}
+receiptTabs.forEach((tab,i)=>{
+ tab.onclick=()=>selectReceiptTab(i);
+ tab.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  const next=e.key==='Home'?0:e.key==='End'?1:1-i;
+  selectReceiptTab(next);
+  receiptTabs[next].focus();
+ };
+});
 function showReceipts(){
  grouping.hidden=true;
  tables.hidden=false;
  renderInbox();
- document.querySelector('#folder-path').textContent='Google Drive › '+folder.selectedOptions[0].textContent;
+ selectReceiptTab(0);
  receiptFilters.hidden=false;
  receiptView.hidden=true;
  filterReceipts();
@@ -704,6 +733,7 @@ function renderInbox(){
  const body=inbox.querySelector('ul');
  body.replaceChildren();
  inbox.hidden=folder.value!=='main'||available.length===0;
+ document.querySelector('#inbox-empty').hidden=!inbox.hidden;
  updateSelection();
  if(inbox.hidden)return;
  for(const photo of available){
@@ -767,7 +797,7 @@ collect.onclick=()=>{
  orderPhotos();
  grouping.querySelector('h2').focus();
 };
-document.querySelector('#cancel-group').onclick=()=>{showReceipts();inbox.querySelector('input').focus()};
+document.querySelector('#cancel-group').onclick=()=>{showReceipts();selectReceiptTab(1);inbox.querySelector('input').focus()};
 const creation=document.querySelector('#creation');
 creation.querySelector('button').onclick=()=>creation.close();
 confirmGroup.onclick=()=>{

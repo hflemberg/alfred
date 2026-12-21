@@ -21,3 +21,6 @@ All nine checks passed on 407a226. Preserve the earlier zoom and partial-order s
 ## Unidentified photo grid
 
 All nine checks passed on 2d5fdf6. Replace only the lower table with a list of uncropped images. Verify independent preview buttons and labeled checkboxes, selected cards, full-width mobile stacking and desktop alignment. Review grid and viewer references against the preserved inbox and full-image captures. Existing order and confirmation references must remain unchanged.
+## Receipt tabs
+
+All eleven checks passed on 11efbef. Retain the prior combined page, viewer, ordering and confirmation references. Verify default and keyboard-selected tabs, filter and checkbox state, empty folders, results after creation, and the absence of the Drive panel and duplicate ordering list. Review separate table, inbox, ordering, viewer and confirmation captures on both viewports.
