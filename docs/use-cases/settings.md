@@ -2,11 +2,11 @@
 
 ## Choose a receipt folder
 
-Use Skift mappe from receipts or open Indstillinger. Choose Mit drev › Bolig › Kvitteringer and select Vis kvitteringer.
+Open **Indstillinger** to view or change the receipt folder. Choose Mit drev › Bolig › Kvitteringer and select Vis kvitteringer.
 
 ## Mockup acceptance criteria
 
-- [ ] Only the IKEA and JYSK examples appear. Changing folders clears the previous filters.
+- [ ] Only the IKEA and JYSK examples appear. Changing folders clears the previous filters and prevents carrying selected photos into another folder. Switching [receipt tabs](receipts.md#proposed-receipt-list-and-photo-review) within one folder preserves both filters and selections.
 - [ ] Reload with storage enabled to verify the selection persists in this browser. Switching to Rejser › Bilag shows only the DSB example.
 
 ## Exceptions
