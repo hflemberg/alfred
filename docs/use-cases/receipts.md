@@ -4,7 +4,7 @@
 
 In [settings](settings.md) choose Mit drev › Kvitteringer. Open the list, search for Føtex and select the filename to inspect [details](receipt-details.md).
 
-## Mockup acceptance criteria
+## Existing mockup acceptance criteria
 
 - [ ] The unfiltered folder has five images. Case-insensitive filename or extracted shop searches combine with inclusive date and total ranges.
 - [ ] A date filter excludes pending rows. An amount filter also excludes unverified totals. Reset restores the folder's rows.
@@ -12,6 +12,23 @@ In [settings](settings.md) choose Mit drev › Kvitteringer. Open the list, sear
 ## Exceptions
 
 Unknown fields display a dash. Invalid ranges show an error. A valid unmatched search reports no matches.
+
+## Proposed receipt list and photo review
+
+The proposed design puts the owner’s receipts and unresolved photos on one page. It replaces the separate **Saml billeder** action.
+
+1. Keep the Danish search, date and amount filters at the top, with **Nulstil filtre**.
+2. Show **Kvitteringer** directly below the filters. Each row represents one complete physical receipt. Include an explicit **Antal billeder** column. Completeness means that all photos belong together and cover the whole receipt. Extraction and payment verification can still be pending.
+3. Below the table, show **Uidentificerede billeder** as thumbnails with individually labelled checkboxes. Select one complete photo or several photos of the same receipt and choose **Opret kvittering**.
+4. Inspect the selected photos in reading order. Change their order where necessary, compare overlaps and confirm that the selection shows exactly one complete receipt. Cancel or go back if the evidence is incomplete.
+5. On confirmation, remove only the selected thumbnails and add exactly one row to **Kvitteringer**. The [receipt detail](receipt-details.md#proposed-photo-review) shows all originals in confirmed order.
+
+### Proposed mockup acceptance criteria
+
+- [ ] With no selection, **Opret kvittering** is disabled. Selecting a single photo enables review. Confirming a complete single photo adds one row with **Antal billeder** equal to 1.
+- [ ] Start with three unidentified photos. Select the two overlapping parts of one receipt, reorder them using the keyboard and confirm. With filters cleared, the table gains one row with a count of 2. The unrelated thumbnail remains unchecked below. Repeated confirmation cannot create another row.
+- [ ] Cancelling review leaves both collections unchanged. A missing section of the receipt keeps the photos unresolved. Never initiate bank matching from selection or review.
+- [ ] Search by either original filename to find the same receipt. Reset the filters to recover the full table. Show a clear empty state when all photos have been identified.
 
 ## Scope and future integration
 

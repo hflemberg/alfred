@@ -9,6 +9,14 @@ From the default receipt folder open IMG_0416.jpg. Compare its illustration with
 - [ ] The Føtex example totals 86,45 kr. Returning preserves the list filters and restores focus to the filename.
 - [ ] IMG_0421.jpg shows Afventer without extracted lines. IMG_0412.png shows Tjek beløb with a warning to verify the sum.
 
+## Proposed photo review
+
+Open a row from the proposed [Kvitteringer table](receipts.md#proposed-receipt-list-and-photo-review). The owner can inspect a single original or step through the full ordered sequence without navigating to a different receipt.
+
+- [ ] Verify the displayed photo count equals **Antal billeder** in the list. For a two-photo receipt, inspect both originals in the confirmed order and compare the overlapping lines against the single merged result.
+- [ ] Return to the same filtered table and restore focus to the receipt row. No assigned photo reappears under **Uidentificerede billeder**.
+- [ ] Confirming photo completeness alone never confirms a payment. Block bank suggestions while the group is incomplete or the extracted purchase information remains unverified.
+
 ## Exceptions
 
 The pending illustration and date are synthetic. A production view must distinguish source metadata from verified purchase dates.
