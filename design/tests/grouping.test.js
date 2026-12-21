@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import {it,expect} from 'vitest'
 import {within,fireEvent} from '@testing-library/react'
 import {readFileSync} from 'node:fs'
@@ -26,17 +26,8 @@ it('requires explicit selection and confirmation',()=>{
  fireEvent.click(photos[0])
  expect(button('Opret kvittering (1)').disabled).toBe(false)
  fireEvent.click(photos[0])
- fireEvent.click(button('Opret kvittering (2)'))
- const confirm=button('Opret kvittering')
- expect(confirm.disabled).toBe(true)
- fireEvent.click(button('Placér IMG_8142.jpg'))
- expect(confirm.disabled).toBe(true)
- fireEvent.click(button('Placér SCAN_03.jpg'))
- expect(confirm.disabled).toBe(false)
- fireEvent.click(button('Placér IMG_8142.jpg'))
- expect(confirm.disabled).toBe(true)
- expect(button('Placér SCAN_03.jpg').textContent).toContain('1')
- fireEvent.click(button('Placér IMG_8142.jpg'))
+ expect([...grid.querySelectorAll('.rank')].map(rank=>rank.textContent)).toEqual(['2','1',''])
+ const confirm=button('Opret kvittering (2)')
  const dialog=document.querySelector('#creation')
  dialog.showModal=()=>dialog.open=true
  dialog.close=()=>dialog.open=false

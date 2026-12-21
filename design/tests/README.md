@@ -1,4 +1,4 @@
-# Receipt grouping test plan
+﻿# Receipt grouping test plan
 
 Reference revision dc9a404. The owner needs to combine overlapping images manually. The existing list and image details remain available. No provider, real identity, persistence, bank matching or deployment is included.
 
@@ -24,3 +24,7 @@ All nine checks passed on 2d5fdf6. Replace only the lower table with a list of u
 ## Receipt tabs
 
 All eleven checks passed on 11efbef. Retain the prior combined page, viewer, ordering and confirmation references. Verify default and keyboard-selected tabs, filter and checkbox state, empty folders, results after creation, and the absence of the Drive panel and duplicate ordering list. Review separate table, inbox, ordering, viewer and confirmation captures on both viewports.
+
+## Order during selection
+
+The 13 checks passed at 3adee8e. Replace the ordering step with numbered checkbox selections in the inbox. Preserve the previous references for comparison. Check stable image positions, keyboard selection, compact numbering after removal, reselect appending, independent preview, direct confirmation and preserved order on cancellation or Escape. Verify the resulting receipt uses the chosen order and that duplicate submits still create only one record.
