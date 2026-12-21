@@ -11,3 +11,7 @@ Run npm ci, npx playwright install chromium --only-shell and npm test in this di
 ## Two-table revision
 
 At 9ecb143 all five checks passed. Preserve list-original and group snapshots for review. New inbox and review snapshots capture the deliberate replacement of the separate selection screen. Compare before approval. Vitest checks zero, single and multiple checkbox states. Playwright checks one row per confirmed receipt, ordered photos, cancellation, filter reset, folder isolation and bank-match blocking. Thumbnails are inline fixtures. No network loading or authentication is simulated.
+
+## Tap ordering and zoom
+
+All seven checks passed on f0a432c. Retain the inbox and review images. Vitest checks ordering toggles and the incomplete-order gate. Playwright checks keyboard and pointer ordering, stable cards, renumbering, zoom isolation, Escape, close, focus return and single-photo confirmation. New visual references cover the modal and partially numbered grid. Preserve the unchanged inbox reference.

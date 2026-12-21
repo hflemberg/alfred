@@ -135,16 +135,16 @@ aside.open span{display:inline}
 #grouping{padding:16px;background:white;border-radius:9px;margin-bottom:16px;font-size:14px}
 #grouping p,#receipt-view p{margin:10px 0}
 #photos,.group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
-#photos label,.group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
-#photos label:has(:checked){border-color:#2159b6;background:#edf4ff}
+.group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
+
 #photos img,.group-images img{width:100%;max-width:260px;display:block;margin:auto auto 6px}
 #grouping button:disabled{background:#e2e8f2;color:#566984;cursor:default}
-#sequence{padding-left:20px;margin:6px 0}
-#sequence button{display:inline-flex;justify-content:center;min-width:40px;margin:2px 0 2px 5px}
+
+
 .group-actions{display:flex;flex-wrap:wrap;gap:6px}
 #grouping #cancel-group{color:#174eae;background:#edf4ff}
 #grouping #group-note{color:#536988}
-@media(max-width:450px){#sequence{font-size:12px}#sequence button{min-width:34px}}
+
 #receipt-tables h2{margin:18px 0 8px}
 #inbox table{width:100%;border-collapse:collapse;text-align:left;background:white;border-radius:9px;overflow:hidden;font-size:14px;margin:10px 0}
 #inbox th{background:#e6effc;font-size:13px}
@@ -157,7 +157,21 @@ aside.open span{display:inline}
 #inbox label{cursor:pointer;display:flex;align-items:center;min-height:44px}
 #collect:disabled{background:#dce4f2;color:#435879;cursor:default}
 #receipt-list .multi{color:#174eae;font-weight:650}
-#photos figure{margin:0;text-align:center}
+#photos figure{margin:0;position:relative}
+#inbox .preview-photo{padding:0;cursor:zoom-in;background:transparent}
+#photos .place{position:relative;display:block;width:100%;margin:0;padding:6px 6px 0;color:#142c52;background:#f3f6fb;border:3px solid #d6e0ef}
+#photos .place[aria-pressed=true]{border-color:#1556c7;background:#e4eeff}
+#photos .rank{position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
+#photos .rank:empty{display:none}
+#photos .place small{display:flex;align-items:center;min-height:44px;padding-right:42px;overflow-wrap:anywhere;color:inherit}
+#photos .zoom{position:absolute;bottom:4px;right:4px;margin:0;background:#dce9ff;color:#154cb4;width:42px;padding:9px}
+#photos .zoom svg{height:22px;margin:0}
+#viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
+#viewer::backdrop{background:#102849bb}
+#viewer .row{flex-wrap:wrap;margin-bottom:8px}
+#viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
+#viewer .canvas{overflow:auto;max-height:68dvh}
+#viewer img{display:block;width:100%}
 @media(max-width:500px){
  #inbox td,#inbox th{padding:6px 4px;font-size:12px}
  #inbox td:first-child{width:42px}
@@ -244,11 +258,10 @@ aside.open span{display:inline}
 <div id="receipts" hidden>
 
  <div id="grouping" hidden>
-  <h2 tabindex="-1">Kontrollér kvitteringen</h2>
-  <p>Kontrollér butik, dato og rækkefølge. Bekræft kun billeder fra den samme bon.</p>
+  <h2 tabindex="-1">Rækkefølge</h2>
+  <p id="order-help"></p>
   <div id="photos"></div>
-  <h2>Rækkefølge</h2>
-  <ol id="sequence"></ol>
+
   <p id="group-note" role="status"></p>
   <div class="group-actions"><button id="confirm-group" disabled>Bekræft én kvittering</button><button id="cancel-group">Annuller</button></div>
  </div>
@@ -301,6 +314,11 @@ aside.open span{display:inline}
  <small id="folder-status" role="status">Valget gemmes automatisk i denne browser.</small>
  <button onclick="show(5)">Vis kvitteringer →</button>
 </div>
+<dialog id="viewer" aria-labelledby="viewer-name">
+ <div class="row"><h2 id="viewer-name"></h2><button autofocus>Luk</button></div>
+ <div class="row"><button aria-label="Zoom ud">−</button><output>100 %</output><button aria-label="Zoom ind">+</button></div>
+ <div class="canvas" tabindex="0"><img alt=""></div>
+</dialog>
 <footer>Designudkast 13 · Fiktive data · Illustrativ rute</footer>
 </main>
 <script>
@@ -672,7 +690,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main"])=>{
  receiptList.querySelector('tbody').append(row);
 });
 const grouping=document.querySelector('#grouping'),collect=document.querySelector('#collect');
-const sequence=document.querySelector('#sequence'),confirmGroup=document.querySelector('#confirm-group');
+const confirmGroup=document.querySelector('#confirm-group');
 // Independent demo photos. Only the owner's selection determines membership and order.
 let available=[
  ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
@@ -698,8 +716,9 @@ function renderInbox(){
  for(const [index,photo] of available.entries()){
   const row=body.insertRow(), id='photo-'+index;
   row.innerHTML=`<td><label><input id="${id}" type="checkbox" aria-label="Vælg ${photo.name}"></label></td>
-   <td><label for="${id}"><img src="${photo.src}" alt="${photo.alt}"></label></td>
+   <td><button class="preview-photo" aria-label="Forstør ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button></td>
    <td><label for="${id}">${photo.name}</label></td>`;
+  row.querySelector('button').onclick=e=>openViewer(photo,e.currentTarget);
   row.querySelector('input').onchange=e=>{
    chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
    updateSelection();
@@ -710,31 +729,55 @@ function updateSelection(){
  collect.disabled=!chosen.length;
  collect.textContent='Opret kvittering ('+chosen.length+')';
 }
+const viewer=document.querySelector('#viewer');
+function openViewer(photo,trigger){
+ const img=viewer.querySelector('img');
+ const [close,minus,plus]=viewer.querySelectorAll('button');
+ viewer.querySelector('h2').textContent=photo.name;
+ img.src=photo.src;
+ img.alt=photo.alt;
+ function zoom(percent){
+  img.style.width=percent+'%';
+  viewer.querySelector('output').textContent=percent+' %';
+  minus.disabled=percent===100;
+  plus.disabled=percent===300;
+  minus.onclick=()=>zoom(percent-50);
+  plus.onclick=()=>zoom(percent+50);
+ }
+ zoom(100);
+ close.onclick=()=>viewer.close();
+ viewer.onclose=()=>trigger.focus();
+ viewer.showModal();
+ img.parentElement.scrollTo(0,0);
+}
+let ordered=[];
 function orderPhotos(){
- document.querySelector('#photos').innerHTML=chosen.map((photo,i)=>
-  `<figure><img src="${photo.src}" alt="${photo.alt}"><figcaption>${i+1}. ${photo.name}</figcaption></figure>`).join('');
- sequence.replaceChildren();
- chosen.forEach((photo,i)=>{
-  const li=document.createElement('li');
-  li.textContent=photo.name;
-  if(chosen.length===1){sequence.append(li);return}
-  for(const step of [-1,1]){
-   const button=document.createElement('button');
-   button.textContent=step<0?'↑':'↓';
-   button.disabled=!chosen[i+step];
-   button.setAttribute('aria-label','Flyt '+photo.name+(step<0?' op':' ned'));
-   button.onclick=()=>{
-    chosen.splice(i,1);
-    chosen.splice(i+step,0,photo);
-    orderPhotos();
-    sequence.children[i+step].querySelector('button:enabled').focus();
-   };
-   li.append(button);
-  }
-  sequence.append(li);
- });
- confirmGroup.disabled=chosen.length<1;
- document.querySelector('#group-note').textContent=chosen.length+' valgt · Bankmatch er blokeret. Bekræft kun, hvis alle billeder viser samme bon.';
+ const grid=document.querySelector('#photos');
+ ordered=chosen.length===1?[...chosen]:[];
+ grid.replaceChildren();
+ document.querySelector('#order-help').textContent=chosen.length===1?'Kontrollér billedet, og bekræft kvitteringen.':'Tryk på billederne i læserækkefølge. Tryk igen for at fjerne et nummer.';
+ function update(){
+  [...grid.querySelectorAll('.place')].forEach((card,i)=>{
+   const rank=ordered.indexOf(chosen[i])+1;
+   card.setAttribute('aria-pressed',String(rank>0));
+   card.querySelector('.rank').textContent=rank||'';
+   card.setAttribute('aria-description',rank?'Nummer '+rank:'Uden nummer');
+  });
+  confirmGroup.disabled=ordered.length!==chosen.length;
+  document.querySelector('#group-note').textContent=ordered.length+' af '+chosen.length+' placeret · Bankmatch er blokeret. Bekræft kun billeder af samme bon.';
+ }
+ for(const photo of chosen){
+  const tile=document.createElement('figure');
+  tile.innerHTML=`<button class="place" aria-label="Placér ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"><span class="rank"></span><small>${photo.name}</small></button>
+   <button class="zoom" aria-label="Forstør ${photo.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10H14M10 6V14"/></svg></button>`;
+  tile.querySelector('.place').onclick=()=>{
+   ordered=ordered.includes(photo)?ordered.filter(p=>p!==photo):[...ordered,photo];
+   update();
+  };
+  tile.querySelector('.zoom').onclick=e=>openViewer(photo,e.currentTarget);
+  grid.append(tile);
+ }
+ update();
 }
 collect.onclick=()=>{
  tables.hidden=receiptFilters.hidden=receiptList.hidden=true;
@@ -744,8 +787,8 @@ collect.onclick=()=>{
 };
 document.querySelector('#cancel-group').onclick=()=>{showReceipts();inbox.querySelector('input').focus()};
 confirmGroup.onclick=()=>{
- if(grouping.hidden||chosen.length<1)return;
- const group=[...chosen];
+ if(grouping.hidden||!chosen.length||ordered.length!==chosen.length)return;
+ const group=[...ordered];
  available=available.filter(photo=>!group.includes(photo));
  const row=document.createElement('tr');
  row.innerHTML=`<td><button>${group[0].name}</button></td><td class="${group.length>1?'multi':''}">${group.length} ${group.length===1?'billede':'billeder'}</td><td>—</td><td>—</td><td>—</td>`;
