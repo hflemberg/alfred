@@ -21,7 +21,7 @@ it('requires explicit selection and confirmation',()=>{
  expect(button('Opret kvittering (1)').disabled).toBe(false)
  fireEvent.click(photos[0])
  fireEvent.click(button('Opret kvittering (2)'))
- const confirm=button('Bekræft én kvittering')
+ const confirm=button('Opret kvittering')
  expect(confirm.disabled).toBe(true)
  fireEvent.click(button('Placér IMG_8142.jpg'))
  expect(confirm.disabled).toBe(true)
@@ -30,4 +30,14 @@ it('requires explicit selection and confirmation',()=>{
  fireEvent.click(button('Placér IMG_8142.jpg'))
  expect(confirm.disabled).toBe(true)
  expect(button('Placér SCAN_03.jpg').textContent).toContain('1')
+ fireEvent.click(button('Placér IMG_8142.jpg'))
+ const dialog=document.querySelector('#creation')
+ dialog.showModal=()=>dialog.open=true
+ dialog.close=()=>dialog.open=false
+ fireEvent.click(confirm)
+ expect(dialog.open).toBe(true)
+ const submit=within(dialog).getByText('Opret kvittering')
+ fireEvent.click(submit)
+ fireEvent.click(submit)
+ expect(document.querySelectorAll('#receipt-list tbody tr')).toHaveLength(9)
 })

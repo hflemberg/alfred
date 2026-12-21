@@ -15,3 +15,6 @@ At 9ecb143 all five checks passed. Preserve list-original and group snapshots fo
 ## Tap ordering and zoom
 
 All seven checks passed on f0a432c. Retain the inbox and review images. Vitest checks ordering toggles and the incomplete-order gate. Playwright checks keyboard and pointer ordering, stable cards, renumbering, zoom isolation, Escape, close, focus return and single-photo confirmation. New visual references cover the modal and partially numbered grid. Preserve the unchanged inbox reference.
+## Final confirmation
+
+All nine checks passed on 407a226. Preserve the earlier zoom and partial-order snapshots. The proposed viewer has only a close control. The grid retains tap ordering without a zoom button. Test incomplete order, explicit confirmation, cancellation and Escape preserving selections, return focus and duplicate submission. Review new viewer, grid and confirmation captures at both widths.

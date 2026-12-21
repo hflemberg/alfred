@@ -158,16 +158,18 @@ aside.open span{display:inline}
 #collect:disabled{background:#dce4f2;color:#435879;cursor:default}
 #receipt-list .multi{color:#174eae;font-weight:650}
 #photos figure{margin:0;position:relative}
-#inbox .preview-photo{padding:0;cursor:zoom-in;background:transparent}
+#inbox .preview-photo{padding:0;cursor:pointer;background:transparent}
 #photos .place{position:relative;display:block;width:100%;margin:0;padding:6px 6px 0;color:#142c52;background:#f3f6fb;border:3px solid #d6e0ef}
 #photos .place[aria-pressed=true]{border-color:#1556c7;background:#e4eeff}
 #photos .rank{position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
 #photos .rank:empty{display:none}
-#photos .place small{display:flex;align-items:center;min-height:44px;padding-right:42px;overflow-wrap:anywhere;color:inherit}
-#photos .zoom{position:absolute;bottom:4px;right:4px;margin:0;background:#dce9ff;color:#154cb4;width:42px;padding:9px}
-#photos .zoom svg{height:22px;margin:0}
+#photos .place small{display:flex;align-items:center;min-height:44px;justify-content:center;overflow-wrap:anywhere;color:inherit}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
-#viewer::backdrop{background:#102849bb}
+#creation{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#creation .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#creation button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#creation #submit-receipt{background:#2159b6;color:white}
+#creation::backdrop,#viewer::backdrop{background:#102849bb}
 #viewer .row{flex-wrap:wrap;margin-bottom:8px}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
@@ -263,7 +265,7 @@ aside.open span{display:inline}
   <div id="photos"></div>
 
   <p id="group-note" role="status"></p>
-  <div class="group-actions"><button id="confirm-group" disabled>Bekræft én kvittering</button><button id="cancel-group">Annuller</button></div>
+  <div class="group-actions"><button id="confirm-group" disabled>Opret kvittering</button><button id="cancel-group">Annuller</button></div>
  </div>
  <div class="source"><span id="folder-path"></span>
  <small>Demo · Fiktive billeder og varelinjer. Ingen forbindelse til Google Drive eller automatisk aflæsning.</small><button onclick="show(6)">Skift mappe</button></div>
@@ -314,9 +316,12 @@ aside.open span{display:inline}
  <small id="folder-status" role="status">Valget gemmes automatisk i denne browser.</small>
  <button onclick="show(5)">Vis kvitteringer →</button>
 </div>
+<dialog id="creation" aria-labelledby="create-question">
+ <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
+ <div class="row"><button autofocus>Annuller</button><button id="submit-receipt">Opret kvittering</button></div>
+</dialog>
 <dialog id="viewer" aria-labelledby="viewer-name">
  <div class="row"><h2 id="viewer-name"></h2><button autofocus>Luk</button></div>
- <div class="row"><button aria-label="Zoom ud">−</button><output>100 %</output><button aria-label="Zoom ind">+</button></div>
  <div class="canvas" tabindex="0"><img alt=""></div>
 </dialog>
 <footer>Designudkast 13 · Fiktive data · Illustrativ rute</footer>
@@ -716,7 +721,7 @@ function renderInbox(){
  for(const [index,photo] of available.entries()){
   const row=body.insertRow(), id='photo-'+index;
   row.innerHTML=`<td><label><input id="${id}" type="checkbox" aria-label="Vælg ${photo.name}"></label></td>
-   <td><button class="preview-photo" aria-label="Forstør ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button></td>
+   <td><button class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button></td>
    <td><label for="${id}">${photo.name}</label></td>`;
   row.querySelector('button').onclick=e=>openViewer(photo,e.currentTarget);
   row.querySelector('input').onchange=e=>{
@@ -732,19 +737,10 @@ function updateSelection(){
 const viewer=document.querySelector('#viewer');
 function openViewer(photo,trigger){
  const img=viewer.querySelector('img');
- const [close,minus,plus]=viewer.querySelectorAll('button');
+ const close=viewer.querySelector('button');
  viewer.querySelector('h2').textContent=photo.name;
  img.src=photo.src;
  img.alt=photo.alt;
- function zoom(percent){
-  img.style.width=percent+'%';
-  viewer.querySelector('output').textContent=percent+' %';
-  minus.disabled=percent===100;
-  plus.disabled=percent===300;
-  minus.onclick=()=>zoom(percent-50);
-  plus.onclick=()=>zoom(percent+50);
- }
- zoom(100);
  close.onclick=()=>viewer.close();
  viewer.onclose=()=>trigger.focus();
  viewer.showModal();
@@ -768,13 +764,11 @@ function orderPhotos(){
  }
  for(const photo of chosen){
   const tile=document.createElement('figure');
-  tile.innerHTML=`<button class="place" aria-label="Placér ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"><span class="rank"></span><small>${photo.name}</small></button>
-   <button class="zoom" aria-label="Forstør ${photo.name}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10H14M10 6V14"/></svg></button>`;
+  tile.innerHTML=`<button class="place" aria-label="Placér ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"><span class="rank"></span><small>${photo.name}</small></button>`;
   tile.querySelector('.place').onclick=()=>{
    ordered=ordered.includes(photo)?ordered.filter(p=>p!==photo):[...ordered,photo];
    update();
   };
-  tile.querySelector('.zoom').onclick=e=>openViewer(photo,e.currentTarget);
   grid.append(tile);
  }
  update();
@@ -786,7 +780,14 @@ collect.onclick=()=>{
  grouping.querySelector('h2').focus();
 };
 document.querySelector('#cancel-group').onclick=()=>{showReceipts();inbox.querySelector('input').focus()};
+const creation=document.querySelector('#creation');
+creation.querySelector('button').onclick=()=>creation.close();
 confirmGroup.onclick=()=>{
+ if(!grouping.hidden&&chosen.length&&ordered.length===chosen.length)creation.showModal();
+};
+document.querySelector('#submit-receipt').onclick=()=>{
+ if(!creation.open)return;
+ creation.close();
  if(grouping.hidden||!chosen.length||ordered.length!==chosen.length)return;
  const group=[...ordered];
  available=available.filter(photo=>!group.includes(photo));
