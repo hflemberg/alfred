@@ -7,3 +7,7 @@ Reference revision dc9a404. The owner needs to combine overlapping images manual
 - Compare the original list and proposed change separately. Review the grouping screen at both widths. Never overwrite accepted references without review.
 
 Run npm ci, npx playwright install chromium --only-shell and npm test in this directory on Windows. The reference captures use the locked Chromium build and Windows system fonts.
+
+## Two-table revision
+
+At 9ecb143 all five checks passed. Preserve list-original and group snapshots for review. New inbox and review snapshots capture the deliberate replacement of the separate selection screen. Compare before approval. Vitest checks zero, single and multiple checkbox states. Playwright checks one row per confirmed receipt, ordered photos, cancellation, filter reset, folder isolation and bank-match blocking. Thumbnails are inline fixtures. No network loading or authentication is simulated.
