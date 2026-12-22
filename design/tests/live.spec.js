@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test')
 const {readFileSync}=require('node:fs')
 test('live navigation separates owner routes from demo settings',async({page})=>{
  const hosted=process.env.ALFRED_INTEGRATION_TEST==='1'
- const base=hosted?'http://127.0.0.1:5188':'http://preview.invalid'
+ const base=hosted?'https://127.0.0.1:5188':'http://preview.invalid'
  if(!hosted) await page.route('**/*',route=>{
    const file=new URL(route.request().url()).pathname==='/'?'../index.html':'../../src/Alfred.Draft/live.html'
    return route.fulfill({contentType:'text/html',body:readFileSync(file)})

@@ -1,8 +1,8 @@
-﻿# Bank preview
+# Bank preview
 
 Use [Enable Banking registration](https://enablebanking.com/docs/api/quick-start/) with account information access only. Test in sandbox first. Restricted production requires [linking your accounts](https://enablebanking.com/docs/api/linked-accounts) separately before the owner can initiate consent in Alfred. Check terms and charges before production use.
 
-Register the precise callback for that deployment, for example `http://127.0.0.1:5188/live/bank/callback` for local use if the provider allows it or `https://<test-host>/live/bank/callback` on Azure. Use a user-only local folder outside Git for the downloaded PEM. In PowerShell from the repository root, run:
+Register the precise callback for that deployment, for example `https://127.0.0.1:5188/live/bank/callback` for local use if the provider allows it or `https://<test-host>/live/bank/callback` on Azure. Use a user-only local folder outside Git for the downloaded PEM. In PowerShell from the repository root, run:
 
 ```powershell
 ./infra/Set-Bank.ps1 -ApplicationId (Read-Host 'Application ID') -PrivateKeyPath (Read-Host 'Path to private PEM')

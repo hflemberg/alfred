@@ -1,4 +1,4 @@
-﻿const {test,expect}=require('@playwright/test')
+const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const inbox=page=>page.getByRole('tab',{name:'Uidentificerede billeder'})
 async function checkCount(page,n){
@@ -7,7 +7,7 @@ async function checkCount(page,n){
 }
 test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
- await page.goto(process.env.ALFRED_INTEGRATION_TEST === '1' ? 'http://127.0.0.1:5188/' :
+ await page.goto(process.env.ALFRED_INTEGRATION_TEST === '1' ? 'https://127.0.0.1:5188/' :
    process.env.ALFRED_LOCAL_TEST === '1' ? 'http://127.0.0.1:5187/' : pathToFileURL(require('node:path').resolve('../index.html')).href)
  await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
  // Leave the hover rail before capturing the collapsed-navigation state.
