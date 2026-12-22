@@ -4,6 +4,8 @@ Alfred is the working name for a personal assistant that brings your calendar, f
 
 ## Project map
 
+- [Run the interactive draft](docs/preview.md) locally or in the authenticated Azure test environment.
+
 - [Product brief](docs/product.md) covers the original scope and open questions.
 - [Use cases](docs/use-cases/README.md) distinguish the demo from required behavior. See [account ordering](docs/use-cases/accounts.md#application-acceptance-tests), [category rules](docs/use-cases/transactions.md#application-acceptance-tests), [photo grouping](docs/use-cases/receipts.md#application-acceptance-tests) and [bank matching](docs/use-cases/receipt-details.md#application-acceptance-tests).
 - [Design](design/) holds mockups and synthetic examples.
@@ -12,8 +14,8 @@ Alfred is the working name for a personal assistant that brings your calendar, f
 - [Azure hosting](docs/azure.md) covers separate test and production environments, each with a paid Azure SQL Basic database.
 - [Banking integration](docs/banking-integration.md) explores importing bank records.
 - [Infrastructure](infra/) holds Azure Bicep work.
-- [Source](src/) is reserved for application code.
+- [Source](src/) contains the .NET draft host.
 - [Delivery](docs/delivery.md) describes GitHub setup and how selected work reaches production.
 - [Agent instructions](AGENTS.md) define the orchestrator and worker roles.
 
-The project is in design review. No application or cloud resources have been deployed by this draft.
+The draft uses synthetic data. Live integrations and persistent banking data are outside its scope.

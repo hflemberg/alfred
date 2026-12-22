@@ -7,7 +7,7 @@ async function checkCount(page,n){
 }
 test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
- await page.goto(pathToFileURL(require('node:path').resolve('../index.html')).href)
+ await page.goto(process.env.ALFRED_LOCAL_TEST === '1' ? 'http://127.0.0.1:5187/' : pathToFileURL(require('node:path').resolve('../index.html')).href)
  await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
  // Leave the hover rail before capturing the collapsed-navigation state.
  await page.mouse.move(page.viewportSize().width-4,8)
