@@ -3,10 +3,11 @@ using System.Text;
 using Microsoft.AspNetCore.Http;
 static void Require(bool result) { if (!result) throw new Exception("Receipt test failed"); }
 if (args.Contains("--example")) { Console.Write(ReceiptDrive.Render([("Billede 01.jpg","sample"),("Billede 02.heic",null)],"page2")); return; }
+await FederationChecks.Run();
 var handler = new Fake();
 var drive = new ReceiptDrive(new HttpClient(handler), "folder", _ => Task.FromResult("synthetic"));
 var page = await drive.List(null, default);
-Require(page.Contains("&lt;test&gt;.jpg") && !page.Contains("<test>") && page.Contains("Næste"));
+Require(page.Contains("&lt;test&gt;.jpg") && !page.Contains("<test>") && page.Contains("NÃ¦ste"));
 Require(handler.Count == 1);
 Require(await drive.Read("not/a/file",default) is null && handler.Count == 1);
 Require(await drive.Read("outsider",default) is null && handler.Count == 2);

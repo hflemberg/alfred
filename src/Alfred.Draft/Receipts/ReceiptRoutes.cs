@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Google.Apis.Auth.OAuth2;
@@ -37,7 +37,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     static bool Valid(string? id) => id != null && Regex.IsMatch(id, @"\A[A-Za-z0-9_-]{1,256}\z");
     public static ReceiptDrive Configure()
     {
-        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false })
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false })
         { MaxResponseContentBufferSize = 16*1024*1024, Timeout = TimeSpan.FromSeconds(25) };
         try
         {
@@ -45,7 +45,8 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             var cloud = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));
             var id = cloud ? Environment.GetEnvironmentVariable("ALFRED_DRIVE_FOLDER") : File.ReadAllText(Path.Combine(dir,"folder.txt")).Trim();
             if (!Valid(id)) throw new InvalidDataException();
-            var bytes = cloud ? Convert.FromBase64String(Environment.GetEnvironmentVariable("ALFRED_DRIVE_KEY_BASE64")!) : File.ReadAllBytes(Path.Combine(dir,"service-account.json"));
+            if (cloud) return new ReceiptDrive(http,id!,DriveFederation.FromEnvironment(http).Token);
+            var bytes = File.ReadAllBytes(Path.Combine(dir,"service-account.json"));
             using var json = JsonDocument.Parse(bytes);
             var data = json.RootElement;
             if (data.GetProperty("type").GetString() != "service_account") throw new InvalidDataException();
