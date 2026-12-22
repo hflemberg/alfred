@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 static void Require(bool result) { if (!result) throw new Exception("Receipt test failed"); }
+if (args.Contains("--example")) { Console.Write(ReceiptDrive.Render([("Billede 01.jpg","sample"),("Billede 02.heic",null)],"page2")); return; }
 var handler = new Fake();
 var drive = new ReceiptDrive(new HttpClient(handler), "folder", _ => Task.FromResult("synthetic"));
 var page = await drive.List(null, default);
