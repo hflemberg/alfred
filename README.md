@@ -18,4 +18,4 @@ Alfred is the working name for a personal assistant that brings your calendar, f
 - [Delivery](docs/delivery.md) describes GitHub setup and how selected work reaches production.
 - [Agent instructions](AGENTS.md) define the orchestrator and worker roles.
 
-The draft uses synthetic data. Live integrations and persistent banking data are outside its scope.
+The demo uses synthetic data. For separate owner-only connections see the [integration preview](docs/preview.md#owner-connections).

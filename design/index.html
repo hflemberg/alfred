@@ -289,8 +289,9 @@ aside.open span{display:inline}
  <div id="receipt-view" hidden></div>
 </div>
 <div id="settings" hidden>
+ <p id="owner-path" hidden><a href="/live">Åbn egne data</a> · Adskilt fra demoen</p>
  <h2>Kvitteringer fra Google Drive</h2>
- <small>Demo · Mapperne er fiktive. Alfred har ikke adgang til Google Drive.</small>
+ <small>Demo · Mapperne er fiktive og viser kun eksempler.</small>
  <label for="folder">Mappe med kvitteringer</label>
  <select id="folder">
   <option value="main">Mit drev › Kvitteringer</option>
@@ -312,6 +313,7 @@ aside.open span{display:inline}
 <footer>Designudkast 13 · Fiktive data · Illustrativ rute</footer>
 </main>
 <script>
+document.getElementById('owner-path').hidden = !/^https?:$/.test(location.protocol)
 const tabs=[...document.querySelectorAll('aside nav button')], cards=[...document.querySelectorAll('article')];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;

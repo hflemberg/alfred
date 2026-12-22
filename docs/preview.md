@@ -1,5 +1,22 @@
 # First interactive preview
 
+## Owner connections
+
+The root page remains a synthetic demo. Open **Indstillinger → Åbn egne data** or go to [Egne data](http://127.0.0.1:5188/live) for separate, read-only provider views. These pages never fall back to simulated balances or images. Setup is described in the [bank](../src/Alfred.Draft/Bank/README.md) and [receipt](../src/Alfred.Draft/Receipts/README.md) notes.
+
+Run on a trusted single-user workstation. Local mode trusts loopback connections, including other local processes. Do not expose this port via proxies, tunnels or shared machines. Keep keys outside the checkout. Restart after configuration changes. Do not record screenshots or browser traces of private pages.
+
+```powershell
+dotnet publish src/Alfred.Draft -c Release -o artifacts/owner
+$env:ALFRED_TEST_DLL = 'artifacts/owner/Alfred.Draft.dll'
+node --test src/host.test.mjs
+dotnet artifacts/owner/Alfred.Draft.dll --local-draft true --urls http://127.0.0.1:5188
+```
+
+In the UI test shell below, set `$env:ALFRED_INTEGRATION_TEST='1'` instead of ALFRED_LOCAL_TEST to test the hosted integration hub at 5188. The hub tests stop before any actual provider data appears. The original 5187 instructions are for the isolated demo workflow.
+
+For an existing test site, use ZIP deployment only after verifying Easy Auth requires the expected owner. Do not reapply the initial test template over existing provider settings. Package only a clean publish directory, excluding configuration secrets and private files. Never enable HTTP request logging for callback URLs.
+
 The .NET 10 host packages the Danish mockup from [design](../design/index.html). Use synthetic data only. Browser preferences may persist, but receipt grouping is session-only. This preview does not provision SQL, register viewers, contact a bank or connect to Drive.
 
 ## Run locally

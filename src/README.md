@@ -1,6 +1,6 @@
 # Alfred draft host
 
-This temporary .NET 10 host packages the synthetic interactive design without a database or live integrations. It serves only the design at / and version status at /health. Run from the repository root with .NET 10 SDK and Node 22+.
+This temporary .NET 10 host packages the synthetic interactive design at /, version status at /health, and [owner connections](../docs/preview.md#owner-connections) under /live. Run from the repository root with .NET 10 SDK and Node 22+.
 
 ```powershell
 dotnet publish src/Alfred.Draft -c Release -o artifacts/host

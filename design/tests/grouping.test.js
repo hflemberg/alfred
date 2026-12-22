@@ -2,6 +2,10 @@
 import {it,expect} from 'vitest'
 import {within,fireEvent} from '@testing-library/react'
 import {readFileSync} from 'node:fs'
+it('provides distinct real data routes and a demo return',()=>{
+ document.body.innerHTML=readFileSync('../../src/Alfred.Draft/live.html','utf8')
+ expect(within(document.body).getAllByRole('link').map(a=>a.getAttribute('href')).sort()).toEqual(['/','/live/bank','/live/receipts'])
+})
 it('requires explicit selection and confirmation',()=>{
  const html=readFileSync('../index.html','utf8')
  document.body.innerHTML=html
