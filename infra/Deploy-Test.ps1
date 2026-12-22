@@ -44,13 +44,14 @@ if ($Prepare) {
     }
 }
 $parameters = @('--resource-group',$group,'--template-file',$template,'--parameters',"siteName=$name","clientId=$id","ownerId=$owner")
+$existing = Invoke-AzureCli webapp list -g $group --query "[?name=='$name'].name" -o tsv
+if (!$existing) { $parameters += 'preserveSettings=false' }
 if (!$Deploy) {
-    Invoke-AzureCli deployment group what-if @parameters
+    Invoke-AzureCli deployment group what-if @parameters --result-format ResourceIdOnly
     return
 }
-# Reapplying the initial Bicep settings would erase provider configuration.
+# Avoid unnecessary infrastructure changes during application releases.
 # Existing deployments are ZIP-only and must pass the same owner check below.
-$existing = Invoke-AzureCli webapp list -g $group --query "[?name=='$name'].name" -o tsv
 if (!$existing) {
     Invoke-AzureCli deployment group create @parameters -o none
 }

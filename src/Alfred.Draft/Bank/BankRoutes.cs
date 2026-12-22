@@ -1,14 +1,15 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 public static class BankRoutes
 {
+    sealed record Pending(string State, string Bank, DateTime ValidUntil);
     const string Home = "/live/bank";
     const string Cookie = "alfred-bank";
     static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
@@ -26,35 +27,28 @@ public static class BankRoutes
 
     public static void MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
     {
-        var config = app.Configuration.GetSection("Bank");
-        var api = new HttpClient(testHandler ?? new HttpClientHandler {AllowAutoRedirect=false, UseCookies=false})
-        {
-            BaseAddress = new Uri("https://api.enablebanking.com/"), Timeout = TimeSpan.FromSeconds(20)
-        };
+        // With a database the consent and imports persist. Without one the in-memory preview remains.
+        var store = app.Services.GetService<BankStore>();
+        var factory = app.Services.GetService<IDbContextFactory<AlfredDb>>();
+        var api = app.Services.GetService<EnableBanking>() ?? new EnableBanking(app.Configuration, testHandler);
         var cache = new MemoryCache(new MemoryCacheOptions {SizeLimit=128});
         app.Lifetime.ApplicationStopped.Register(() => { cache.Dispose(); api.Dispose(); });
         var gate = new object();
-        bool configured = Guid.TryParse(config["ApplicationId"],out var kid)
-            && (!string.IsNullOrWhiteSpace(config["PrivateKey"]) || File.Exists(config["PrivateKeyPath"]))
-            && Uri.TryCreate(config["RedirectUri"], UriKind.Absolute, out var callback)
-            && callback.AbsolutePath == Home+"/callback" && (callback.Scheme=="https" ||
-                (callback.Scheme=="http" && callback.IsLoopback && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))));
+        var configured = api.Configured;
+        Task<JsonNode> Call(string path, CancellationToken ct, object? data = null) => api.Call(path, ct, data);
 
-        async Task<JsonNode> Call(string path, CancellationToken ct, object? data = null)
+        async Task<Dictionary<string,int>> Directory(CancellationToken ct)
         {
-            static string Encode(object part) => WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(part));
-            long iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var unsigned = Encode(new {typ="JWT",alg="RS256",kid})+"."+
-                Encode(new {iss="enablebanking.com",aud="api.enablebanking.com",iat, exp=iat+300});
-            using var rsa = RSA.Create();
-            rsa.ImportFromPem(config["PrivateKey"] ?? await File.ReadAllTextAsync(config["PrivateKeyPath"]!,ct));
-            var sig = rsa.SignData(Encoding.ASCII.GetBytes(unsigned),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
-            using var req = new HttpRequestMessage(data==null ? HttpMethod.Get : HttpMethod.Post,path);
-            req.Headers.Authorization = new("Bearer",unsigned+"."+WebEncoders.Base64UrlEncode(sig));
-            if(data!=null) req.Content=JsonContent.Create(data);
-            using var res=await api.SendAsync(req,ct);
-            res.EnsureSuccessStatusCode();
-            return (await res.Content.ReadFromJsonAsync<JsonNode>(ct))!;
+            var banks=(await Call("aspsps?country=DK",ct))["aspsps"]!.AsArray();
+            var names=banks.GroupBy(a=>a!["name"]!.ToString()).OrderBy(g=>g.Key)
+                .ToDictionary(g=>g.Key,g=>int.TryParse(g.First()!["maximum_consent_validity"]?.ToString(),out var seconds) ? seconds : 0);
+            cache.Set("directory",names,new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(30)));
+            return names;
+        }
+        static string ConnectForm(IEnumerable<string> names, string intro) {
+            var options=string.Concat(names.Select(n=>$"<option>{H(n)}</option>"));
+            return $"<section><h2>Tilslut din bank</h2><p>{intro}</p>"+
+                $"<form method=post action='/live/bank/connect'><label for='bank'>Bank</label><select required name='bank' id='bank'><option value=''>Vælg bank</option>{options}</select><button>Forbind via Enable Banking</button></form></section>";
         }
 
         static string Amount(JsonNode? value, bool debit=false)
@@ -76,6 +70,18 @@ public static class BankRoutes
         });
         const string retry="<p>Forbindelsen er udløbet eller annulleret.</p><a href='/live/bank'>Prøv igen</a>";
         routes.MapGet("",async (HttpContext c) => {
+            if(store!=null)
+            {
+                var connections=await store.Connections(c.RequestAborted);
+                var saved=connections.Count==0 ? "" : await SavedBankPages.Accounts(factory!,connections,c.RequestAborted);
+                string form;
+                try {
+                    form=ConnectForm((await Directory(c.RequestAborted)).Keys,"Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer forbindelsen krypteret og opdaterer hver 24. time.");
+                } catch(Exception) when (connections.Count>0 && !c.RequestAborted.IsCancellationRequested) {
+                    form="<p>Bankoversigten kunne ikke hentes lige nu.</p>";
+                }
+                return Page(saved+form);
+            }
             if(cache.TryGetValue(Key(c),out JsonArray? accounts) && accounts!=null)
             {
                 var html=new StringBuilder("<p>Visning i 30 minutter · Kun læseadgang</p>");
@@ -96,44 +102,60 @@ public static class BankRoutes
                 }
                 return Page(html+"<form method=post action='/live/bank/close'><button>Luk visning</button></form>");
             }
-            var directory=(await Call("aspsps?country=DK",c.RequestAborted))["aspsps"]!.AsArray();
-            var names=directory.Select(a=>a!["name"]!.ToString()).Distinct().Order().ToArray();
-            if(names.Length==0) return Page("<p>Ingen danske banker fundet.</p>");
-            cache.Set("directory",names,new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(30)));
-            var options=string.Concat(names.Select(n=>$"<option>{H(n)}</option>"));
-            return Page("<section><h2>Tilslut din bank</h2><p>Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer kun forbindelsen i hukommelsen i 30 minutter.</p>"+
-                $"<form method=post action='/live/bank/connect'><label for='bank'>Bank</label><select required name='bank' id='bank'><option value=''>Vælg bank</option>{options}</select><button>Forbind via Enable Banking</button></form></section>");
+            var names=(await Directory(c.RequestAborted)).Keys;
+            if(names.Count==0) return Page("<p>Ingen danske banker fundet.</p>");
+            return Page(ConnectForm(names,"Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer kun forbindelsen i hukommelsen i 30 minutter."));
         });
         routes.MapPost("/connect",async (HttpContext c) => {
             var name=(await c.Request.ReadFormAsync())["bank"].ToString();
-            if(cache.Get<string[]>("directory")?.Contains(name)!=true) return Page(retry,400);
+            var directory=cache.Get<Dictionary<string,int>>("directory");
+            // A renewal can start from the saved view, before the directory was listed.
+            if(directory==null && store!=null) directory=await Directory(c.RequestAborted);
+            if(directory==null || !directory.TryGetValue(name,out var maximum)) return Page(retry,400);
             var state=Id();
+            // Saved connections ask for the longest consent the bank supports, at most 180 days.
+            var lifetime = store==null ? TimeSpan.FromDays(1)
+                : TimeSpan.FromSeconds(maximum>3600 ? Math.Min(maximum,180*86400)-600 : 86400);
+            var validUntil=DateTime.UtcNow+lifetime;
             var auth=await Call("auth",c.RequestAborted,new {
-                access=new {valid_until=DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ")},
-                aspsp=new {name,country="DK"},state,redirect_url=config["RedirectUri"],psu_type="personal"
+                access=new {valid_until=validUntil.ToString("yyyy-MM-ddTHH:mm:ssZ")},
+                aspsp=new {name,country="DK"},state,redirect_url=api.RedirectUri,psu_type="personal"
             });
             var url=new Uri(auth["url"]!.ToString());
             if(url.Scheme!="https" || !(url.Host=="enablebanking.com" || url.Host.EndsWith(".enablebanking.com",StringComparison.Ordinal)))
                 return Page(retry,502);
             var id=Id();
-            cache.Set(c.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"]+"|"+id,state,new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(10)));
+            cache.Set(c.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"]+"|"+id,new Pending(state,name,validUntil),new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(10)));
             SetCookie(c,id);
             return Results.Redirect(url.AbsoluteUri);
         });
         routes.MapGet("/callback",async (HttpContext c) => {
             var key=Key(c);
+            Pending pending;
             lock(gate) {
-                if(!cache.TryGetValue(key,out object? saved) || saved is not string state || state!=c.Request.Query["state"].ToString()) return Page(retry,400);
+                if(!cache.TryGetValue(key,out object? saved) || saved is not Pending found || found.State!=c.Request.Query["state"].ToString()) return Page(retry,400);
+                pending=found;
                 cache.Remove(key);
             }
             var code=c.Request.Query["code"].ToString();
             if(string.IsNullOrEmpty(code)) return Page(retry,400);
-            var session=await Call("sessions",c.RequestAborted,new {code});
+            // The code is single use: finish saving even if the browser disconnects.
+            var session=await Call("sessions",app.Lifetime.ApplicationStopping,new {code});
+            if(store!=null)
+            {
+                var connection=await store.SaveConsent(pending.Bank,session,pending.ValidUntil,app.Lifetime.ApplicationStopping);
+                await store.Sync(connection,app.Lifetime.ApplicationStopping);
+                return Results.Redirect(Home);
+            }
             var id=Id();
             cache.Set(c.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"]+"|"+id,session["accounts"]!.AsArray(),
                 new MemoryCacheEntryOptions().SetSize(1).SetAbsoluteExpiration(TimeSpan.FromMinutes(30)));
             SetCookie(c,id);
             return Results.Redirect(Home);
+        });
+        if(store!=null) routes.MapGet("/accounts/{id:long}",async (HttpContext c,long id) => {
+            var (html,status)=await SavedBankPages.Postings(factory!,id,c.Request.Query,c.RequestAborted);
+            return Page(html,status);
         });
         routes.MapPost("/transactions/{index:int}",async (HttpContext c,int index) => {
             if(!cache.TryGetValue(Key(c),out JsonArray? accounts)||accounts==null||index<0||index>=accounts.Count) return Page(retry,400);

@@ -18,7 +18,7 @@ In the UI test shell below, set `$env:ALFRED_INTEGRATION_TEST='1'` instead of AL
 
 For an existing test site, use ZIP deployment only after verifying Easy Auth requires the expected owner. Do not reapply the initial test template over existing provider settings. Package only a clean publish directory, excluding configuration secrets and private files. Never enable HTTP request logging for callback URLs.
 
-The .NET 10 host packages the Danish mockup from [design](../design/index.html). Use synthetic data only. Browser preferences may persist, but receipt grouping is session-only. This preview does not provision SQL, register viewers, contact a bank or connect to Drive.
+The .NET 10 host packages the Danish mockup from [design](../design/index.html). Use synthetic data only. Browser preferences may persist, but receipt grouping is session-only. The demo page does not use SQL, register viewers, contact a bank or connect to Drive. The owner connection pages do, as described above.
 
 ## Run locally
 

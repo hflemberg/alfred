@@ -10,6 +10,29 @@ Register the precise callback for that deployment, for example `https://127.0.0.
 
 Launch the local preview from the same shell on loopback port 5188. For Azure use protected settings `Bank__ApplicationId`, `Bank__RedirectUri` and a Key Vault reference for `Bank__PrivateKey` (PEM). Disable request logging that captures query strings in any reverse proxy. Never copy secrets or callback query strings to chat, issues or logs. Local loopback assumes a trusted single-user machine.
 
-Visit `/live/bank`, select the institution as currently listed in the Danish provider directory, then approve only an expected bank redirect. No payments are requested. Consider the bank's consent screen authoritative. A callback requires a matching single-use browser state within ten minutes. The bank consent request asks for one day. The browser's in-memory account view expires after 30 minutes or process restart. Closing the view forgets this local session but does not revoke bank consent. Revoke at the bank if needed. No SQL import, scheduled sync or transaction pagination here. Shows the first page from the past 30 days. Reloading accounts can consume provider quota.
+Visit `/live/bank`, select the institution as listed in the Danish provider directory, then approve only an expected bank redirect. No payments are requested. Consider the bank's consent screen authoritative. A callback requires a matching single-use browser state within ten minutes.
 
-For isolated synthetic browser tests run `npx playwright test --config bank.config.js` in `design/tests` after installing the existing dependencies. The separate test host uses a generated key and a fake HTTP handler and never requests real bank data. Verify desktop and phone callback flows separately before release.
+## Saved connection
+
+With `Alfred__Database` set, the consent is stored and accounts, balances and booked transactions are imported into SQL.
+
+- The provider session is encrypted with ASP.NET Data Protection. Its key ring lives in SQL, wrapped by the Key Vault key in `Alfred__DataProtectionKey` on Azure and by Windows DPAPI locally.
+- Alfred asks for the longest consent the bank offers, at most 180 days. The bank page and Egne data show a renewal notice from 14 days before expiry and after expiry or revocation. Only the owner's Forny samtykke action starts a new authorization.
+- A background job checks every five minutes and synchronizes each connection every 24 hours, using a database lease. Missed runs coalesce into one. Failures retry after six hours and keep saved data.
+- Accounts are matched on the provider's identification hash and transactions on `entry_reference`, so renewal and replay do not duplicate rows. Rows without a reference are matched on their content and their order among identical rows. A bank that later rewrites such a row would produce a duplicate.
+- Pending items are not imported. Category rules are not applied yet. There is no in-app disconnect. Revoke at the bank to stop access.
+
+Local use with LocalDB:
+
+```powershell
+$env:Alfred__Database = 'Server=(localdb)\MSSQLLocalDB;Database=Alfred;Integrated Security=true'
+dotnet run --project src/Alfred.Draft -- --migrate true
+```
+
+## Preview without a database
+
+Without `Alfred__Database` the consent asks for one day, the in-memory account view expires after 30 minutes or process restart and shows the first page of the past 30 days. Closing the view does not revoke bank consent.
+
+## Tests
+
+`dotnet run --project src/DataChecks` needs SQL Server LocalDB. In `design/tests` run `npx playwright test --config bank.config.js` for the preview and `--config import.config.js` for the saved connection. Both use a generated key and a fake HTTP handler and never request real bank data.

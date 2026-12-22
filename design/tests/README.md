@@ -35,3 +35,20 @@ All 13 checks passed at a18ed73. Verify the total and its accessible description
 ## Processing status
 
 Check all three visible Danish status labels, the Status header and the initial status for new receipts. Retain the table's existing columns and horizontal scrolling on small screens.
+
+## Saved bank connection
+
+Plan written before implementation. Baseline aec100e passed Vitest, 16 design tests, the two bank preview tests and five host tests. The preview without a database stays unchanged, so its bank references must not move.
+
+`npx playwright test --config import.config.js` starts `src/Bank.Tests -- --saved` with a fresh LocalDB database, synthetic provider data and a generated key. Run it at 360 and 1024 pixels.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Consent and first import | Choosing a bank and returning from consent lists the account and balance. |
+| Persistence | Clearing cookies still shows the account. No provider identifier appears in the page. |
+| Account postings | Both provider pages are listed once. No horizontal page scroll. |
+| Filters | Inclusive dates, absolute amount bounds and reset change the visible postings. |
+| Validation and empty result | An invalid date raises an alert and hides results. A search without hits says so. |
+| Consent renewal | An expired session shows an alert with Forny samtykke on the bank page and a notice on Egne data. Saved postings stay visible. Renewing clears both without duplicates. |
+
+`dotnet run --project src/DataChecks` covers migrations, constraints, idempotent replay, reconnect identity, the 24 hour schedule, leases, failures, consent expiry and encryption at rest against LocalDB.

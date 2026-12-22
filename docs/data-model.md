@@ -1,6 +1,6 @@
 # Alfred data model proposal
 
-Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. No database changes have been deployed.
+Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. The schema is deployed to the test environment as the first EF Core migration. Accounts, balances and transactions are imported. Sign-in mapping, grants, categories and receipts have tables but no application behavior yet.
 
 Use SQL Server LocalDB for development and a paid Azure SQL Database Basic database in each hosted environment. Each environment has its own database. Use singular table names in one `dbo` schema. The schema simplifies migrations and foreign keys. Enforce access through the API on every request.
 
