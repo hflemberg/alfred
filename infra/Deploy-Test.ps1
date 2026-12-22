@@ -48,7 +48,12 @@ if (!$Deploy) {
     Invoke-AzureCli deployment group what-if @parameters
     return
 }
-Invoke-AzureCli deployment group create @parameters -o none
+# Reapplying the initial Bicep settings would erase provider configuration.
+# Existing deployments are ZIP-only and must pass the same owner check below.
+$existing = Invoke-AzureCli webapp list -g $group --query "[?name=='$name'].name" -o tsv
+if (!$existing) {
+    Invoke-AzureCli deployment group create @parameters -o none
+}
 $endpoint = "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$group/providers/Microsoft.Web/sites/$name/config/authsettingsV2/list?api-version=2024-11-01"
 $config = (Invoke-AzureCli rest --url $endpoint -o json | ConvertFrom-Json).properties
 $aad = $config.identityProviders.azureActiveDirectory
