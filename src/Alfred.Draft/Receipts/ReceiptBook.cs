@@ -509,7 +509,7 @@ public sealed partial class ReceiptPipeline
         IQueryable<PostingChoice> Choose(IQueryable<Posting> postings) => from p in postings
             join a in db.Accounts on p.AccountId equals a.AccountId
             orderby p.BookingDate, p.PostingId
-            select new PostingChoice(p.PostingId, p.BookingDate, p.Amount, a.Currency, p.Description, a.Name);
+            select new PostingChoice(p.PostingId, p.BookingDate, p.Amount, a.Currency, p.Description, a.CustomName ?? a.Name);
 
         var linked = receipt.PostingId is { } posting
             ? await Choose(db.Postings.Where(p => p.PostingId == posting)).SingleOrDefaultAsync(ct) : null;

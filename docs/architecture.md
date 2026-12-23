@@ -57,7 +57,7 @@ Give each environment a separate database. Use singular table names. All applica
 | Identity | Only the single owner manages provider connections. |
 | Access | A user has a unique issuer and subject pair. A viewer needs a current read grant for each permitted section. Only the owner can change grants. |
 | Calendar | A calendar has many events. Keep timed instants with the source time zone and use dates for all-day events. |
-| Finance | Maintain groups and membership in the database. The owner can reorder accounts within a group. Apply [category rules](use-cases/transactions.md#application-acceptance-tests) to postings and preserve manual overrides. |
+| Finance | The owner maintains account groups, membership, own names and order. Apply [category rules](use-cases/transactions.md#application-acceptance-tests) to postings and preserve manual overrides. |
 | Receipts | A receipt groups one or more ordered photos, potentially overlapping, and one reconciled set of lines. It links to at most one payment. Reading a match requires access to both sections. |
 | Trips | A vehicle has many trips. Device observations may be unassigned until grouped into a trip. |
 | Training | A workout has ordered sets. Each set references an exercise and records reps, optional load and unit. Derive the last load from completed sets. |

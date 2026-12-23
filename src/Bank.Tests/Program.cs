@@ -50,6 +50,15 @@ if (saved)
         await context.SaveChangesAsync(ct);
         return Results.Ok();
     });
+    // Both viewports share the database: put groups and own names back.
+    app.MapPost("/test/plain", async (CancellationToken ct) =>
+    {
+        await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
+        await context.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.AccountGroupId, 1L).SetProperty(a => a.CustomName, (string?)null), ct);
+        await context.AccountGroups.Where(g => g.AccountGroupId != 1).ExecuteDeleteAsync(ct);
+        await context.AccountGroups.ExecuteUpdateAsync(u => u.SetProperty(g => g.Name, "Konti").SetProperty(g => g.Position, 0), ct);
+        return Results.Ok();
+    });
     // Fixed values for screenshots. Consent stays far ahead, so no expiry notice appears.
     app.MapPost("/test/times", async (CancellationToken ct) =>
     {

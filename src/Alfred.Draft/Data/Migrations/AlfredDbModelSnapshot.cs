@@ -53,6 +53,10 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("char(3)");
 
+                    b.Property<string>("CustomName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ExternalAccountId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");

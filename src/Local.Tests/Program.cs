@@ -8,7 +8,7 @@ static void Require(bool result, [System.Runtime.CompilerServices.CallerArgument
 { if (!result) throw new Exception("Local check failed: " + check); }
 
 var suffix = Guid.NewGuid().ToString("N")[..12];
-string sourceName = "AlfredSource_" + suffix, copyName = "AlfredCopy_" + suffix;
+string sourceName = "AlfredSource_" + suffix, copyName = "AlfredCopy_" + suffix, seedName = "AlfredSeed_" + suffix;
 var sourceConnection = $@"Server=(localdb)\MSSQLLocalDB;Database={sourceName};Integrated Security=true";
 AlfredDb Db(string connection) => new(new DbContextOptionsBuilder<AlfredDb>().UseSqlServer(connection).Options);
 AlfredDb Source() => Db(sourceConnection);
@@ -96,6 +96,16 @@ try
         db.Remove(added);
         await db.SaveChangesAsync();
     }
+    // A copy never organised locally takes the source's groups and names.
+    await using (var db = Source())
+    {
+        var group = db.Add(new AccountGroup { Name = "Fra kilden", Position = 1 }).Entity;
+        await db.SaveChangesAsync();
+        await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.AccountGroupId, group.AccountGroupId).SetProperty(a => a.CustomName, "Kildens navn"));
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+        Require((await db.Accounts.SingleAsync()).CustomName == "Kildens navn" && await db.AccountGroups.AnyAsync(g => g.Name == "Fra kilden"));
     foreach (var name in new[] { "AlfredLocal", "Other", "Alfred;Server=tcp:x" })
     {
         try { RealCopy.LocalDatabase(name); Require(false); }
@@ -135,6 +145,12 @@ try
         Require(picture.StatusCode == HttpStatusCode.OK && picture.Content.Headers.ContentType!.MediaType == "image/png");
         Require(drive.Downloads == 1);
 
+        // Groups and names made in the local copy are marked, so a refresh keeps them.
+        Require(await Post("/konti/rediger", ("new-group", "Lokal gruppe")) == HttpStatusCode.Redirect);
+        long local;
+        await using (var db = Copy()) local = (await db.AccountGroups.SingleAsync(g => g.Name == "Lokal gruppe")).AccountGroupId;
+        Require(await Post("/konti/rediger", ($"account-{accountId}-name", "Mit navn"), ($"account-{accountId}-group", local.ToString())) == HttpStatusCode.Redirect);
+
         Require(await Post("/konti/connect", ("bank", "Testbank")) == HttpStatusCode.Conflict);
         Require((await client.GetAsync("/live/bank/callback?code=synthetic&state=x")).StatusCode == HttpStatusCode.Conflict);
         await using (var db = Copy()) await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId)
@@ -145,6 +161,49 @@ try
         await using (var db = Copy()) Require(await db.ReceiptSubmissions.CountAsync() == expected["submissions"]);
         Require(analyzer.Requests.Count == sent);
         await app.StopAsync();
+    }
+
+    // The refresh keeps them, also when the source has another organisation and a new account.
+    await using (var db = Source())
+    {
+        var bank = await db.SourceConnections.SingleAsync(c => c.Provider == BankStore.Provider);
+        db.Add(new AccountGroup { Name = "Senere i kilden", Position = 2 });
+        db.Add(new Account { ConnectionId = bank.ConnectionId, ExternalAccountId = "later", Name = "Ny konto", Position = 7,
+            AccountGroupId = (await db.AccountGroups.SingleAsync(g => g.Name == "Fra kilden")).AccountGroupId });
+        await db.SaveChangesAsync();
+    }
+    for (var run = 0; run < 2; run++)
+    {
+        await RealCopy.Run(sourceConnection, null, copyName);
+        await using var db = Copy();
+        var kept = await db.Accounts.SingleAsync(a => a.ExternalAccountId == "synthetic");
+        var group = await db.AccountGroups.SingleAsync(g => g.AccountGroupId == kept.AccountGroupId);
+        Require(kept.CustomName == "Mit navn" && group.Name == "Lokal gruppe" && kept.Balance == 100);
+        Require(!await db.AccountGroups.AnyAsync(g => g.Name == "Senere i kilden"));
+        // An account the source added since has no local choices and starts in the default group.
+        Require((await db.Accounts.SingleAsync(a => a.ExternalAccountId == "later")).AccountGroupId == 1);
+    }
+
+    // The synthetic data of a fresh local database shows the mockup's groups.
+    var synthetic = WebApplication.CreateBuilder();
+    synthetic.Logging.ClearProviders();
+    synthetic.Configuration["Alfred:Database"] = $@"Server=(localdb)\MSSQLLocalDB;Database={seedName};Integrated Security=true";
+    using (var key = System.Security.Cryptography.RSA.Create(2048))
+    {
+        synthetic.Configuration["Bank:PrivateKey"] = key.ExportPkcs8PrivateKeyPem();
+        synthetic.Configuration["Bank:ApplicationId"] = Guid.NewGuid().ToString();
+        synthetic.Configuration["Bank:RedirectUri"] = "https://localhost:7443/live/bank/callback";
+        synthetic.Services.AddAlfredData(synthetic.Configuration, cloud: false);
+        SyntheticBank.Add(synthetic.Services, synthetic.Configuration);
+        await using var app = synthetic.Build();
+        await using var db = Db(synthetic.Configuration["Alfred:Database"]!);
+        await db.Database.MigrateAsync();
+        await SyntheticBank.Seed(app.Services, default);
+        var groups = await db.AccountGroups.OrderBy(g => g.Position).ToListAsync();
+        var accounts = await db.Accounts.OrderBy(a => a.Position).ToListAsync();
+        Require(groups.Where(g => accounts.Any(a => a.AccountGroupId == g.AccountGroupId)).Select(g => g.Name)
+            .SequenceEqual(["Nemkonto", "Hverdagsforbrug", "Opsparing", "Lån"]));
+        Require(accounts.Count == 11 && accounts.All(a => a.AccountGroupId != 1 && a.Balance != null));
     }
 
     // Without saved settings or a Google sign-in there are no pictures and no call is made.
@@ -195,7 +254,7 @@ try
 finally
 {
     SqlConnection.ClearAllPools();
-    foreach (var name in new[] { sourceName, copyName })
+    foreach (var name in new[] { sourceName, copyName, seedName })
     {
         await using var db = Db($@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true");
         await db.Database.EnsureDeletedAsync();

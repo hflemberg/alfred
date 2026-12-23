@@ -61,7 +61,7 @@ Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, 
 | Frame | Rail width, page heading, date line, cards and tables have the same computed size, colour and type as in the mockup at 360 and 1024 pixels. |
 | I dag, Kalender, Træning, Bil | The four cards are present as in the mockup. No demo name, appointment, amount, exercise, route or city appears. Values are dashes and charts are empty. Card buttons navigate. |
 | Indstillinger | The mockup's folder control, disabled, and the link to Kvitteringer. Below it the developed functions: import from Drive, reading status, the Drive folder view and the bank connection. |
-| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, Ændr rækkefølge with handles, arrow keys and dragging (stored on the server) and the way back. Without accounts the frame stays and offers the bank connection. |
+| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, Ændr rækkefølge with handles, arrow keys and dragging (stored on the server), Navne og grupper (see [account groups](#account-groups-and-own-names)) and the way back. Without accounts the frame stays and offers the bank connection. |
 | Account page | Total card, search, direction, four bounds, note, reset, errors and expandable rows as in the mockup. Filtering happens while typing. Older rows are paged. |
 | Bank connection | Connect, renew, expiry, failure and incomplete history notices appear inside the same design. The callback address is unchanged. |
 | Kvitteringer | The mockup's two tabs, filters, result count and table with its columns and caption. Filtering happens while typing, a row opens the receipt. |
@@ -71,3 +71,23 @@ Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, 
 | Security | No inline script or style. Only the app's own script and style sheet load. A write from another origin is refused on every path. |
 
 `npx playwright test --config app.config.js` runs the host without a database and compares it with the mockup. The bank, saved bank and pipeline configs and `receipt-pages.test.js` cover the pages with data.
+
+## Account groups and own names
+
+Plan written before implementation. Baseline 7cfec04 passed `npm test` in both parts, the app, bank, import and pipeline configs, the host tests, `src/DataChecks`, `src/Receipt.Tests`, `src/ReceiptChecks`, `src/ReceiptTrial` and `src/Local.Tests`. All data in tests is synthetic. The owner asked to create account groups, assign accounts to them and rename both, so the list can look like the mockup.
+
+The mockup has group headings, white boxes of rows, a total card on the account page and reordering with handles. It has no editing of names or groups and no total per group. The additions are one button beside Ændr rækkefølge, the view behind it, a handle on each group heading while ordering, and a small total beside each group name.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Account list | Groups in the owner's order under mockup headings, each with the sum of its balances per currency. A group with an unknown balance shows a dash. Empty groups are left out. Own names replace the bank's everywhere. |
+| Navne og grupper | Create, rename and delete groups, choose each account's group and name, saved together. Every account shows the bank's name and balance, so equal names can be told apart. Keyboard only works. |
+| Delete and clear | Deleting a group returns its accounts to the default group and deletes no account. An emptied account name shows the bank's again, an emptied default group name shows Konti. |
+| Validation | A name over the limit, an empty or repeated group name, or an unknown account or group changes nothing and says why. A write from another origin is refused. |
+| Ordering | Accounts within a group as before. Groups by handle, arrow keys and dragging. A duplicate or unknown ID changes nothing. |
+| Names elsewhere | The total card, posting rows and a receipt's bank links show the own name. |
+| Sync and consent | A new consent, a new provider account ID or a changed identification hash keeps account, name, group and order. The default name is the account description when the bank sends one, then the product name. |
+| Local copy | Groups, names and order made in the local copy survive a refresh. A copy never organised locally takes the source's. |
+| Local synthetic data | A fresh database shows the mockup's groups. |
+
+`import.config.js` covers the pages and new screenshots at 360 and 1024 pixels, `src/DataChecks` the storage rules and consent, `src/Local.Tests` the copy and the synthetic groups. The saved account list, reordering and renewal screenshots change on purpose and need acceptance.

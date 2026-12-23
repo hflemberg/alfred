@@ -16,6 +16,9 @@ public class SourceConnection
 
 public class AccountGroup
 {
+    // Accounts without another group, also after their group is deleted. It cannot be deleted itself.
+    public const long DefaultId = 1;
+    public const string DefaultName = "Konti";
     public long AccountGroupId {get;set;}
     public string Name {get;set;} = "";
     public int Position {get;set;}
@@ -27,7 +30,10 @@ public class Account
     public long AccountGroupId {get;set;} = 1;
     public long? ConnectionId {get;set;}
     public string? ExternalAccountId {get;set;}
+    // The bank's name. Every consent may rewrite it; the owner's own name is kept apart and shown instead.
     public string Name {get;set;} = "";
+    public string? CustomName {get;set;}
+    public string DisplayName => CustomName ?? Name;
     public string Currency {get;set;} = "DKK";
     public decimal? Balance {get;set;}
     public DateTime? BalanceUtc {get;set;}

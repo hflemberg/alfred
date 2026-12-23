@@ -77,3 +77,28 @@ select:disabled{opacity:1}
 /* The mockup frames every div among the pictures. The buttons under a picture are not a tile of their own. */
 .group-images li>div{border:0;padding:0;cursor:auto}
 #inbox .meta a{color:#174eae}
+
+/* Account groups: the sum beside a group's name, the control the mockup lacks and the view behind it. */
+#tools:has(#edit){display:flex;flex-wrap:wrap;gap:0 8px}
+#tools:has(#edit) #notice{flex-basis:100%}
+#tools .button{background:#e1eaff;color:#164796;min-height:44px}
+#tools .button:hover{background:#285dc3;color:white}
+@media(max-width:640px){#tools .button{font-size:12px}}
+#accounts h2{display:flex;align-items:center;gap:8px}
+#accounts h2 span{margin:0;flex-shrink:1;font-weight:600;white-space:normal;overflow-wrap:anywhere;min-width:0}
+#accounts h2 small{margin-left:auto;margin-right:16px;letter-spacing:0;white-space:nowrap}
+#accounts h2.target{outline:2px dashed #285dc3}
+#organise .edit-group{display:block;margin-top:20px}
+#organise .group-name,#organise .new-group{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-bottom:8px}
+#organise .new-group{margin-top:20px}
+#organise label{display:block;flex:1;min-width:0;font-size:13px;font-weight:550}
+#organise input,#organise select{display:block;width:100%;margin-top:5px;font:inherit;font-size:14px;font-weight:400;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px}
+#organise button{justify-content:center;background:#e1eaff;color:#164796;min-height:44px}
+#organise button:hover{background:#285dc3;color:white}
+#organise fieldset{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;border:0;padding:6px;margin:0;min-width:0}
+#organise legend{display:flex;align-items:center;gap:8px;padding:10px 0 0;font-size:12px;color:#536988;overflow-wrap:anywhere}
+#organise legend svg{width:20px;height:20px;margin:0;flex:0 0 20px;fill:none;stroke:#285dc3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#organise .account-group p{padding:6px;font-size:14px;color:#536988}
+#organise .save{margin-top:14px}
+#organise .save button{background:#285dc3;color:white;min-width:120px}
+@media(max-width:450px){#organise fieldset{grid-template-columns:minmax(0,1fr)}}

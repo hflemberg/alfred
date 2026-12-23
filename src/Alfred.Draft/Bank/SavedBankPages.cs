@@ -51,14 +51,18 @@ public static class SavedBankPages
     }
 
     // The list of the design: the sort control, one box per group and one row per account.
-    public static string Overview(string notices, IEnumerable<(string Name, string Rows)> groups, bool sortable, string connect)
+    public static string Overview(string notices, IEnumerable<(string Name, string Rows, string Total, long? Id)> groups, bool sortable,
+        string connect, bool editable = false)
     {
         var html = new StringBuilder(notices)
-            .Append($"<div id=\"tools\"><button id=\"sort\" aria-pressed=\"false\"{(sortable ? "" : " disabled")}>Ændr rækkefølge</button><small id=\"notice\" role=\"status\"></small></div>")
+            .Append($"<div id=\"tools\"><button id=\"sort\" aria-pressed=\"false\"{(sortable ? "" : " disabled")}>Ændr rækkefølge</button>")
+            .Append(editable ? "<a class=\"button\" id=\"edit\" href=\"/konti/rediger\">Navne og grupper</a>" : "")
+            .Append("<small id=\"notice\" role=\"status\"></small></div>")
             .Append("<div id=\"accounts\" role=\"group\" aria-label=\"Kontosaldi i danske kroner\">");
         var number = 0;
-        foreach (var (name, rows) in groups)
-            html.Append($"<h2 id=\"group-{++number}\">{H(name)}</h2><div class=\"account-group\" role=\"group\" aria-labelledby=\"group-{number}\" data-name=\"{H(name)}\">{rows}</div>");
+        foreach (var (name, rows, total, id) in groups)
+            html.Append($"<h2{(id == null ? "" : $" data-group=\"{id}\"")}><span id=\"group-{++number}\">{H(name)}</span>{(total.Length == 0 ? "" : $"<small>{total}</small>")}</h2>")
+                .Append($"<div class=\"account-group\" role=\"group\" aria-labelledby=\"group-{number}\" data-name=\"{H(name)}\">{rows}</div>");
         return html.Append("</div>").Append(connect).Append("<a class=\"button\" id=\"home\" href=\"/\">← Tilbage til i dag</a>").ToString();
     }
 
@@ -67,7 +71,7 @@ public static class SavedBankPages
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
-        var groups = await db.AccountGroups.AsNoTracking().OrderBy(g => g.Position).ToListAsync(ct);
+        var groups = await db.AccountGroups.AsNoTracking().OrderBy(g => g.Position).ThenBy(g => g.AccountGroupId).ToListAsync(ct);
         var now = DateTime.UtcNow;
         string Row(Account a)
         {
@@ -75,12 +79,18 @@ public static class SavedBankPages
             // Only a booked balance goes unmarked.
             var kind = a.Balance != null && a.BalanceType is not ("CLBD" or "ITBD")
                 ? $" title=\"Saldotype {H(a.BalanceType)}, ikke bogført saldo\"" : "";
-            return $"<a href=\"/konti/{a.AccountId}\" data-id=\"{a.AccountId}\" data-name=\"{H(a.Name)}\">{Icon(a.Name)}{H(a.Name)}<span{kind}>{balance}</span></a>";
+            return $"<a href=\"/konti/{a.AccountId}\" data-id=\"{a.AccountId}\" data-name=\"{H(a.DisplayName)}\">{Icon(a.DisplayName)}{H(a.DisplayName)}<span{kind}>{balance}</span></a>";
         }
-        var rows = groups.Where(g => g.Position == 0 || accounts.Any(a => a.AccountGroupId == g.AccountGroupId))
-            .Select(g => (g.Name, string.Concat(accounts.Where(a => a.AccountGroupId == g.AccountGroupId).Select(Row))));
-        return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, accounts.Count > 1, connect);
+        // Empty groups are only shown while editing, except the default one of a list without accounts.
+        var rows = groups.Where(g => accounts.Count == 0 ? g.AccountGroupId == AccountGroup.DefaultId : accounts.Any(a => a.AccountGroupId == g.AccountGroupId))
+            .Select(g => (Group: g, Members: accounts.Where(a => a.AccountGroupId == g.AccountGroupId).ToList()))
+            .Select(g => (g.Group.Name, string.Concat(g.Members.Select(Row)), Sum(g.Members), (long?)g.Group.AccountGroupId));
+        return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, accounts.Count > 1, connect, accounts.Count > 0);
     }
+
+    // What the group holds, per currency. A balance that is not known leaves the sum unknown, never smaller.
+    static string Sum(List<Account> accounts) => string.Join(" · ", accounts.GroupBy(a => a.Currency)
+        .Select(g => g.Any(a => a.Balance == null) ? "—" : Shell.Money(g.Sum(a => a.Balance!.Value), g.Key)));
 
     // The new order of one group. Every other account keeps its place.
     public static async Task<bool> Reorder(IDbContextFactory<AlfredDb> factory, IReadOnlyList<long> order, CancellationToken ct)
@@ -146,7 +156,7 @@ public static class SavedBankPages
         var search = Value("q");
         var path = $"/konti/{account.AccountId}";
 
-        var html = new StringBuilder(Total(account.Name, account.Balance is { } balance ? Shell.Money(balance, account.Currency) : "—"));
+        var html = new StringBuilder(Total(account.DisplayName, account.Balance is { } balance ? Shell.Money(balance, account.Currency) : "—"));
         if (connection != null && BankStore.NeedsRenewal(connection, DateTime.UtcNow))
             html.Append("<div class=notice role=status>Samtykket er udløbet. Posteringerne opdateres ikke.</div>");
         var missing = new List<string>();
@@ -193,7 +203,7 @@ public static class SavedBankPages
                 .Skip((number - 1) * PageSize).Take(PageSize).ToListAsync(ct);
             if (count == 0) html.Append("Ingen matchende posteringer. Prøv en anden konto eller et andet filter.");
             foreach (var p in items)
-                html.Append(Entry(p.Description, p.BookingDate, account.Name, p.Amount, account.Currency, p.PaymentMethod));
+                html.Append(Entry(p.Description, p.BookingDate, account.DisplayName, p.Amount, account.Currency, p.PaymentMethod));
         }
         html.Append("</div>");
         if (pages > 1)

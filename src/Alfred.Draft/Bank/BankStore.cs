@@ -39,7 +39,8 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         return await db.SourceConnections.AsNoTracking().Where(c => c.Provider == Provider).OrderBy(c => c.Name).ToListAsync(ct);
     }
 
-    // Replaces the stored consent. Accounts keep their internal IDs through the stable identification hash.
+    // Replaces the stored consent. Accounts keep their internal IDs through the stable identification hash, and with
+    // them the owner's names, groups and order.
     public async Task<long> SaveConsent(string bank, JsonNode response, DateTime validUntil, CancellationToken ct)
     {
         var shared = response["accounts"]!.AsArray().Where(a => a?["uid"] != null)
@@ -71,6 +72,13 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             foreach (var (data, id) in shared)
             {
                 var account = existing.SingleOrDefault(a => a.ExternalAccountId == id);
+                // The provider lists the other hashes an account may have had. One that no shared account claims is it.
+                if (account == null && data["identification_hashes"] is JsonArray hashes)
+                {
+                    var known = hashes.Select(h => h?.ToString()).ToHashSet();
+                    account = existing.FirstOrDefault(a => known.Contains(a.ExternalAccountId) && shared.All(s => s.Id != a.ExternalAccountId));
+                    if (account != null) account.ExternalAccountId = id;
+                }
                 if (account == null) db.Add(account = new Account { ConnectionId = connection.ConnectionId, ExternalAccountId = id, Position = ++position });
                 // The numbered fallback name stays as it was, also after the owner has moved the account.
                 var name = AccountName(data, account.Position);
@@ -85,8 +93,10 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
 
     static string AccountName(JsonNode data, int position)
     {
-        var name = new[] { data["product"], data["details"], data["name"] }
-            .Select(n => n is JsonValue ? n.ToString().Trim() : null).FirstOrDefault(n => !string.IsNullOrEmpty(n))
+        // "details" describes this account, set by the holder or the bank. "product" is the kind of account, which many
+        // accounts share, and "name" is the holder. A value without a letter is only a number.
+        var name = new[] { data["details"], data["product"], data["name"] }
+            .Select(n => n is JsonValue ? n.ToString().Trim() : null).FirstOrDefault(n => n != null && n.Any(char.IsLetter))
             ?? $"Konto {position + 1}";
         var iban = data["account_id"]?["iban"]?.ToString();
         if (iban is { Length: > 4 }) name += " ··" + iban[^4..];

@@ -35,51 +35,56 @@ rail.addEventListener('focusout', e => { if (!rail.contains(e.relatedTarget)) ex
 document.addEventListener('pointerdown', e => { if (!rail.contains(e.target)) expand(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') expand(false); });
 
-// Account order: handles, arrow keys and dragging, stored on the server.
+// Account and group order: handles, arrow keys and dragging, stored on the server.
 const list = $('#accounts'), sort = $('#sort');
 if (list && sort) {
  const notice = $('#notice');
- const views = $$('.account-group', list).map(group => ({group, links: $$('a[data-id]', group)}));
+ const views = $$('.account-group', list).map(group => ({group, heading: group.previousElementSibling, links: $$('a[data-id]', group)}));
  let editing = false, drag = null;
  const draw = () => {
   for (const view of views) view.group.replaceChildren(...view.links.map((link, at) => editing ? moveRow(view, at) : link));
+  // Groups move among themselves, each with its box.
+  const several = views.filter(view => view.heading.dataset.group).length > 1;
+  for (const view of views) {
+   list.append(view.heading, view.group);
+   $('.handle', view.heading)?.remove();
+   if (editing && several) view.heading.prepend(handleFor(view.heading, 'Flyt gruppen ' + view.group.dataset.name,
+    'h2[data-group]', () => views.indexOf(view), moveGroup, target => views.findIndex(other => other.heading === target)));
+  }
  };
- async function move(view, from, to) {
-  if (!editing || from === to || from < 0 || to < 0 || from >= view.links.length || to >= view.links.length) return;
-  const [link] = view.links.splice(from, 1);
-  view.links.splice(to, 0, link);
-  const name = link.dataset.name;
-  notice.textContent = name + ' er nu nr. ' + (to + 1) + ' af ' + view.links.length + ' i ' + view.group.dataset.name + '.';
-  draw();
-  const handle = $('[data-id="' + link.dataset.id + '"] button', view.group);
-  handle.focus({preventScroll: true});
-  handle.scrollIntoView({block: 'nearest'});
-  const body = new URLSearchParams(view.links.map(item => ['order', item.dataset.id]));
+ const post = async body => {
   try {
    const response = await fetch('/konti/raekkefoelge', {method: 'POST', body});
    if (!response.ok) throw new Error();
   } catch { notice.textContent = 'Rækkefølgen kunne ikke gemmes.'; }
+ };
+ const focus = handle => {
+  handle.focus({preventScroll: true});
+  handle.scrollIntoView({block: 'nearest'});
+ };
+ async function moveGroup(from, to) {
+  if (!editing || from === to || from < 0 || to < 0 || from >= views.length || to >= views.length) return;
+  const [view] = views.splice(from, 1);
+  views.splice(to, 0, view);
+  notice.textContent = view.group.dataset.name + ' er nu nr. ' + (to + 1) + ' af ' + views.length + ' grupper.';
+  draw();
+  focus($('.handle', view.heading));
+  await post(new URLSearchParams(views.map(item => ['group', item.heading.dataset.group])));
  }
- function moveRow(view, at) {
-  const link = view.links[at];
-  const row = document.createElement('div');
-  row.className = 'move-row';
-  row.dataset.id = link.dataset.id;
-  row.textContent = link.dataset.name;
-  if (view.links.length === 1) return row;
+ // A handle moves its row by arrow keys or by dragging it onto another row of the same kind.
+ function handleFor(row, label, kind, position, moveTo, positionOf) {
   const handle = document.createElement('button');
   handle.className = 'handle';
   handle.textContent = '⠿';
-  handle.setAttribute('aria-label', 'Flyt ' + link.dataset.name + ' med pil op eller ned');
+  handle.setAttribute('aria-label', label + ' med pil op eller ned');
   handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
-  row.prepend(handle);
   handle.onkeydown = e => {
    if (!['ArrowUp', 'ArrowDown'].includes(e.key) || drag !== null) return;
    e.preventDefault();
-   move(view, at, at + (e.key === 'ArrowDown' ? 1 : -1));
+   moveTo(position(), position() + (e.key === 'ArrowDown' ? 1 : -1));
   };
   const destination = e => {
-   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.move-row');
+   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(kind);
    return target?.parentElement === row.parentElement ? target : null;
   };
   const cancel = e => {
@@ -102,8 +107,29 @@ if (list && sort) {
    if (drag !== e.pointerId) return;
    const target = destination(e);
    cancel(e);
-   if (target) move(view, at, view.links.findIndex(item => item.dataset.id === target.dataset.id));
+   if (target) moveTo(position(), positionOf(target));
   };
+  return handle;
+ }
+ async function move(view, from, to) {
+  if (!editing || from === to || from < 0 || to < 0 || from >= view.links.length || to >= view.links.length) return;
+  const [link] = view.links.splice(from, 1);
+  view.links.splice(to, 0, link);
+  const name = link.dataset.name;
+  notice.textContent = name + ' er nu nr. ' + (to + 1) + ' af ' + view.links.length + ' i ' + view.group.dataset.name + '.';
+  draw();
+  focus($('[data-id="' + link.dataset.id + '"] button', view.group));
+  await post(new URLSearchParams(view.links.map(item => ['order', item.dataset.id])));
+ }
+ function moveRow(view, at) {
+  const link = view.links[at];
+  const row = document.createElement('div');
+  row.className = 'move-row';
+  row.dataset.id = link.dataset.id;
+  row.textContent = link.dataset.name;
+  if (view.links.length === 1) return row;
+  row.prepend(handleFor(row, 'Flyt ' + link.dataset.name, '.move-row', () => at, (from, to) => move(view, from, to),
+   target => view.links.findIndex(item => item.dataset.id === target.dataset.id)));
   return row;
  }
  sort.onclick = () => {
@@ -111,7 +137,7 @@ if (list && sort) {
   drag = null;
   sort.setAttribute('aria-pressed', String(editing));
   sort.textContent = editing ? 'Færdig' : 'Ændr rækkefølge';
-  notice.textContent = editing ? 'Træk i håndtaget, eller brug piletasterne til at flytte en konto inden for samme gruppe.' : '';
+  notice.textContent = editing ? 'Træk i håndtaget, eller brug piletasterne til at flytte en konto inden for gruppen eller en hel gruppe.' : '';
   draw();
  };
 }

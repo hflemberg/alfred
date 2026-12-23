@@ -33,14 +33,26 @@ public static class CopiedData
         var app = builder.Build();
 
         await using (var db = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync())
-            if (!await db.Database.CanConnectAsync() || (await db.Database.GetPendingMigrationsAsync()).Any())
-                throw new InvalidOperationException("The copy is missing or out of date. Run .\\Copy-RealData.ps1 first.");
+        {
+            if (!await db.Database.CanConnectAsync())
+                throw new InvalidOperationException("The copy is missing. Run .\\Copy-RealData.ps1 first.");
+            // The copy is this PC's own database, so a newer app brings it up to date without a new copy.
+            await db.Database.MigrateAsync();
+        }
 
         app.UseOwnerGuard(azure: false, local: true, owner: null);
         // Everything that would call the bank answers here instead.
         app.Use((context, next) => context.Request.Path == "/konti/connect" || context.Request.Path == "/live/bank/callback"
             ? Shell.Page(Area.Settings, ReceiptPages.Notice(Disabled, true), 409).ExecuteAsync(context)
             : next());
+        // Groups, names or order chosen here are marked, so the next copy keeps them.
+        app.Use(async (context, next) =>
+        {
+            await next();
+            if (HttpMethods.IsPost(context.Request.Method) && context.Response.StatusCode < 400
+                && context.Request.Path.Value is "/konti/rediger" or "/konti/raekkefoelge")
+                await RealCopy.MarkOrganised(database);
+        });
         var receipts = app.MapReceiptRoutes();
         var bank = app.MapBankRoutes();
         app.MapSections(bank.Notice, receipts, bank.Settings);

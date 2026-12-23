@@ -27,7 +27,7 @@ The host takes the menu, styles and behaviour from the mockup. The mockup file i
 
 Open <https://localhost:7443>. This needs the .NET 10 SDK and SQL Server LocalDB, and no Azure, bank or Google account. The first start may ask you to trust the development certificate.
 
-- The data is synthetic and lives in the LocalDB database `AlfredLocal`. Changes are kept between starts. `-Reset` starts over and `-Stop` stops the app.
+- The data is synthetic and lives in the LocalDB database `AlfredLocal`, with accounts grouped as in the mockup. Changes are kept between starts. `-Reset` starts over and `-Stop` stops the app. A database made before the groups existed shows them after `-Reset`.
 - The bank, Google Drive and Document Intelligence are stand-ins inside the process. Nothing is sent from the PC and nothing costs money, although the receipt pages still say a picture is sent to Azure.
 - Connecting a bank goes straight back to the accounts.
 - Nobody signs in: the app answers only this PC. It is a separate project, `src/Alfred.Local`, that is not published for Azure and refuses to start in App Service. `src/host.test.mjs` checks both.
@@ -45,7 +45,9 @@ There is no production environment, so your data is in Azure Test. It is copied 
 
 - The copy needs the Azure sign-in used for deployment. It only reads the Azure database, inside one snapshot, adds a firewall rule for this PC and removes it again. No export file is written.
 - The bank session, the data protection keys and the sign-in tables are not copied. Only row counts are printed.
-- Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them.** Nothing is ever written back.
+- Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them**, except account groups, own account names and order. Nothing is ever written back.
+- Once you have changed groups, names or order in the local copy, a refresh keeps the local ones and ignores those made in Azure Test. Accounts new in Azure Test start in the default group. A copy you never arranged takes Azure Test's. Dropping the database starts over.
+- Starting the app brings the copy's schema up to date, so a new version does not need a new copy.
 - The bank is switched off: no consent, callback or synchronization. No receipt is sent to Document Intelligence, and no background job runs, so nothing costs money. Grouping and matching run after your own edits.
 - "Hent billedliste fra Drev" and the folder view read Google Drive, as in Azure, and change only the local copy. A new file stays unread.
 - The data is real. Keep the PC to yourself and record no screenshots. Delete the database when you are done: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "DROP DATABASE AlfredReal"` with the app stopped.

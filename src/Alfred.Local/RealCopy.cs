@@ -18,6 +18,36 @@ public static class RealCopy
             ? $@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true"
             : throw new ArgumentException("The copy needs its own local database whose name starts with Alfred.");
 
+    const string Organised = "AlfredLocalOrganisation";
+
+    // Remembered in the database itself: the owner has arranged groups, names or order in this copy.
+    public static async Task MarkOrganised(string database)
+    {
+        await using var connection = new SqlConnection(LocalDatabase(database));
+        await connection.OpenAsync();
+        await using var command = new SqlCommand($"IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 0 AND name = N'{Organised}') "
+            + $"EXEC sp_addextendedproperty N'{Organised}', N'yes'", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    // What was arranged locally is set aside before the copy and put back on the same accounts afterwards.
+    const string Keep = """
+        SELECT AccountGroupId, Name, Position INTO #Group FROM AccountGroup;
+        SELECT AccountId, ExternalAccountId, CustomName, AccountGroupId, Position INTO #Account FROM Account;
+        """;
+    const string PutBack = """
+        UPDATE Account SET AccountGroupId = 1;
+        DELETE FROM AccountGroup;
+        SET IDENTITY_INSERT AccountGroup ON;
+        INSERT INTO AccountGroup (AccountGroupId, Name, Position) SELECT AccountGroupId, Name, Position FROM #Group;
+        SET IDENTITY_INSERT AccountGroup OFF;
+        UPDATE a SET CustomName = k.CustomName, AccountGroupId = k.AccountGroupId, Position = k.Position
+            FROM Account a JOIN #Account k ON k.ExternalAccountId = a.ExternalAccountId
+            OR (k.AccountId = a.AccountId AND NOT EXISTS (SELECT 1 FROM #Account x WHERE x.ExternalAccountId = a.ExternalAccountId)
+                AND NOT EXISTS (SELECT 1 FROM Account y WHERE y.ExternalAccountId = k.ExternalAccountId));
+        DROP TABLE #Group, #Account;
+        """;
+
     // Returns the number of rows copied into each table.
     public static async Task<List<(string Table, int Rows)>> Run(string sourceConnection, string? token, string database,
         CancellationToken ct = default)
@@ -44,6 +74,11 @@ public static class RealCopy
             await using var command = new SqlCommand(sql, copy, write) { CommandTimeout = 600 };
             await command.ExecuteNonQueryAsync(ct);
         }
+
+        bool keep;
+        await using (var command = new SqlCommand($"SELECT COUNT(*) FROM sys.extended_properties WHERE class = 0 AND name = N'{Organised}'", copy, write))
+            keep = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+        if (keep) await Execute(Keep);
 
         var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
@@ -77,6 +112,7 @@ public static class RealCopy
             counts.Add((table, bulk.RowsCopied));
         }
 
+        if (keep) await Execute(PutBack);
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] WITH CHECK CHECK CONSTRAINT ALL");
         // Receipts made locally must not collide with copied ones.
         await Execute("""

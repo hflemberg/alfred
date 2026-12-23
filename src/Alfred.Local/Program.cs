@@ -58,8 +58,7 @@ var drive = new FakeDrive { PageSize = 100 };
 var analyzer = new FakeAnalyzer();
 drive.Files = SyntheticFiles();
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
-builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, new FakeBank()));
-builder.Services.AddSingleton<BankStore>();
+SyntheticBank.Add(builder.Services, builder.Configuration);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(new NamedFolder(drive)), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(new ReceiptOptions { Enabled = true });
 builder.Services.AddSingleton(services => new DocumentAnalyzer(new HttpClient(new PlainMerchant(analyzer)), new Uri(FakeAnalyzer.Endpoint),
@@ -94,8 +93,7 @@ return 0;
 // Accounts and postings first, so the receipts find their postings. One file is left unread for the owner to try.
 async Task Seed()
 {
-    var store = app.Services.GetRequiredService<BankStore>();
-    await store.Sync(await store.SaveConsent("Testbank", FakeBank.Consent(), DateTime.UtcNow.AddDays(180), default), default);
+    await SyntheticBank.Seed(app.Services, default);
     var pipeline = app.Services.GetRequiredService<ReceiptPipeline>();
     var unread = drive.Files[^1];
     drive.Files.Remove(unread);

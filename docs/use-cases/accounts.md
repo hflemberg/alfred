@@ -19,6 +19,8 @@ The demo stores order locally. A bank connection, verified balances and cross-de
 
 ## Application acceptance tests
 
-- [ ] Seed groups, group order and membership directly in the database. Verify the app offers no group maintenance or membership changes, including via the API.
-- [ ] As owner, reorder accounts by keyboard and drag within one group. Reload on a second device. Verify identical ordering, stable balances and unchanged group membership.
-- [ ] Submit a cross-group move, duplicate ID or stale order. Reject the entire request without changing any position. A viewer with finance access sees the saved order and cannot reorder.
+- [ ] As owner, open Navne og grupper, create a group, move an account into it and give both a name. Verify the list, the account page and receipt links show the names, and that each group shows its balance sum.
+- [ ] Delete the group and empty the account name. Verify the account is back in the default group under the bank's name, with the same balance and postings.
+- [ ] Renew the bank consent. Verify names, groups and order are unchanged.
+- [ ] As owner, reorder accounts within a group and the groups themselves by keyboard and drag. Reload on a second device. Verify identical ordering and stable balances.
+- [ ] Submit an unknown or duplicate ID, or an invalid name. Reject the entire request without changing anything. A viewer with finance access sees the saved names and order and cannot change them.

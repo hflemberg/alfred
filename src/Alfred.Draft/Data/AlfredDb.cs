@@ -65,12 +65,13 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         model.Entity<AccountGroup>(e => {
             e.ToTable("AccountGroup");
             e.HasKey(x => x.AccountGroupId);
-            e.HasData(new AccountGroup { AccountGroupId = 1, Name = "Konti", Position = 0 });
+            e.HasData(new AccountGroup { AccountGroupId = AccountGroup.DefaultId, Name = AccountGroup.DefaultName, Position = 0 });
         });
         model.Entity<Account>(e => {
             e.ToTable("Account");
             e.HasKey(x => x.AccountId);
             e.Property(x => x.ExternalAccountId).HasMaxLength(200);
+            e.Property(x => x.CustomName).HasMaxLength(100);
             e.Property(x => x.Currency).HasColumnType("char(3)");
             e.Property(x => x.BalanceType).HasMaxLength(10);
             e.Property(x => x.Version).IsRowVersion();

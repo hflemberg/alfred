@@ -453,6 +453,75 @@ try
 
     await RouteChecks();
 
+    // Groups and own names. The bank's name, a new consent and a new identification never overwrite them.
+    static Microsoft.AspNetCore.Http.IFormCollection Form(params (string Key, string Value)[] fields) =>
+        new Microsoft.AspNetCore.Http.FormCollection(fields.ToDictionary(f => f.Key, f => new Microsoft.Extensions.Primitives.StringValues(f.Value)));
+    Task<string?> Save(params (string, string)[] fields) => AccountOrganisation.Save(factory, Form(fields), default);
+    async Task<(List<Account> Accounts, List<AccountGroup> Groups)> Organised()
+    {
+        await using var db = Db();
+        return (await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ToListAsync(),
+            await db.AccountGroups.AsNoTracking().OrderBy(g => g.Position).ToListAsync());
+    }
+    Require(await Save(("new-group", "  Hverdag  "), ("do", "create")) == null);
+    var group = (await Organised()).Groups.Single(g => g.Name == "Hverdag").AccountGroupId;
+    Require(await Save(($"account-{accountId}-name", "Løn <egen>"), ($"account-{accountId}-group", group.ToString()),
+        ("group-1-name", "Øvrige"), ("do", "save")) == null);
+    var organised = await Organised();
+    Require(organised.Accounts.Single() is { CustomName: "Løn <egen>", Name: "Lønkonto ··0001" } own && own.AccountGroupId == group);
+
+    // Nothing is changed by a request with any fault in it.
+    foreach (var fault in new (string, string)[][]
+    {
+        [($"account-{accountId}-name", new string('a', 101))],
+        [($"account-{accountId}-name", "to\nlinjer")],
+        [($"account-{accountId}-group", "999999")],
+        [("account-999999-name", "Ukendt")],
+        [($"group-{group}-name", " ")],
+        [($"group-{group}-name", "øvrige")],
+        [("new-group", "HVERDAG")],
+        [("new-group", new string('a', 61))],
+        [("do", "create")],
+        [("do", "delete-1")],
+        [("do", "delete-999999")]
+    })
+    {
+        var sent = fault.Any(f => f.Item1 == $"account-{accountId}-name") ? fault : [($"account-{accountId}-name", "Ændret"), .. fault];
+        Require(await Save(sent) != null, fault[0].Item1 + " " + fault[0].Item2.Length);
+        var after = await Organised();
+        Require(after.Accounts.Single().CustomName == "Løn <egen>" && after.Groups.Count == 2);
+    }
+
+    // The same account under a new consent: a new provider ID, then a new identification hash as well.
+    bank.Description = "Min egen lønkonto";
+    bank.Generation = 2;
+    await Renew();
+    bank.Hash = "secret-hash-new";
+    bank.Generation = 3;
+    await Renew();
+    organised = await Organised();
+    Require(organised.Accounts.Single() is { CustomName: "Løn <egen>", Name: "Min egen lønkonto ··0001", ExternalAccountId: "secret-hash-new" } kept
+        && kept.AccountId == accountId && kept.AccountGroupId == group);
+    Require((await AccountPage()).Contains(WebUtility.HtmlEncode("Løn <egen>")) && !(await AccountPage()).Contains(WebUtility.HtmlEncode("Min egen lønkonto")));
+    // A description that is only a number says nothing, so the product name is used.
+    bank.Description = "1234 567890";
+    await Renew();
+    Require((await Organised()).Accounts.Single().Name == "Lønkonto ··0001");
+
+    // An emptied name shows the bank's again, and a deleted group gives its accounts back without deleting any.
+    Require(await Save(($"account-{accountId}-name", "  "), ($"group-1-name", ""), ("do", $"delete-{group}")) == null);
+    organised = await Organised();
+    Require(organised.Accounts.Single() is { CustomName: null, AccountGroupId: 1 } && organised.Groups.Single().Name == "Konti");
+
+    // Group order is stored. A repeated or unknown group changes nothing.
+    Require(await Save(("new-group", "Et")) == null && await Save(("new-group", "To")) == null);
+    var order = (await Organised()).Groups.Select(g => g.AccountGroupId).Reverse().ToList();
+    Require(await AccountOrganisation.ReorderGroups(factory, order, default));
+    Require((await Organised()).Groups.Select(g => g.AccountGroupId).SequenceEqual(order));
+    Require(!await AccountOrganisation.ReorderGroups(factory, [order[0], order[0]], default));
+    Require(!await AccountOrganisation.ReorderGroups(factory, [999999], default));
+    Require((await Organised()).Groups.Select(g => g.AccountGroupId).SequenceEqual(order));
+
     await using (var db = Db())
         Require(await db.DataProtectionKeys.AllAsync(k => k.Xml!.Contains("encryptedSecret")) && await db.DataProtectionKeys.AnyAsync());
     Console.WriteLine("Migration, persistence and synchronization checks passed.");
@@ -498,7 +567,8 @@ sealed class Fake(Clock clock) : HttpMessageHandler
     public string? PageError;
     DateTime authorized = clock.Now;
     bool Limited => clock.Now - authorized > TimeSpan.FromHours(1);
-    public string? State, SessionsFail;
+    public string? State, SessionsFail, Description;
+    public string Hash = "secret-hash";
     public Func<Task>? BeforeTransactions;
     string Uid => "secret-uid-" + Generation;
 
@@ -507,7 +577,8 @@ sealed class Fake(Clock clock) : HttpMessageHandler
         authorized = clock.Now;
         return JsonSerializer.SerializeToNode(new {
         session_id = "secret-session-" + Generation,
-        accounts = new[] { new { uid = Uid, identification_hash = "secret-hash", product = "Lønkonto", currency = "DKK",
+        accounts = new[] { new { uid = Uid, identification_hash = Hash, identification_hashes = new[] { Hash, "secret-hash" },
+            details = Description, product = "Lønkonto", name = "Testejer", currency = "DKK",
             account_id = new { iban = "DK0000000000000001" } } } })!;
     }
 
