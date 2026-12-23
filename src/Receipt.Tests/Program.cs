@@ -2,6 +2,8 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 
 // Synthetic only. Default: LocalDB checks. --browser hosts the pages for Playwright. --example prints one page.
+// Dates on screenshots stay the same.
+Shell.Clock = new FixedClock();
 if (args is ["--example", var state]) { Console.OutputEncoding = System.Text.Encoding.UTF8; Console.Write(Examples.Page(state)); return; }
 
 var browser = args.Contains("--browser");
@@ -38,7 +40,7 @@ async Task Reset()
 }
 // The production guard, so a browser form that loses its Origin header fails here too.
 app.UseOwnerGuard(azure: false, local: true, owner: null);
-app.MapReceiptRoutes();
+app.MapSections(drive: app.MapReceiptRoutes());
 
 if (browser)
 {
@@ -101,4 +103,9 @@ sealed class Logs : ILoggerProvider, ILogger
     public void Log<T>(LogLevel level, EventId id, T state, Exception? e, Func<T, Exception?, string> format) =>
         Lines.Enqueue(format(state, e) + e);
     public void Dispose() { }
+}
+
+sealed class FixedClock : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
 }

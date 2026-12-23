@@ -6,72 +6,69 @@ import {execFileSync} from 'node:child_process'
 const pages={}
 beforeAll(()=>{
   execFileSync('dotnet',['build','../../src/Receipt.Tests'],{stdio:'ignore',timeout:170000})
-  for(const state of ['hub','drive','empty','list','unidentified','receipt','linked','disabled','enabled','read'])
+  for(const state of ['drive','empty','list','unidentified','folder','folder-off','receipt','linked','disabled','enabled','read'])
     pages[state]=execFileSync('dotnet',['run','--no-build','--project','../../src/Receipt.Tests','--','--example',state],{encoding:'utf8'})
 },180000)
 const show=state=>{ document.documentElement.innerHTML=pages[state]; return within(document.body) }
+const menu=[['I dag','/'],['Kalender','/kalender'],['Økonomi','/konti'],['Træning','/traening'],['Bil','/bil'],
+  ['Kvitteringer','/kvitteringer'],['Indstillinger','/indstillinger']]
 
-describe('shared live layout',()=>{
-  it.each([['hub','Egne data'],['drive','Kvitteringer'],['list','Kvitteringer'],['unidentified','Kvitteringer'],['receipt','Kvitteringer'],['read','Kvitteringer']])(
-    'gives the %s page the rail, one style block and no outside asset',(state,current)=>{
+describe('shared layout',()=>{
+  it.each([['drive','Kvitteringer'],['list','Kvitteringer'],['unidentified','Kvitteringer'],['receipt','Kvitteringer'],['read','Kvitteringer'],['folder','Indstillinger']])(
+    'gives the %s page the mockup menu and only the app\'s own style sheet and script',(state,current)=>{
     const ui=show(state)
     const rail=within(ui.getByRole('navigation',{name:'Hovedmenu'}))
-    expect(rail.getAllByRole('link').map(a=>[a.getAttribute('aria-label'),a.getAttribute('href')]))
-      .toEqual([['Egne data','/live'],['Konti','/live/bank'],['Kvitteringer','/live/receipts'],['Demo','/']])
+    expect(rail.getAllByRole('link').map(a=>[a.getAttribute('aria-label'),a.getAttribute('href')])).toEqual(menu)
     expect(rail.getByRole('link',{current:'page'}).getAttribute('aria-label')).toBe(current)
     expect(ui.getByRole('main')).toBeTruthy()
-    expect(document.querySelectorAll('style')).toHaveLength(1)
-    expect(document.querySelectorAll('script,link,[style]')).toHaveLength(0)
-  })
-  // Narrow screens lay each row out as labelled lines, so the roles and labels must be in the markup.
-  it('keeps table semantics and cell labels in the list',()=>{
-    const ui=show('list')
-    const table=within(within(ui.getByRole('region',{name:'Kvitteringer'})).getByRole('table'))
-    const headers=table.getAllByRole('columnheader').map(c=>c.textContent)
-    for(const row of table.getAllByRole('row').slice(1)){
-      expect(row.getAttribute('role')).toBe('row')
-      expect([...row.children].map(c=>[c.getAttribute('role'),c.dataset.label])).toEqual(headers.map(h=>['cell',h]))
-    }
-  })
-})
-describe('owner hub',()=>{
-  it('provides distinct real data routes and a demo return',()=>{
-    const ui=show('hub')
-    expect(within(ui.getByRole('main')).getAllByRole('link').map(a=>a.getAttribute('href'))).toEqual(['/live/bank','/live/receipts'])
-    expect(ui.getByRole('link',{name:'Demo'}).getAttribute('href')).toBe('/')
+    expect(document.querySelectorAll('style,[style],script:not([src])')).toHaveLength(0)
   })
 })
 describe('receipt tabs',()=>{
-  it('says when there is no receipt yet and offers an explicit import',()=>{
+  const columns=['Filnavn','Billeder','Status','Dato','Butiksnavn','Totalbeløb']
+  it('keeps the table of the design when there is no receipt yet',()=>{
     const ui=show('empty')
-    expect(ui.getByText('Ingen kvitteringer endnu.')).toBeTruthy()
-    expect(ui.getByText(/Aflæsning er slået fra/)).toBeTruthy()
-    expect(ui.getByRole('button',{name:'Hent billedliste fra Drev'}).closest('form').getAttribute('method')).toBe('post')
-    expect(ui.queryByRole('table')).toBeNull()
-    const tabs=within(ui.getByRole('navigation',{name:'Visning'}))
-    expect(tabs.getByRole('link',{current:'page'}).textContent).toBe('Kvitteringer')
-    expect(tabs.getByRole('link',{name:/Uidentificerede billeder 0/}).getAttribute('href')).toBe('/live/receipts/unidentified')
+    expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(columns)
+    expect(ui.getAllByRole('row')).toHaveLength(1)
+    const [records,images]=ui.getAllByRole('tab')
+    expect(records.getAttribute('aria-selected')).toBe('true')
+    expect(images.getAttribute('href')).toBe('/kvitteringer/uidentificerede')
+    expect(ui.queryByRole('button',{name:'Hent billedliste fra Drev'})).toBeNull()
   })
-  it('lists one row per accepted receipt with its bank state',()=>{
+  it('lists one row per accepted receipt with what the filters read',()=>{
     const ui=show('list')
-    expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(['Filnavn','Billeder','Status','Dato','Butiksnavn','Totalbeløb','Bank'])
-    const [first,second]=ui.getAllByRole('row').slice(1).map(r=>within(r))
-    expect(first.getByRole('link',{name:'Syntetisk <02>.png'}).getAttribute('href')).toBe('/live/receipts/r/7')
-    expect(first.getByText('2 billeder')).toBeTruthy()
-    expect(first.getByText('Ikke matchet')).toBeTruthy()
-    expect(second.getByText('1 billede')).toBeTruthy()
-    expect(second.getByText('Matchet')).toBeTruthy()
-    expect(ui.getByText(/Automatisk aflæsning er slået til.*3 af 450 sider/)).toBeTruthy()
+    expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(columns)
+    const [first,second]=ui.getAllByRole('row').slice(1)
+    expect(within(first).getByRole('link',{name:'Åbn kvittering Syntetisk <02>.png'}).getAttribute('href')).toBe('/kvitteringer/r/7')
+    expect(within(first).getByText('2 billeder')).toBeTruthy()
+    expect(within(first).getByText('100,00 kr.')).toBeTruthy()
+    expect([first.dataset.date,first.dataset.amount,first.dataset.text]).toEqual(['2026-01-02','100','Syntetisk <02>.png Testkøbmanden'])
+    expect(within(second).getByText('1 billede')).toBeTruthy()
+    for(const name of ['Fra og med','Til og med','Min. beløb (kr.)','Maks. beløb (kr.)']) expect(ui.getByLabelText(name)).toBeTruthy()
   })
   it('lets the owner pick unidentified files and says why they wait',()=>{
     const ui=show('unidentified')
     const boxes=ui.getAllByRole('checkbox')
     expect(boxes.map(b=>b.getAttribute('aria-label'))).toEqual(['Vælg Syntetisk 01.png','Vælg Syntetisk <02>.png'])
     expect(boxes.every(b=>!b.checked && b.name==='image')).toBe(true)
-    expect(ui.getByRole('button',{name:'Saml til kvittering'}).closest('form').getAttribute('action')).toBe('/live/receipts/combine')
+    expect(document.querySelector('#collect').closest('form').getAttribute('action')).toBe('/kvitteringer/combine')
     expect(ui.getByText(/Varelinjerne summer ikke.*Muligvis sammen med Syntetisk <03>.png/)).toBeTruthy()
     expect(ui.getByText('Ikke bekræftet',{exact:false})).toBeTruthy()
-    expect(ui.getByRole('link',{name:'Vis Syntetisk 01.png'}).getAttribute('href')).toBe('/live/receipts/1')
+    expect(ui.getByRole('link',{name:'Vis Syntetisk 01.png'}).getAttribute('href')).toBe('/kvitteringer/1')
+    expect(ui.getByRole('link',{name:'Detaljer for Syntetisk 01.png'})).toBeTruthy()
+  })
+})
+describe('receipt folder settings',()=>{
+  it('keeps the folder choice off and offers the import and the reading status',()=>{
+    const ui=show('folder')
+    const folder=ui.getByLabelText('Mappe med kvitteringer')
+    expect([folder.disabled,folder.textContent]).toEqual([true,'Testmappen'])
+    expect(ui.getByText(/Automatisk aflæsning er slået til.*3 af 450 sider/)).toBeTruthy()
+    expect(ui.getByRole('button',{name:'Hent billedliste fra Drev'}).closest('form').getAttribute('method')).toBe('post')
+    expect(ui.getByRole('link',{name:'Vis kvitteringer →'}).getAttribute('href')).toBe('/kvitteringer')
+  })
+  it('says when reading is off',()=>{
+    expect(show('folder-off').getByText(/Aflæsning er slået fra/)).toBeTruthy()
   })
 })
 describe('receipt page',()=>{
@@ -101,7 +98,7 @@ describe('receipt image page',()=>{
   it('has no way to send while reading is off',()=>{
     const ui=show('disabled')
     expect(ui.getByText(/Aflæsning er slået fra/)).toBeTruthy()
-    expect(ui.queryByRole('button')).toBeNull()
+    expect(ui.queryByRole('button',{name:'Send og aflæs'})).toBeNull()
     expect(ui.queryByRole('checkbox')).toBeNull()
   })
   it('requires a ticked confirmation before sending one image',()=>{
@@ -109,13 +106,13 @@ describe('receipt image page',()=>{
     const box=ui.getByRole('checkbox',{name:'Jeg vil sende dette billede til Azure til aflæsning'})
     expect(box.required).toBe(true)
     expect(box.checked).toBe(false)
-    expect(ui.getByRole('button',{name:'Send og aflæs'}).closest('form').getAttribute('action')).toBe('/live/receipts/1/analyze')
+    expect(ui.getByRole('button',{name:'Send og aflæs'}).closest('form').getAttribute('action')).toBe('/kvitteringer/1/analyze')
   })
   it('shows an unconfirmed reading, a total warning and dashes for missing values',()=>{
     const ui=show('read')
     expect(ui.getByText(/Ikke bekræftet/)).toBeTruthy()
     expect(ui.getByText(/Tjek beløb/)).toBeTruthy()
-    expect(within(ui.getByRole('row',{name:/Ulæselig vare/})).getAllByText('—')).toHaveLength(2)
+    expect(within(ui.getByRole('row',{name:/Ulæselig vare/})).getAllByText('—')).toHaveLength(1)
     expect(ui.queryByRole('button',{name:'Send og aflæs'})).toBeNull()
     expect(ui.getByRole('button',{name:'Godkend som kvittering'})).toBeTruthy()
   })

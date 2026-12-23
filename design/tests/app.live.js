@@ -1,0 +1,128 @@
+const {test,expect}=require('@playwright/test')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+const {livePage}=require('./live-layout')
+const app='http://127.0.0.1:53217'
+const mockup=pathToFileURL(resolve('../index.html')).href
+const sections=[['I dag','/','Godmorgen','today'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
+ ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
+ ['Indstillinger','/indstillinger','Indstillinger','settings']]
+// Names, appointments, amounts and places that exist only as examples in the mockup.
+const demo=/Alex|Sofie|Torvehall|Familiemiddag|Styrketræning|Østerbro|Lyngby|København|Frederiksberg|8\.460|15\.000|6\.540|72,5|14,2|112,6|Netto|Matas|REMA|Eksempeldata|Fiktive|Demo/
+
+const menu=page=>page.locator('aside nav > *').evaluateAll(all=>all.map(e=>[e.getAttribute('aria-label'),e.querySelector('svg').innerHTML.replace(/\s*\/?>(<\/\w+>)?/g,'>')]))
+// The heading and date line are as wide as their text, which differs, so only their left edge counts.
+const look=(page,selector)=>page.locator(selector).evaluateAll((all,text)=>all.filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').map(e=>{
+ const s=getComputedStyle(e), box=e.getBoundingClientRect()
+ return [Math.round(box.x),text?0:Math.round(box.width),s.fontSize,s.fontWeight,s.color,s.backgroundColor,s.borderRadius,s.padding]
+}),selector.startsWith('.title')||selector==='article h2')
+const compare=async(page,prepare,selectors)=>{
+ const seen={}
+ for(const [name,address] of [['mockup',mockup],['app',app]]){
+  await page.goto(address==='' ? app : address)
+  await prepare(page,name)
+  seen[name]={}
+  for(const selector of selectors) seen[name][selector]=await look(page,selector)
+ }
+ for(const selector of selectors){
+  expect(seen.mockup[selector].length,selector).toBeGreaterThan(0)
+  expect(seen.app[selector],selector).toEqual(seen.mockup[selector])
+ }
+}
+
+test('the menu is the mockup menu on every section',async({page})=>{
+ await page.goto(mockup)
+ const wanted=await menu(page)
+ for(const [name,path,heading] of sections){
+  await page.goto(app+path)
+  expect(await menu(page),path).toEqual(wanted)
+  await expect(page.getByRole('heading',{level:1,name:heading,exact:true})).toBeVisible()
+  await livePage(page,name)
+ }
+})
+
+test('menu button, pin, keyboard and Escape behave as in the mockup',async({page})=>{
+ await page.goto(app)
+ const rail=page.locator('aside'), button=page.getByRole('button',{name:'Vis eller skjul menu'})
+ // A mouse click would first hover the rail open, so the button's own action is sent alone, as a tap does.
+ await button.dispatchEvent('click')
+ await expect(button).toHaveAttribute('aria-expanded','true')
+ await page.keyboard.press('Escape')
+ await expect(button).toHaveAttribute('aria-expanded','false')
+ // Keyboard focus opens the rail, and Escape closes it again.
+ await page.reload()
+ await page.keyboard.press('Tab')
+ await expect(rail).toHaveClass('open')
+ await page.keyboard.press('Escape')
+ await expect(rail).not.toHaveClass('open')
+ await button.press('Enter')
+ await expect(rail).toHaveClass('open')
+ await page.getByRole('button',{name:'Fastgør menu'}).click()
+ await page.goto(app+'/bil')
+ await expect(page.getByRole('button',{name:'Frigør menu'})).toHaveAttribute('aria-pressed','true')
+ await page.getByRole('link',{name:'Kalender',exact:true}).click()
+ await expect(page).toHaveURL(app+'/kalender')
+})
+
+test('frame, cards and settings have the mockup measures and colours',async({page})=>{
+ await compare(page,async()=>{},['aside','main','.title h1','.title small:first-child','section','article','article h2','article strong','article details'])
+ await compare(page,async(page,name)=>{ await page.getByRole(name==='app'?'link':'button',{name:'Indstillinger',exact:true}).click() },
+  ['.title h1','#settings h2','#settings label','#folder'])
+})
+
+test('nothing shows example data and undeveloped controls do nothing',async({page})=>{
+ for(const [,path] of sections){
+  await page.goto(app+path)
+  expect(await page.getByRole('main').innerText(),path).not.toMatch(demo)
+ }
+ await page.goto(app)
+ await expect(page.getByRole('article')).toHaveCount(4)
+ for(const card of await page.getByRole('article').all()){
+  // No figure in a value: the dates and the month are real.
+  const values=await card.locator('strong, .item').allInnerTexts()
+  expect(values.join(' ')).not.toMatch(/\d/)
+ }
+ await expect(page.locator('article svg path, article svg circle, .bars i')).toHaveCount(0)
+ await page.getByRole('article').filter({hasText:'Bænkpres'}).getByRole('link',{name:'Træning ↗'}).click()
+ await expect(page.getByRole('article')).toHaveCount(1)
+ await expect(page.getByRole('article').getByRole('link')).toHaveCount(0)
+ await page.goto(app+'/konti')
+ await expect(page.getByRole('button',{name:/Opdater konti fra banken/})).toBeDisabled()
+ await expect(page.getByRole('button',{name:'Ændr rækkefølge'})).toBeDisabled()
+ await page.goto(app+'/indstillinger')
+ await expect(page.getByLabel('Mappe med kvitteringer')).toBeDisabled()
+})
+
+test('the receipt section has the mockup tabs, filters and columns when empty',async({page})=>{
+ await page.goto(app+'/kvitteringer')
+ await expect(page.getByRole('columnheader')).toHaveText(['Filnavn','Billeder','Status','Dato','Butiksnavn','Totalbeløb'])
+ await expect(page.getByText('Ingen matchende kvitteringer.')).toBeVisible()
+ const images=page.getByRole('tab',{name:'Uidentificerede billeder'})
+ await page.getByRole('tab',{name:'Kvitteringer'}).focus()
+ await page.keyboard.press('ArrowRight')
+ await expect(images).toBeFocused()
+ await expect(images).toHaveAttribute('aria-selected','true')
+ await expect(page.getByText('Ingen uidentificerede billeder.')).toBeVisible()
+ await expect(page).toHaveURL(app+'/kvitteringer/uidentificerede')
+})
+
+test('old addresses move and writes from elsewhere are refused',async({request})=>{
+ for(const [from,to] of [['/live','/'],['/live/bank','/konti'],['/live/bank/accounts/3?type=in','/konti/3?type=in'],
+  ['/live/receipts','/kvitteringer'],['/live/receipts/unidentified','/kvitteringer/uidentificerede'],['/live/receipts/r/4','/kvitteringer/r/4'],
+  ['/live/receipts/drive?cursor=a','/kvitteringer/drev?cursor=a'],['/index.html','/']]){
+  const response=await request.get(app+from,{maxRedirects:0})
+  expect([response.status(),response.headers().location],from).toEqual([302,to])
+ }
+ const policy=(await request.get(app+'/')).headers()['content-security-policy']
+ expect(policy).toContain("script-src 'self'")
+ expect(policy).not.toContain('unsafe')
+ for(const origin of ['https://other.invalid','null'])
+  expect((await request.post(app+'/konti/connect',{headers:{Origin:origin},form:{bank:'Testbank'}})).status()).toBe(403)
+})
+
+test('every section as it looks without data',async({page})=>{
+ for(const [,path,,name] of sections){
+  await page.goto(app+path)
+  await expect(page).toHaveScreenshot(name+'.png',{fullPage:true})
+ }
+})

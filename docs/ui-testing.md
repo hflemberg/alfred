@@ -29,3 +29,24 @@ Failures, unexplained differences and missing required tests block merge and pro
 5. If no safe rollback exists, recovery fails or retries are exhausted, stop deployments and report the blocker with evidence. Never reset data or reverse a migration unattended. Record outcomes on the PR.
 
 These recovery permissions apply only to test. Follow the [manual production process](delivery.md#from-idea-to-deployment) for live releases. Report any production incident to the owner for a manual rollback decision.
+
+## One app in the mockup design
+
+Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, the build deployed to test). The owner asked for one app that looks and behaves like `design/index.html`, fed by real data. A mockup feature that is not developed keeps its components, has no data and its controls do nothing. The app shows no demo data and no wording the mockup does not have, except what developed functions need. The mockup file stays as the design reference and its own tests do not change. All data in tests is synthetic. All earlier screenshots of live pages are replaced on purpose. The new ones are not accepted by the owner, who judges the UI in the test app.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu | Every page has the mockup's menu button, seven entries in the same order with the same names and icons, and the pin. The current entry is marked. Menu, pin, hover and Escape behave as in the mockup. Keyboard focus shows the names, which the mockup intends but its `onfocusin` assignment never does in a browser. |
+| Frame | Rail width, page heading, date line, cards and tables have the same computed size, colour and type as in the mockup at 360 and 1024 pixels. |
+| I dag, Kalender, Træning, Bil | The four cards are present as in the mockup. No demo name, appointment, amount, exercise, route or city appears. Values are dashes and charts are empty. Card buttons navigate. |
+| Indstillinger | The mockup's folder control, disabled, and the link to Kvitteringer. Below it the developed functions: import from Drive, reading status, the Drive folder view and the bank connection. |
+| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, Ændr rækkefølge with handles, arrow keys and dragging (stored on the server) and the way back. Without accounts the frame stays and offers the bank connection. |
+| Account page | Total card, search, direction, four bounds, note, reset, errors and expandable rows as in the mockup. Filtering happens while typing. Older rows are paged. |
+| Bank connection | Connect, renew, expiry, failure and incomplete history notices appear inside the same design. The callback address is unchanged. |
+| Kvitteringer | The mockup's two tabs, filters, result count and table with its columns and caption. Filtering happens while typing, a row opens the receipt. |
+| Uidentificerede billeder | The mockup's grid, numbered selection order, viewer, button with count and confirmation. Reading status, reason and unconfirmed values stay visible. The receipt is created in the chosen order. |
+| Receipt and file pages | Lines, bank link and removal, corrections, ordering, removal, dissolving, approval and explicit sending keep working. |
+| Old addresses | `/live` and `/live/...` pages redirect to the new addresses with their query. |
+| Security | No inline script or style. Only the app's own script and style sheet load. A write from another origin is refused on every path. |
+
+`npx playwright test --config app.config.js` runs the host without a database and compares it with the mockup. The bank, saved bank and pipeline configs and `receipt-pages.test.js` cover the pages with data.

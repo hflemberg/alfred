@@ -1,16 +1,22 @@
 const {expect}=require('@playwright/test')
-// What every live page shares with the design: the navigation rail, one inline style block,
-// no script or outside asset, and nothing that has to be scrolled sideways.
+const {readFileSync}=require('node:fs')
+const web='../../src/Alfred.Draft/Web/'
+// For pages rendered by a test example, which have no server to fetch the style sheet and script from.
+exports.assets=async page=>{
+ await page.route('**/app.css',route=>route.fulfill({contentType:'text/css',body:readFileSync(web+'mockup.css','utf8')+readFileSync(web+'app.css','utf8')}))
+ await page.route('**/app.js',route=>route.fulfill({contentType:'text/javascript',body:readFileSync(web+'app.js','utf8')}))
+}
+// What every page shares with the design: the menu, only the app's own style sheet and script,
+// and no sideways scroll of the page itself.
 exports.livePage=async(page,current)=>{
  const rail=page.getByRole('navigation',{name:'Hovedmenu'})
  await expect(rail).toBeVisible()
+ await expect(rail.getByRole('link')).toHaveCount(7)
  await expect(rail.getByRole('link',{name:current,exact:true})).toHaveAttribute('aria-current','page')
  expect(await page.evaluate(()=>({
-  styles:document.querySelectorAll('style').length,
-  assets:document.querySelectorAll('script,link,[style]').length,
+  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""])').length,
   wide:document.documentElement.scrollWidth>innerWidth,
-  scrolling:[...document.querySelectorAll('.table')].filter(e=>e.scrollWidth>e.clientWidth).length,
-  // Only true when the content security policy let the style block apply.
+  // Only true when the style sheet was allowed to apply.
   rail:getComputedStyle(document.body).paddingLeft
- }))).toEqual({styles:1,assets:0,wide:false,scrolling:0,rail:'66px'})
+ }))).toEqual({inline:0,wide:false,rail:'66px'})
 }

@@ -12,16 +12,17 @@ static class Examples
 
     public static string Page(string state) => state switch
     {
-        "hub" => LivePage.Hub(""),
-        "long" => ReceiptPages.List([Summary with
+        "long" => Tabs([Summary with
         {
             FileName = "IMG_20260102_123456789_HDR_redigeret_kopi.jpeg",
             Merchant = "Supermarkedetmedetmegetlangtnavnudenmellemrum", Total = -1234567.89m
-        }], 0, Off, null),
+        }], [], true),
         "drive" => ReceiptDrive.Render([("Billede 01.jpg", "sample"), ("Billede 02.heic", null)], "page2"),
-        "empty" => ReceiptPages.List([], 0, Off, null),
-        "list" => ReceiptPages.List([Summary, Summary with { Id = 8, Images = 1, ByOwner = true, Matched = true }], 2, On, null),
-        "unidentified" => ReceiptPages.Unidentified([Read, Waiting], Off, null),
+        "empty" => Tabs([], [], true),
+        "list" => Tabs([Summary, Summary with { Id = 8, Images = 1, ByOwner = true, Matched = true }], [Read, Waiting], true),
+        "unidentified" => Tabs([], [Read, Waiting], false),
+        "folder" => Shell.Render(Area.Settings, Sections.Folder("Testmappen", ReceiptPages.FolderFunctions(On))),
+        "folder-off" => Shell.Render(Area.Settings, Sections.Folder("", ReceiptPages.FolderFunctions(Off))),
         "receipt" => ReceiptPages.Receipt(View, null),
         "linked" => ReceiptPages.Receipt(View with { Linked = View.Choices[0], Choices = [] }, null),
         "disabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: false, null),
@@ -29,4 +30,7 @@ static class Examples
         "read" => ReceiptPages.Detail(new(Read, [new("Kage", 1, 40m), new("Ulæselig vare", null, null)]), analysisEnabled: true, null),
         _ => throw new ArgumentException(state)
     };
+
+    static string Tabs(List<ReceiptSummary> rows, List<ReceiptRow> loose, bool receipts) =>
+        Shell.Render(Area.Receipts, ReceiptPages.Tabs(rows, loose, receipts, null));
 }

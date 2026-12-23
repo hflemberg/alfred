@@ -85,7 +85,7 @@ static class SafetyChecks
         await reset(); options.Enabled = true;
         await pipeline.Import(default);
         azure.SubmitStatus = HttpStatusCode.ServiceUnavailable;
-        var page = await client.PostAsync($"/live/receipts/{await Image("b")}/analyze",
+        var page = await client.PostAsync($"/kvitteringer/{await Image("b")}/analyze",
             new FormUrlEncodedContent([new("confirm", "yes")]));
         Require(page.StatusCode == HttpStatusCode.BadGateway
             && WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync()).Contains("Intet tæller med") && (await Sent()).Rows == 0);
@@ -219,7 +219,7 @@ static class SafetyChecks
             FakeDrive.Raw("m", "Fire.bmp", "image/bmp", Picture(MagickFormat.Bmp, 100, 100))];
         await pipeline.Import(default);
         var urls = new List<string>();
-        foreach (var key in new[] { "t1", "t2", "h", "m" }) urls.Add("/live/receipts/images/" + await Image(key));
+        foreach (var key in new[] { "t1", "t2", "h", "m" }) urls.Add("/kvitteringer/billeder/" + await Image(key));
         drive.Requests.Clear(); drive.Delay = TimeSpan.FromMilliseconds(100);
         var shown = await Task.WhenAll(urls.Concat(urls).Select(u => client.GetAsync(u)));
         drive.Delay = TimeSpan.Zero;

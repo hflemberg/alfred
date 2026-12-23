@@ -77,17 +77,17 @@ static class BookChecks
         Require(azure.Submitted == 6 && (await Of("top")).GroupingRevision == receipt.GroupingRevision);
 
         // Images a browser cannot show are converted.
-        var shown = await client.GetAsync("/live/receipts/images/" + await Image("heic"));
+        var shown = await client.GetAsync("/kvitteringer/billeder/" + await Image("heic"));
         Require(shown.Content.Headers.ContentType?.MediaType == "image/jpeg");
-        shown = await client.GetAsync("/live/receipts/images/" + await Image("pdf"));
+        shown = await client.GetAsync("/kvitteringer/billeder/" + await Image("pdf"));
         Require(shown.Content.Headers.ContentType?.MediaType == "application/pdf");
 
         // Reordering is bound to the revision the owner saw.
         var id = receipt.ReceiptId;
         var bottom = await Image("bottom");
         var top = await Image("top");
-        Require((await Post($"/live/receipts/r/{id}/move", ("revision", receipt.GroupingRevision - 1), ("image", bottom), ("step", -1))).StatusCode == HttpStatusCode.Conflict);
-        Require((await Post($"/live/receipts/r/{id}/move", ("revision", receipt.GroupingRevision), ("image", bottom), ("step", -1))).StatusCode == HttpStatusCode.OK);
+        Require((await Post($"/kvitteringer/r/{id}/move", ("revision", receipt.GroupingRevision - 1), ("image", bottom), ("step", -1))).StatusCode == HttpStatusCode.Conflict);
+        Require((await Post($"/kvitteringer/r/{id}/move", ("revision", receipt.GroupingRevision), ("image", bottom), ("step", -1))).StatusCode == HttpStatusCode.OK);
         view = (await pipeline.View(id, default))!;
         Require(view.Files[0].FileName == "Lang bon 2.png" && view.Summary.ByOwner);
         Require(await pipeline.Move(id, view.Revision, bottom, 1, default) == EditOutcome.Done);
@@ -106,12 +106,12 @@ static class BookChecks
         // Combining by hand. A second identical click changes nothing.
         Require(await pipeline.Dissolve(id, view.Revision, default) == EditOutcome.Done);
         Require(await pipeline.View(id, default) == null);
-        var combined = await Post("/live/receipts/combine", ("image", top), ("image", bottom));
+        var combined = await Post("/kvitteringer/combine", ("image", top), ("image", bottom));
         Require(combined.StatusCode == HttpStatusCode.OK);
         receipt = await Of("top");
         Require(receipt is { GroupingState: "Manual" } && receipt.PostingId == long_ && (await Of("bottom")).ReceiptId == receipt.ReceiptId);
-        Require((await Post("/live/receipts/combine", ("image", top), ("image", bottom))).StatusCode == HttpStatusCode.Conflict);
-        Require((await Post("/live/receipts/combine")).StatusCode == HttpStatusCode.BadRequest);
+        Require((await Post("/kvitteringer/combine", ("image", top), ("image", bottom))).StatusCode == HttpStatusCode.Conflict);
+        Require((await Post("/kvitteringer/combine")).StatusCode == HttpStatusCode.BadRequest);
 
         // A removed match stays removed, and can be set by hand.
         id = receipt.ReceiptId;
@@ -133,11 +133,11 @@ static class BookChecks
         // Corrected values make a new version and keep the lines and the owner's link.
         var later = await Posting(-70m, 6);
         view = (await pipeline.View(id, default))!;
-        Require((await Post($"/live/receipts/r/{id}/correct", ("revision", view.Revision), ("merchant", "Testmarkedet"), ("date", "05-01-2026"),
+        Require((await Post($"/kvitteringer/r/{id}/correct", ("revision", view.Revision), ("merchant", "Testmarkedet"), ("date", "05-01-2026"),
             ("total", "70,00"), ("currency", "dkk"))).StatusCode == HttpStatusCode.OK);
         view = (await pipeline.View(id, default))!;
         Require(view.Summary.Total == 70m && view.Lines.Count == 4 && view.Linked?.Id == long_ && later != long_);
-        Require((await Post($"/live/receipts/r/{id}/correct", ("revision", view.Revision), ("total", "1.000,00"))).StatusCode == HttpStatusCode.BadRequest);
+        Require((await Post($"/kvitteringer/r/{id}/correct", ("revision", view.Revision), ("total", "1.000,00"))).StatusCode == HttpStatusCode.BadRequest);
         await using (var db = Db())
             Require(await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == id && e.MergeVersion == "owner-1" && e.ReviewState == "Confirmed")
                 && await db.ReceiptExtractions.CountAsync(e => e.ReceiptId == id) >= 2);

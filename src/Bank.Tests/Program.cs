@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 // Synthetic browser host. --saved adds a throwaway LocalDB database; the default is the in-memory preview.
 var saved = args.Contains("--saved");
 var port = saved ? 53218 : 53217;
+Shell.Clock = new FixedClock();
 var builder = WebApplication.CreateBuilder(args.Where(a => a != "--saved").ToArray());
 builder.Logging.ClearProviders();
 using var key = RSA.Create(2048);
@@ -20,6 +21,7 @@ if (saved)
     builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, provider));
     builder.Services.AddSingleton<BankStore>();
 }
+builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(), "", _ => throw new InvalidOperationException()));
 var app = builder.Build();
 // The same headers and origin check as the application, so forms behave as they do there.
 app.UseOwnerGuard(azure: false, local: true, owner: null);
@@ -29,14 +31,23 @@ if (saved)
     await db.Database.EnsureDeletedAsync();
     await db.Database.MigrateAsync();
     var store = app.Services.GetRequiredService<BankStore>();
-    app.MapGet("/live", async (CancellationToken ct) => Results.Content(
-        LivePage.Hub(await SavedBankPages.HubNotice(store, ct)), "text/html; charset=utf-8"));
     app.MapPost("/test/expire", async (CancellationToken ct) =>
     {
         provider.Expired = true;
         await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
         await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.NextDueUtc, DateTime.UtcNow.AddMinutes(-1)), ct);
         await store.SyncDue(ct);
+        return Results.Ok();
+    });
+    // A second synthetic account, so there is an order to change.
+    app.MapPost("/test/second", async (CancellationToken ct) =>
+    {
+        await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
+        var first = await context.Accounts.OrderBy(a => a.Position).FirstAsync(ct);
+        if (!await context.Accounts.AnyAsync(a => a.ExternalAccountId == "extra", ct))
+            context.Add(new Account { ConnectionId = first.ConnectionId, ExternalAccountId = "extra", Name = "Opsparing (ferie)",
+                Balance = 2500, BalanceType = "CLBD", Position = 1 });
+        await context.SaveChangesAsync(ct);
         return Results.Ok();
     });
     // Fixed values for screenshots. Consent stays far ahead, so no expiry notice appears.
@@ -64,11 +75,19 @@ if (saved)
         return Results.Ok();
     });
 }
-app.MapBankRoutes(provider);
+// A receipt folder that is not connected, so nothing outside this process is read.
+var drive = saved ? null : app.MapReceiptRoutes();
+var bank = app.MapBankRoutes(provider);
+app.MapSections(bank.Notice, drive, bank.Settings);
 app.Run($"http://127.0.0.1:{port}");
 
 sealed class Clock : TimeProvider
 {
     public TimeSpan Offset;
     public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Offset;
+}
+
+sealed class FixedClock : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
 }

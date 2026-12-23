@@ -56,7 +56,7 @@ async Task RouteChecks()
 
     async Task<string> Begin()
     {
-        var response = await client.PostAsync("/live/bank/connect", new FormUrlEncodedContent([new("bank", "Testbank")]));
+        var response = await client.PostAsync("/konti/connect", new FormUrlEncodedContent([new("bank", "Testbank")]));
         Require(response.StatusCode == HttpStatusCode.Redirect);
         return bank.State!;
     }
@@ -101,7 +101,7 @@ async Task RouteChecks()
     {
         Require(await Task.WhenAny(callback, Task.Delay(TimeSpan.FromSeconds(10))) == callback, "callback returns during a long import");
         Require((await callback).StatusCode == HttpStatusCode.Redirect);
-        Require((await client.GetStringAsync("/live/bank")).Contains("Posteringer hentes"));
+        Require((await client.GetStringAsync("/konti")).Contains("Posteringer hentes"));
     }
     finally { release.SetResult(); }
     for (var wait = 0; wait < 100; wait++)
@@ -111,7 +111,7 @@ async Task RouteChecks()
         await Task.Delay(100);
     }
     bank.BeforeTransactions = null;
-    Require(!(await client.GetStringAsync("/live/bank")).Contains("Posteringer hentes"));
+    Require(!(await client.GetStringAsync("/konti")).Contains("Posteringer hentes"));
     await app.StopAsync();
 }
 
@@ -220,7 +220,7 @@ try
     Require(await store.Sync(id, default));
     var paused = (await store.Connections(default)).Single();
     Require(BankStore.NeedsRenewal(paused, DateTime.UtcNow) && paused.NextDueUtc == null);
-    Require((await SavedBankPages.HubNotice(store, default)).Contains("Forny samtykke"));
+    Require((await SavedBankPages.HomeNotice(store, default)).Contains("Forny samtykke"));
     bank.Requests.Clear();
     await store.SyncDue(default);
     Require(bank.Requests.Count == 0);
@@ -375,7 +375,7 @@ try
     foreach (var amount in new[] { "1.2345", "12.34,5", "1,000.50" })
     {
         var rejected = await AccountPage(("min", amount));
-        Require(rejected.Contains("role=alert") && !rejected.Contains("Testbutik"));
+        Require(rejected.Contains("role=\"alert\">Brug beløb") && !rejected.Contains("Testbutik"));
     }
 
     // The long fetch names no start date, so the provider goes back as far as the bank holds.

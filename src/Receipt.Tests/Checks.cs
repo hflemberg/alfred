@@ -20,7 +20,7 @@ static class Checks
             await using var db = Db();
             return (await db.ReceiptImages.SingleAsync(i => i.FileId == "secret-file-" + key && i.IsCurrent)).Status;
         }
-        async Task<HttpResponseMessage> Send(long id, bool confirmed = true) => await client.PostAsync($"/live/receipts/{id}/analyze",
+        async Task<HttpResponseMessage> Send(long id, bool confirmed = true) => await client.PostAsync($"/kvitteringer/{id}/analyze",
             new FormUrlEncodedContent(confirmed ? [new("confirm", "yes")] : []));
 
         // Reading is off unless the owner sets the server setting.
@@ -47,9 +47,9 @@ static class Checks
         }
 
         // Import lists every page once, downloads nothing and reads nothing.
-        var imported = await client.PostAsync("/live/receipts/import", null);
+        var imported = await client.PostAsync("/kvitteringer/import", null);
         Require(imported.StatusCode == HttpStatusCode.OK);
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         await using (var db = Db())
         {
             Require(await db.ReceiptImages.CountAsync() == 3 && await db.SourceConnections.CountAsync() == 1);
@@ -88,7 +88,7 @@ static class Checks
         // A replaced file keeps the old evidence, suspends the old receipt and needs a new confirmed reading.
         drive.Files[0] = FakeDrive.Image("a", "Nyt navn.png", "2");
         drive.Files[1] = drive.Files[1] with { Name = "Omdøbt.png" };
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         await using (var db = Db())
         {
             Require(await db.ReceiptImages.CountAsync() == 4 && await db.ReceiptImages.CountAsync(i => i.IsCurrent) == 3);
@@ -103,7 +103,7 @@ static class Checks
         var oversized = new byte[4_000_001];
         "%PDF-1.7"u8.CopyTo(oversized);
         drive.Files.Add(FakeDrive.Raw("big", "Stor.pdf", "application/pdf", oversized));
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         Require((await Send(await Id("g"))).StatusCode == HttpStatusCode.UnprocessableEntity);
         Require((await Send(await Id("big"))).StatusCode == HttpStatusCode.UnprocessableEntity);
         drive.Files[0] = drive.Files[0] with { Bytes = [1, 2, 3] };
@@ -113,7 +113,7 @@ static class Checks
 
         // A failed reading stores nothing and can be sent again.
         await reset(); options.Enabled = true;
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         azure.FailNext = 1;
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.BadGateway && await StatusOf("a") == "Failed");
         await using (var db = Db()) Require(await db.ImageExtractions.CountAsync() == 0 && await db.Receipts.CountAsync() == 0);
@@ -122,7 +122,7 @@ static class Checks
 
         // A result that Azure does not delete is logged without receipt data. The reading is still stored.
         await reset(); options.Enabled = true;
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         logs.Lines.Clear();
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);
         Require(!logs.Lines.Any(l => l.Contains("deletion")));
@@ -135,7 +135,7 @@ static class Checks
             Require(logs.Lines.Count(l => l == expected) == 1);
         }
         await reset(); options.Enabled = true;
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         azure.DeleteThrows = true; logs.Lines.Clear();
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);
         Require(logs.Lines.Count(l => l == "Receipt result deletion failed HttpRequestException") == 1);
@@ -153,7 +153,7 @@ static class Checks
 
         // Throttling on submit stops further calls until the requested time. Polling waits and continues.
         await reset(); options.Enabled = true;
-        await client.PostAsync("/live/receipts/import", null);
+        await client.PostAsync("/kvitteringer/import", null);
         azure.ThrottleNext = 1;
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.TooManyRequests && await StatusOf("a") == "Pending");
         var calls = azure.Requests.Count;
@@ -182,10 +182,10 @@ static class Checks
         Require((await Send(await Id("c"))).StatusCode == HttpStatusCode.BadGateway);
 
         // Images are served through internal IDs only, and pages and logs carry no provider data.
-        var image = await client.GetAsync("/live/receipts/images/" + b);
+        var image = await client.GetAsync("/kvitteringer/billeder/" + b);
         Require(image.StatusCode == HttpStatusCode.OK && image.Content.Headers.ContentType?.MediaType == "image/png");
-        Require((await client.GetAsync("/live/receipts/images/999999")).StatusCode == HttpStatusCode.NotFound);
-        var pages = await client.GetStringAsync("/live/receipts") + await client.GetStringAsync("/live/receipts/" + b);
+        Require((await client.GetAsync("/kvitteringer/billeder/999999")).StatusCode == HttpStatusCode.NotFound);
+        var pages = await client.GetStringAsync("/kvitteringer") + await client.GetStringAsync("/kvitteringer/" + b);
         var log = string.Join("\n", logs.Lines);
         Require(!pages.Contains("secret-") && !log.Contains("secret-") && !log.Contains("Testk") && !log.Contains("Syntetisk"));
         Require(log.Contains("AnalyzerException"));
