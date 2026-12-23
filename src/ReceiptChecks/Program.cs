@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 static void Require(bool result) { if (!result) throw new Exception("Receipt test failed"); }
-if (args.Contains("--example")) { Console.Write(ReceiptDrive.Render([("Billede 01.jpg","sample"),("Billede 02.heic",null)],"page2")); return; }
+if (args.Contains("--example")) { Shell.Clock = new FixedClock(); Console.Write(ReceiptDrive.Render([("Billede 01.jpg","sample"),("Billede 02.heic",null)],"page2")); return; }
 await FederationChecks.Run();
 var handler = new Fake();
 var drive = new ReceiptDrive(new HttpClient(handler), "folder", _ => Task.FromResult("synthetic"));
@@ -27,4 +27,10 @@ class Fake : HttpMessageHandler {
       url.Contains("'folder' in parents") ? """{"files":[{"id":"valid","name":"<test>.jpg","mimeType":"image/jpeg"}],"nextPageToken":"next"}""" : throw new Exception();
     return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(data,Encoding.UTF8,data=="image"?"image/jpeg":"application/json") });
  }
+}
+
+// The saved picture of the folder view was taken that day.
+sealed class FixedClock : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => new(2026, 12, 23, 11, 0, 0, TimeSpan.Zero);
 }

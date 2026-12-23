@@ -1,5 +1,7 @@
 const {test,expect}=require('@playwright/test')
 const {livePage}=require('./live-layout')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
 const host='http://127.0.0.1:53218'
 const bank=host+'/konti'
 // Every synthetic provider identifier starts with "secret-".
@@ -82,36 +84,55 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await expect(budget(page)).toBeVisible()
 })
 
-test('the owner changes the account order and the server keeps it',async({page,request})=>{
+const button=(page,name)=>page.getByRole('button',{name,exact:true})
+const notice=page=>page.locator('#notice')
+const rows=page=>page.locator('#accounts .account-group a')
+const headings=page=>page.locator('#accounts h2')
+const groupNames=page=>page.getByLabel('Gruppenavn')
+const editedOrder=page=>groupNames(page).evaluateAll(all=>all.map(input=>input.value))
+const group=page=>button(page,'Gruppér').click()
+async function save(page){
+ await button(page,'Gem').click()
+ await expect(notice(page)).toHaveText('Grupper, navne og rækkefølge er gemt.')
+ await expect(button(page,'Gruppér')).toBeFocused()
+}
+// Two accounts without own names, in the default group, Budget first or second as the other viewport left them.
+async function plain(page,request){
  await connected(page)
  await post(request,'/test/second')
+ await post(request,'/test/plain')
  await page.goto(bank)
- const rows=page.locator('#accounts .account-group a')
- if((await rows.first().innerText()).startsWith('Opsparing')){
-  await page.getByRole('button',{name:'Ændr rækkefølge'}).click()
-  await page.getByRole('button',{name:'Flyt Opsparing (ferie) med pil op eller ned'}).press('ArrowDown')
-  await page.getByRole('button',{name:'Færdig'}).click()
- }
- await expect(rows.first()).toContainText('Budget <Test>')
- await page.getByRole('button',{name:'Ændr rækkefølge'}).click()
- const handle=page.getByRole('button',{name:'Flyt Budget <Test> med pil op eller ned'})
- const saved=page.waitForResponse(r=>r.url().endsWith('/konti/raekkefoelge'))
+}
+
+test('the owner changes the account order and the server keeps it',async({page,request})=>{
+ await plain(page,request)
+ await group(page)
+ if((await page.locator('.edit-row input').first().inputValue()).startsWith('Opsparing'))
+  await button(page,'Flyt Opsparing (ferie) med pil op eller ned').press('ArrowDown')
+ await save(page)
+ await expect(rows(page).first()).toContainText('Budget <Test>')
+ const writes=[]
+ page.on('request',r=>{ if(r.method()==='POST') writes.push(r.url()) })
+ await group(page)
+ const handle=button(page,'Flyt Budget <Test> med pil op eller ned')
  await handle.press('ArrowDown')
- expect((await saved).status()).toBe(200)
- await expect(page.locator('#notice')).toContainText('nr. 2 af 2')
+ await expect(notice(page)).toHaveText('Budget <Test> er nu nr. 2 af 2 i Konti.')
  await expect(handle).toBeFocused()
- await fits(page)
- await shot(page,'saved-reorder')
+ await button(page,'Annuller').click()
+ await expect(rows(page).first()).toContainText('Budget <Test>')
+ expect(writes).toEqual([])
+ await group(page)
+ await handle.press('ArrowDown')
+ await save(page)
+ await expect(rows(page).first()).toContainText('Opsparing (ferie)')
  await page.reload()
- await expect(rows.first()).toContainText('Opsparing (ferie)')
+ await expect(rows(page).first()).toContainText('Opsparing (ferie)')
  // Drag it back.
- await page.getByRole('button',{name:'Ændr rækkefølge'}).click()
- const again=page.waitForResponse(r=>r.url().endsWith('/konti/raekkefoelge'))
- await page.getByRole('button',{name:'Flyt Budget <Test> med pil op eller ned'}).dragTo(page.locator('.move-row').first())
- expect((await again).status()).toBe(200)
+ await group(page)
+ await button(page,'Flyt Budget <Test> med pil op eller ned').dragTo(page.locator('.edit-row').first())
+ await save(page)
  await page.reload()
- await expect(rows.first()).toContainText('Budget <Test>')
- expect((await request.post(bank+'/raekkefoelge',{headers:{Origin:host},form:{order:'999999'}})).status()).toBe(400)
+ await expect(rows(page).first()).toContainText('Budget <Test>')
 })
 
 test('expired consent asks for renewal and keeps saved postings',async({page,request})=>{
@@ -167,41 +188,42 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await expect(notices(page)).toHaveCount(0)
 })
 
-const organise=bank+'/rediger'
-const account=(page,name)=>page.getByRole('group',{name})
-const groups=page=>page.locator('#accounts h2')
-// Saving is offered above and below the list.
-const save=page=>page.getByRole('button',{name:'Gem',exact:true}).last().click()
+const organise=bank+'/grupper'
+const mockup=pathToFileURL(resolve('../index.html')).href
 async function newGroup(page,name){
- await page.getByLabel('Ny gruppe').fill(name)
- await page.getByRole('button',{name:'Opret gruppe'}).click()
- await expect(page.getByRole('status')).toHaveText('Gemt.')
+ await button(page,'+ Tilføj gruppe').click()
+ await expect(groupNames(page).last()).toBeFocused()
+ await groupNames(page).last().fill(name)
 }
+const named=(page,account)=>page.getByLabel('Navn på '+account,{exact:true})
+const chosen=(page,account)=>page.getByLabel('Gruppe for '+account,{exact:true})
 
-test('the owner groups and renames accounts',async({page,request})=>{
- await connected(page)
- await post(request,'/test/second')
- await post(request,'/test/plain')
- await page.goto(bank)
- await page.getByRole('link',{name:'Navne og grupper'}).click()
- await expect(page).toHaveURL(organise)
+test('the owner groups and renames accounts in place',async({page,request})=>{
+ await plain(page,request)
+ await expect(headings(page)).toHaveText(['Konti'])
+ await group(page)
+ await expect(groupNames(page).first()).toBeFocused()
+ await expect(groupNames(page).first()).toHaveValue('Konti')
+ await expect(page.locator('#accounts')).toBeHidden()
  await newGroup(page,'Hverdagsforbrug')
  await newGroup(page,'Opsparing')
- await account(page,/Budget <Test>/).getByLabel('Navn').fill('Budget')
- await account(page,/Budget <Test>/).getByLabel('Gruppe').selectOption('Hverdagsforbrug')
- await account(page,/Opsparing \(ferie\)/).getByLabel('Navn').fill('Ferie')
- await account(page,/Opsparing \(ferie\)/).getByLabel('Gruppe').selectOption('Opsparing')
- // Enter in a field saves, from the keyboard alone.
- await account(page,/Opsparing \(ferie\)/).getByLabel('Navn').press('Enter')
- await expect(page.getByRole('status')).toHaveText('Gemt.')
- await expect(account(page,/Budget <Test>/).getByLabel('Navn')).toHaveValue('Budget')
+ await expect(page.getByText('Ingen konti i gruppen.')).toHaveCount(2)
+ await named(page,'Budget <Test>').fill('Budget')
+ await chosen(page,'Budget <Test>').selectOption('Hverdagsforbrug')
+ await named(page,'Opsparing (ferie)').fill('Ferie')
+ await chosen(page,'Opsparing (ferie)').selectOption('Opsparing')
+ await expect(page.getByText('Bankens navn: Budget <Test>')).toBeVisible()
  await fits(page)
  await noIdentifiers(page)
+ await page.mouse.move(page.viewportSize().width-1,0)
  await shot(page,'saved-organise')
-
- await page.getByRole('link',{name:'← Alle konti'}).click()
- await expect(groups(page)).toHaveText([/^Hverdagsforbrug\s*1\.000,20 kr\.$/,/^Opsparing\s*2\.500,00 kr\.$/])
- await expect(page.locator('#accounts .account-group a')).toHaveText([/^Budget\s*1\.000,20 kr\.$/,/^Ferie\s*2\.500,00 kr\.$/])
+ // Enter in a field saves, from the keyboard alone.
+ await named(page,'Opsparing (ferie)').press('Enter')
+ await expect(notice(page)).toHaveText('Grupper, navne og rækkefølge er gemt.')
+ await expect(headings(page)).toHaveText(['Hverdagsforbrug','Opsparing'])
+ await expect(rows(page)).toHaveText([/^Budget\s*1\.000,20 kr\.$/,/^Ferie\s*2\.500,00 kr\.$/])
+ await fixTimes(page)
+ await expect(headings(page)).toHaveText(['Hverdagsforbrug','Opsparing'])
  await fits(page)
  await shot(page,'saved-groups')
  // The own name follows the account.
@@ -210,43 +232,80 @@ test('the owner groups and renames accounts',async({page,request})=>{
  await expect(page.locator('#total')).not.toContainText('<Test>')
  await expect(posting(page,'Testbutik')).toContainText('Budget')
 
- // Groups move by their handles, stored on the server.
+ // Groups move by button, arrow keys and dragging, the empty default group too.
  await page.goto(bank)
- await page.getByRole('button',{name:'Ændr rækkefølge'}).click()
- const handle=page.getByRole('button',{name:'Flyt gruppen Opsparing med pil op eller ned'})
- const saved=page.waitForResponse(r=>r.url().endsWith('/konti/raekkefoelge'))
- await handle.press('ArrowUp')
- expect((await saved).status()).toBe(200)
- await expect(page.locator('#notice')).toContainText('nr. 1 af 2')
- await expect(handle).toBeFocused()
- await page.reload()
- await expect(groups(page)).toHaveText([/^Opsparing/,/^Hverdagsforbrug/])
- await page.getByRole('button',{name:'Ændr rækkefølge'}).click()
- const again=page.waitForResponse(r=>r.url().endsWith('/konti/raekkefoelge'))
- await page.getByRole('button',{name:'Flyt gruppen Hverdagsforbrug med pil op eller ned'})
-  .dragTo(page.getByRole('heading',{name:/Opsparing/}))
- expect((await again).status()).toBe(200)
- await page.reload()
- await expect(groups(page)).toHaveText([/^Hverdagsforbrug/,/^Opsparing/])
-
- // A refused save says why and keeps what was typed.
- await page.goto(organise)
- await page.getByLabel('Ny gruppe').fill('opsparing')
- await page.getByRole('button',{name:'Opret gruppe'}).click()
- await expect(page.getByRole('alert')).toContainText('findes allerede')
- await expect(page.getByLabel('Ny gruppe')).toHaveValue('opsparing')
- await page.goto(organise)
- // Deleting a group keeps its account, and an emptied name is the bank's again.
- await page.getByRole('button',{name:'Slet gruppen Opsparing'}).click()
- await account(page,/Budget <Test>/).getByLabel('Navn').fill('')
+ await group(page)
+ expect(await editedOrder(page)).toEqual(['Konti','Hverdagsforbrug','Opsparing'])
+ await expect(button(page,'Flyt gruppen Konti op')).toBeDisabled()
+ await button(page,'Flyt gruppen Konti ned').click()
+ await expect(button(page,'Flyt gruppen Konti ned')).toBeFocused()
+ await button(page,'Flyt gruppen Opsparing med pil op eller ned').press('ArrowUp')
+ await expect(notice(page)).toHaveText('Gruppen Opsparing er nu nr. 2 af 3.')
+ await button(page,'Flyt gruppen Opsparing med pil op eller ned').dragTo(page.locator('.group-head').first())
+ expect(await editedOrder(page)).toEqual(['Opsparing','Hverdagsforbrug','Konti'])
+ await groupNames(page).last().fill('Øvrige')
  await save(page)
- await page.goto(bank)
- await expect(page.locator('#accounts .account-group a')).toHaveCount(2)
- await expect(budget(page)).toContainText('Budget <Test>')
- await expect(groups(page)).toHaveText([/^Konti/,/^Hverdagsforbrug/])
+ await page.reload()
+ await group(page)
+ expect(await editedOrder(page)).toEqual(['Opsparing','Hverdagsforbrug','Øvrige'])
 
- expect((await request.post(organise,{headers:{Origin:'https://other.invalid'},form:{'new-group':'Fremmed'}})).status()).toBe(403)
- expect((await request.post(organise,{headers:{Origin:host},form:{'new-group':'x'.repeat(61)}})).status()).toBe(400)
- expect((await request.post(bank+'/raekkefoelge',{headers:{Origin:host},form:{group:'999999'}})).status()).toBe(400)
+ // A refused or failed save keeps what was typed.
+ await newGroup(page,'opsparing')
+ await button(page,'Gem').click()
+ await expect(notice(page)).toHaveText('To grupper kan ikke begge hedde opsparing.')
+ await expect(groupNames(page).last()).toBeFocused()
+ await groupNames(page).last().fill('')
+ await button(page,'Gem').click()
+ await expect(notice(page)).toHaveText('Giv gruppen et navn, eller slet den.')
+ await groupNames(page).last().fill('Ny')
+ await page.route(organise,route=>route.abort())
+ await button(page,'Gem').click()
+ await expect(notice(page)).toHaveText('Ændringerne kunne ikke gemmes. Prøv igen.')
+ await expect(groupNames(page).last()).toHaveValue('Ny')
+ await page.unroute(organise)
+ // Deleting a group keeps its account, and an emptied name is the bank's again.
+ await button(page,'Slet gruppen Opsparing').click()
+ await expect(notice(page)).toHaveText('Opsparing er slettet. Kontiene er flyttet til Øvrige.')
+ await named(page,'Budget <Test>').fill('')
+ await save(page)
+ await page.reload()
+ await expect(headings(page)).toHaveText(['Hverdagsforbrug','Øvrige'])
+ await expect(rows(page)).toHaveCount(2)
+ await expect(budget(page)).toContainText('Budget <Test>')
+
+ for(const origin of ['https://other.invalid','null'])
+  expect((await request.post(organise,{headers:{Origin:origin},form:{group:'1'}})).status()).toBe(403)
+ for(const form of [{group:'1','group-1-name':'Konti'},{group:'999999'},{deleted:'1'}]){
+  const refused=await request.post(organise,{headers:{Origin:host},form})
+  expect(refused.status()).toBe(400)
+  expect(await refused.text()).not.toBe('')
+ }
+ await page.reload()
+ await expect(headings(page)).toHaveText(['Hverdagsforbrug','Øvrige'])
  await post(request,'/test/plain')
+})
+
+test('the editor has the looks of the design',async({page,request})=>{
+ await plain(page,request)
+ const parts=['.group-head label','#group-editor .group-name','.group-controls button:not(:disabled)','.edit-row input',
+  '.edit-row select','.edit-row output','.edit-row small','#group-editor button.handle','#group-editor .account-group',
+  '#add-group','#cancel-groups','#save-groups']
+ const looks=async()=>{
+  await page.mouse.move(page.viewportSize().width-1,0)
+  const seen={}
+  for(const part of parts) seen[part]=await page.locator(part).first().evaluate(element=>{
+   const s=getComputedStyle(element)
+   return [s.fontSize,s.fontWeight,s.color,s.backgroundColor,s.borderRadius,s.padding,s.minHeight]
+  })
+  return seen
+ }
+ await group(page)
+ // Two groups, so the arrows and the group handles are there.
+ await newGroup(page,'Ny')
+ const app=await looks()
+ await fits(page)
+ await page.goto(mockup)
+ await button(page,'Økonomi').click()
+ await group(page)
+ expect(app).toEqual(await looks())
 })

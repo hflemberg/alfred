@@ -61,18 +61,37 @@ aside.open span{display:inline}
  #total strong{font-size:23px}
 }
 
-#sort{background:#e1eaff;color:#164796;min-height:44px}
-#sort:hover,#sort[aria-pressed=true]{background:#285dc3;color:white}
-#notice{display:block;margin:8px 0}
-#accounts .move-row{display:flex;align-items:center;gap:6px;border-radius:6px;padding:5px;font-size:14px;overflow-wrap:anywhere}
-.move-row:hover,.move-row:focus-within,.move-row.target{background:#edf4ff}
-.move-row.target{outline:2px dashed #285dc3;outline-offset:-2px}
-#accounts button.handle{width:44px;height:44px;flex-shrink:0;display:flex;justify-content:center;padding:0;cursor:grab;color:#285dc3;font-size:22px;user-select:none;touch-action:none}
-#accounts button.handle:active{cursor:grabbing}
-#accounts button.handle:after{content:none}
-#accounts .move-row{min-height:44px}
-@media(max-width:450px){#accounts .move-row{gap:2px;padding:4px 0;font-size:13px}}
-
+#tools:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:16px}
+#tools button,#group-editor button{background:#e1eaff;color:#164796;min-height:44px}
+#tools button:hover,#tools #save-groups,#group-editor button:hover{background:#285dc3;color:white}
+#tools #save-groups:hover{background:#173978}
+#tools button[hidden]{display:none}
+#notice{display:block;margin:0 auto 0 0}
+#group-editor input,#group-editor select{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px;min-width:0;width:100%;min-height:44px}
+.group-head{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:20px 4px 8px}
+.group-controls{display:flex;align-items:center;gap:8px}
+#group-editor .group-controls button{min-width:44px;justify-content:center}
+#group-editor button:disabled{opacity:.4;cursor:default;background:#e1eaff;color:#164796}
+@media(max-width:550px){.group-controls{flex-basis:100%;justify-content:flex-end}}
+.group-head label{flex:1;min-width:0;font-size:13px;font-weight:550}
+.group-head input{display:block;margin-top:5px;font-weight:600}
+#group-editor input.group-name{background:white}
+.group-head small{padding:0 4px}
+.edit-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,220px) 130px;gap:4px 10px;align-items:center;padding:7px 6px}
+.edit-row+.edit-row{border-top:1px solid #e1e9fa}
+.edit-row output{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+.edit-row small{grid-column:2/-1}
+.edit-row:hover,.edit-row:focus-within,.edit-row.target{background:#edf4ff}
+.edit-group{border-radius:9px}
+.edit-row.target,.edit-group.target{outline:2px dashed #285dc3;outline-offset:-2px}
+.edit-row .handle{grid-column:1;grid-row:1}
+#group-editor button.handle{flex-shrink:0;width:44px;height:44px;justify-content:center;padding:0;background:none;cursor:grab;color:#285dc3;font-size:22px;user-select:none;touch-action:none}
+#group-editor button.handle:hover,#group-editor button.handle:focus-visible{background:#285dc3;color:white}
+#group-editor button.handle:active{cursor:grabbing}
+.edit-row input{grid-column:2}
+.edit-empty{display:block;padding:10px 6px}
+#add-group{margin-top:12px}
+@media(max-width:550px){.edit-row{grid-template-columns:44px minmax(0,1fr) auto;gap:4px}.edit-row input{grid-column:2/-1}.edit-row select{grid-column:2/-1}.edit-row small{grid-column:2;grid-row:3}.edit-row output{grid-column:3;grid-row:3}#notice:not(:empty){flex-basis:100%}}
 #home{margin-top:28px}
 .ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ranges label{font-size:13px;font-weight:550}

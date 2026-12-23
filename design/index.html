@@ -67,18 +67,37 @@ aside.open span{display:inline}
  #total strong{font-size:23px}
 }
 
-#sort{background:#e1eaff;color:#164796;min-height:44px}
-#sort:hover,#sort[aria-pressed=true]{background:#285dc3;color:white}
-#notice{display:block;margin:8px 0}
-#accounts .move-row{display:flex;align-items:center;gap:6px;border-radius:6px;padding:5px;font-size:14px;overflow-wrap:anywhere}
-.move-row:hover,.move-row:focus-within,.move-row.target{background:#edf4ff}
-.move-row.target{outline:2px dashed #285dc3;outline-offset:-2px}
-#accounts button.handle{width:44px;height:44px;flex-shrink:0;display:flex;justify-content:center;padding:0;cursor:grab;color:#285dc3;font-size:22px;user-select:none;touch-action:none}
-#accounts button.handle:active{cursor:grabbing}
-#accounts button.handle:after{content:none}
-#accounts .move-row{min-height:44px}
-@media(max-width:450px){#accounts .move-row{gap:2px;padding:4px 0;font-size:13px}}
-
+#tools:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:16px}
+#tools button,#group-editor button{background:#e1eaff;color:#164796;min-height:44px}
+#tools button:hover,#tools #save-groups,#group-editor button:hover{background:#285dc3;color:white}
+#tools #save-groups:hover{background:#173978}
+#tools button[hidden]{display:none}
+#notice{display:block;margin:0 auto 0 0}
+#group-editor input,#group-editor select{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px;min-width:0;width:100%;min-height:44px}
+.group-head{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:20px 4px 8px}
+.group-controls{display:flex;align-items:center;gap:8px}
+#group-editor .group-controls button{min-width:44px;justify-content:center}
+#group-editor button:disabled{opacity:.4;cursor:default;background:#e1eaff;color:#164796}
+@media(max-width:550px){.group-controls{flex-basis:100%;justify-content:flex-end}}
+.group-head label{flex:1;min-width:0;font-size:13px;font-weight:550}
+.group-head input{display:block;margin-top:5px;font-weight:600}
+#group-editor input.group-name{background:white}
+.group-head small{padding:0 4px}
+.edit-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,220px) 130px;gap:4px 10px;align-items:center;padding:7px 6px}
+.edit-row+.edit-row{border-top:1px solid #e1e9fa}
+.edit-row output{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+.edit-row small{grid-column:2/-1}
+.edit-row:hover,.edit-row:focus-within,.edit-row.target{background:#edf4ff}
+.edit-group{border-radius:9px}
+.edit-row.target,.edit-group.target{outline:2px dashed #285dc3;outline-offset:-2px}
+.edit-row .handle{grid-column:1;grid-row:1}
+#group-editor button.handle{flex-shrink:0;width:44px;height:44px;justify-content:center;padding:0;background:none;cursor:grab;color:#285dc3;font-size:22px;user-select:none;touch-action:none}
+#group-editor button.handle:hover,#group-editor button.handle:focus-visible{background:#285dc3;color:white}
+#group-editor button.handle:active{cursor:grabbing}
+.edit-row input{grid-column:2}
+.edit-empty{display:block;padding:10px 6px}
+#add-group{margin-top:12px}
+@media(max-width:550px){.edit-row{grid-template-columns:44px minmax(0,1fr) auto;gap:4px}.edit-row input{grid-column:2/-1}.edit-row select{grid-column:2/-1}.edit-row small{grid-column:2;grid-row:3}.edit-row output{grid-column:3;grid-row:3}#notice:not(:empty){flex-basis:100%}}
 #home{margin-top:28px}
 .ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ranges label{font-size:13px;font-weight:550}
@@ -223,11 +242,14 @@ aside.open span{display:inline}
 <div id="bank" hidden>
  <button id="back" hidden>← Alle konti</button>
  <div id="total"></div>
- <div id="tools">
-  <button id="sort" aria-pressed="false">Ændr rækkefølge</button>
-  <small id="notice" role="status"></small>
- </div>
  <div id="accounts" role="group" aria-label="Kontosaldi i danske kroner"></div>
+ <form id="group-editor" aria-label="Rediger grupper og konti" novalidate hidden></form>
+ <div id="tools">
+  <small id="notice" role="status"></small>
+  <button id="group-button" type="button">Gruppér</button>
+  <button id="cancel-groups" type="button" hidden>Annuller</button>
+  <button id="save-groups" type="submit" form="group-editor" hidden>Gem</button>
+ </div>
  <div class="ledger" hidden>
   <div class="row"><h2>Seneste posteringer</h2><small>kr.</small></div>
   <div class="filters">
@@ -407,9 +429,11 @@ const groups=[
  ['Opsparing',[3,4,5]],
  ['Lån',[11]]
 ];
+const bankNames=[...accounts], defaultName='Konti';
+const escapeHtml=text=>text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const orderKey='alfred.accountOrder.v2';
-const sortButton=document.querySelector('#sort'), notice=document.querySelector('#notice');
-let editing=false, drag=null;
+const notice=document.querySelector('#notice');
+let drag=null;
 function readOrder(){
  let saved;
  try{
@@ -424,79 +448,11 @@ function readOrder(){
   return Array.isArray(row)&&row.length===ids.length&&new Set(row).size===ids.length&&row.every(id=>ids.includes(id)) ? row : [...ids];
  });
 }
-const order=readOrder();
-function move(section,from,to){
- const ids=order[section];
- if(!editing||from===to||from<0||to<0||from>=ids.length||to>=ids.length)return;
- const [id]=ids.splice(from,1);
- ids.splice(to,0,id);
- let message=accounts[id]+' er nu nr. '+(to+1)+' af '+ids.length+' i '+groups[section][0]+'.';
- try{localStorage.setItem(orderKey,JSON.stringify(order))}
- catch{message+=' Rækkefølgen kan kun gemmes i denne visning.'}
- notice.textContent=message;
- drawAccounts();
- const handle=list.querySelector('[data-id="'+id+'"] button');
- handle.focus({preventScroll:true});
- handle.scrollIntoView({block:'nearest'});
-}
-function moveRow(section,pos,id){
- const row=document.createElement('div');
- row.className='move-row';
- row.dataset.id=id;
- row.textContent=accounts[id];
- if(order[section].length===1)return row;
- const handle=document.createElement('button');
- handle.className='handle';
- handle.textContent='⠿';
- handle.setAttribute('aria-label','Flyt '+accounts[id]+' med pil op eller ned');
- handle.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
- row.prepend(handle);
- handle.onkeydown=e=>{
-  if(!['ArrowUp','ArrowDown'].includes(e.key)||drag)return;
-  e.preventDefault();
-  move(section,pos,pos+(e.key==='ArrowDown'?1:-1));
- };
- function destination(e){
-  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.move-row');
-  return target?.parentElement===row.parentElement?target:null;
- }
- handle.onpointerdown=e=>{
-  if(e.button!==0||drag)return;
-  handle.setPointerCapture(e.pointerId);
-  drag=e.pointerId;
- };
- handle.onpointermove=e=>{
-  if(drag!==e.pointerId)return;
-  list.querySelector('.target')?.classList.remove('target');
-  destination(e)?.classList.add('target');
- };
- function cancel(e){
-  if(drag!==e.pointerId)return;
-  list.querySelector('.target')?.classList.remove('target');
-  drag=null;
- }
- handle.onpointercancel=handle.onlostpointercapture=cancel;
- handle.onpointerup=e=>{
-  if(drag!==e.pointerId)return;
-  const target=destination(e);
-  cancel(e);
-  if(target)move(section,pos,order[section].indexOf(Number(target.dataset.id)));
- };
- return row;
-}
-function setEditing(active){
- editing=active;
- drag=null;
- sortButton.setAttribute('aria-pressed',String(active));
- sortButton.textContent=active?'Færdig':'Ændr rækkefølge';
- notice.textContent=active?'Træk i håndtaget, eller brug piletasterne til at flytte en konto inden for samme gruppe.':'';
- drawAccounts();
-}
-sortButton.onclick=()=>setEditing(!editing);
+let layout=[...readOrder().map((ids,i)=>({name:groups[i][0],ids,origin:i})),{name:defaultName,ids:[],fallback:true}];
 function drawAccounts(){
  list.replaceChildren();
- for(const [section,ids] of order.entries()){
- const label=groups[section][0];
+ for(const {name:label,ids} of layout){
+ if(!ids.length)continue;
  const heading=document.createElement('h2');
  heading.id='group-'+ids[0];
  heading.textContent=label;
@@ -505,28 +461,224 @@ function drawAccounts(){
  group.setAttribute('role','group');
  group.setAttribute('aria-labelledby',heading.id);
  list.append(heading,group);
- for(const [pos,id] of ids.entries()){
-  if(editing){group.append(moveRow(section,pos,id));continue}
+ for(const id of ids){
   const i=id-1, name=accounts[id];
   const button=document.createElement('button');
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+name+'<span>'+format(balances[i])+' kr.</span>';
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+escapeHtml(name)+'<span>'+format(balances[i])+' kr.</span>';
   button.onclick=()=>openAccount(i+1);
   group.append(button);
  }
 }
 }
+const editor=document.querySelector('#group-editor'), groupButton=document.querySelector('#group-button');
+const cancelGroups=document.querySelector('#cancel-groups'), saveGroups=document.querySelector('#save-groups');
+let draft=null;
+const make=(tag,properties={},...children)=>{
+ const element=Object.assign(document.createElement(tag),properties);
+ element.append(...children);
+ return element;
+};
+const shownName=group=>group.name.trim()||(group.fallback?defaultName:'Ny gruppe');
+// Reordering works on the draft, so Gem and Annuller cover the order too.
+function reorder(items,from,to){
+ if(from===to||from<0||to<0||from>=items.length||to>=items.length)return false;
+ items.splice(to,0,...items.splice(from,1));
+ return true;
+}
+function focusHandle(selector){
+ const handle=editor.querySelector(selector);
+ handle.focus({preventScroll:true});
+ handle.scrollIntoView({block:'nearest'});
+}
+function move(section,from,to){
+ const group=draft.layout[section], id=group.ids[from];
+ if(!reorder(group.ids,from,to))return;
+ notice.textContent=(draft.names[id].trim()||bankNames[id])+' er nu nr. '+(to+1)+' af '+group.ids.length+' i '+shownName(group)+'.';
+ drawEditor();
+ focusHandle('.edit-row[data-id="'+id+'"] .handle');
+}
+function moveGroup(from,to){
+ const group=draft.layout[from];
+ if(!reorder(draft.layout,from,to))return;
+ notice.textContent='Gruppen '+shownName(group)+' er nu nr. '+(to+1)+' af '+draft.layout.length+'.';
+ drawEditor();
+ focusHandle('.edit-group:nth-child('+(to+1)+') .group-head .handle');
+}
+// One handle for accounts and groups: arrow keys, or drag it onto a sibling.
+function moveHandle(item,selector,label,moveBy,moveTo){
+ const handle=make('button',{type:'button',className:'handle',textContent:'⠿'});
+ handle.setAttribute('aria-label',label);
+ handle.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
+ handle.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key)||drag)return;
+  e.preventDefault();
+  moveBy(e.key==='ArrowDown'?1:-1);
+ };
+ function destination(e){
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(selector);
+  return target?.parentElement===item.parentElement?target:null;
+ }
+ handle.onpointerdown=e=>{
+  if(e.button!==0||drag)return;
+  handle.setPointerCapture(e.pointerId);
+  drag=e.pointerId;
+ };
+ handle.onpointermove=e=>{
+  if(drag!==e.pointerId)return;
+  // Scroll at the edges, so a long list can be dragged through.
+  if(e.clientY<60)window.scrollBy(0,-20);
+  else if(e.clientY>innerHeight-60)window.scrollBy(0,20);
+  editor.querySelector('.target')?.classList.remove('target');
+  destination(e)?.classList.add('target');
+ };
+ function cancel(e){
+  if(drag!==e.pointerId)return;
+  editor.querySelector('.target')?.classList.remove('target');
+  drag=null;
+ }
+ handle.onpointercancel=handle.onlostpointercapture=cancel;
+ handle.onpointerup=e=>{
+  if(drag!==e.pointerId)return;
+  const target=destination(e);
+  cancel(e);
+  if(target)moveTo([...item.parentElement.children].filter(child=>child.matches(selector)).indexOf(target));
+ };
+ return handle;
+}
+function setGrouping(active){
+ drag=null;
+ draft=active?{layout:layout.map(group=>({...group,ids:[...group.ids]})),names:[...accounts]}:null;
+ editor.hidden=!active;
+ list.hidden=active;
+ groupButton.hidden=active;
+ cancelGroups.hidden=saveGroups.hidden=!active;
+ notice.textContent=active?'Træk i håndtaget, eller brug pilene til at flytte en gruppe eller en konto i gruppen. Ændringerne gemmes først, når du vælger Gem.':'';
+ drawEditor();
+}
+function drawEditor(){
+ editor.replaceChildren();
+ if(!draft)return;
+ const groupList=make('div');
+ editor.append(groupList);
+ for(const [section,group] of draft.layout.entries()){
+  const name=make('input',{value:group.name,maxLength:60,placeholder:group.fallback?defaultName:'Navn på gruppen',className:'group-name'});
+  name.oninput=()=>{
+   group.name=name.value;
+   for(const option of editor.querySelectorAll('option[value="'+section+'"]'))option.textContent=shownName(group);
+   head.querySelector('.handle')?.setAttribute('aria-label',handleLabel());
+   head.querySelector('[aria-label^="Slet"]')?.setAttribute('aria-label','Slet gruppen '+shownName(group));
+   for(const button of head.querySelectorAll('[data-step]'))button.setAttribute('aria-label',stepLabel(Number(button.dataset.step)));
+  };
+  const handleLabel=()=>'Flyt gruppen '+shownName(group)+' med pil op eller ned';
+  const stepLabel=step=>'Flyt gruppen '+shownName(group)+(step<0?' op':' ned');
+  const controls=make('div',{className:'group-controls'});
+  for(const step of [-1,1]){
+   const button=make('button',{type:'button',textContent:step<0?'↑':'↓',disabled:!draft.layout[section+step]});
+   button.dataset.step=step;
+   button.setAttribute('aria-label',stepLabel(step));
+   button.onclick=()=>{
+    moveGroup(section,section+step);
+    const moved=editor.querySelectorAll('.edit-group')[section+step];
+    (moved.querySelector('[data-step="'+step+'"]:enabled')||moved.querySelector('[data-step]:enabled')).focus();
+   };
+   controls.append(button);
+  }
+  const head=make('div',{className:'group-head'},make('label',{},'Gruppenavn',name));
+  head.append(controls);
+  if(group.fallback)controls.append(make('small',{},'Standardgruppe'));
+  else{
+   const remove=make('button',{type:'button',textContent:'Slet gruppe'});
+   remove.setAttribute('aria-label','Slet gruppen '+shownName(group));
+   remove.onclick=()=>{
+    const fallback=draft.layout.find(other=>other.fallback);
+    fallback.ids.push(...group.ids);
+    draft.layout.splice(section,1);
+    notice.textContent=shownName(group)+' er slettet.'+(group.ids.length?' Kontiene er flyttet til '+shownName(fallback)+'.':'');
+    drawEditor();
+    editor.querySelectorAll('.group-name')[Math.min(section,draft.layout.length-1)].focus();
+   };
+   controls.append(remove);
+  }
+  const box=make('div',{className:'account-group'});
+  for(const [pos,id] of group.ids.entries()){
+   const account=make('input',{value:draft.names[id],maxLength:60,placeholder:bankNames[id]});
+   account.setAttribute('aria-label','Navn på '+bankNames[id]);
+   account.oninput=()=>draft.names[id]=account.value;
+   const choice=make('select',{},...draft.layout.map((other,i)=>make('option',{value:String(i),textContent:shownName(other),selected:i===section})));
+   choice.setAttribute('aria-label','Gruppe for '+bankNames[id]);
+   choice.dataset.id=id;
+   choice.onchange=()=>{
+    const target=draft.layout[Number(choice.value)];
+    group.ids.splice(group.ids.indexOf(id),1);
+    target.ids.push(id);
+    notice.textContent=(draft.names[id].trim()||bankNames[id])+' er flyttet til '+shownName(target)+'.';
+    drawEditor();
+    editor.querySelector('select[data-id="'+id+'"]').focus();
+   };
+   const row=make('div',{className:'edit-row'},account,choice,make('output',{textContent:format(balances[id-1])+' kr.'}),
+    make('small',{},'Bankens navn: '+bankNames[id]));
+   row.dataset.id=id;
+   if(group.ids.length>1)row.prepend(moveHandle(row,'.edit-row','Flyt '+bankNames[id]+' med pil op eller ned',
+    step=>move(section,pos,pos+step),to=>move(section,pos,to)));
+   box.append(row);
+  }
+  if(!group.ids.length)box.append(make('small',{className:'edit-empty'},'Ingen konti i gruppen.'));
+  const block=make('div',{className:'edit-group'},head,box);
+  if(draft.layout.length>1)head.prepend(moveHandle(block,'.edit-group',handleLabel(),
+   step=>moveGroup(section,section+step),to=>moveGroup(section,to)));
+  groupList.append(block);
+ }
+ const add=make('button',{type:'button',id:'add-group',textContent:'+ Tilføj gruppe'});
+ add.onclick=()=>{
+  draft.layout.push({name:'',ids:[]});
+  drawEditor();
+  const names=editor.querySelectorAll('.group-name');
+  names[names.length-1].focus();
+ };
+ editor.append(add);
+}
+function closeGrouping(message){
+ setGrouping(false);
+ notice.textContent=message;
+ groupButton.focus();
+}
+groupButton.onclick=()=>{
+ setGrouping(true);
+ editor.querySelector('input').focus();
+};
+cancelGroups.onclick=()=>closeGrouping('');
+editor.onsubmit=e=>{
+ e.preventDefault();
+ const names=draft.layout.map(group=>group.name.trim()||(group.fallback?defaultName:''));
+ const lower=names.map(name=>name.toLocaleLowerCase('da-DK'));
+ const bad=names.findIndex((name,i)=>!name||lower.indexOf(lower[i])!==i);
+ if(bad>=0){
+  notice.textContent=names[bad]?'To grupper kan ikke begge hedde '+names[bad]+'.':'Giv gruppen et navn, eller slet den.';
+  editor.querySelectorAll('.group-name')[bad].focus();
+  return;
+ }
+ layout=draft.layout.map((group,i)=>({...group,name:names[i]}));
+ draft.names.forEach((name,id)=>{if(id)accounts[id]=name.trim()||bankNames[id]});
+ drawAccounts();
+ let message='Grupper, navne og rækkefølge er gemt.';
+ // The saved order is read back per original group, wherever that group stands now.
+ const saved=groups.map((_,i)=>layout.find(group=>group.origin===i)?.ids);
+ try{localStorage.setItem(orderKey,JSON.stringify(saved))}
+ catch{message+=' Rækkefølgen kan kun gemmes i denne visning.'}
+ closeGrouping(message);
+};
 back.onclick=()=>openAccount(0);
 function openAccount(index){
  selected=index;
  document.querySelector('#tools').hidden=!!index;
- if(!index)setEditing(false);
+ if(!index){setGrouping(false);drawAccounts()}
  list.hidden=!!index;
  back.hidden=!index;
  document.querySelector('#sync').hidden=!!index;
  document.querySelector('.ledger').hidden=!index;
  const total=document.querySelector('#total');
  total.hidden=!index;
- total.innerHTML=index?accounts[index]+'<strong>'+format(balances[index-1])+' kr.</strong>':'';
+ total.innerHTML=index?escapeHtml(accounts[index])+'<strong>'+format(balances[index-1])+' kr.</strong>':'';
  document.querySelector('h1').textContent='Konti';
  clearFilters();
  if(index)renderTransactions();
@@ -574,9 +726,9 @@ function renderTransactions(){
   (name+' '+category).toLowerCase().includes(term)
  ).map(([day,name,category,value,account,method])=>
   `<details class="${value>0?'credit':''}">
-   <summary><span>${name}<small>${day}. dec. · ${accounts[account]} · ${category}</small></span>
+   <summary><span>${name}<small>${day}. dec. · ${escapeHtml(accounts[account])} · ${category}</small></span>
    <div class="amount">${value>0?'+':''}${format(value)}</div></summary>
-   <p>${accounts[account]} · ${method} · Bogført ${day}. dec. 2026</p>
+   <p>${escapeHtml(accounts[account])} · ${method} · Bogført ${day}. dec. 2026</p>
   </details>`
  ).join('')||'Ingen matchende posteringer. Prøv en anden konto eller et andet filter.';
 }

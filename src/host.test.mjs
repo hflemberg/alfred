@@ -50,7 +50,7 @@ test('the whole app is private and every write proves its origin', async t => {
     ['/live/bank/callback?code=synthetic','no-referrer']]) {
     assert.equal((await fetch(url+path)).headers.get('referrer-policy'),policy,path);
   }
-  for (const path of ['/konti/connect','/konti/raekkefoelge','/kvitteringer/import','/kvitteringer/1/analyze']) {
+  for (const path of ['/konti/connect','/konti/grupper','/kvitteringer/import','/kvitteringer/1/analyze']) {
     for (const origin of ['https://other.invalid','null']) {
       assert.equal((await fetch(url+path,{method:'POST',headers:{Origin:origin}})).status,403,path+' '+origin);
     }

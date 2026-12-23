@@ -61,7 +61,7 @@ Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, 
 | Frame | Rail width, page heading, date line, cards and tables have the same computed size, colour and type as in the mockup at 360 and 1024 pixels. |
 | I dag, Kalender, Træning, Bil | The four cards are present as in the mockup. No demo name, appointment, amount, exercise, route or city appears. Values are dashes and charts are empty. Card buttons navigate. |
 | Indstillinger | The mockup's folder control, disabled, and the link to Kvitteringer. Below it the developed functions: import from Drive, reading status, the Drive folder view and the bank connection. |
-| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, Ændr rækkefølge with handles, arrow keys and dragging (stored on the server), Navne og grupper (see [account groups](#account-groups-and-own-names)) and the way back. Without accounts the frame stays and offers the bank connection. |
+| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, the Gruppér mode (see [the Gruppér mode](#the-gruppér-mode)) and the way back. Without accounts the frame stays and offers the bank connection. |
 | Account page | Total card, search, direction, four bounds, note, reset, errors and expandable rows as in the mockup. Filtering happens while typing. Older rows are paged. |
 | Bank connection | Connect, renew, expiry, failure and incomplete history notices appear inside the same design. The callback address is unchanged. |
 | Kvitteringer | The mockup's two tabs, filters, result count and table with its columns and caption. Filtering happens while typing, a row opens the receipt. |
@@ -91,3 +91,22 @@ The mockup has group headings, white boxes of rows, a total card on the account 
 | Local synthetic data | A fresh database shows the mockup's groups. |
 
 `import.config.js` covers the pages and new screenshots at 360 and 1024 pixels, `src/DataChecks` the storage rules and consent, `src/Local.Tests` the copy and the synthetic groups. The saved account list, reordering and renewal screenshots change on purpose and need acceptance.
+
+## The Gruppér mode
+
+Plan written before implementation. Baseline 9936cb7 passed `npm test` except `receipts.spec.js`, and the app, bank and import configs. That test prints today's date and therefore failed on any day after its image was taken; its fixture now has a fixed clock and the image is unchanged. The owner approved the Gruppér mode in `design/index.html`, which is the specification. It replaces the Navne og grupper page, the Ændr rækkefølge mode and the sum beside each group name, so the rows about them under [account groups](#account-groups-and-own-names) no longer apply. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Account list | Groups with accounts under mockup headings, in the saved order, without sums. One right-aligned Gruppér button below the boxes. Without accounts it keeps its place and does nothing. |
+| Edit mode | The list gives way to the editor in place. Every group shows, also empty ones, with a white Gruppenavn field, ↑ and ↓, and Slet gruppe or Standardgruppe. Each account has a name field, a Gruppe list, its balance and the bank's name. + Tilføj gruppe is last. Annuller and Gem replace Gruppér, and the first field has focus. |
+| Add, rename, delete | A new group goes to the bottom and gets focus. A name shows in every Gruppe list and button label as it is typed. A deleted group's accounts go to the default group, which can be renamed and not deleted. |
+| Order and membership | A group moves by ↑, ↓, its handle's arrow keys and dragging, the default group too. An account moves by its handle within a group and by the Gruppe list between groups. A group with one account has no account handle. |
+| Gem | Saves names, groups, membership and order in one transaction and returns to the list with a confirmation and focus on Gruppér. Enter in a field does the same. A cleared account name shows the bank's, an emptied default group name shows Konti. |
+| Annuller and leaving | Nothing changes. |
+| Validation | An empty or repeated group name keeps the editor, says why and focuses the field, without a request. The server refuses the same, too long names, unknown, duplicate or missing IDs and deleting the default group, and changes nothing. A write from another origin is refused. |
+| Failed save | The editor stays with everything typed and says that nothing was saved. |
+| Persistence | A reload shows the same. Bank sync, consent renewal and a refresh of the local copy keep names, groups, group order and a renamed default group. |
+| Looks | Controls have the mockup's computed type, colour, corners and padding at 360 and 1024 pixels, without sideways scroll. |
+
+`accounts.spec.js` covers the mockup's mode, `accounts.test.js` the script against the app's markup, `import.config.js` the saved journey and compares it with the mockup, `src/DataChecks` the storage rules and `src/Local.Tests` the copy. New screenshots: `mockup-groups`. Replaced on purpose: `saved-accounts`, `saved-renewal`, `saved-groups`, `saved-organise`, `accounts-empty` and the `bank-accounts` images that change; `saved-reorder` is removed. None is accepted by the owner.

@@ -54,7 +54,7 @@ public static class BankRoutes
         async Task<IEnumerable<string>> Banks(CancellationToken ct) =>
             (cache.TryGetValue("directory",out Dictionary<string,int>? known) && known!=null ? known : await Directory(ct)).Keys;
         // The list without accounts keeps the design's frame.
-        static string Empty(string below) => SavedBankPages.Overview("",[("Konti","","",null)],false,below);
+        static string Empty(string below) => SavedBankPages.Overview("",[("Konti","")],null,below);
 
         static string Amount(JsonNode? value, bool debit=false)
         {
@@ -113,32 +113,17 @@ public static class BankRoutes
                     html.Append($"<form method=post action='/konti/transactions/{i}'><button>{SavedBankPages.Icon(name)}{H(name)}<span>{balance}</span></button></form>");
                 }
                 var note="<p class=source>Visning i 30 minutter · Kun læseadgang</p>"+(accounts.Count==0 ? "<p>Ingen konti blev delt.</p>" : "");
-                return Page(SavedBankPages.Overview("",[("Konti",html.ToString(),"",null)],false,
+                return Page(SavedBankPages.Overview("",[("Konti",html.ToString())],null,
                     note+"<form method=post action='/konti/close'><button>Luk visning</button></form>"),tool:Shell.Refresh);
             }
             var names=(await Banks(c.RequestAborted)).ToList();
             return Page(Empty(names.Count==0 ? "<p class=notice>Ingen danske banker fundet.</p>" : ConnectForm(names,PreviewIntro)),tool:Shell.Refresh);
         });
-        if(store!=null) routes.MapPost("/konti/raekkefoelge",async (HttpContext c) => {
-            var form=c.Request.HasFormContentType ? await c.Request.ReadFormAsync(c.RequestAborted) : FormCollection.Empty;
-            // One request orders either the accounts of a group or the groups themselves.
-            var groups=form.ContainsKey("group");
-            var order=form[groups ? "group" : "order"].Select(v=>long.TryParse(v,out var id) ? id : 0).ToList();
-            var saved=groups ? await AccountOrganisation.ReorderGroups(factory!,order,c.RequestAborted)
-                : await SavedBankPages.Reorder(factory!,order,c.RequestAborted);
-            return saved ? Results.Ok() : Results.BadRequest();
-        });
-        const string Edit="/konti/rediger";
-        // A block body: an expression body would bind as a plain request delegate and drop the page.
-        if(store!=null) routes.MapGet(Edit,async (HttpContext c) => {
-            var saved=c.Request.Query.ContainsKey("gemt") ? "Gemt." : "";
-            return Page(await AccountOrganisation.Editor(factory!,null,saved,null,c.RequestAborted));
-        });
-        if(store!=null) routes.MapPost(Edit,async (HttpContext c) => {
+        const string Organise="/konti/grupper";
+        if(store!=null) routes.MapPost(Organise,async (HttpContext c) => {
             var form=c.Request.HasFormContentType ? await c.Request.ReadFormAsync(c.RequestAborted) : FormCollection.Empty;
             var error=await AccountOrganisation.Save(factory!,form,c.RequestAborted);
-            return error==null ? Results.Redirect(Edit+"?gemt=1")
-                : Page(await AccountOrganisation.Editor(factory!,form,"",error,c.RequestAborted),400);
+            return error==null ? Results.Ok() : Results.Text(error,"text/plain; charset=utf-8",statusCode:400);
         });
         routes.MapPost("/konti/connect",async (HttpContext c) => {
             var name=(await c.Request.ReadFormAsync())["bank"].ToString();

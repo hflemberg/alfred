@@ -88,7 +88,7 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
  await expect(page.getByRole('article').getByRole('link')).toHaveCount(0)
  await page.goto(app+'/konti')
  await expect(page.getByRole('button',{name:/Opdater konti fra banken/})).toBeDisabled()
- await expect(page.getByRole('button',{name:'Ændr rækkefølge'})).toBeDisabled()
+ await expect(page.getByRole('button',{name:'Gruppér'})).toBeDisabled()
  await page.goto(app+'/indstillinger')
  await expect(page.getByLabel('Mappe med kvitteringer')).toBeDisabled()
 })

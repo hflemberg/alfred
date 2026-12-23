@@ -50,7 +50,7 @@ public static class CopiedData
         {
             await next();
             if (HttpMethods.IsPost(context.Request.Method) && context.Response.StatusCode < 400
-                && context.Request.Path.Value is "/konti/rediger" or "/konti/raekkefoelge")
+                && context.Request.Path.Value == "/konti/grupper")
                 await RealCopy.MarkOrganised(database);
         });
         var receipts = app.MapReceiptRoutes();

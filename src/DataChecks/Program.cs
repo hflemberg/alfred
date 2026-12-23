@@ -454,45 +454,71 @@ try
     await RouteChecks();
 
     // Groups and own names. The bank's name, a new consent and a new identification never overwrite them.
-    static Microsoft.AspNetCore.Http.IFormCollection Form(params (string Key, string Value)[] fields) =>
-        new Microsoft.AspNetCore.Http.FormCollection(fields.ToDictionary(f => f.Key, f => new Microsoft.Extensions.Primitives.StringValues(f.Value)));
-    Task<string?> Save(params (string, string)[] fields) => AccountOrganisation.Save(factory, Form(fields), default);
+    // A save is the whole arrangement: the groups in order, their accounts in order and every name.
     async Task<(List<Account> Accounts, List<AccountGroup> Groups)> Organised()
     {
         await using var db = Db();
         return (await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ToListAsync(),
             await db.AccountGroups.AsNoTracking().OrderBy(g => g.Position).ToListAsync());
     }
-    Require(await Save(("new-group", "  Hverdag  "), ("do", "create")) == null);
-    var group = (await Organised()).Groups.Single(g => g.Name == "Hverdag").AccountGroupId;
-    Require(await Save(($"account-{accountId}-name", "Løn <egen>"), ($"account-{accountId}-group", group.ToString()),
-        ("group-1-name", "Øvrige"), ("do", "save")) == null);
+    Task<string?> Save(IEnumerable<(string Key, string Name, long[] Members)> layout, Dictionary<long, string>? names = null,
+        long[]? deleted = null, params (string Key, string Value)[] extra)
+    {
+        var fields = new List<(string Key, string Value)>(extra);
+        foreach (var (key, name, members) in layout)
+        {
+            fields.Add(("group", key));
+            fields.Add(($"group-{key}-name", name));
+            fields.AddRange(members.Select(id => ($"members-{key}", id.ToString())));
+        }
+        fields.AddRange((names ?? []).Select(n => ($"account-{n.Key}-name", n.Value)));
+        fields.AddRange((deleted ?? []).Select(id => ("deleted", id.ToString())));
+        return AccountOrganisation.Save(factory, new Microsoft.AspNetCore.Http.FormCollection(fields.GroupBy(f => f.Key)
+            .ToDictionary(g => g.Key, g => new Microsoft.Extensions.Primitives.StringValues(g.Select(f => f.Value).ToArray()))), default);
+    }
+    Dictionary<long, string> Own(string name) => new() { [accountId] = name };
+    Require(await Save([("1", "  Øvrige ", []), ("new1", "  Hverdag  ", [accountId])], Own("Løn <egen>")) == null);
     var organised = await Organised();
+    var group = organised.Groups.Single(g => g.Name == "Hverdag").AccountGroupId;
+    Require(organised.Groups.Select(g => g.Name).SequenceEqual(["Øvrige", "Hverdag"]));
     Require(organised.Accounts.Single() is { CustomName: "Løn <egen>", Name: "Lønkonto ··0001" } own && own.AccountGroupId == group);
 
     // Nothing is changed by a request with any fault in it.
-    foreach (var fault in new (string, string)[][]
+    var h = group.ToString();
+    (string, string, long[])[] good = [("1", "Ændret", []), (h, "Ændret også", [accountId])];
+    var changed = Own("Ændret");
+    foreach (var (expected, fault) in new (string, Func<Task<string?>>)[]
     {
-        [($"account-{accountId}-name", new string('a', 101))],
-        [($"account-{accountId}-name", "to\nlinjer")],
-        [($"account-{accountId}-group", "999999")],
-        [("account-999999-name", "Ukendt")],
-        [($"group-{group}-name", " ")],
-        [($"group-{group}-name", "øvrige")],
-        [("new-group", "HVERDAG")],
-        [("new-group", new string('a', 61))],
-        [("do", "create")],
-        [("do", "delete-1")],
-        [("do", "delete-999999")]
+        ("for langt", () => Save(good, Own(new string('a', 101)))),
+        ("for langt", () => Save(good, Own("to\nlinjer"))),
+        ("ændret sig", () => Save([("1", "Ændret", []), (h, "Ændret også", [999999])], changed)),
+        ("ændret sig", () => Save([("1", "Ændret", []), (h, "Ændret også", [])], changed)),
+        ("ændret sig", () => Save([("1", "Ændret", [accountId]), (h, "Ændret også", [accountId])], changed)),
+        ("ændret sig", () => Save(good, new() { [accountId] = "Ændret", [999999] = "Ukendt" })),
+        ("ændret sig", () => Save(good, [])),
+        ("ændret sig", () => Save([.. good, ("999999", "Ukendt", [])], changed)),
+        ("ændret sig", () => Save([("1", "Ændret", [accountId])], changed)),
+        ("ændret sig", () => Save([.. good, ("1", "Ændret", [])], changed)),
+        ("ændret sig", () => Save([(h, "Ændret også", [accountId])], changed)),
+        ("ændret sig", () => Save(good, changed, [999999])),
+        ("ændret sig", () => Save(good, changed, [group])),
+        ("kan ikke slettes", () => Save([(h, "Ændret også", [accountId])], changed, [1])),
+        ("Giv gruppen et navn", () => Save([("1", "Ændret", []), (h, " ", [accountId])], changed)),
+        ("begge hedde ændret", () => Save([("1", "Ændret", []), (h, "ændret", [accountId])], changed)),
+        ("for langt", () => Save([.. good, ("new1", new string('a', 61), [])], changed)),
+        ("Giv gruppen et navn", () => Save([.. good, ("new1", "", [])], changed))
     })
     {
-        var sent = fault.Any(f => f.Item1 == $"account-{accountId}-name") ? fault : [($"account-{accountId}-name", "Ændret"), .. fault];
-        Require(await Save(sent) != null, fault[0].Item1 + " " + fault[0].Item2.Length);
+        var error = await fault();
+        Require(error?.Contains(expected) == true, expected + ": " + error);
         var after = await Organised();
-        Require(after.Accounts.Single().CustomName == "Løn <egen>" && after.Groups.Count == 2);
+        Require(after.Accounts.Single() is { CustomName: "Løn <egen>" } same && same.AccountGroupId == group);
+        Require(after.Groups.Select(g => g.Name).SequenceEqual(["Øvrige", "Hverdag"]), expected);
     }
 
     // The same account under a new consent: a new provider ID, then a new identification hash as well.
+    // The group order and the renamed default group stay too.
+    Require(await Save([(h, "Hverdag", [accountId]), ("1", "Øvrige", [])], Own("Løn <egen>")) == null);
     bank.Description = "Min egen lønkonto";
     bank.Generation = 2;
     await Renew();
@@ -502,25 +528,34 @@ try
     organised = await Organised();
     Require(organised.Accounts.Single() is { CustomName: "Løn <egen>", Name: "Min egen lønkonto ··0001", ExternalAccountId: "secret-hash-new" } kept
         && kept.AccountId == accountId && kept.AccountGroupId == group);
+    Require(organised.Groups.Select(g => g.Name).SequenceEqual(["Hverdag", "Øvrige"]));
     Require((await AccountPage()).Contains(WebUtility.HtmlEncode("Løn <egen>")) && !(await AccountPage()).Contains(WebUtility.HtmlEncode("Min egen lønkonto")));
     // A description that is only a number says nothing, so the product name is used.
     bank.Description = "1234 567890";
     await Renew();
     Require((await Organised()).Accounts.Single().Name == "Lønkonto ··0001");
 
-    // An emptied name shows the bank's again, and a deleted group gives its accounts back without deleting any.
-    Require(await Save(($"account-{accountId}-name", "  "), ($"group-1-name", ""), ("do", $"delete-{group}")) == null);
+    // Accounts take the order they are sent in, within and across groups.
+    long second;
+    await using (var db = Db())
+    {
+        var extra = db.Add(new Account { Name = "Opsparing (ferie)", Position = 99 }).Entity;
+        await db.SaveChangesAsync();
+        second = extra.AccountId;
+    }
+    var both = new Dictionary<long, string> { [accountId] = "Løn", [second] = "Opsparing (ferie)" };
+    Require(await Save([(h, "Hverdag", [second, accountId]), ("1", "Øvrige", [])], both) == null);
     organised = await Organised();
-    Require(organised.Accounts.Single() is { CustomName: null, AccountGroupId: 1 } && organised.Groups.Single().Name == "Konti");
+    Require(organised.Accounts.Select(a => a.AccountId).SequenceEqual([second, accountId]));
+    // A name equal to the bank's is not an own name.
+    Require(organised.Accounts[0] is { CustomName: null } && organised.Accounts.All(a => a.AccountGroupId == group));
 
-    // Group order is stored. A repeated or unknown group changes nothing.
-    Require(await Save(("new-group", "Et")) == null && await Save(("new-group", "To")) == null);
-    var order = (await Organised()).Groups.Select(g => g.AccountGroupId).Reverse().ToList();
-    Require(await AccountOrganisation.ReorderGroups(factory, order, default));
-    Require((await Organised()).Groups.Select(g => g.AccountGroupId).SequenceEqual(order));
-    Require(!await AccountOrganisation.ReorderGroups(factory, [order[0], order[0]], default));
-    Require(!await AccountOrganisation.ReorderGroups(factory, [999999], default));
-    Require((await Organised()).Groups.Select(g => g.AccountGroupId).SequenceEqual(order));
+    // An emptied name shows the bank's again, and a deleted group gives its accounts back without deleting any.
+    both[accountId] = "  ";
+    Require(await Save([("1", "", [second, accountId])], both, [group]) == null);
+    organised = await Organised();
+    Require(organised.Accounts.Count == 2 && organised.Accounts.All(a => a is { CustomName: null, AccountGroupId: 1 }));
+    Require(organised.Groups.Single().Name == "Konti");
 
     await using (var db = Db())
         Require(await db.DataProtectionKeys.AllAsync(k => k.Xml!.Contains("encryptedSecret")) && await db.DataProtectionKeys.AnyAsync());

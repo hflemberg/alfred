@@ -35,61 +35,64 @@ rail.addEventListener('focusout', e => { if (!rail.contains(e.relatedTarget)) ex
 document.addEventListener('pointerdown', e => { if (!rail.contains(e.target)) expand(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') expand(false); });
 
-// Account and group order: handles, arrow keys and dragging, stored on the server.
-const list = $('#accounts'), sort = $('#sort');
-if (list && sort) {
- const notice = $('#notice');
- const views = $$('.account-group', list).map(group => ({group, heading: group.previousElementSibling, links: $$('a[data-id]', group)}));
- let editing = false, drag = null;
- const draw = () => {
-  for (const view of views) view.group.replaceChildren(...view.links.map((link, at) => editing ? moveRow(view, at) : link));
-  // Groups move among themselves, each with its box.
-  const several = views.filter(view => view.heading.dataset.group).length > 1;
-  for (const view of views) {
-   list.append(view.heading, view.group);
-   $('.handle', view.heading)?.remove();
-   if (editing && several) view.heading.prepend(handleFor(view.heading, 'Flyt gruppen ' + view.group.dataset.name,
-    'h2[data-group]', () => views.indexOf(view), moveGroup, target => views.findIndex(other => other.heading === target)));
-  }
+// The Gruppér mode, as in the mockup: groups, own names and order are edited in place on a draft of what the server
+// put on the form. Gem sends the whole draft; Annuller and leaving the page discard it.
+const editor = $('#group-editor');
+if (editor?.dataset.state) {
+ const list = $('#accounts'), notice = $('#notice'), groupButton = $('#group-button');
+ const cancelGroups = $('#cancel-groups'), saveGroups = $('#save-groups');
+ const defaultName = 'Konti';
+ let state = JSON.parse(editor.dataset.state), draft = null, drag = null, added = 0;
+ const make = (tag, properties = {}, ...children) => {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
  };
- const post = async body => {
-  try {
-   const response = await fetch('/konti/raekkefoelge', {method: 'POST', body});
-   if (!response.ok) throw new Error();
-  } catch { notice.textContent = 'Rækkefølgen kunne ikke gemmes.'; }
+ const bankName = id => state.accounts[id].bank;
+ const accountName = id => draft.names[id].trim() || bankName(id);
+ const shownName = group => group.name.trim() || (group.fallback ? defaultName : 'Ny gruppe');
+ // Reordering works on the draft, so Gem and Annuller cover the order too.
+ const reorder = (items, from, to) => {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return false;
+  items.splice(to, 0, ...items.splice(from, 1));
+  return true;
  };
- const focus = handle => {
+ const focusHandle = selector => {
+  const handle = $(selector, editor);
   handle.focus({preventScroll: true});
   handle.scrollIntoView({block: 'nearest'});
  };
- async function moveGroup(from, to) {
-  if (!editing || from === to || from < 0 || to < 0 || from >= views.length || to >= views.length) return;
-  const [view] = views.splice(from, 1);
-  views.splice(to, 0, view);
-  notice.textContent = view.group.dataset.name + ' er nu nr. ' + (to + 1) + ' af ' + views.length + ' grupper.';
+ const move = (section, from, to) => {
+  const group = draft.layout[section], id = group.ids[from];
+  if (!reorder(group.ids, from, to)) return;
+  notice.textContent = accountName(id) + ' er nu nr. ' + (to + 1) + ' af ' + group.ids.length + ' i ' + shownName(group) + '.';
   draw();
-  focus($('.handle', view.heading));
-  await post(new URLSearchParams(views.map(item => ['group', item.heading.dataset.group])));
- }
- // A handle moves its row by arrow keys or by dragging it onto another row of the same kind.
- function handleFor(row, label, kind, position, moveTo, positionOf) {
-  const handle = document.createElement('button');
-  handle.className = 'handle';
-  handle.textContent = '⠿';
-  handle.setAttribute('aria-label', label + ' med pil op eller ned');
+  focusHandle('.edit-row[data-id="' + id + '"] .handle');
+ };
+ const moveGroup = (from, to) => {
+  const group = draft.layout[from];
+  if (!reorder(draft.layout, from, to)) return;
+  notice.textContent = 'Gruppen ' + shownName(group) + ' er nu nr. ' + (to + 1) + ' af ' + draft.layout.length + '.';
+  draw();
+  focusHandle('.edit-group:nth-child(' + (to + 1) + ') .group-head .handle');
+ };
+ // One handle for accounts and groups: arrow keys, or drag it onto a sibling.
+ const moveHandle = (item, selector, label, moveBy, moveTo) => {
+  const handle = make('button', {type: 'button', className: 'handle', textContent: '⠿'});
+  handle.setAttribute('aria-label', label);
   handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
   handle.onkeydown = e => {
    if (!['ArrowUp', 'ArrowDown'].includes(e.key) || drag !== null) return;
    e.preventDefault();
-   moveTo(position(), position() + (e.key === 'ArrowDown' ? 1 : -1));
+   moveBy(e.key === 'ArrowDown' ? 1 : -1);
   };
   const destination = e => {
-   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(kind);
-   return target?.parentElement === row.parentElement ? target : null;
+   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(selector);
+   return target?.parentElement === item.parentElement ? target : null;
   };
   const cancel = e => {
    if (drag !== e.pointerId) return;
-   $('.target', list)?.classList.remove('target');
+   $('.target', editor)?.classList.remove('target');
    drag = null;
   };
   handle.onpointerdown = e => {
@@ -99,7 +102,10 @@ if (list && sort) {
   };
   handle.onpointermove = e => {
    if (drag !== e.pointerId) return;
-   $('.target', list)?.classList.remove('target');
+   // Scroll at the edges, so a long list can be dragged through.
+   if (e.clientY < 60) window.scrollBy(0, -20);
+   else if (e.clientY > innerHeight - 60) window.scrollBy(0, 20);
+   $('.target', editor)?.classList.remove('target');
    destination(e)?.classList.add('target');
   };
   handle.onpointercancel = handle.onlostpointercapture = cancel;
@@ -107,38 +113,162 @@ if (list && sort) {
    if (drag !== e.pointerId) return;
    const target = destination(e);
    cancel(e);
-   if (target) moveTo(position(), positionOf(target));
+   if (target) moveTo([...item.parentElement.children].filter(child => child.matches(selector)).indexOf(target));
   };
   return handle;
- }
- async function move(view, from, to) {
-  if (!editing || from === to || from < 0 || to < 0 || from >= view.links.length || to >= view.links.length) return;
-  const [link] = view.links.splice(from, 1);
-  view.links.splice(to, 0, link);
-  const name = link.dataset.name;
-  notice.textContent = name + ' er nu nr. ' + (to + 1) + ' af ' + view.links.length + ' i ' + view.group.dataset.name + '.';
-  draw();
-  focus($('[data-id="' + link.dataset.id + '"] button', view.group));
-  await post(new URLSearchParams(view.links.map(item => ['order', item.dataset.id])));
- }
- function moveRow(view, at) {
-  const link = view.links[at];
-  const row = document.createElement('div');
-  row.className = 'move-row';
-  row.dataset.id = link.dataset.id;
-  row.textContent = link.dataset.name;
-  if (view.links.length === 1) return row;
-  row.prepend(handleFor(row, 'Flyt ' + link.dataset.name, '.move-row', () => at, (from, to) => move(view, from, to),
-   target => view.links.findIndex(item => item.dataset.id === target.dataset.id)));
-  return row;
- }
- sort.onclick = () => {
-  editing = !editing;
+ };
+ const draw = () => {
+  editor.replaceChildren();
+  if (!draft) return;
+  const groupList = make('div');
+  editor.append(groupList);
+  for (const [section, group] of draft.layout.entries()) {
+   const name = make('input', {value: group.name, maxLength: 60, placeholder: group.fallback ? defaultName : 'Navn på gruppen', className: 'group-name'});
+   const handleLabel = () => 'Flyt gruppen ' + shownName(group) + ' med pil op eller ned';
+   const stepLabel = step => 'Flyt gruppen ' + shownName(group) + (step < 0 ? ' op' : ' ned');
+   name.oninput = () => {
+    group.name = name.value;
+    for (const option of $$('option[value="' + section + '"]', editor)) option.textContent = shownName(group);
+    $('.handle', head)?.setAttribute('aria-label', handleLabel());
+    $('[aria-label^="Slet"]', head)?.setAttribute('aria-label', 'Slet gruppen ' + shownName(group));
+    for (const button of $$('[data-step]', head)) button.setAttribute('aria-label', stepLabel(Number(button.dataset.step)));
+   };
+   const controls = make('div', {className: 'group-controls'});
+   for (const step of [-1, 1]) {
+    const button = make('button', {type: 'button', textContent: step < 0 ? '↑' : '↓', disabled: !draft.layout[section + step]});
+    button.dataset.step = step;
+    button.setAttribute('aria-label', stepLabel(step));
+    button.onclick = () => {
+     moveGroup(section, section + step);
+     const moved = $$('.edit-group', editor)[section + step];
+     ($('[data-step="' + step + '"]:enabled', moved) || $('[data-step]:enabled', moved)).focus();
+    };
+    controls.append(button);
+   }
+   const head = make('div', {className: 'group-head'}, make('label', {}, 'Gruppenavn', name));
+   head.append(controls);
+   if (group.fallback) controls.append(make('small', {}, 'Standardgruppe'));
+   else {
+    const remove = make('button', {type: 'button', textContent: 'Slet gruppe'});
+    remove.setAttribute('aria-label', 'Slet gruppen ' + shownName(group));
+    remove.onclick = () => {
+     const fallback = draft.layout.find(other => other.fallback);
+     fallback.ids.push(...group.ids);
+     draft.layout.splice(section, 1);
+     if (!group.key.startsWith('new')) draft.deleted.push(group.key);
+     notice.textContent = shownName(group) + ' er slettet.' + (group.ids.length ? ' Kontiene er flyttet til ' + shownName(fallback) + '.' : '');
+     draw();
+     $$('.group-name', editor)[Math.min(section, draft.layout.length - 1)].focus();
+    };
+    controls.append(remove);
+   }
+   const box = make('div', {className: 'account-group'});
+   for (const [pos, id] of group.ids.entries()) {
+    const account = make('input', {value: draft.names[id], maxLength: 60, placeholder: bankName(id)});
+    account.setAttribute('aria-label', 'Navn på ' + bankName(id));
+    account.oninput = () => draft.names[id] = account.value;
+    const choice = make('select', {}, ...draft.layout.map((other, i) => make('option', {value: String(i), textContent: shownName(other), selected: i === section})));
+    choice.setAttribute('aria-label', 'Gruppe for ' + bankName(id));
+    choice.dataset.id = id;
+    choice.onchange = () => {
+     const target = draft.layout[Number(choice.value)];
+     group.ids.splice(group.ids.indexOf(id), 1);
+     target.ids.push(id);
+     notice.textContent = accountName(id) + ' er flyttet til ' + shownName(target) + '.';
+     draw();
+     $('select[data-id="' + id + '"]', editor).focus();
+    };
+    const row = make('div', {className: 'edit-row'}, account, choice, make('output', {textContent: state.accounts[id].balance}),
+     make('small', {}, 'Bankens navn: ' + bankName(id)));
+    row.dataset.id = id;
+    if (group.ids.length > 1) row.prepend(moveHandle(row, '.edit-row', 'Flyt ' + bankName(id) + ' med pil op eller ned',
+     step => move(section, pos, pos + step), to => move(section, pos, to)));
+    box.append(row);
+   }
+   if (!group.ids.length) box.append(make('small', {className: 'edit-empty'}, 'Ingen konti i gruppen.'));
+   const block = make('div', {className: 'edit-group'}, head, box);
+   if (draft.layout.length > 1) head.prepend(moveHandle(block, '.edit-group', handleLabel(),
+    step => moveGroup(section, section + step), to => moveGroup(section, to)));
+   groupList.append(block);
+  }
+  const add = make('button', {type: 'button', id: 'add-group', textContent: '+ Tilføj gruppe'});
+  add.onclick = () => {
+   draft.layout.push({key: 'new' + ++added, name: '', ids: []});
+   draw();
+   $$('.group-name', editor).at(-1).focus();
+  };
+  editor.append(add);
+ };
+ const setGrouping = active => {
   drag = null;
-  sort.setAttribute('aria-pressed', String(editing));
-  sort.textContent = editing ? 'Færdig' : 'Ændr rækkefølge';
-  notice.textContent = editing ? 'Træk i håndtaget, eller brug piletasterne til at flytte en konto inden for gruppen eller en hel gruppe.' : '';
+  draft = active ? {
+   layout: state.groups.map(group => ({key: String(group.id), name: group.name, fallback: group.fallback, ids: [...group.ids]})),
+   names: Object.fromEntries(Object.entries(state.accounts).map(([id, account]) => [id, account.name])),
+   deleted: []
+  } : null;
+  editor.hidden = !active;
+  list.hidden = active;
+  groupButton.hidden = active;
+  cancelGroups.hidden = saveGroups.hidden = !active;
+  notice.textContent = active ? 'Træk i håndtaget, eller brug pilene til at flytte en gruppe eller en konto i gruppen. Ændringerne gemmes først, når du vælger Gem.' : '';
   draw();
+ };
+ const closeGrouping = message => {
+  setGrouping(false);
+  notice.textContent = message;
+  groupButton.focus();
+ };
+ // Nothing can be changed while a save is on its way.
+ const busy = on => { editor.inert = on; cancelGroups.disabled = saveGroups.disabled = on; };
+ groupButton.onclick = () => {
+  setGrouping(true);
+  $('input', editor).focus();
+ };
+ cancelGroups.onclick = () => closeGrouping('');
+ editor.onsubmit = async e => {
+  e.preventDefault();
+  if (!draft || saveGroups.disabled) return;
+  const names = draft.layout.map(group => group.name.trim() || (group.fallback ? defaultName : ''));
+  const lower = names.map(name => name.toLocaleLowerCase('da-DK'));
+  const bad = names.findIndex((name, i) => !name || lower.indexOf(lower[i]) !== i);
+  if (bad >= 0) {
+   notice.textContent = names[bad] ? 'To grupper kan ikke begge hedde ' + names[bad] + '.' : 'Giv gruppen et navn, eller slet den.';
+   $$('.group-name', editor)[bad].focus();
+   return;
+  }
+  const body = new URLSearchParams();
+  for (const [i, group] of draft.layout.entries()) {
+   body.append('group', group.key);
+   body.append('group-' + group.key + '-name', names[i]);
+   for (const id of group.ids) {
+    body.append('members-' + group.key, id);
+    // The bank's name itself is sent as none, so a later change by the bank still shows.
+    const own = draft.names[id].trim();
+    body.append('account-' + id + '-name', own === bankName(id) ? '' : own);
+   }
+  }
+  for (const key of draft.deleted) body.append('deleted', key);
+  busy(true);
+  let error = 'Ændringerne kunne ikke gemmes. Prøv igen.', saved = false;
+  try {
+   const response = await fetch('/konti/grupper', {method: 'POST', body});
+   if (response.status === 400) error = await response.text() || error;
+   saved = response.ok;
+  } catch {}
+  if (!saved) {
+   busy(false);
+   notice.textContent = error;
+   return;
+  }
+  // The list is drawn from what the server now holds.
+  try {
+   const response = await fetch('/konti');
+   const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+   state = JSON.parse($('#group-editor', next).dataset.state);
+   list.replaceChildren(...$('#accounts', next).childNodes);
+  } catch { location.reload(); return; }
+  busy(false);
+  closeGrouping('Grupper, navne og rækkefølge er gemt.');
  };
 }
 

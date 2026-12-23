@@ -128,7 +128,7 @@ try
         async Task<HttpStatusCode> Post(string path, params (string, string)[] form)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, path)
-            { Content = new FormUrlEncodedContent(form.ToDictionary(f => f.Item1, f => f.Item2)) };
+            { Content = new FormUrlEncodedContent(form.Select(f => KeyValuePair.Create(f.Item1, f.Item2))) };
             request.Headers.Add("Origin", address);
             using var response = await client.SendAsync(request);
             return response.StatusCode;
@@ -145,11 +145,12 @@ try
         Require(picture.StatusCode == HttpStatusCode.OK && picture.Content.Headers.ContentType!.MediaType == "image/png");
         Require(drive.Downloads == 1);
 
-        // Groups and names made in the local copy are marked, so a refresh keeps them.
-        Require(await Post("/konti/rediger", ("new-group", "Lokal gruppe")) == HttpStatusCode.Redirect);
-        long local;
-        await using (var db = Copy()) local = (await db.AccountGroups.SingleAsync(g => g.Name == "Lokal gruppe")).AccountGroupId;
-        Require(await Post("/konti/rediger", ($"account-{accountId}-name", "Mit navn"), ($"account-{accountId}-group", local.ToString())) == HttpStatusCode.Redirect);
+        // Groups, names and order saved in the local copy are marked, so a refresh keeps them. A new group goes
+        // first here and the default one is renamed.
+        long source;
+        await using (var db = Copy()) source = (await db.AccountGroups.SingleAsync(g => g.Name == "Fra kilden")).AccountGroupId;
+        Require(await Post("/konti/grupper", ("group", "new1"), ("group-new1-name", "Lokal gruppe"), ("members-new1", accountId.ToString()),
+            ("group", "1"), ("group-1-name", "Resten"), ("deleted", source.ToString()), ($"account-{accountId}-name", "Mit navn")) == HttpStatusCode.OK);
 
         Require(await Post("/konti/connect", ("bank", "Testbank")) == HttpStatusCode.Conflict);
         Require((await client.GetAsync("/live/bank/callback?code=synthetic&state=x")).StatusCode == HttpStatusCode.Conflict);
@@ -180,6 +181,7 @@ try
         var group = await db.AccountGroups.SingleAsync(g => g.AccountGroupId == kept.AccountGroupId);
         Require(kept.CustomName == "Mit navn" && group.Name == "Lokal gruppe" && kept.Balance == 100);
         Require(!await db.AccountGroups.AnyAsync(g => g.Name == "Senere i kilden"));
+        Require((await db.AccountGroups.OrderBy(g => g.Position).Select(g => g.Name).ToListAsync()).SequenceEqual(["Lokal gruppe", "Resten"]));
         // An account the source added since has no local choices and starts in the default group.
         Require((await db.Accounts.SingleAsync(a => a.ExternalAccountId == "later")).AccountGroupId == 1);
     }

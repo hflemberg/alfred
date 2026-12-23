@@ -28,6 +28,14 @@ static class Examples
         "disabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: false, null),
         "enabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: true, null),
         "read" => ReceiptPages.Detail(new(Read, [new("Kage", 1, 40m), new("Ulæselig vare", null, null)]), analysisEnabled: true, null),
+        // The account list with the data its editor is filled from. "Faste" is the owner's name for "Budget <Test>".
+        "accounts" => Shell.Render(Area.Finance, SavedBankPages.Overview("",
+            [("Hverdag", "<a href=\"/konti/11\">Faste</a>"), ("Konti", "<a href=\"/konti/12\">Ferie</a>")],
+            """
+            {"groups":[{"id":2,"name":"Hverdag","fallback":false,"ids":[11]},{"id":1,"name":"Konti","fallback":true,"ids":[12]},
+              {"id":3,"name":"Tom","fallback":false,"ids":[]}],
+             "accounts":{"11":{"bank":"Budget <Test>","name":"Faste","balance":"1.000,20 kr."},"12":{"bank":"Ferie","name":"Ferie","balance":"—"}}}
+            """, "")),
         _ => throw new ArgumentException(state)
     };
 

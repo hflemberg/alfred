@@ -1,1 +1,1 @@
-{"private":true,"scripts":{"test":"vitest run grouping.test.js receipt-pages.test.js && playwright test"},"devDependencies":{"@playwright/test":"1.62.1","@testing-library/react":"16.3.3","jsdom":"31.3.0","react":"19.3.1","react-dom":"19.3.1","vitest":"5.1.2"}}
+{"private":true,"scripts":{"test":"vitest run --no-file-parallelism grouping.test.js receipt-pages.test.js accounts.test.js && playwright test"},"devDependencies":{"@playwright/test":"1.62.1","@testing-library/react":"16.3.3","jsdom":"31.3.0","react":"19.3.1","react-dom":"19.3.1","vitest":"5.1.2"}}
