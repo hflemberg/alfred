@@ -46,6 +46,8 @@ select:disabled{opacity:1}
 #receipt-list a{display:inline-block;padding:4px 0;color:#174eae;text-decoration:underline;text-underline-offset:3px}
 #receipt-list a:hover{color:#174eae}
 #inbox a.preview-photo{display:block;color:inherit;text-decoration:none}
+/* A picture not fetched yet holds its place, so lazy loading fetches only those near the view. */
+#inbox img{aspect-ratio:auto 3/4}
 #inbox .document{display:grid;place-items:center;height:172px;background:#dae6f8;font-weight:600}
 #inbox .meta{padding:0 0 8px;font-size:13px;overflow-wrap:anywhere}
 #inbox .meta small{display:block;margin-top:4px}

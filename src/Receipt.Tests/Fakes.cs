@@ -17,6 +17,10 @@ public sealed class FakeDrive : HttpMessageHandler
     public HashSet<string> Erroring = [];
     // Downloads can be slowed to see how many run at once.
     public TimeSpan Delay;
+    // Drive offers renditions of its own only when a test asks for them.
+    public bool Thumbnails;
+    public string ThumbnailHost = "synthetic.googleusercontent.com";
+    public HttpStatusCode? ThumbnailStatus;
     public int Running, MostRunning;
     public int Downloads => Requests.Count(r => r.Contains("alt=media"));
     // Visible synthetic receipts from Images/, showing what the fake analyzer reads from them.
@@ -46,7 +50,7 @@ public sealed class FakeDrive : HttpMessageHandler
 
     public void Reset() => Files = Clear() ?? [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
 
-    List<FakeFile>? Clear() { Broken.Clear(); Erroring.Clear(); return null; }
+    List<FakeFile>? Clear() { Broken.Clear(); Erroring.Clear(); Thumbnails = false; ThumbnailStatus = null; ThumbnailHost = "synthetic.googleusercontent.com"; return null; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
     {
@@ -67,7 +71,16 @@ public sealed class FakeDrive : HttpMessageHandler
         lock (Requests) Requests.Add(url);
         HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
         object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
-            md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { "folder" }, trashed = false };
+            md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { "folder" }, trashed = false,
+            thumbnailLink = Thumbnails ? $"https://{ThumbnailHost}/secret-thumb/{f.Id}=s220" : null };
+        if (url.StartsWith("/secret-thumb/"))
+        {
+            if (ThumbnailStatus is { } expired) return new HttpResponseMessage(expired);
+            using var small = new ImageMagick.MagickImage(ImageMagick.MagickColors.White, 30, 40);
+            var rendition = new ByteArrayContent(small.ToByteArray(ImageMagick.MagickFormat.Jpeg));
+            rendition.Headers.ContentType = new("image/jpeg");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = rendition };
+        }
         if (url.Contains("'folder' in parents"))
         {
             var from = url.Contains("pageToken=") ? int.Parse(url.Split("pageToken=")[1].Split('&')[0]) : 0;

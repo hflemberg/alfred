@@ -31,9 +31,9 @@ public static class ReceiptRoutes
                 return Shell.Page(Area.Receipts, "<p class=notice>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502);
             }
         });
-        app.MapGet("/kvitteringer/drev/foto/{key}", async (ReceiptDrive drive, string key, CancellationToken ct) =>
+        app.MapGet("/kvitteringer/drev/foto/{key}", async (ReceiptDrive drive, string key, string? size, CancellationToken ct) =>
         {
-            try { return await drive.Photo(key,ct) ?? Results.NotFound(); }
+            try { return await drive.Photo(key,PictureSize.Side(size),ct) ?? Results.NotFound(); }
             catch (DriveAccessException e) { return Shell.Page(Area.Receipts, ReceiptPages.Notice(e.Message, true), 502); }
             catch (Exception) when (!ct.IsCancellationRequested) { return Results.StatusCode(502); }
         });
@@ -60,6 +60,14 @@ public static class ReceiptRoutes
 public sealed class DriveAccessException(string code, string message, Exception? inner = null) : Exception(message, inner)
 {
     public string Code => code;
+}
+
+public sealed record DriveFile(string Type, string? Thumbnail);
+
+// How large a picture is shown. Without a size the file is served as it is.
+public static class PictureSize
+{
+    public static int Side(string? size) => size switch { "thumb" => 600, "view" => 1600, _ => 0 };
 }
 
 public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5);
@@ -138,8 +146,13 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         return Render(photos,doc.RootElement.TryGetProperty("nextPageToken",out var page) ? Ticket("cursor",page.GetString()!) : null);
     }
 
-    public Task<IResult?> Photo(string key,CancellationToken ct) =>
-        handles.Get<string>("file"+key) is string id ? Read(id,ct) : Task.FromResult<IResult?>(null);
+    public async Task<IResult?> Photo(string key,int side,CancellationToken ct)
+    {
+        if (handles.Get<string>("file"+key) is not string id) return null;
+        if (side > 0 && await Find(id,ct) is { } file && await Thumbnail(file,side,ct) is var (bytes,type))
+            return Results.Bytes(bytes,type);
+        return await Read(id,ct);
+    }
 
     public string? Folder => Valid(folder) ? folder : null;
 
@@ -188,24 +201,55 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         await Content(id,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;
 
     // The file's type, or null when it may not be read. Folder membership is checked before every download.
-    public async Task<string?> Listed(string id,CancellationToken ct)
+    public async Task<string?> Listed(string id,CancellationToken ct) => (await Find(id,ct))?.Type;
+
+    // The same check, with the address of Drive's own rendition of the file when it has one.
+    public async Task<DriveFile?> Find(string id,CancellationToken ct)
     {
         if (!Valid(id)) return null;
-        using var metadata = await Get($"/{id}?fields=parents,mimeType,trashed",ct);
+        using var metadata = await Get($"/{id}?fields=parents,mimeType,trashed,thumbnailLink",ct);
         using var doc = await JsonDocument.ParseAsync(await metadata.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
         var data = doc.RootElement;
         var type = data.GetProperty("mimeType").GetString();
         if (!Readable.Contains(type) || data.GetProperty("trashed").GetBoolean() ||
             !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==folder)) return null;
-        return type;
+        return new(type!,data.TryGetProperty("thumbnailLink",out var link) ? link.GetString() : null);
     }
 
     public async Task<(byte[] Bytes,string Type)?> Content(string id,CancellationToken ct)
     {
-        if (await Listed(id,ct) is not { } type) return null;
+        return await Listed(id,ct) is { } type ? await Download(id,type,ct) : null;
+    }
+
+    // Only after Find has shown that the file may be read.
+    public async Task<(byte[] Bytes,string Type)?> Download(string id,string type,CancellationToken ct)
+    {
         using var image = await Get($"/{id}?alt=media",ct);
         if (image.Content.Headers.ContentType?.MediaType != type) return null;
         return (await image.Content.ReadAsByteArrayAsync(ct),type);
+    }
+
+    // Drive's rendition of a picture, so large originals need not be fetched to be shown. The link lives a short while
+    // and stays on the server, with the token. Null whenever it cannot be used; the original is then fetched instead.
+    public async Task<(byte[] Bytes,string Type)?> Thumbnail(DriveFile file,int side,CancellationToken ct)
+    {
+        // The link ends in the size. The token is only ever sent to Google's content hosts.
+        if (file.Thumbnail is not { } link || !Regex.IsMatch(link,@"=s[0-9]+\z")
+            || !Uri.TryCreate(Regex.Replace(link,@"=s[0-9]+\z",$"=s{side}"),UriKind.Absolute,out var address)
+            || address.Scheme != Uri.UriSchemeHttps || !address.IsDefaultPort || address.UserInfo.Length > 0
+            || !address.Host.EndsWith(".googleusercontent.com",StringComparison.Ordinal)) return null;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get,address);
+            request.Headers.Authorization = new("Bearer",await token(limit.Token));
+            using var response = await client.SendAsync(request,limit.Token);
+            var type = response.Content.Headers.ContentType?.MediaType;
+            if (!response.IsSuccessStatusCode || type is not ("image/jpeg" or "image/png" or "image/webp")) return null;
+            return (await response.Content.ReadAsByteArrayAsync(limit.Token),type);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested) { return null; }
     }
 
     public static string Render(IEnumerable<(string Name,string? Key)> photos,string? next)
@@ -213,7 +257,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         var cards = string.Concat(photos.Select(photo => {
             var name = WebUtility.HtmlEncode(photo.Name);
             return photo.Key is null ? $"<li><div class=document>Ingen forhåndsvisning</div><div class=meta>{name}</div></li>" :
-                $"<li><a class=preview-photo href='/kvitteringer/drev/foto/{photo.Key}'><img loading='lazy' src='/kvitteringer/drev/foto/{photo.Key}' alt=''>{name}</a></li>";
+                $"<li><a class=preview-photo href='/kvitteringer/drev/foto/{photo.Key}'><img loading='lazy' src='/kvitteringer/drev/foto/{photo.Key}?size=thumb' alt=''>{name}</a></li>";
         }));
         return Page("<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a><p class=source>Google Drev · Nyeste først · Kun læsning</p>" +
             (cards.Length==0 ? "<p>Ingen billeder i mappen.</p>" : $"<div id=inbox><ul>{cards}</ul></div>") +

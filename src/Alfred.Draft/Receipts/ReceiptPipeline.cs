@@ -22,7 +22,7 @@ public sealed class ReceiptOptions
 public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed, Unavailable, Skipped }
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
-    bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null);
+    bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "");
 public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount);
 public sealed record ReceiptDetail(ReceiptRow Row, List<ReceiptLineRow> Lines);
 
@@ -42,15 +42,15 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     static readonly TimeSpan Abandoned = TimeSpan.FromMinutes(10);
     // The test host runs as a single instance, so in-process locks serialize submissions and changes to receipts.
     readonly SemaphoreSlim editing = new(1, 1), reading = new(1, 1), converting = new(1, 1);
-    readonly MemoryCache converted = new(new MemoryCacheOptions { SizeLimit = 32_000_000 });
+    readonly MemoryCache converted = new(new MemoryCacheOptions { SizeLimit = 64_000_000 });
 
     public bool AnalysisEnabled => options.Enabled && analyzer != null;
 
     // Files that could not be fetched, converted or sent wait 30 minutes, doubling up to a day, so others get their turn.
     readonly System.Collections.Concurrent.ConcurrentDictionary<long, (int Times, DateTime Until)> deferred = new();
 
-    // Forgets the waits held in memory, as a restart does.
-    public void Resume() => deferred.Clear();
+    // Forgets the waits and pictures held in memory, as a restart does.
+    public void Resume() { deferred.Clear(); converted.Clear(); }
 
     void Defer(long id)
     {
@@ -360,37 +360,44 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         finally { editing.Release(); }
     }
 
-    public async Task<IResult?> Image(long imageId, CancellationToken ct)
+    // Names one revision of a file in picture addresses without saying anything about it.
+    static string Version(ReceiptImage file) => Convert.ToHexStringLower(
+        SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{file.FileId}|{file.Revision}|{file.ContentHash}")))[..16];
+
+    // side 0 is the file as it is. Folder membership is checked on every request, also when the picture is cached.
+    public async Task<(byte[] Bytes, string Type, string Version)?> Image(long imageId, int side, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var file = await db.ReceiptImages.AsNoTracking().SingleOrDefaultAsync(i => i.ReceiptImageId == imageId && i.IsCurrent, ct);
-        // Folder membership is checked on every request, also when the picture is cached.
-        if (file == null || await drive.Listed(file.FileId, ct) is not { } type) return null;
-        if (type is "image/jpeg" or "image/png" or "image/gif" or "image/webp" or "application/pdf")
-            return await Download(file.FileId, ct) is var (bytes, shown) ? Results.Bytes(bytes, shown) : null;
+        if (file == null || await drive.Find(file.FileId, ct) is not { } found) return null;
+        if (found.Type == "application/pdf") side = 0;
+        (byte[] Bytes, string Type) picture;
+        var key = (file.FileId, file.Revision, file.ContentHash, side);
+        if (converted.TryGetValue(key, out picture)) return (picture.Bytes, picture.Type, Version(file));
 
-        // Formats a browser cannot show are converted: one at a time on the small instance, and only once.
-        var key = (file.FileId, file.Revision, file.ContentHash);
-        if (!converted.TryGetValue(key, out (byte[] Bytes, string Type) picture))
+        // Originals a browser can show are passed on as they are and not kept.
+        if (side == 0 && found.Type is "image/jpeg" or "image/png" or "image/gif" or "image/webp" or "application/pdf")
+            return await drive.Download(file.FileId, found.Type, ct) is var (original, type) ? (original, type, Version(file)) : null;
+
+        if (side > 0 && await drive.Thumbnail(found, side, ct) is { } rendition) picture = rendition;
+        else
         {
+            // Made here: one at a time on the small instance, and only once.
             await converting.WaitAsync(ct);
             try
             {
                 if (!converted.TryGetValue(key, out picture))
                 {
-                    if (await Download(file.FileId, ct) is not { } made) return null;
-                    picture = made;
-                    converted.Set(key, picture, new MemoryCacheEntryOptions()
-                        .SetSize(picture.Bytes.Length).SetSlidingExpiration(TimeSpan.FromMinutes(30)));
+                    if (await drive.Download(file.FileId, found.Type, ct) is not var (content, _)) return null;
+                    picture = PhotoPreparer.ForDisplay(content, side);
                 }
             }
             finally { converting.Release(); }
         }
-        return Results.Bytes(picture.Bytes, picture.Type);
+        converted.Set(key, picture, new MemoryCacheEntryOptions()
+            .SetSize(picture.Bytes.Length).SetSlidingExpiration(TimeSpan.FromHours(2)));
+        return (picture.Bytes, picture.Type, Version(file));
     }
-
-    async Task<(byte[] Bytes, string Type)?> Download(string file, CancellationToken ct) =>
-        await drive.Content(file, ct) is var (content, _) ? PhotoPreparer.ForDisplay(content) : null;
 }
 
 public static class ReceiptPipelineSetup

@@ -467,8 +467,8 @@ public sealed partial class ReceiptPipeline
     {
         var (image, receipt, version, status) = file;
         var held = Held(receipt?.Evidence);
-        return new(image.ReceiptImageId, image.FileName, status, version?.Merchant, version?.PurchaseDate, version?.Total, version?.Currency,
-            IsDocument(image), image.PageCount, image.ReceiptId, receipt != null && Accepted(receipt.GroupingState), held?.Hold, held?.With);
+        return new ReceiptRow(image.ReceiptImageId, image.FileName, status, version?.Merchant, version?.PurchaseDate, version?.Total, version?.Currency,
+            IsDocument(image), image.PageCount, image.ReceiptId, receipt != null && Accepted(receipt.GroupingState), held?.Hold, held?.With) with { Picture = Version(image) };
     }
 
     public async Task<List<ReceiptRow>> Unidentified(CancellationToken ct)

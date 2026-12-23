@@ -85,6 +85,7 @@ try
     await BookChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await SafetyChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
+    await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

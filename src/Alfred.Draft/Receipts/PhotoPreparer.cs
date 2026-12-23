@@ -59,6 +59,17 @@ public static class PhotoPreparer
         catch (MagickException e) when (e is not (MagickResourceLimitErrorException or MagickCacheErrorException)) { return null; }
     }
 
+    // side 0 keeps a picture a browser can show as it is. Otherwise it is made no larger than that.
+    public static (byte[] Bytes, string Type) ForDisplay(byte[] bytes, int side)
+    {
+        if (side > 0 && !IsPdf(bytes) && Format(bytes) is { } format)
+        {
+            var info = new MagickImageInfo(bytes, new MagickReadSettings { Format = format });
+            if (Math.Max(info.Width, info.Height) > side) return (Jpeg(bytes, format, side), "image/jpeg");
+        }
+        return ForDisplay(bytes);
+    }
+
     public static (byte[] Bytes, string Type) ForDisplay(byte[] bytes) => IsPdf(bytes) ? (bytes, "application/pdf") : Format(bytes) switch
     {
         MagickFormat.Jpeg => (bytes, "image/jpeg"),

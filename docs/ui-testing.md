@@ -37,6 +37,20 @@ These recovery permissions apply only to test. Follow the [manual production pro
 | Picture fails | One notice under the page heading says why. The file names stay. |
 | Local Google sign-in | A missing, expired or refused sign-in names its own reason. A new sign-in works without a restart. |
 
+## Fast receipt pictures
+
+Plan written before implementation. Measured baseline 936d626: every picture was fetched whole, a few megabytes and seconds each, the browser kept none, and the grid asked for all of them at once. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Grid and folder view | Pictures come from Drive's own rendition, 600 pixels on the long side, without downloading the original. |
+| Viewer, receipt and file page | A rendition of 1600 pixels. The file page's picture opens the original. |
+| Original and reading | The address without a size gives the file as before. Reading always uses the original. |
+| No usable rendition | A missing, expired, failing or unexpected link falls back to the original, shrunk on the server. HEIC is converted. A PDF is unchanged. |
+| Caching | The server keeps renditions and still checks folder membership. Only the browser of the owner keeps them (`private`), under an address that changes with the file. Errors and other pages stay `no-store`. |
+| Privacy | No Drive link, file id or token reaches a page, header or log. |
+| Lazy loading | A picture not yet fetched holds its place in the grid, so only pictures near the view are fetched. |
+
 ## One app in the mockup design
 
 Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, the build deployed to test). The owner asked for one app that looks and behaves like `design/index.html`, fed by real data. A mockup feature that is not developed keeps its components, has no data and its controls do nothing. The app shows no demo data and no wording the mockup does not have, except what developed functions need. The mockup file stays as the design reference and its own tests do not change. All data in tests is synthetic. All earlier screenshots of live pages are replaced on purpose. The new ones are not accepted by the owner, who judges the UI in the test app.

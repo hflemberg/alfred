@@ -34,7 +34,13 @@ public static class ImportedReceiptRoutes
         routes.MapGet("/{id:long}", async (long id, CancellationToken ct) =>
             await pipeline.Detail(id, ct) is { } detail
                 ? Html(ReceiptPages.Detail(detail, pipeline.AnalysisEnabled, null)) : Results.NotFound());
-        routes.MapGet("/billeder/{id:long}", async (long id, CancellationToken ct) => await pipeline.Image(id, ct) ?? Results.NotFound());
+        routes.MapGet("/billeder/{id:long}", async (HttpContext context, long id, string? size, string? v, CancellationToken ct) =>
+        {
+            if (await pipeline.Image(id, PictureSize.Side(size), ct) is not { } picture) return Results.NotFound();
+            // Only the owner's own browser may keep a picture, and only under an address that changes with the file.
+            if (size != null && v == picture.Version) context.Response.Headers.CacheControl = "private, max-age=86400";
+            return Results.Bytes(picture.Bytes, picture.Type);
+        });
         routes.MapPost("/{id:long}/analyze", async (HttpContext context, long id) =>
         {
             var confirmed = context.Request.HasFormContentType

@@ -12,6 +12,7 @@ Require(handler.Count == 1);
 Require(await drive.Read("not/a/file",default) is null && handler.Count == 1);
 Require(await drive.Read("outsider",default) is null && handler.Count == 2);
 Require(await drive.Read("valid",default) is not null && handler.Count == 4);
+Require(ReceiptDrive.Render([("a.jpg","k")],null).Contains("src='/kvitteringer/drev/foto/k?size=thumb'"));
 Require(ReceiptDrive.Render([],null).Contains("Ingen billeder"));
 Console.WriteLine("Receipt scope and HTML checks passed.");
 class Fake : HttpMessageHandler {

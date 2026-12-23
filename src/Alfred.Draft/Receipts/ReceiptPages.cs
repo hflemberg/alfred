@@ -51,9 +51,12 @@ public static class ReceiptPages
     static string Form(string action, string content) => $"<form method=post action='{action}'>{content}</form>";
     static string Hidden(string name, long value) => $"<input type=hidden name={name} value={value}>";
 
-    static string Picture(ReceiptRow file) => file.Document
+    // A rendition of the file, under an address that changes when the file does.
+    static string Source(ReceiptRow file, string size) => $"/kvitteringer/billeder/{file.Id}?size={size}&amp;v={file.Picture}";
+
+    static string Picture(ReceiptRow file, string size) => file.Document
         ? "<span class=document>PDF</span>"
-        : $"<img loading=lazy src='/kvitteringer/billeder/{file.Id}' alt=''>";
+        : $"<img loading=lazy src='{Source(file, size)}' alt=''>";
 
     static string Truncation(ReceiptRow file) => file.Document && file.Pages > PhotoPreparer.PagesRead
         ? Notice($"PDF'en har {file.Pages} sider. Kun de første {PhotoPreparer.PagesRead} aflæses.") : "";
@@ -111,8 +114,8 @@ public static class ReceiptPages
         {
             var name = H(file.FileName);
             // A picture opens in the viewer, a PDF on its own page.
-            var view = file.Document ? "" : $" data-name=\"{name}\" data-src=\"/kvitteringer/billeder/{file.Id}\"";
-            html.Append($"<li><a class=\"preview-photo\" href=\"/kvitteringer/{file.Id}\" aria-label=\"Vis {name}\"{view}>{Picture(file)}</a>")
+            var view = file.Document ? "" : $" data-name=\"{name}\" data-src=\"{Source(file, "view")}\"";
+            html.Append($"<li><a class=\"preview-photo\" href=\"/kvitteringer/{file.Id}\" aria-label=\"Vis {name}\"{view}>{Picture(file, "thumb")}</a>")
                 .Append($"<span class=\"rank\" aria-hidden=\"true\"></span><label><input type=\"checkbox\" name=\"image\" value=\"{file.Id}\" aria-label=\"Vælg {name}\">{name}</label>")
                 .Append($"<div class=\"meta\">{Badge(file.Status)}");
             if (file.Status == ReceiptPipeline.Read)
@@ -147,7 +150,7 @@ public static class ReceiptPages
         var read = r.Status == ReceiptPipeline.Read;
         var photo = r.Document
             ? $"<span class=document>PDF</span><a class=document-link href='/kvitteringer/billeder/{r.Id}'>Åbn PDF</a>"
-            : $"<img src='/kvitteringer/billeder/{r.Id}' alt='{H(r.FileName)}'>";
+            : $"<a href='/kvitteringer/billeder/{r.Id}' aria-label='Åbn originalen af {H(r.FileName)}'><img src='{Source(r, "view")}' alt='{H(r.FileName)}'></a>";
         var html = new StringBuilder("<div id=receipt-view>").Append(r.Accepted
                 ? "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
                 : "<a class=button id=receipt-back href='/kvitteringer/uidentificerede'>← Uidentificerede billeder</a>")
@@ -194,7 +197,7 @@ public static class ReceiptPages
             var image = revision + Hidden("image", file.Id);
             string Button(string route, string text, string? extra = null) =>
                 Form(action + route, image + extra + $"<button aria-label='{text}: {H(file.FileName)}'>{text}</button>");
-            html.Append($"<li><a href='/kvitteringer/{file.Id}' aria-label='Vis {H(file.FileName)}'>{Picture(file)}</a>{i + 1}. {H(file.FileName)}<div>");
+            html.Append($"<li><a href='/kvitteringer/{file.Id}' aria-label='Vis {H(file.FileName)}'>{Picture(file, "view")}</a>{i + 1}. {H(file.FileName)}<div>");
             if (i > 0) html.Append(Button("move", "Flyt tidligere", "<input type=hidden name=step value=-1>"));
             if (i < view.Files.Count - 1) html.Append(Button("move", "Flyt senere", "<input type=hidden name=step value=1>"));
             if (view.Files.Count > 1) html.Append(Button("remove", "Tag ud"));

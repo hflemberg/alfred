@@ -218,6 +218,8 @@ test('overlapping photos are grouped and matched, and the owner can change both'
 test('a picture that cannot be fetched says why on the page, once',async({page})=>{
  await importFiles(page)
  await expect(images(page)).toHaveCount(3)
+ // A picture that is not fetched yet holds its place, so only those near the view are fetched.
+ await expect(page.locator('#inbox img').first()).toHaveCSS('aspect-ratio','auto 3 / 4')
  // The server answers a failed picture with a page that carries the reason.
  const reason='Syntetisk årsag: log ind igen.'
  await page.route('**/kvitteringer/billeder/*',route=>route.fulfill({status:502,contentType:'text/html; charset=utf-8',body:`<p class=notice role=alert>${reason}</p>`}))
