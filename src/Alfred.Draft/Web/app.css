@@ -1,0 +1,77 @@
+/* What the app needs beyond mockup.css: links that act as the mockup's buttons, controls of features
+   that are not developed, empty values, and the few developed functions the mockup does not show. */
+aside a{display:flex;align-items:center;font-weight:550;color:white;text-decoration:none}
+.button{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:15px;font-weight:550;font-size:13px;color:inherit;text-decoration:none}
+.button:hover{background:#173978;color:white}
+#accounts a{display:flex;align-items:center;color:inherit;text-decoration:none;font-weight:550}
+#back,#home,#receipt-back{width:max-content;max-width:100%}
+#back{display:flex}
+#home{display:flex}
+#reset,#receipt-back{display:inline-flex}
+#receipt-back{background:#e1eaff;color:#164796;margin-bottom:14px}
+
+/* Not developed: the control keeps its place and look and does nothing. */
+button:disabled{cursor:default}
+button:disabled:hover{background:none;color:inherit}
+#pin:disabled:hover{background:none}
+summary[aria-disabled=true]{cursor:default;pointer-events:none}
+select:disabled{opacity:1}
+
+/* The mockup sets these with style attributes, which the content security policy does not allow. */
+.bars i{min-height:4px}
+.item p{min-height:42px}
+.item small:first-child{min-height:1em}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* Messages from developed functions. */
+.notice{background:#fff0d6;color:#6d4409;border-radius:9px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.notice a{color:#174eae}
+.source{margin-top:16px}
+.source h2{margin-bottom:8px}
+.source p{margin:8px 0}
+.source select{font:inherit;width:100%;max-width:420px;display:block;padding:11px;margin-top:5px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
+.source button,.source .button{background:#e1eaff;color:#164796;margin:8px 8px 0 0}
+.source button:hover,.source .button:hover{background:#285dc3;color:white}
+.settings{background:white;border-radius:9px;padding:18px;margin-bottom:16px;max-width:640px}
+.settings p{margin:10px 0}
+.settings .button,.settings form button{background:#e1eaff;color:#164796;margin:12px 8px 0 0}
+.settings .button:hover,.settings form button:hover{background:#285dc3;color:white}
+.pager{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:14px;font-size:14px}
+.pager a{color:#174eae}
+
+#receipt-tabs a{display:flex;align-items:center;text-decoration:none;font-weight:550;font-size:13px}
+#receipt-tabs a[aria-selected=true]:hover{background:white}
+#receipt-list a{display:inline-block;padding:4px 0;color:#174eae;text-decoration:underline;text-underline-offset:3px}
+#receipt-list a:hover{color:#174eae}
+#inbox a.preview-photo{display:block;color:inherit;text-decoration:none}
+#inbox .document{display:grid;place-items:center;height:172px;background:#dae6f8;font-weight:600}
+#inbox .meta{padding:0 0 8px;font-size:13px;overflow-wrap:anywhere}
+#inbox .meta small{display:block;margin-top:4px}
+#inbox>button{background:#2159b6;color:white;border-radius:6px;min-height:40px;margin-bottom:12px}
+#inbox>button:disabled{background:#dce4f2;color:#435879}
+
+.group-images{list-style:none;padding:0;margin:0 0 12px;align-content:start}
+.group-images li{border:2px solid #e6edf9;border-radius:8px;padding:8px;overflow-wrap:anywhere;font-size:14px}
+.group-images img{max-height:70vh;object-fit:contain}
+.group-images .document,.receipt-detail .document{display:grid;place-items:center;min-height:160px;background:#dae6f8;font-weight:600}
+.receipt-detail>div{min-width:0;overflow-wrap:anywhere}
+.receipt-detail .state{display:inline-block;margin:0 6px 6px 0}
+.receipt-detail .row{gap:14px}
+.receipt-detail .row span:last-child{white-space:nowrap}
+.receipt-detail form{display:inline}
+.receipt-detail button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px;margin:4px 4px 0 0}
+.receipt-detail button:hover{background:#285dc3;color:white}
+.receipt-detail .choices{list-style:none;padding:0}
+.receipt-detail .choices li{margin-bottom:8px}
+.receipt-detail label{display:block;font-size:13px;font-weight:550;margin-bottom:8px}
+.receipt-detail input:not([type=checkbox]){font:inherit;font-size:14px;width:100%;display:block;margin-top:5px;padding:10px;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;color:inherit}
+.receipt-detail label.check{display:flex;gap:8px;align-items:start;font-weight:400}
+.receipt-detail a{color:#174eae}
+.receipt-detail .class-total{font-weight:600}
+#viewer a{color:#174eae}
+.document-link{display:inline-block;padding:10px 0}
+/* The mockup frames every div among the pictures. The buttons under a picture are not a tile of their own. */
+.group-images li>div{border:0;padding:0;cursor:auto}
+#inbox .meta a{color:#174eae}

@@ -7,18 +7,22 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
+// What the bank connection shows outside its own pages.
+public sealed record BankViews(Func<CancellationToken,Task<string>> Notice, Func<HttpContext,Task<string>> Settings);
+
 public static class BankRoutes
 {
     sealed record Pending(string State, string Bank, DateTime ValidUntil);
     public const string LogCategory = "Alfred.Bank";
-    const string Home = "/live/bank";
+    const string Home = "/konti";
+    // The address registered with Enable Banking. It does not move with the pages.
+    const string Callback = "/live/bank/callback";
     const string Cookie = "alfred-bank";
     static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-    static IResult Page(string body, int status = 200) =>
-        Results.Content(LivePage.Render(LivePage.Bank, body), "text/html; charset=utf-8", statusCode:status);
+    static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, body, status, tool);
 
-    public static void MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
+    public static BankViews MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
     {
         // With a database the consent and imports persist. Without one the in-memory preview remains.
         var store = app.Services.GetService<BankStore>();
@@ -40,74 +44,87 @@ public static class BankRoutes
         }
         static string ConnectForm(IEnumerable<string> names, string intro) {
             var options=string.Concat(names.Select(n=>$"<option>{H(n)}</option>"));
-            return $"<section class=panel><h2>Tilslut din bank</h2><p>{intro}</p>"+
-                $"<form class=connect method=post action='/live/bank/connect'><label for='bank'>Bank</label><select required name='bank' id='bank'><option value=''>Vælg bank</option>{options}</select><button class=primary>Forbind via Enable Banking</button></form></section>";
+            return $"<div class=source id=bank-connection><h2>Tilslut din bank</h2><p>{intro}</p>"+
+                $"<form method=post action='/konti/connect'><label for=bank>Bank</label><select required name=bank id=bank><option value=''>Vælg bank</option>{options}</select><button>Forbind via Enable Banking</button></form></div>";
         }
+        const string Unavailable="<p class=notice role=status>Bankoversigten kunne ikke hentes lige nu.</p>";
+        const string SavedIntro="Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer forbindelsen krypteret og opdaterer hver 24. time.";
+        const string PreviewIntro="Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer kun forbindelsen i hukommelsen i 30 minutter.";
+
+        async Task<IEnumerable<string>> Banks(CancellationToken ct) =>
+            (cache.TryGetValue("directory",out Dictionary<string,int>? known) && known!=null ? known : await Directory(ct)).Keys;
+        // The list without accounts keeps the design's frame.
+        static string Empty(string below) => SavedBankPages.Overview("",[("Konti","")],false,below);
 
         static string Amount(JsonNode? value, bool debit=false)
         {
             if(!decimal.TryParse(value?["amount"]?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var amount)) return "—";
-            return (debit ? -Math.Abs(amount) : amount).ToString("N2",CultureInfo.GetCultureInfo("da-DK"))+" "+H(value?["currency"]?.ToString());
+            return Shell.Money(debit ? -Math.Abs(amount) : amount, value?["currency"]?.ToString());
         }
 
         var log=app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategory);
-        var routes=app.MapGroup(Home);
+        var routes=app.MapGroup("");
         routes.AddEndpointFilter(async (ctx,next) => {
-            if(!configured) return Page("<section class=panel><h2>Banken er ikke tilsluttet</h2><p>Konfigurér Enable Banking for at hente dine konti.</p></section>");
+            // Without a configured bank the accounts keep their layout and have nothing to show.
+            if(!configured) return HttpMethods.IsGet(ctx.HttpContext.Request.Method) && ctx.HttpContext.Request.Path==Home
+                ? Page(Empty(""),tool:Shell.Refresh)
+                : Page("<p class=notice>Banken er ikke tilsluttet. Konfigurér Enable Banking for at hente dine konti.</p><a class=button href='/konti'>← Alle konti</a>",404);
             try { return await next(ctx); }
             catch(Exception e) {
                 // Never log messages or URLs: they can carry codes, identifiers or financial text.
                 log.LogWarning("Bank request error {Type} {Status} {Code}",
                     e.GetType().Name, (e as BankApiException)?.Status, (e as BankApiException)?.Code);
-                return Page("<p class=panel>Kunne ikke hente bankdata. Kontrollér forbindelsen og dit samtykke.</p><a class=back href='/live/bank'>Prøv igen</a>",502);
+                return Page("<p class=notice role=alert>Kunne ikke hente bankdata. Kontrollér forbindelsen og dit samtykke.</p><a class=button href='/konti'>Prøv igen</a>",502);
             }
         });
         static string Key(HttpContext c) => c.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"]+"|"+c.Request.Cookies[Cookie];
         static void SetCookie(HttpContext c,string value) => c.Response.Cookies.Append(Cookie,value,new CookieOptions {
             HttpOnly=true, Secure=c.Request.IsHttps || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME")),
-            SameSite=SameSiteMode.Lax, Path=Home, MaxAge=TimeSpan.FromMinutes(30)
+            SameSite=SameSiteMode.Lax, Path="/", MaxAge=TimeSpan.FromMinutes(30)
         });
-        const string retry="<p class=panel>Forbindelsen er udløbet eller annulleret.</p><a class=back href='/live/bank'>Prøv igen</a>";
-        routes.MapGet("",async (HttpContext c) => {
+        const string retry="<p class=notice role=alert>Forbindelsen er udløbet eller annulleret.</p><a class=button href='/konti'>Prøv igen</a>";
+        routes.MapGet(Home,async (HttpContext c) => {
             if(store!=null)
             {
                 var connections=await store.Connections(c.RequestAborted);
-                var saved=connections.Count==0 ? "" : await SavedBankPages.Accounts(factory!,connections,c.RequestAborted);
-                string form;
-                try {
-                    form=ConnectForm((await Directory(c.RequestAborted)).Keys,"Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer forbindelsen krypteret og opdaterer hver 24. time.");
-                } catch(Exception) when (connections.Count>0 && !c.RequestAborted.IsCancellationRequested) {
-                    form="<p class=panel>Bankoversigten kunne ikke hentes lige nu.</p>";
+                // The connection lives in the settings. The list offers it only when the owner has to act.
+                var form="";
+                if(connections.Count==0 || connections.Any(x=>BankStore.NeedsRenewal(x,DateTime.UtcNow)))
+                {
+                    try { form=ConnectForm(await Banks(c.RequestAborted),SavedIntro); }
+                    catch(Exception) when (!c.RequestAborted.IsCancellationRequested) { form=Unavailable; }
                 }
-                return Page(saved+form);
+                return Page(await SavedBankPages.Accounts(factory!,connections,form,c.RequestAborted),tool:Shell.Refresh);
             }
             if(cache.TryGetValue(Key(c),out JsonArray? accounts) && accounts!=null)
             {
-                var html=new StringBuilder("<p class=source>Visning i 30 minutter · Kun læseadgang</p>");
-                if(accounts.Count==0) html.Append("<p class=panel>Ingen konti blev delt.</p>");
-                else html.Append("<ul class=accounts>");
+                var html=new StringBuilder();
                 for(int i=0;i<accounts.Count;i++)
                 {
                     var account=accounts[i]!;
-                    var name=H(account["name"]?.ToString() ?? $"Konto {i+1}");
+                    var name=account["name"]?.ToString() ?? $"Konto {i+1}";
                     var path="accounts/"+Uri.EscapeDataString(account["uid"]!.ToString());
-                    var balance="Saldo ikke tilgængelig";
+                    var balance="—";
                     try {
                         var rows=(await Call(path+"/balances",c.RequestAborted))["balances"]!.AsArray();
                         var booked=rows.FirstOrDefault(b=>b?["balance_type"]?.ToString() is "CLBD" or "ITBD");
-                        if(booked!=null) balance="Bogført saldo · "+Amount(booked["balance_amount"]);
-                        else if(rows.FirstOrDefault() is {} first) balance=H(first["balance_type"]?.ToString())+" · "+Amount(first["balance_amount"]);
+                        balance=Amount((booked ?? rows.FirstOrDefault())?["balance_amount"]);
                     } catch(HttpRequestException) { /* allow other accounts to load */ }
-                    html.Append($"<li class=account>{SavedBankPages.Icon}<span>{name}</span><span class=balance>{balance}</span><form method=post action='/live/bank/transactions/{i}'><button>Vis posteringer</button></form></li>");
+                    html.Append($"<form method=post action='/konti/transactions/{i}'><button>{SavedBankPages.Icon(name)}{H(name)}<span>{balance}</span></button></form>");
                 }
-                if(accounts.Count>0) html.Append("</ul>");
-                return Page(html+"<form method=post action='/live/bank/close'><button>Luk visning</button></form>");
+                var note="<p class=source>Visning i 30 minutter · Kun læseadgang</p>"+(accounts.Count==0 ? "<p>Ingen konti blev delt.</p>" : "");
+                return Page(SavedBankPages.Overview("",[("Konti",html.ToString())],false,
+                    note+"<form method=post action='/konti/close'><button>Luk visning</button></form>"),tool:Shell.Refresh);
             }
-            var names=(await Directory(c.RequestAborted)).Keys;
-            if(names.Count==0) return Page("<p class=panel>Ingen danske banker fundet.</p>");
-            return Page(ConnectForm(names,"Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer kun forbindelsen i hukommelsen i 30 minutter."));
+            var names=(await Banks(c.RequestAborted)).ToList();
+            return Page(Empty(names.Count==0 ? "<p class=notice>Ingen danske banker fundet.</p>" : ConnectForm(names,PreviewIntro)),tool:Shell.Refresh);
         });
-        routes.MapPost("/connect",async (HttpContext c) => {
+        if(store!=null) routes.MapPost("/konti/raekkefoelge",async (HttpContext c) => {
+            var values=c.Request.HasFormContentType ? (await c.Request.ReadFormAsync(c.RequestAborted))["order"] : default;
+            var order=values.Select(v=>long.TryParse(v,out var id) ? id : 0).ToList();
+            return await SavedBankPages.Reorder(factory!,order,c.RequestAborted) ? Results.Ok() : Results.BadRequest();
+        });
+        routes.MapPost("/konti/connect",async (HttpContext c) => {
             var name=(await c.Request.ReadFormAsync())["bank"].ToString();
             var directory=cache.Get<Dictionary<string,int>>("directory");
             // A renewal can start from the saved view, before the directory was listed.
@@ -130,7 +147,7 @@ public static class BankRoutes
             SetCookie(c,id);
             return Results.Redirect(url.AbsoluteUri);
         });
-        routes.MapGet("/callback",async (HttpContext c) => {
+        routes.MapGet(Callback,async (HttpContext c) => {
             var key=Key(c);
             Pending pending;
             lock(gate) {
@@ -159,31 +176,50 @@ public static class BankRoutes
             SetCookie(c,id);
             return Results.Redirect(Home);
         });
-        if(store!=null) routes.MapGet("/accounts/{id:long}",async (HttpContext c,long id) => {
+        if(store!=null) routes.MapGet("/konti/{id:long}",async (HttpContext c,long id) => {
             var (html,status)=await SavedBankPages.Postings(factory!,id,c.Request.Query,c.RequestAborted);
             return Page(html,status);
         });
-        routes.MapPost("/transactions/{index:int}",async (HttpContext c,int index) => {
+        routes.MapPost("/konti/transactions/{index:int}",async (HttpContext c,int index) => {
             if(!cache.TryGetValue(Key(c),out JsonArray? accounts)||accounts==null||index<0||index>=accounts.Count) return Page(retry,400);
             var uid=Uri.EscapeDataString(accounts[index]!["uid"]!.ToString());
+            var name=accounts[index]!["name"]?.ToString() ?? $"Konto {index+1}";
             var result=await Call($"accounts/{uid}/transactions?date_from={DateTime.UtcNow.AddDays(-30):yyyy-MM-dd}",c.RequestAborted);
             var rows=result["transactions"]!.AsArray();
-            var html=new StringBuilder("<a class=back href='/live/bank'>Alle konti</a><h2>Seneste 30 dage · første side</h2>");
-            if(rows.Count==0) html.Append("<p class=panel>Ingen posteringer</p>");
-            else html.Append(SavedBankPages.TableStart);
+            var html=new StringBuilder(SavedBankPages.Total(name,"—"))
+                .Append("<div class=ledger><div class=row><h2>Seneste posteringer</h2><small>Seneste 30 dage · første side</small></div><div id=entries>");
+            if(rows.Count==0) html.Append("Ingen posteringer");
             foreach(var item in rows) {
-                var date=H(item!["booking_date"]?.ToString());
-                var text=H(item["remittance_information"]?.AsArray().FirstOrDefault()?.ToString() ?? item["creditor"]?["name"]?.ToString());
-                var amount=Amount(item["transaction_amount"],item["credit_debit_indicator"]?.ToString()=="DBIT");
-                html.Append($"<tr><td class=date>{date}</td><td>{text}</td><td class=num>{amount}</td></tr>");
+                if(!DateOnly.TryParseExact(item!["booking_date"]?.ToString(),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date)
+                    || !decimal.TryParse(item["transaction_amount"]?["amount"]?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var amount)) continue;
+                var text=item["remittance_information"]?.AsArray().FirstOrDefault()?.ToString() ?? item["creditor"]?["name"]?.ToString() ?? "—";
+                if(item["credit_debit_indicator"]?.ToString()=="DBIT") amount=-Math.Abs(amount);
+                html.Append(SavedBankPages.Entry(text,date,name,amount,item["transaction_amount"]?["currency"]?.ToString(),null));
             }
-            if(rows.Count>0) html.Append("</tbody></table></div>");
-            return Page(html.ToString());
+            return Page(html.Append("</div></div>").ToString());
         });
-        routes.MapPost("/close",(HttpContext c) => {
+        routes.MapPost("/konti/close",(HttpContext c) => {
             cache.Remove(Key(c));
-            c.Response.Cookies.Delete(Cookie,new CookieOptions {Path=Home});
-            return Results.Redirect("/live");
+            c.Response.Cookies.Delete(Cookie,new CookieOptions {Path="/"});
+            return Results.Redirect("/konti");
+        });
+
+        return new BankViews(ct => SavedBankPages.HomeNotice(store,ct), async c => {
+            const string open="<div class=settings id=bank-settings><h2>Bankforbindelse</h2>";
+            if(!configured) return open+"<p>Banken er ikke tilsluttet.</p></div>";
+            try
+            {
+                var connections=store==null ? [] : await store.Connections(c.RequestAborted);
+                var form="";
+                try { form=ConnectForm(await Banks(c.RequestAborted),store==null ? PreviewIntro : SavedIntro); }
+                catch(Exception) when (!c.RequestAborted.IsCancellationRequested) { form=Unavailable; }
+                return open+SavedBankPages.Connections(connections)+form+"</div>";
+            }
+            catch(Exception e) when (!c.RequestAborted.IsCancellationRequested)
+            {
+                log.LogWarning("Bank request error {Type}",e.GetType().Name);
+                return open+Unavailable+"</div>";
+            }
         });
     }
 }

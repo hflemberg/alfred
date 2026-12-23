@@ -19,21 +19,16 @@ public static class OwnerGuard
             context.Response.Headers.CacheControl = "no-store";
             // Bank and receipt forms need a real Origin header. strict-origin keeps paths and filters out of the referrer,
             // and the callback address with its code sends none at all.
-            var path = context.Request.Path;
             context.Response.Headers["Referrer-Policy"] =
-                (path.StartsWithSegments("/live/bank") && !path.StartsWithSegments("/live/bank/callback"))
-                || path.StartsWithSegments("/live/receipts") ? "strict-origin" : "no-referrer";
+                context.Request.Path.StartsWithSegments("/live/bank/callback") ? "no-referrer" : "strict-origin";
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
             context.Response.Headers["X-Frame-Options"] = "DENY";
-            if (context.Request.Path.StartsWithSegments("/live"))
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; "
+                + "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+            if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
             {
-                context.Response.Headers.ContentSecurityPolicy =
-                    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
-                if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
-                {
-                    var origin = (azure ? "https" : context.Request.Scheme) + "://" + context.Request.Host.Value;
-                    allowed &= headers.Origin == origin && headers["Sec-Fetch-Site"] != "cross-site";
-                }
+                var origin = (azure ? "https" : context.Request.Scheme) + "://" + context.Request.Host.Value;
+                allowed &= headers.Origin == origin && headers["Sec-Fetch-Site"] != "cross-site";
             }
             if (!allowed)
             {

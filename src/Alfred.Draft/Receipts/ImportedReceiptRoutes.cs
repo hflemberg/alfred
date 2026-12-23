@@ -6,34 +6,24 @@ public static class ImportedReceiptRoutes
     public static void MapImportedReceipts(this WebApplication app, ReceiptPipeline pipeline)
     {
         var log = app.Services.GetRequiredService<ILogger<ReceiptPipeline>>();
-        var routes = app.MapGroup("/live/receipts");
+        var routes = app.MapGroup("/kvitteringer");
         routes.AddEndpointFilter(async (context, next) =>
         {
             try { return await next(context); }
             catch (Exception e) when (!context.HttpContext.RequestAborted.IsCancellationRequested)
             {
                 log.LogWarning("Receipt request failed {Type}", e.GetType().Name);
-                return Html(ReceiptPages.List([], 0, new(pipeline.AnalysisEnabled, 0, 0),
+                return Html(Shell.Render(Area.Receipts,
                     ReceiptPages.Notice("Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.", true)), 502);
             }
         });
         static IResult Html(string page, int status = 200) => Results.Content(page, "text/html; charset=utf-8", statusCode: status);
 
-        async Task<ReadingState> State(CancellationToken ct)
-        {
-            var (used, limit) = await pipeline.Quota(ct);
-            return new(pipeline.AnalysisEnabled, used, limit);
-        }
-        async Task<IResult> Tables(bool receipts, string? notice, int status, CancellationToken ct)
-        {
-            var loose = await pipeline.Unidentified(ct);
-            return Html(receipts
-                ? ReceiptPages.List(await pipeline.Receipts(ct), loose.Count, await State(ct), notice)
-                : ReceiptPages.Unidentified(loose, await State(ct), notice), status);
-        }
+        async Task<IResult> Tables(bool receipts, string? notice, int status, CancellationToken ct) =>
+            Html(Shell.Render(Area.Receipts, ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Unidentified(ct), receipts, notice)), status);
 
         routes.MapGet("", (CancellationToken ct) => Tables(true, null, 200, ct));
-        routes.MapGet("/unidentified", (CancellationToken ct) => Tables(false, null, 200, ct));
+        routes.MapGet("/uidentificerede", (CancellationToken ct) => Tables(false, null, 200, ct));
         routes.MapPost("/import", async (CancellationToken ct) =>
         {
             var result = await pipeline.Import(ct);
@@ -43,7 +33,7 @@ public static class ImportedReceiptRoutes
         routes.MapGet("/{id:long}", async (long id, CancellationToken ct) =>
             await pipeline.Detail(id, ct) is { } detail
                 ? Html(ReceiptPages.Detail(detail, pipeline.AnalysisEnabled, null)) : Results.NotFound());
-        routes.MapGet("/images/{id:long}", async (long id, CancellationToken ct) => await pipeline.Image(id, ct) ?? Results.NotFound());
+        routes.MapGet("/billeder/{id:long}", async (long id, CancellationToken ct) => await pipeline.Image(id, ct) ?? Results.NotFound());
         routes.MapPost("/{id:long}/analyze", async (HttpContext context, long id) =>
         {
             var confirmed = context.Request.HasFormContentType

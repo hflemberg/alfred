@@ -1,6 +1,6 @@
 # Alfred draft host
 
-This temporary .NET 10 host packages the synthetic interactive design at /, version status at /health, and [owner connections](../docs/preview.md#owner-connections) under /live. Run from the repository root with .NET 10 SDK and Node 22+.
+This .NET 10 host serves [one app](../docs/preview.md#one-app) in the layout of the design mockup, and version status at /health. Run from the repository root with .NET 10 SDK and Node 22+.
 
 ```powershell
 dotnet publish src/Alfred.Draft -c Release -o artifacts/host
@@ -12,4 +12,4 @@ Open http://127.0.0.1:5187 and stop with Ctrl+C. Local mode accepts only loopbac
 
 App Service must require single-tenant Microsoft Entra sign-in via Easy Auth for every route, with ALFRED_OWNER_ID set to the permitted user object ID. Only the App Service authentication layer may supply identity headers. Never set WEBSITE_SITE_NAME on another host. The test suite simulates these headers and does not prove a live sign-in. See [App Service identity headers](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-user-identities).
 
-Run the [design regression suite](../design/tests/README.md) separately. The host test checks the delivered page byte-for-byte against the same source.
+Run the [design regression suite](../design/tests/README.md) separately. The host test checks the owner guard, the content security policy and the redirects.

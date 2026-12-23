@@ -72,7 +72,9 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             {
                 var account = existing.SingleOrDefault(a => a.ExternalAccountId == id);
                 if (account == null) db.Add(account = new Account { ConnectionId = connection.ConnectionId, ExternalAccountId = id, Position = ++position });
-                account.Name = AccountName(data, account.Position);
+                // The numbered fallback name stays as it was, also after the owner has moved the account.
+                var name = AccountName(data, account.Position);
+                if (account.Name.Length == 0 || !name.StartsWith("Konto ", StringComparison.Ordinal)) account.Name = name;
                 if (data["currency"]?.ToString() is { Length: 3 } currency) account.Currency = currency;
             }
             await db.SaveChangesAsync(ct);

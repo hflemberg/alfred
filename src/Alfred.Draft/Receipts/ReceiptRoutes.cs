@@ -11,24 +11,46 @@ public static class ReceiptRoutes
         services.AddSingleton(_ => ReceiptDrive.Configure());
     }
 
-    public static void MapReceiptRoutes(this WebApplication app)
+    // Returns the settings panel about the receipt folder.
+    public static Func<CancellationToken,Task<string>> MapReceiptRoutes(this WebApplication app)
     {
-        // With a database, imported receipts are the start page and the direct folder view moves aside.
+        // Without a database there are no imported receipts, so the section has its layout and no rows.
         var pipeline = app.Services.GetService<ReceiptPipeline>();
         if (pipeline != null) app.MapImportedReceipts(pipeline);
-        app.MapGet(pipeline == null ? "/live/receipts" : "/live/receipts/drive", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
+        else
+        {
+            app.MapGet("/kvitteringer", () => Shell.Page(Area.Receipts, ReceiptPages.Tabs([], [], true, null)));
+            app.MapGet("/kvitteringer/uidentificerede", () => Shell.Page(Area.Receipts, ReceiptPages.Tabs([], [], false, null)));
+        }
+        app.MapGet("/kvitteringer/drev", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
         {
             try { return Results.Content(await drive.List(cursor, ct), "text/html; charset=utf-8"); }
             catch (Exception) when (!ct.IsCancellationRequested)
             {
-                return Results.Content(ReceiptDrive.Shell("<p>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=back href='/live/receipts'>Prøv igen</a>"), "text/html; charset=utf-8", statusCode:502);
+                return Shell.Page(Area.Receipts, "<p class=notice>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502);
             }
         });
-        app.MapGet("/live/receipts/photo/{key}", async (ReceiptDrive drive, string key, CancellationToken ct) =>
+        app.MapGet("/kvitteringer/drev/foto/{key}", async (ReceiptDrive drive, string key, CancellationToken ct) =>
         {
             try { return await drive.Photo(key,ct) ?? Results.NotFound(); }
             catch (Exception) when (!ct.IsCancellationRequested) { return Results.StatusCode(502); }
         });
+        return async ct =>
+        {
+            var drive = app.Services.GetRequiredService<ReceiptDrive>();
+            var functions = drive.Folder == null ? "" : "<p><a href='/kvitteringer/drev'>Se mappen på Drev</a></p>";
+            if (pipeline != null)
+            {
+                try
+                {
+                    var (used, limit) = await pipeline.Quota(ct);
+                    functions = ReceiptPages.FolderFunctions(new(pipeline.AnalysisEnabled, used, limit)) + functions;
+                }
+                catch (Exception) when (!ct.IsCancellationRequested)
+                { functions += "<p class=notice role=status>Status for aflæsning kunne ikke hentes.</p>"; }
+            }
+            return Sections.Folder(await drive.FolderName(ct), functions);
+        };
     }
 }
 
@@ -88,7 +110,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
 
     public async Task<string> List(string? cursor,CancellationToken ct)
     {
-        if (!Valid(folder)) return Shell("<p>Google Drev er ikke tilsluttet. Kontrollér tjenestekontoen og den valgte mappe.</p>");
+        if (!Valid(folder)) return Page("<p class=notice>Google Drev er ikke tilsluttet. Kontrollér tjenestekontoen og den valgte mappe.</p>");
         var query = $"'{folder}' in parents and trashed = false and mimeType contains 'image/'";
         var path = $"?q={Uri.EscapeDataString(query)}&pageSize=24&orderBy=createdTime%20desc&fields=nextPageToken,files(id,name,mimeType)";
         if (cursor != null && handles.Get<string>("cursor"+cursor) is string next)
@@ -109,6 +131,19 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         handles.Get<string>("file"+key) is string id ? Read(id,ct) : Task.FromResult<IResult?>(null);
 
     public string? Folder => Valid(folder) ? folder : null;
+
+    // Shown in the settings. Empty when the folder cannot be asked.
+    public async Task<string> FolderName(CancellationToken ct)
+    {
+        if (!Valid(folder)) return "";
+        try
+        {
+            using var response = await Get($"/{folder}?fields=name",ct);
+            using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
+            return doc.RootElement.TryGetProperty("name",out var name) ? name.GetString() ?? "" : "";
+        }
+        catch (Exception) when (!ct.IsCancellationRequested) { return ""; }
+    }
 
     // References only: names, types and revisions for every image directly in the folder.
     public async Task<List<DriveImage>> Images(CancellationToken ct)
@@ -166,14 +201,14 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     {
         var cards = string.Concat(photos.Select(photo => {
             var name = WebUtility.HtmlEncode(photo.Name);
-            return photo.Key is null ? $"<article>{name}<p>Ingen forhåndsvisning</p></article>" :
-                $"<a href='/live/receipts/photo/{photo.Key}'><img loading='lazy' src='/live/receipts/photo/{photo.Key}' alt=''>{name}</a>";
+            return photo.Key is null ? $"<li><div class=document>Ingen forhåndsvisning</div><div class=meta>{name}</div></li>" :
+                $"<li><a class=preview-photo href='/kvitteringer/drev/foto/{photo.Key}'><img loading='lazy' src='/kvitteringer/drev/foto/{photo.Key}' alt=''>{name}</a></li>";
         }));
-        return Shell("<p class=source>Google Drev · Nyeste først · Kun læsning</p>" +
-            (cards.Length==0 ? "<p class=panel>Ingen billeder i mappen.</p>" : $"<section class=photos>{cards}</section>") +
-            (next!=null ? $"<a class=back href='?cursor={next}'>Næste side →</a>" : ""));
+        return Page("<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a><p class=source>Google Drev · Nyeste først · Kun læsning</p>" +
+            (cards.Length==0 ? "<p>Ingen billeder i mappen.</p>" : $"<div id=inbox><ul>{cards}</ul></div>") +
+            (next!=null ? $"<a class=button href='?cursor={next}'>Næste side →</a>" : ""));
     }
 
-    public static string Shell(string body) => LivePage.Render(LivePage.Receipts, body);
+    static string Page(string body) => Shell.Render(Area.Receipts, body);
     public void Dispose() { handles.Dispose(); client.Dispose(); }
 }

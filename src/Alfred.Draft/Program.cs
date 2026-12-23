@@ -22,7 +22,6 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["Alfred:Database"])
     builder.Services.AddSingleton<BankStore>();
     builder.Services.AddHostedService<BankSyncWorker>();
 }
-var page = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "index.html"));
 var revision = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 var app = builder.Build();
 app.UseExceptionHandler(error => error.Run(context =>
@@ -34,11 +33,9 @@ app.UseExceptionHandler(error => error.Run(context =>
 
 app.UseOwnerGuard(azure, local, hasOwner ? owner : null);
 
-app.MapGet("/", () => Results.Bytes(page, "text/html; charset=utf-8"));
-app.MapGet("/live", async (IServiceProvider services, CancellationToken ct) => Results.Content(
-    LivePage.Hub(await SavedBankPages.HubNotice(services.GetService<BankStore>(), ct)), "text/html; charset=utf-8"));
-app.MapReceiptRoutes();
-app.MapBankRoutes();
+var drive = app.MapReceiptRoutes();
+var bank = app.MapBankRoutes();
+app.MapSections(bank.Notice, drive, bank.Settings);
 app.MapGet("/health", async (IServiceProvider services, CancellationToken ct) =>
 {
     var factory = services.GetService<IDbContextFactory<AlfredDb>>();
