@@ -53,7 +53,10 @@ Matching rules chosen in implementation:
 - The amount is equal, the currency is the account's (a reading without one counts as DKK) and the booking date is the purchase date or up to **4 days** after.
 - A negative total matches a deposit. A positive total on a reading with refund wording is left to the owner.
 - Exactly one posting fits the receipt and exactly one unlinked receipt fits the posting, counting receipts that are not yet accepted.
-- A link the owner removed is not made again automatically.
+- A link the owner removed is not made again automatically, also after the receipt is dissolved and combined again.
+- Automatic links are judged again whenever matching runs and are withdrawn when they become ambiguous.
+- Values the owner typed win over later readings, including fields the owner emptied.
+- A link the owner made survives reordering, correction and removal of a photo. Typed values and the link of a dissolved receipt return only when exactly the same files are combined again.
 
 ## Receipt workflow
 
@@ -65,7 +68,7 @@ Matching rules chosen in implementation:
 2. **Read each image.** Append an ImageExtraction version with immutable raw JSON, source revision, engine version, time and confidence where available. Keep raw payloads out of logs. A failed reading must not replace a successful one.
 3. **Merge.** Append a ReceiptExtraction version per receipt with merged JSON, merge algorithm version, review state, merchant, purchase date, currency and total. ExtractionInput links each version to the exact ImageExtraction rows in source order. Its key is (ExtractionId, ImageExtractionId). Enforce a unique position per extraction and require all inputs to belong to the same receipt.
 4. **Resolve overlap.** Compare adjacent image boundaries using ordered line sequences, positions and amounts. Record the source image and line references for each merged line. Collapse verified overlap only. Two identical purchases on one image remain two lines. Flag ambiguous overlap or inconsistent totals for review.
-5. **Preserve evidence.** Each ReceiptLine retains its original text, order, quantity and amount when known, unique by extraction and line number. Keep old versions immutable. On source replacement, membership or order edits, mark all affected groups for revalidation, including the former receipt when a photo moves. Invalidate dependent merges, affected classifications, proposals and active bank links in the same transaction. Retain prior approvals as history. Revalidate corrected extraction fields and changed postings before reuse. An unrelated category change does not change the visual evidence. Point the receipt to its current reviewed extraction from the same receipt. Pending receipts may lack any extraction. Report only one reviewed version per receipt.
+5. **Preserve evidence.** Each ReceiptLine retains its original text, order, quantity and amount when known, unique by extraction and line number. Keep old versions immutable. On source replacement, membership or order edits, mark all affected groups for revalidation, including the former receipt when a photo moves. Invalidate dependent merges, affected classifications, proposals and automatic bank links in the same transaction; a replaced file also drops the owner's link. Retain prior approvals as history. Revalidate corrected extraction fields and changed postings before reuse. An unrelated category change does not change the visual evidence. Point the receipt to its current reviewed extraction from the same receipt. Pending receipts may lack any extraction. Report only one reviewed version per receipt.
 6. **Classify optionally.** LineClassification can cache a versioned AI suggestion or record an owner override for a line. Store source, category reference, timestamp and applicable model, prompt version, confidence and input fingerprint. Reuse an inference only when the input and versions match. The latest active owner override wins. Never overwrite original wording or require a product catalogue. Reconcile overrides against new extraction versions before reuse.
 
 ## Historical archive

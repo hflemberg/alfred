@@ -81,8 +81,9 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         request.Headers.Authorization = new("Bearer",await token(ct));
         var response = await client.SendAsync(request,ct);
         if (response.IsSuccessStatusCode) return response;
+        var status = response.StatusCode;
         response.Dispose();
-        throw new HttpRequestException();
+        throw new HttpRequestException(null,null,status);
     }
 
     public async Task<string> List(string? cursor,CancellationToken ct)
@@ -140,8 +141,8 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     public async Task<IResult?> Read(string id,CancellationToken ct) =>
         await Content(id,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;
 
-    // Folder membership is checked before every download.
-    public async Task<(byte[] Bytes,string Type)?> Content(string id,CancellationToken ct)
+    // The file's type, or null when it may not be read. Folder membership is checked before every download.
+    public async Task<string?> Listed(string id,CancellationToken ct)
     {
         if (!Valid(id)) return null;
         using var metadata = await Get($"/{id}?fields=parents,mimeType,trashed",ct);
@@ -150,9 +151,15 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         var type = data.GetProperty("mimeType").GetString();
         if (!Readable.Contains(type) || data.GetProperty("trashed").GetBoolean() ||
             !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==folder)) return null;
+        return type;
+    }
+
+    public async Task<(byte[] Bytes,string Type)?> Content(string id,CancellationToken ct)
+    {
+        if (await Listed(id,ct) is not { } type) return null;
         using var image = await Get($"/{id}?alt=media",ct);
         if (image.Content.Headers.ContentType?.MediaType != type) return null;
-        return (await image.Content.ReadAsByteArrayAsync(ct),type!);
+        return (await image.Content.ReadAsByteArrayAsync(ct),type);
     }
 
     public static string Render(IEnumerable<(string Name,string? Key)> photos,string? next)

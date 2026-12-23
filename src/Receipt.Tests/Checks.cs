@@ -155,11 +155,11 @@ static class Checks
         await reset(); options.Enabled = true;
         await client.PostAsync("/live/receipts/import", null);
         azure.ThrottleNext = 1;
-        Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.TooManyRequests && await StatusOf("a") == "Failed");
+        Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.TooManyRequests && await StatusOf("a") == "Pending");
         var calls = azure.Requests.Count;
         Require((await Send(await Id("b"))).StatusCode == HttpStatusCode.TooManyRequests && azure.Requests.Count == calls);
-        // The rejected call counts toward the monthly limit. The one refused during the pause was never sent.
-        await using (var db = Db()) Require(await db.ReceiptSubmissions.CountAsync() == 1);
+        // Neither the throttled call nor the one refused during the pause counts toward the monthly limit.
+        await using (var db = Db()) Require(await db.ReceiptSubmissions.CountAsync() == 0);
         analyzer.Resume();
         azure.ThrottlePoll = 2;
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);

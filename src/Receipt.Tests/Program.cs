@@ -21,7 +21,7 @@ builder.Services.AddAlfredData(builder.Configuration, cloud: false);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(provider => new DocumentAnalyzer(new HttpClient(azure), new Uri(FakeAnalyzer.Endpoint),
-    _ => Task.FromResult("synthetic-ai"), TimeSpan.Zero, provider.GetRequiredService<ILogger<ReceiptPipeline>>()));
+    _ => azure.TokenFails ? throw new InvalidOperationException("secret-detail") : Task.FromResult("synthetic-ai"), TimeSpan.Zero, provider.GetRequiredService<ILogger<ReceiptPipeline>>()));
 builder.Services.AddSingleton<ReceiptPipeline>();
 await using var app = builder.Build();
 var factory = app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>();
@@ -80,6 +80,7 @@ try
     client.DefaultRequestHeaders.Add("Origin", app.Urls.First());
     await Checks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, logs, Reset);
     await BookChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
+    await SafetyChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

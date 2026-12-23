@@ -3,6 +3,7 @@ using System.Text.Json;
 using Azure.Core;
 using Azure.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 // Reading is off unless the server setting says "enabled". It then covers every imported photo and PDF, in the background.
 public sealed class ReceiptOptions
@@ -18,7 +19,7 @@ public sealed class ReceiptOptions
     };
 }
 
-public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed }
+public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed, Unavailable }
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null);
@@ -36,7 +37,8 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     const int Attempts = 3;
     static readonly TimeSpan Abandoned = TimeSpan.FromMinutes(10);
     // The test host runs as a single instance, so in-process locks serialize submissions and changes to receipts.
-    readonly SemaphoreSlim editing = new(1, 1), reading = new(1, 1);
+    readonly SemaphoreSlim editing = new(1, 1), reading = new(1, 1), converting = new(1, 1);
+    readonly MemoryCache converted = new(new MemoryCacheOptions { SizeLimit = 32_000_000 });
 
     public bool AnalysisEnabled => options.Enabled && analyzer != null;
 
@@ -116,16 +118,20 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         {
             try { await Import(ct); }
             catch (Exception e) when (!ct.IsCancellationRequested) { Report(e); }
-            List<long> waiting;
-            await using (var db = await factory.CreateDbContextAsync(ct))
+            List<long> waiting = [];
+            if (!analyzer!.BackingOff)
+            {
+                await using var db = await factory.CreateDbContextAsync(ct);
                 waiting = await db.ReceiptImages
                     .Where(i => i.IsCurrent && (i.Status == Pending || i.Status == Failed || i.Status == Processing)
                         && db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId) < Attempts)
                     .OrderBy(i => i.ReceiptImageId).Select(i => i.ReceiptImageId).ToListAsync(ct);
+            }
             foreach (var id in waiting)
             {
                 var outcome = await ReadFile(id, ct);
-                if (outcome is AnalyzeOutcome.Disabled or AnalyzeOutcome.QuotaReached or AnalyzeOutcome.Throttled or AnalyzeOutcome.Refused)
+                if (outcome is AnalyzeOutcome.Disabled or AnalyzeOutcome.QuotaReached or AnalyzeOutcome.Throttled or AnalyzeOutcome.Refused
+                    or AnalyzeOutcome.Unavailable)
                     break;
             }
         }
@@ -150,6 +156,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         {
             ReceiptImage image;
             ReceiptSubmission submission;
+            string before;
             await using (var db = await factory.CreateDbContextAsync(ct))
             {
                 var found = await db.ReceiptImages.SingleOrDefaultAsync(i => i.ReceiptImageId == imageId, ct);
@@ -164,6 +171,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                     return AnalyzeOutcome.QuotaReached;
                 if (analyzer!.CoolingDown) return AnalyzeOutcome.Throttled;
                 image = found;
+                before = found.Status == Processing ? Pending : found.Status;
                 image.Status = Processing;
                 db.Add(submission = new ReceiptSubmission { ReceiptImageId = imageId, SubmittedUtc = now });
                 await db.SaveChangesAsync(ct);
@@ -172,7 +180,15 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             Prepared prepared;
             try
             {
-                if (await drive.Content(image.FileId, ct) is not var (content, _))
+                (byte[] Bytes, string Type)? downloaded;
+                try { downloaded = await drive.Content(image.FileId, ct); }
+                // Drive or its sign-in is down: that would hit every file, so the round ends.
+                catch (Exception e) when (!ct.IsCancellationRequested && ServiceWide(e))
+                {
+                    Report(e);
+                    return await NotSent(imageId, submission, before, AnalyzeOutcome.Unavailable, ct);
+                }
+                if (downloaded is not var (content, _))
                     return await NotSent(imageId, submission, Pending, AnalyzeOutcome.Changed, ct);
                 // The stored reference must still describe the bytes that are about to be read.
                 if (image.ContentHash is { } hash && !hash.Equals(Convert.ToHexString(MD5.HashData(content)), StringComparison.OrdinalIgnoreCase))
@@ -210,18 +226,32 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             catch (Exception e) when (!ct.IsCancellationRequested)
             {
                 Report(e);
-                await SetStatus(imageId, Failed, ct);
-                return (e as AnalyzerException)?.Failure switch
+                var failure = e as AnalyzerException;
+                var outcome = failure?.Failure switch
                 {
                     AnalyzerFailure.Throttled => AnalyzeOutcome.Throttled,
                     AnalyzerFailure.Refused => AnalyzeOutcome.Refused,
+                    AnalyzerFailure.Unavailable => AnalyzeOutcome.Unavailable,
                     _ => AnalyzeOutcome.Failed
                 };
+                if (failure is { Accepted: false })
+                {
+                    // Not accepted, so nothing was read. Only a file the service cannot read uses up an attempt.
+                    if (failure.Failure != AnalyzerFailure.Rejected) return await NotSent(imageId, submission, before, outcome, ct);
+                    await using var db = await factory.CreateDbContextAsync(ct);
+                    await db.ReceiptSubmissions.Where(s => s.ReceiptSubmissionId == submission.ReceiptSubmissionId)
+                        .ExecuteUpdateAsync(u => u.SetProperty(s => s.Pages, 0), ct);
+                }
+                await SetStatus(imageId, Failed, ct);
+                return outcome;
             }
             finally { Array.Clear(bytes); }
         }
         finally { reading.Release(); }
     }
+
+    static bool ServiceWide(Exception e) => e is not HttpRequestException { StatusCode: { } status }
+        || status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.TooManyRequests || (int)status >= 500;
 
     // Never log messages or payloads: they can carry identifiers or receipt text.
     void Report(Exception e) => log.LogWarning("Receipt reading failed {Type}", e.GetType().Name);
@@ -232,7 +262,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, status), ct);
     }
 
-    // Nothing left the server, so the attempt does not count against the monthly limit.
+    // Nothing was accepted for reading, so the attempt does not count against the monthly limit.
     async Task<AnalyzeOutcome> NotSent(long imageId, ReceiptSubmission submission, string status, AnalyzeOutcome outcome, CancellationToken ct)
     {
         await using (var db = await factory.CreateDbContextAsync(ct))
@@ -269,12 +299,34 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     public async Task<IResult?> Image(long imageId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var file = await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId && i.IsCurrent).Select(i => i.FileId).SingleOrDefaultAsync(ct);
-        if (file == null || await drive.Content(file, ct) is not var (content, _)) return null;
-        // Formats a browser cannot show are converted on the way out.
-        var (bytes, type) = PhotoPreparer.ForDisplay(content);
-        return Results.Bytes(bytes, type);
+        var file = await db.ReceiptImages.AsNoTracking().SingleOrDefaultAsync(i => i.ReceiptImageId == imageId && i.IsCurrent, ct);
+        // Folder membership is checked on every request, also when the picture is cached.
+        if (file == null || await drive.Listed(file.FileId, ct) is not { } type) return null;
+        if (type is "image/jpeg" or "image/png" or "image/gif" or "image/webp" or "application/pdf")
+            return await Download(file.FileId, ct) is var (bytes, shown) ? Results.Bytes(bytes, shown) : null;
+
+        // Formats a browser cannot show are converted: one at a time on the small instance, and only once.
+        var key = (file.FileId, file.Revision, file.ContentHash);
+        if (!converted.TryGetValue(key, out (byte[] Bytes, string Type) picture))
+        {
+            await converting.WaitAsync(ct);
+            try
+            {
+                if (!converted.TryGetValue(key, out picture))
+                {
+                    if (await Download(file.FileId, ct) is not { } made) return null;
+                    picture = made;
+                    converted.Set(key, picture, new MemoryCacheEntryOptions()
+                        .SetSize(picture.Bytes.Length).SetSlidingExpiration(TimeSpan.FromMinutes(30)));
+                }
+            }
+            finally { converting.Release(); }
+        }
+        return Results.Bytes(picture.Bytes, picture.Type);
     }
+
+    async Task<(byte[] Bytes, string Type)?> Download(string file, CancellationToken ct) =>
+        await drive.Content(file, ct) is var (content, _) ? PhotoPreparer.ForDisplay(content) : null;
 }
 
 public static class ReceiptPipelineSetup

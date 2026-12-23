@@ -109,3 +109,17 @@ Plan written before implementation. Baseline 7e3ae60 (feature/live-design with f
 | Tabs | Kvitteringer lists accepted receipts. Uidentificerede billeder shows the other files with thumbnails. No horizontal page scroll at 360 and 1024 pixels and no script. |
 
 `dotnet run --project src/Receipt.Tests` covers grouping, matching, conversion, the background round and the migration. `receipt-pages.test.js` and `pipeline.config.js` cover the pages. The receipt list, image page and reading result change on purpose, so their earlier screenshots are replaced and need reviewer acceptance.
+
+## Safety before automatic reading
+
+Added before automatic reading is turned on. The checks run in `src/Receipt.Tests` with synthetic data; no page layout changes, so no screenshot changes.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Service unusable | Sign-in, network, 401, 403, 404, 429 and 5xx use no quota and no attempts, end the round and delay the next. A manual send says that Azure or Drive could not be reached. |
+| Unreadable file | Uses no quota, is given up after three attempts and does not hold up other files. |
+| Owner values and links | Survive later readings, reordering, correction, removal and dissolving followed by combining the same files. A rejected match stays rejected. |
+| Ambiguity | An automatic link is withdrawn when another posting or receipt fits. |
+| Converted pictures | One conversion at a time, at most 1600 pixels, cached, and still checked against the folder. |
+| Metadata | JPEG and PNG are sent without location, camera data, comments or trailing bytes, with the same pixels and upright. |
+

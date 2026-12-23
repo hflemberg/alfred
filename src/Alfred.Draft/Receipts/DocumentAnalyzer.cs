@@ -3,11 +3,14 @@ using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-public sealed class AnalyzerException(AnalyzerFailure failure) : Exception
+public sealed class AnalyzerException(AnalyzerFailure failure, bool accepted = false, Exception? cause = null) : Exception(null, cause)
 {
     public AnalyzerFailure Failure { get; } = failure;
+    // Only an accepted request (202) is read, and billed, by the service.
+    public bool Accepted { get; } = accepted;
 }
-public enum AnalyzerFailure { Failed, Throttled, Refused }
+// Failed and Rejected concern one file. The others concern the service and would hit every file.
+public enum AnalyzerFailure { Failed, Rejected, Throttled, Refused, Unavailable }
 
 // Azure Document Intelligence, prebuilt receipt model. One image at a time, paced for the free tier.
 public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<CancellationToken,Task<string>> token, TimeSpan pace, ILogger log)
@@ -15,11 +18,17 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
     const string Version = "?api-version=2024-11-30";
     readonly string model = endpoint.AbsoluteUri + "documentintelligence/documentModels/prebuilt-receipt";
     readonly SemaphoreSlim gate = new(1, 1);
-    DateTimeOffset notBefore;
+    DateTimeOffset notBefore, retryAt;
+    int failures;
 
     // Set after the service asks for a pause.
     public bool CoolingDown => notBefore > DateTimeOffset.UtcNow;
-    public void Resume() => notBefore = default;
+    // Set after the service could not be used. Background rounds wait; the owner can still try a file.
+    public bool BackingOff => CoolingDown || retryAt > DateTimeOffset.UtcNow;
+    public void Resume() => (notBefore, retryAt, failures) = (default, default, 0);
+
+    // 30 minutes, doubling up to six hours while it keeps failing.
+    void BackOff() => retryAt = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(Math.Min(360, 30 << Math.Min(failures++, 4)));
 
     public static bool ValidEndpoint(string? value) =>
         value != null && Regex.IsMatch(value, @"\Ahttps://[a-z0-9-]+\.cognitiveservices\.azure\.com/\z");
@@ -27,8 +36,26 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
     async Task<HttpResponseMessage> Send(HttpMethod method, string url, CancellationToken ct, HttpContent? content = null)
     {
         using var request = new HttpRequestMessage(method, url) { Content = content };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await token(ct));
-        return await http.SendAsync(request, ct);
+        try
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await token(ct));
+            return await http.SendAsync(request, ct);
+        }
+        // No sign-in, no network or a timeout.
+        catch (Exception e) when (!ct.IsCancellationRequested) { throw new AnalyzerException(AnalyzerFailure.Unavailable, cause: e); }
+    }
+
+    // The error codes the service uses when the file itself is the problem. Anything else is not the file's fault.
+    static async Task<bool> UnreadableFile(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge) return true;
+        if (response.StatusCode != HttpStatusCode.BadRequest) return false;
+        try
+        {
+            var code = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))?["error"]?["innererror"]?["code"]?.ToString();
+            return code != null && (code.StartsWith("InvalidContent", StringComparison.Ordinal) || code == "UnsupportedContent");
+        }
+        catch (Exception) when (!ct.IsCancellationRequested) { return false; }
     }
 
     static TimeSpan Wait(HttpResponseMessage response) =>
@@ -42,26 +69,48 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
         {
             if (CoolingDown) throw new AnalyzerException(AnalyzerFailure.Throttled);
             await Task.Delay(pace, ct);
-            using var body = new ByteArrayContent(image);
-            body.Headers.ContentType = new("application/octet-stream");
-            using var submit = await Send(HttpMethod.Post, model + ":analyze" + Version, ct, body);
-            if (submit.StatusCode == HttpStatusCode.TooManyRequests)
+            try { return await Submit(image, ct); }
+            catch (AnalyzerException e) when (e.Failure is AnalyzerFailure.Refused or AnalyzerFailure.Unavailable)
             {
-                notBefore = DateTimeOffset.UtcNow + Wait(submit);
-                throw new AnalyzerException(AnalyzerFailure.Throttled);
+                BackOff();
+                throw;
             }
-            // 403 covers both a used-up free quota and a missing role assignment.
-            if (submit.StatusCode == HttpStatusCode.Forbidden) throw new AnalyzerException(AnalyzerFailure.Refused);
-            // The token is only ever sent back to the configured resource.
-            if (submit.StatusCode != HttpStatusCode.Accepted
-                || !submit.Headers.TryGetValues("Operation-Location", out var locations)
-                || locations.FirstOrDefault() is not { } operation
-                || !operation.StartsWith(model + "/analyzeResults/", StringComparison.OrdinalIgnoreCase))
-                throw new AnalyzerException(AnalyzerFailure.Failed);
-            try { return await Poll(operation, ct); }
-            finally { await Delete(operation); }
         }
         finally { gate.Release(); }
+    }
+
+    async Task<string> Submit(byte[] image, CancellationToken ct)
+    {
+        using var body = new ByteArrayContent(image);
+        body.Headers.ContentType = new("application/octet-stream");
+        using var submit = await Send(HttpMethod.Post, model + ":analyze" + Version, ct, body);
+        if (submit.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            notBefore = DateTimeOffset.UtcNow + Wait(submit);
+            throw new AnalyzerException(AnalyzerFailure.Throttled);
+        }
+        if (submit.StatusCode != HttpStatusCode.Accepted)
+            throw new AnalyzerException(await UnreadableFile(submit, ct) ? AnalyzerFailure.Rejected
+                // 403 covers both a used-up free quota and a missing role assignment.
+                : submit.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? AnalyzerFailure.Refused
+                : AnalyzerFailure.Unavailable);
+        // The token is only ever sent back to the configured resource.
+        if (!submit.Headers.TryGetValues("Operation-Location", out var locations)
+            || locations.FirstOrDefault() is not { } operation
+            || !operation.StartsWith(model + "/analyzeResults/", StringComparison.OrdinalIgnoreCase))
+            throw new AnalyzerException(AnalyzerFailure.Failed, accepted: true);
+        try
+        {
+            var result = await Poll(operation, ct);
+            failures = 0;
+            retryAt = default;
+            return result;
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            throw new AnalyzerException((e as AnalyzerException)?.Failure ?? AnalyzerFailure.Failed, accepted: true);
+        }
+        finally { await Delete(operation); }
     }
 
     async Task<string> Poll(string operation, CancellationToken ct)
@@ -76,6 +125,9 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
                 await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(wait.TotalSeconds, 0, 30)), ct);
                 continue;
             }
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                throw new AnalyzerException(AnalyzerFailure.Refused);
+            if ((int)response.StatusCode >= 500) throw new AnalyzerException(AnalyzerFailure.Unavailable);
             if (!response.IsSuccessStatusCode) break;
             var result = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct));
             var status = result?["status"]?.ToString();
@@ -101,6 +153,6 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
             }
             log.LogWarning("Receipt result deletion failed {Status}", (int)status);
         }
-        catch (Exception e) { log.LogWarning("Receipt result deletion failed {Type}", e.GetType().Name); }
+        catch (Exception e) { log.LogWarning("Receipt result deletion failed {Type}", (e.InnerException ?? e).GetType().Name); }
     }
 }

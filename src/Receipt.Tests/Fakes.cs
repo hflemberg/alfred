@@ -11,24 +11,54 @@ public sealed class FakeDrive : HttpMessageHandler
     public List<string> Requests = [];
     public List<FakeFile> Files = [];
     public int PageSize = 2;
+    // Downloads can be slowed to see how many run at once.
+    public TimeSpan Delay;
+    public int Running, MostRunning;
+    public int Downloads => Requests.Count(r => r.Contains("alt=media"));
     // Visible synthetic receipts from Images/, showing what the fake analyzer reads from them.
     static byte[] Png(string key) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images",
         (key is "a" or "b" or "top" or "bottom" ? key : "c") + ".png"));
 
-    // The trailing marker makes each synthetic image unique and tells the fake analyzer what it shows.
-    public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png") =>
-        new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, [.. Png(key), .. Encoding.UTF8.GetBytes("|" + key)]);
+    // What a synthetic image shows is written in its pixel density, which survives the metadata removal before sending.
+    static readonly string[] Keys = ["a", "b", "c", "top", "bottom", "refund"];
+    public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png")
+    {
+        using var image = new ImageMagick.MagickImage(Png(key));
+        image.Density = new ImageMagick.Density(1000 + Array.IndexOf(Keys, key), 1000, ImageMagick.DensityUnit.PixelsPerCentimeter);
+        return new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, image.ToByteArray(ImageMagick.MagickFormat.Png));
+    }
+
+    // A PDF carries a trailing marker instead.
+    public static string Shown(byte[] sent)
+    {
+        if (sent.AsSpan().StartsWith("%PDF"u8)) return Encoding.UTF8.GetString(sent).Split('|')[^1];
+        var at = sent.AsSpan().IndexOf("pHYs"u8);
+        var key = at < 0 ? -1 : System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(sent.AsSpan(at + 4)) / 100 - 1000;
+        return key >= 0 && key < Keys.Length ? Keys[key] : "";
+    }
 
     public static FakeFile Raw(string key, string name, string mime, byte[] bytes) =>
         new("secret-file-" + key, name, "secret-rev-" + key + "1", mime, bytes);
 
     public void Reset() => Files = [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        if (Delay > TimeSpan.Zero && req.RequestUri!.Query.Contains("alt=media"))
+        {
+            var now = Interlocked.Increment(ref Running);
+            lock (Requests) MostRunning = Math.Max(MostRunning, now);
+            await Task.Delay(Delay, ct);
+            Interlocked.Decrement(ref Running);
+        }
+        return Answer(req);
+    }
+
+    HttpResponseMessage Answer(HttpRequestMessage req)
     {
         if (req.Headers.Authorization?.Parameter != "synthetic") throw new Exception("Unauthorized");
         var url = Uri.UnescapeDataString(req.RequestUri!.PathAndQuery);
-        Requests.Add(url);
+        lock (Requests) Requests.Add(url);
         HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
         object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
             md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { "folder" }, trashed = false };
@@ -36,16 +66,16 @@ public sealed class FakeDrive : HttpMessageHandler
         {
             var from = url.Contains("pageToken=") ? int.Parse(url.Split("pageToken=")[1].Split('&')[0]) : 0;
             var page = Files.Skip(from).Take(PageSize).Select(Meta).ToList();
-            return Task.FromResult(Json(from + PageSize < Files.Count
-                ? new { files = page, nextPageToken = (from + PageSize).ToString() } : (object)new { files = page }));
+            return Json(from + PageSize < Files.Count
+                ? new { files = page, nextPageToken = (from + PageSize).ToString() } : (object)new { files = page });
         }
         var id = req.RequestUri.AbsolutePath.Split('/')[^1];
         var file = Files.FirstOrDefault(f => f.Id == id);
-        if (file == null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-        if (!url.Contains("alt=media")) return Task.FromResult(Json(Meta(file)));
+        if (file == null) return new HttpResponseMessage(HttpStatusCode.NotFound);
+        if (!url.Contains("alt=media")) return Json(Meta(file));
         var content = new ByteArrayContent(file.Bytes);
         content.Headers.ContentType = new(file.Mime);
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 }
 
@@ -54,13 +84,17 @@ public sealed class FakeAnalyzer : HttpMessageHandler
     public const string Endpoint = "https://synthetic.cognitiveservices.azure.com/";
     public List<string> Requests = [];
     public int FailNext, ThrottleNext, ThrottlePoll, Documents = 1;
-    public bool ForeignOperation, DeleteThrows;
+    public bool ForeignOperation, DeleteThrows, TokenFails, SubmitThrows;
+    // Every submit or every result request is answered with this status until cleared.
+    public HttpStatusCode? SubmitStatus, PollStatus;
+    // The one file the service finds unreadable.
+    public string? Unreadable;
     public HttpStatusCode DeleteStatus = HttpStatusCode.NoContent;
     public List<byte[]> Sent = [];
     string shown = "";
 
     public int Submitted => Requests.Count(r => r.StartsWith("POST"));
-    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = false; DeleteStatus = HttpStatusCode.NoContent; }
+    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = TokenFails = SubmitThrows = false; SubmitStatus = PollStatus = null; Unreadable = null; DeleteStatus = HttpStatusCode.NoContent; }
 
     static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
     static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
@@ -105,9 +139,14 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         if (req.Method == HttpMethod.Post)
         {
             if (ThrottleNext > 0) { ThrottleNext--; return Busy(); }
+            if (SubmitThrows) throw new HttpRequestException("secret-detail " + url);
+            if (SubmitStatus is { } refused) return new(refused);
             var bytes = await req.Content!.ReadAsByteArrayAsync(ct);
+            shown = FakeDrive.Shown(bytes);
+            if (shown == Unreadable)
+                return new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = new
+                    { code = "InvalidRequest", innererror = new { code = "InvalidContent", message = "secret-detail" } } }) };
             Sent.Add(bytes);
-            shown = Encoding.UTF8.GetString(bytes).Split('|')[^1];
             var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
             accepted.Headers.Add("Operation-Location", (ForeignOperation ? "https://other.invalid/" : Endpoint)
                 + "documentintelligence/documentModels/prebuilt-receipt/analyzeResults/secret-op?api-version=2024-11-30");
@@ -115,6 +154,7 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         }
         if (req.Method == HttpMethod.Delete)
             return DeleteThrows ? throw new HttpRequestException("secret-detail " + url) : new HttpResponseMessage(DeleteStatus);
+        if (PollStatus is { } broken) return new(broken);
         if (ThrottlePoll > 0) { var busy = Busy(); ThrottlePoll--; return busy; }
         if (FailNext > 0)
         {

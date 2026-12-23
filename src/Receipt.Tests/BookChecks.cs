@@ -130,13 +130,13 @@ static class BookChecks
         Require(await pipeline.Link(id, view.Revision, long_, default) == EditOutcome.Done);
         Require((await Of("top")) is { MatchState: "Manual" });
 
-        // Corrected values make a new version, keep the lines and are matched afresh.
+        // Corrected values make a new version and keep the lines and the owner's link.
         var later = await Posting(-70m, 6);
         view = (await pipeline.View(id, default))!;
         Require((await Post($"/live/receipts/r/{id}/correct", ("revision", view.Revision), ("merchant", "Testmarkedet"), ("date", "05-01-2026"),
             ("total", "70,00"), ("currency", "dkk"))).StatusCode == HttpStatusCode.OK);
         view = (await pipeline.View(id, default))!;
-        Require(view.Summary.Total == 70m && view.Lines.Count == 4 && view.Linked?.Id == later);
+        Require(view.Summary.Total == 70m && view.Lines.Count == 4 && view.Linked?.Id == long_ && later != long_);
         Require((await Post($"/live/receipts/r/{id}/correct", ("revision", view.Revision), ("total", "1.000,00"))).StatusCode == HttpStatusCode.BadRequest);
         await using (var db = Db())
             Require(await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == id && e.MergeVersion == "owner-1" && e.ReviewState == "Confirmed")
@@ -145,7 +145,7 @@ static class BookChecks
         // A refund receipt is matched to the deposit, not to a purchase of the same size.
         await Posting(-25m, 7);
         var deposit = await Posting(25m, 9);
-        drive.Files.Add(FakeDrive.Raw("refund", "Retur.png", "image/png", [.. drive.Files[0].Bytes[..^2], .. "|refund"u8]));
+        drive.Files.Add(FakeDrive.Image("refund", "Retur.png"));
         await pipeline.RunAutomatic(default);
         Require((await Of("refund")).PostingId == deposit);
 
