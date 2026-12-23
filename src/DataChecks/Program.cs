@@ -18,7 +18,7 @@ var connectionString = $@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrat
 using var key = RSA.Create(2048);
 var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
     ["Alfred:Database"] = connectionString, ["Bank:ApplicationId"] = Guid.NewGuid().ToString(),
-    ["Bank:PrivateKey"] = key.ExportPkcs8PrivateKeyPem(), ["Bank:RedirectUri"] = "https://localhost/live/bank/callback" }).Build();
+    ["Bank:PrivateKey"] = key.ExportPkcs8PrivateKeyPem(), ["Bank:RedirectUri"] = "https://localhost/live/bank/callback", ["Bank:CallbackWaitSeconds"] = "1" }).Build();
 var clock = new Clock();
 var bank = new Fake(clock);
 
@@ -91,6 +91,27 @@ async Task RouteChecks()
     foreach (var secret in new[] { "synthetic-code", state, "secret", "synthetic-detail", "/live/bank" })
         Require(!log.Contains(secret), "Log leaked " + secret);
     bank.SessionsFail = null;
+
+    // A long first import outlives the callback: the browser returns while the import goes on.
+    var release = new TaskCompletionSource();
+    bank.BeforeTransactions = () => release.Task;
+    state = await Begin();
+    var callback = client.GetAsync("/live/bank/callback?code=synthetic-code&state=" + state);
+    try
+    {
+        Require(await Task.WhenAny(callback, Task.Delay(TimeSpan.FromSeconds(10))) == callback, "callback returns during a long import");
+        Require((await callback).StatusCode == HttpStatusCode.Redirect);
+        Require((await client.GetStringAsync("/live/bank")).Contains("Posteringer hentes"));
+    }
+    finally { release.SetResult(); }
+    for (var wait = 0; wait < 100; wait++)
+    {
+        await using var db = Db();
+        if ((await db.SourceConnections.SingleAsync()).LeaseId == null) break;
+        await Task.Delay(100);
+    }
+    bank.BeforeTransactions = null;
+    Require(!(await client.GetStringAsync("/live/bank")).Contains("Posteringer hentes"));
     await app.StopAsync();
 }
 
@@ -357,6 +378,79 @@ try
         Require(rejected.Contains("role=alert") && !rejected.Contains("Testbutik"));
     }
 
+    // The long fetch names no start date, so the provider goes back as far as the bank holds.
+    bool Unbounded() => bank.Requests.Where(r => r.Contains("/transactions")).All(r => r.Contains("strategy=longest") && !r.Contains("date_from"));
+    async Task<Dictionary<long,(string?, long?, bool, decimal)>> Snapshot()
+    {
+        await using var db = Db();
+        return await db.Postings.ToDictionaryAsync(p => p.PostingId, p => (p.ExternalPostingId, p.CategoryId, p.ManualCategory, p.Amount));
+    }
+    bool Kept(Dictionary<long,(string?, long?, bool, decimal)> earlier, Dictionary<long,(string?, long?, bool, decimal)> now) =>
+        earlier.All(p => now.TryGetValue(p.Key, out var row) && row.Equals(p.Value));
+
+    // Renewal of an account with saved history reads the long history again. Rows with and without references
+    // keep their identity and the owner's categories, and only older rows are added.
+    await Renew();
+    await using (var db = Db())
+    {
+        var category = await db.Categories.SingleAsync();
+        foreach (var row in await db.Postings.Where(p => p.Description == "Kaffe").ToListAsync())
+        { row.CategoryId = category.CategoryId; row.ManualCategory = true; }
+        await db.SaveChangesAsync();
+    }
+    var earlier = await Snapshot();
+    Require(earlier.Values.Count(p => p.Item1!.StartsWith("fp:") && p.Item3) == 2);
+    bank.Older = bank.OlderWithoutReference = true;
+    clock.Advance(TimeSpan.FromDays(1));
+    await Renew();
+    Require(AskedLongest() && Unbounded(), "renewal asks for the longest history");
+    var renewed = await Snapshot();
+    Require(Kept(earlier, renewed) && renewed.Count == earlier.Count + 2);
+    await Renew();
+    var again = await Snapshot();
+    Require(Kept(renewed, again) && again.Count == renewed.Count);
+    bank.Older = bank.OlderWithoutReference = false;
+
+    // Years of history arrive in many pages and take longer than one lease. The import keeps its lease and finishes.
+    bank.Pages = 600;
+    bank.BeforeTransactions = async () =>
+    {
+        if (bank.Page is not (> 0 and <= 5)) return;
+        clock.Advance(TimeSpan.FromMinutes(4));
+        await using var db = Db();
+        await db.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.LeaseUntilUtc, c => c.LeaseUntilUtc!.Value.AddMinutes(-4)));
+    };
+    await Renew();
+    bank.BeforeTransactions = null;
+    async Task<int> Paged() { await using var db = Db(); return await db.Postings.CountAsync(p => p.Description == "Arkiv"); }
+    Require(await Paged() == 600);
+
+    // A passing error in the middle of the history is retried on the same page.
+    bank.Pages = 3;
+    bank.FailPage = 2;
+    bank.PageError = "ASPSP_ERROR";
+    bank.PageFailures = 1;
+    await Renew();
+    Require(bank.Requests.Count(r => r.EndsWith("continuation_key=p2")) == 2);
+
+    // A rate limit in the middle keeps the pages already read and leaves the long fetch to be repeated.
+    bank.Pages = 6;
+    bank.FailPage = 5;
+    bank.PageError = "ASPSP_RATE_LIMIT_EXCEEDED";
+    bank.PageFailures = 1;
+    await using (var db = Db()) await db.Postings.Where(p => p.Description == "Arkiv").ExecuteDeleteAsync();
+    var synced = (await Stored()).SyncedUtc;
+    await Consented();
+    await Run(BankStore.Failed);
+    Require(await Paged() == 4 && (await Stored()).SyncedUtc == synced);
+    Require(bank.Requests.Count(r => r.EndsWith("continuation_key=p5")) == 1);
+    var partly = await Snapshot();
+    await Due();
+    bank.Requests.Clear();
+    await Run();
+    Require(AskedLongest() && await Paged() == 6 && Kept(partly, await Snapshot()));
+    bank.Pages = 0;
+
     await RouteChecks();
 
     await using (var db = Db())
@@ -397,7 +491,11 @@ sealed class Fake(Clock clock) : HttpMessageHandler
     public int Generation = 1;
     public string Status = "AUTHORIZED";
     public string? Fail, Booked;
-    public bool Older, BadRows, OnlyBadRows, CaseReferences;
+    public bool Older, OlderWithoutReference, BadRows, OnlyBadRows, CaseReferences;
+    // Extra pages after the second one, each with one posting; one of them can fail a number of times.
+    public int Pages, FailPage, PageFailures;
+    public int? Page;
+    public string? PageError;
     DateTime authorized = clock.Now;
     bool Limited => clock.Now - authorized > TimeSpan.FromHours(1);
     public string? State, SessionsFail;
@@ -436,7 +534,17 @@ sealed class Fake(Clock clock) : HttpMessageHandler
         var longest = url.Contains("strategy=longest");
         if (!longest && Limited && DateOnly.ParseExact(url.Split("date_from=")[1][..10], "yyyy-MM-dd")
             < DateOnly.FromDateTime(clock.Now.AddDays(-89))) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
+        Page = url.Contains("continuation_key=p") ? int.Parse(url.Split("continuation_key=p")[1]) : null;
         if (BeforeTransactions != null) await BeforeTransactions();
+        if (Page is { } page)
+        {
+            if (page == FailPage && PageFailures > 0)
+            {
+                PageFailures--;
+                return Reply(new { error = PageError }, PageError == "ASPSP_RATE_LIMIT_EXCEEDED" ? HttpStatusCode.TooManyRequests : HttpStatusCode.BadRequest);
+            }
+            return Reply(new { continuation_key = page < Pages ? "p" + (page + 1) : null, transactions = new[] { Row("page-" + page, "Arkiv", "1.00") } });
+        }
         if (url.Contains("continuation_key=next"))
         {
             var rows = new List<object> { Row(null, "Kaffe", "25.00"), Row(null, "Venter", "9.00", status: "PDNG") };
@@ -449,11 +557,12 @@ sealed class Fake(Clock clock) : HttpMessageHandler
                 rows.Add(new { entry_reference = "secret-shape", status = "BOOK", booking_date = "2026-01-02", transaction_amount = "5.00" });
             }
             if (OnlyBadRows) rows = [new { entry_reference = "secret-bad", status = "BOOK", booking_date = "2026-01-02", transaction_amount = "5.00" }];
-            return Reply(new { transactions = rows });
+            return Reply(new { continuation_key = Pages > 0 ? "p1" : null, transactions = rows });
         }
         if (OnlyBadRows) return Reply(new { continuation_key = "next", transactions = Array.Empty<object>() });
         var first = new List<object> { Row("r1", "Testbutik", "12.34"), Row("r2", "Arbejdsgiver", "500.00", "CRDT"), Row(null, "Kaffe", "25.00") };
         if (Older && longest && !Limited) first.Add(Row("old", "Gammel post", "7.00"));
+        if (OlderWithoutReference && longest && !Limited) first.Add(Row(null, "Gammel kontant", "3.00"));
         if (CaseReferences) first.AddRange([Row("Ab-1", "Sag", "1.00"), Row("aB-1", "Sag", "2.00"), Row("Ab-1 ", "Sag", "3.00")]);
         return Reply(new { continuation_key = "next", transactions = first });
     }

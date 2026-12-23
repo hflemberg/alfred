@@ -23,7 +23,7 @@ public sealed class EnableBanking : IDisposable
         config = configuration.GetSection("Bank");
         api = new HttpClient(handler ?? new HttpClientHandler {AllowAutoRedirect=false, UseCookies=false})
         {
-            BaseAddress = new Uri("https://api.enablebanking.com/"), Timeout = TimeSpan.FromSeconds(30)
+            BaseAddress = new Uri("https://api.enablebanking.com/"), Timeout = TimeSpan.FromMinutes(5)
         };
     }
 
@@ -35,8 +35,12 @@ public sealed class EnableBanking : IDisposable
         && callback.AbsolutePath == "/live/bank/callback" && (callback.Scheme=="https" ||
             (callback.Scheme=="http" && callback.IsLoopback && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))));
 
-    public async Task<JsonNode> Call(string path, CancellationToken ct, object? data = null)
+    public async Task<JsonNode> Call(string path, CancellationToken ct, object? data = null, TimeSpan? timeout = null)
     {
+        // Long history pages may take longer than the other calls.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
+        ct = limit.Token;
         static string Encode(object part) => WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(part));
         long iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var unsigned = Encode(new {typ="JWT",alg="RS256",kid=Guid.Parse(config["ApplicationId"]!)})+"."+

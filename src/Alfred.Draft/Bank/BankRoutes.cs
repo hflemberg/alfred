@@ -145,7 +145,12 @@ public static class BankRoutes
             if(store!=null)
             {
                 var connection=await store.SaveConsent(pending.Bank,session,pending.ValidUntil,app.Lifetime.ApplicationStopping);
-                await store.Sync(connection,app.Lifetime.ApplicationStopping);
+                // A first import of years of history can outlast the request. It carries on after the redirect.
+                var sync=Task.Run(()=>store.Sync(connection,app.Lifetime.ApplicationStopping));
+                _=sync.ContinueWith(t=>log.LogWarning("Bank synchronization error {Type}",t.Exception!.InnerException!.GetType().Name),
+                    TaskContinuationOptions.OnlyOnFaulted);
+                var wait=TimeSpan.FromSeconds(app.Configuration.GetValue("Bank:CallbackWaitSeconds",20));
+                if(await Task.WhenAny(sync,Task.Delay(wait))==sync) await sync;
                 return Results.Redirect(Home);
             }
             var id=Id();

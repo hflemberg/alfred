@@ -29,6 +29,8 @@ public static class SavedBankPages
         var text = "";
         if (BankStore.ExpiresSoon(c, now))
             text += $"<div role=status>{H(c.Name)}: Samtykket udløber {Day(c.ConsentUntilUtc!.Value)}.{Renew(c)}</div>";
+        if (c.LeaseUntilUtc > now)
+            text += $"<div role=status>{H(c.Name)}: Posteringer hentes. Opdatér siden om lidt.</div>";
         if (c.Status == BankStore.Failed)
             text += $"<div role=status>{H(c.Name)}: Seneste opdatering mislykkedes. Viser gemte data.</div>";
         return text;

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,6 +18,9 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
     public const string Connected = "Connected", Failed = "Failed", RenewalRequired = "RenewalRequired";
     static readonly TimeSpan Interval = TimeSpan.FromHours(24), Retry = TimeSpan.FromHours(6), Lease = TimeSpan.FromMinutes(10);
     static readonly TimeSpan Warning = TimeSpan.FromDays(14);
+    // Page sizes are the bank's choice, so years of history can take thousands of pages. The bound only stops a runaway.
+    const int MaxPages = 10_000;
+    static readonly TimeSpan Heartbeat = TimeSpan.FromMinutes(1), PageTimeout = TimeSpan.FromMinutes(2);
     readonly IDataProtector protector = protection.CreateProtector("Alfred.Bank.Session.v1");
 
     sealed record Session(string Id, Dictionary<string,string> Accounts, DateTime ConsentedUtc);
@@ -167,31 +171,49 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         var balance = balances.FirstOrDefault(b => b?["balance_type"]?.ToString() is "CLBD" or "ITBD") ?? balances.FirstOrDefault();
         var now = time.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(now);
-        List<JsonNode> rows;
+        var rows = new List<JsonNode>();
         var complete = false;
-        bool historyShort;
+        var historyShort = false;
+        ExceptionDispatchInfo? interrupted = null;
+        var renewed = DateTimeOffset.MinValue;
+        // A long history outlasts one lease, so it is extended between pages.
+        async Task KeepLease()
+        {
+            if (time.GetUtcNow() - renewed < Heartbeat) return;
+            await using var db = await factory.CreateDbContextAsync(ct);
+            await Extend(db, connectionId, lease, ct);
+            renewed = time.GetUtcNow();
+        }
+        Task FetchFrom(DateOnly from) => Fetch(uid, from, rows, KeepLease, ct);
         // Every consent reads the long history once, until that import has succeeded.
         if (account.SyncedUtc is { } synced && synced >= consented)
         {
             var from = DateOnly.FromDateTime(synced).AddDays(-14);
             historyShort = account.HistoryShort;
-            try { rows = await Fetch(uid, from, false, ct); }
+            try { await FetchFrom(from); }
             // After a long pause the bank may refuse the whole period. Take what it allows and record the hole.
             catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD" && from < today.AddDays(-89))
             {
-                rows = await Fetch(uid, today.AddDays(-89), false, ct);
+                rows.Clear();
+                await FetchFrom(today.AddDays(-89));
                 historyShort |= DateOnly.FromDateTime(synced) < today.AddDays(-89);
             }
         }
         else
         {
             // The bank returns what it has for this strategy and does not report a shortened period.
-            rows = await Fetch(uid, today.AddYears(-2), true, ct);
-            complete = now - consented <= FullHistory;
-            // A late read may stop at 90 days. That leaves no hole only when complete saved history reaches into them.
-            historyShort = !complete && !(!account.HistoryShort && account.SyncedUtc >= now.AddDays(-89));
+            try
+            {
+                await Fetch(uid, null, rows, KeepLease, ct);
+                complete = now - consented <= FullHistory;
+                // A late read may stop at 90 days. That leaves no hole only when complete saved history reaches into them.
+                historyShort = !complete && !(!account.HistoryShort && account.SyncedUtc >= now.AddDays(-89));
+            }
+            // The full history may not be offered again, so keep what arrived before reporting the failure.
+            catch (Exception e) when (rows.Count > 0 && e is not StaleLease && !ct.IsCancellationRequested)
+            { interrupted = ExceptionDispatchInfo.Capture(e); }
         }
-        var (entries, skipped) = Read(rows, account.Currency);
+        var (entries, skipped) = Parse(rows, account.Currency);
         if (skipped > 0) log.LogWarning("Bank rows skipped {Count}", skipped);
         var unreadable = entries.Count == 0 && skipped > 0;
         await using var strategyContext = await factory.CreateDbContextAsync(ct);
@@ -199,10 +221,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         {
             await using var db = await factory.CreateDbContextAsync(ct);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var owned = await db.SourceConnections.Where(c => c.ConnectionId == connectionId && c.LeaseId == lease
-                    && c.LeaseUntilUtc > DateTime.UtcNow)
-                .ExecuteUpdateAsync(u => u.SetProperty(c => c.LeaseUntilUtc, c => DateTime.UtcNow.AddMinutes(Lease.TotalMinutes)), ct);
-            if (owned == 0) throw new StaleLease();
+            await Extend(db, connectionId, lease, ct);
             var target = await db.Accounts.SingleAsync(a => a.AccountId == account.AccountId, ct);
             if (balance != null && Number(balance["balance_amount"]) is { } value)
             {
@@ -224,44 +243,71 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 posting.PaymentMethod = entry.Method;
             }
             // An import with nothing readable is not a synchronization, so the same period is asked for again.
-            if (!unreadable)
+            if (!unreadable && interrupted == null)
             {
                 target.SyncedUtc = now;
                 target.HistoryShort = historyShort;
             }
+            // Nothing complete was saved before, so say that the list may lack older postings.
+            else if (interrupted != null && target.SyncedUtc == null) target.HistoryShort = true;
             // A shorter window cannot tell whether earlier rows were recovered, so only a complete read lowers the count.
             target.SkippedRows = complete ? skipped : Math.Max(skipped, target.SkippedRows);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         });
+        interrupted?.Throw();
         // Keeps the balance and the skipped count, but reports the run as failed.
         if (unreadable) throw new UnreadableImport();
     }
 
-    async Task<List<JsonNode>> Fetch(string uid, DateOnly from, bool longest, CancellationToken ct)
+    static async Task Extend(AlfredDb db, long connectionId, Guid lease, CancellationToken ct)
     {
-        var rows = new List<JsonNode>();
+        var owned = await db.SourceConnections.Where(c => c.ConnectionId == connectionId && c.LeaseId == lease
+                && c.LeaseUntilUtc > DateTime.UtcNow)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.LeaseUntilUtc, c => DateTime.UtcNow.AddMinutes(Lease.TotalMinutes)), ct);
+        if (owned == 0) throw new StaleLease();
+    }
+
+    // Without a start date the provider goes back as far as the bank offers (strategy=longest).
+    // Rows are added as they arrive, so the caller still has them when a later page fails.
+    async Task Fetch(string uid, DateOnly? from, List<JsonNode> rows, Func<Task> keepLease, CancellationToken ct)
+    {
         string? next = null;
         var seen = new HashSet<string>();
         do
         {
-            var path = $"accounts/{uid}/transactions?date_from={from:yyyy-MM-dd}" + (longest ? "&strategy=longest" : "") +
+            var path = $"accounts/{uid}/transactions?" + (from is { } date ? $"date_from={date:yyyy-MM-dd}" : "strategy=longest") +
                 (next == null ? "" : "&continuation_key=" + Uri.EscapeDataString(next));
-            var page = await api.Call(path, ct);
+            var page = await Page(path, keepLease, ct);
             rows.AddRange(page["transactions"]!.AsArray().Select(r => r!));
             next = page["continuation_key"]?.ToString();
-            if (!string.IsNullOrEmpty(next) && (!seen.Add(next) || seen.Count > 500))
+            if (!string.IsNullOrEmpty(next) && (!seen.Add(next) || seen.Count > MaxPages))
                 throw new InvalidDataException("Transaction paging did not finish");
         } while (!string.IsNullOrEmpty(next));
-        return rows;
     }
+
+    // Passing errors are retried on the same page. A rate limit is not: more calls would not help.
+    async Task<JsonNode> Page(string path, Func<Task> keepLease, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            await keepLease();
+            try { return await api.Call(path, ct, timeout: PageTimeout); }
+            catch (Exception e) when (attempt < 3 && !ct.IsCancellationRequested && IsPassing(e))
+            { await Task.Delay(TimeSpan.FromSeconds(attempt), ct); }
+        }
+    }
+
+    static bool IsPassing(Exception e) => e is BankApiException provider
+        ? provider.Status >= 500 || provider.Code == "ASPSP_ERROR"
+        : e is HttpRequestException or OperationCanceledException;
 
     static decimal? Number(JsonNode? amount) =>
         decimal.TryParse(amount?["amount"]?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     // Pending items change before booking and are not imported.
     // A row that cannot be read is counted and left out, so it does not block the rest of the account.
-    static (List<Entry> Entries, int Skipped) Read(List<JsonNode> rows, string accountCurrency)
+    static (List<Entry> Entries, int Skipped) Parse(List<JsonNode> rows, string accountCurrency)
     {
         var result = new List<Entry>();
         var seen = new Dictionary<string,int>();
@@ -271,7 +317,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             try
             {
                 if (row["status"]?.ToString() is { } status && status != "BOOK") continue;
-                if (Read(row, accountCurrency) is not { } entry) { skipped++; continue; }
+                if (Parse(row, accountCurrency) is not { } entry) { skipped++; continue; }
                 // Identical rows are separate purchases; number them within the fetched whole days.
                 seen[entry.Key] = seen.GetValueOrDefault(entry.Key) + 1;
                 result.Add(entry with { Key = $"{entry.Key}#{seen[entry.Key]}" });
@@ -282,7 +328,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         return (result, skipped);
     }
 
-    static Entry? Read(JsonNode row, string accountCurrency)
+    static Entry? Parse(JsonNode row, string accountCurrency)
     {
         var dateText = row["booking_date"]?.ToString() ?? row["value_date"]?.ToString() ?? row["transaction_date"]?.ToString();
         if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
