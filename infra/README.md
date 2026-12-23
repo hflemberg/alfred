@@ -11,4 +11,6 @@ Keep Bicep entry points, reusable modules and non-secret environment parameters 
 
 Run it again after adding a migration and before deploying the app. It adds a temporary firewall rule for the operator and removes it afterwards. Rerun it if App Service outbound addresses change.
 
+`receipt-intelligence.bicep` adds the F0 Document Intelligence account, the app identity's role and the settings `ALFRED_DOCUMENT_ENDPOINT` and `ALFRED_RECEIPT_ANALYSIS`. Reading stays `disabled` unless the owner approves it and deploys with `analysisEnabled=true`. Deploying it restarts the app, so avoid doing so during a bank consent.
+
 Before deployment, validate the templates and review an Azure what-if preview. Use federated authentication for GitHub Actions and store secret values outside Git.

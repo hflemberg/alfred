@@ -21,6 +21,8 @@ namespace Alfred.Draft.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("ReceiptSequence");
+
             modelBuilder.Entity("Account", b =>
                 {
                     b.Property<long>("AccountId")
@@ -439,7 +441,11 @@ namespace Alfred.Draft.Data.Migrations
             modelBuilder.Entity("Receipt", b =>
                 {
                     b.Property<long>("ReceiptId")
-                        .HasColumnType("bigint");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValueSql("NEXT VALUE FOR [ReceiptSequence]");
+
+                    SqlServerPropertyBuilderExtensions.UseSequence(b.Property<long>("ReceiptId"), "ReceiptSequence");
 
                     b.Property<long?>("CurrentExtractionId")
                         .HasColumnType("bigint");
@@ -660,6 +666,29 @@ namespace Alfred.Draft.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_ReceiptSetting_Singleton", "[SettingId] = 1");
                         });
+                });
+
+            modelBuilder.Entity("ReceiptSubmission", b =>
+                {
+                    b.Property<long>("ReceiptSubmissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ReceiptSubmissionId"));
+
+                    b.Property<long>("ReceiptImageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("SubmittedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ReceiptSubmissionId");
+
+                    b.HasIndex("ReceiptImageId");
+
+                    b.HasIndex("SubmittedUtc");
+
+                    b.ToTable("ReceiptSubmission", (string)null);
                 });
 
             modelBuilder.Entity("SectionGrant", b =>
@@ -885,6 +914,15 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasOne("SourceConnection", null)
                         .WithMany()
                         .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ReceiptSubmission", b =>
+                {
+                    b.HasOne("ReceiptImage", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptImageId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -13,7 +13,10 @@ public static class ReceiptRoutes
 
     public static void MapReceiptRoutes(this WebApplication app)
     {
-        app.MapGet("/live/receipts", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
+        // With a database, imported receipts are the start page and the direct folder view moves aside.
+        var pipeline = app.Services.GetService<ReceiptPipeline>();
+        if (pipeline != null) app.MapImportedReceipts(pipeline);
+        app.MapGet(pipeline == null ? "/live/receipts" : "/live/receipts/drive", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
         {
             try { return Results.Content(await drive.List(cursor, ct), "text/html; charset=utf-8"); }
             catch (Exception) when (!ct.IsCancellationRequested)
@@ -28,6 +31,8 @@ public static class ReceiptRoutes
         });
     }
 }
+
+public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5);
 
 public sealed class ReceiptDrive(HttpClient client, string folder, Func<CancellationToken,Task<string>> token) : IDisposable
 {
@@ -98,7 +103,41 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     public Task<IResult?> Photo(string key,CancellationToken ct) =>
         handles.Get<string>("file"+key) is string id ? Read(id,ct) : Task.FromResult<IResult?>(null);
 
-    public async Task<IResult?> Read(string id,CancellationToken ct)
+    public string? Folder => Valid(folder) ? folder : null;
+
+    // References only: names, types and revisions for every image directly in the folder.
+    public async Task<List<DriveImage>> Images(CancellationToken ct)
+    {
+        if (!Valid(folder)) throw new InvalidOperationException();
+        var query = $"'{folder}' in parents and trashed = false and mimeType contains 'image/'";
+        var path = $"?q={Uri.EscapeDataString(query)}&pageSize=100&orderBy=createdTime&fields=nextPageToken,files(id,name,mimeType,headRevisionId,md5Checksum)";
+        var images = new List<DriveImage>();
+        string? next = null;
+        for (var pages = 0; pages < 100; pages++)
+        {
+            using var response = await Get(next == null ? path : path+"&pageToken="+Uri.EscapeDataString(next),ct);
+            using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
+            static string? Text(JsonElement file,string name) => file.TryGetProperty(name,out var value) ? value.GetString() : null;
+            foreach (var file in doc.RootElement.GetProperty("files").EnumerateArray())
+            {
+                var id = Text(file,"id");
+                var md5 = Text(file,"md5Checksum");
+                var revision = Text(file,"headRevisionId") ?? md5;
+                if (!Valid(id) || revision is not { Length: > 0 and <= 128 }) continue;
+                var name = Text(file,"name") ?? "";
+                images.Add(new(id!, name.Length > 400 ? name[..400] : name, Text(file,"mimeType") ?? "", revision, md5));
+            }
+            next = Text(doc.RootElement,"nextPageToken");
+            if (next == null) return images;
+        }
+        throw new InvalidDataException("Folder paging did not finish");
+    }
+
+    public async Task<IResult?> Read(string id,CancellationToken ct) =>
+        await Content(id,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;
+
+    // Folder membership is checked before every download.
+    public async Task<(byte[] Bytes,string Type)?> Content(string id,CancellationToken ct)
     {
         if (!Valid(id)) return null;
         using var metadata = await Get($"/{id}?fields=parents,mimeType,trashed",ct);
@@ -109,7 +148,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==folder)) return null;
         using var image = await Get($"/{id}?alt=media",ct);
         if (image.Content.Headers.ContentType?.MediaType != type) return null;
-        return Results.Bytes(await image.Content.ReadAsByteArrayAsync(ct),type);
+        return (await image.Content.ReadAsByteArrayAsync(ct),type!);
     }
 
     public static string Render(IEnumerable<(string Name,string? Key)> photos,string? next)

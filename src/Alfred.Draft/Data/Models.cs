@@ -92,6 +92,13 @@ public class ImageExtraction
     public DateTime CreatedUtc {get;set;} = DateTime.UtcNow;
     public decimal? Confidence {get;set;}
 }
+// One row per image actually sent for reading. It enforces the free tier's monthly limit across restarts.
+public class ReceiptSubmission
+{
+    public long ReceiptSubmissionId {get;set;}
+    public long ReceiptImageId {get;set;}
+    public DateTime SubmittedUtc {get;set;}
+}
 public class ReceiptExtraction
 {
     public long ExtractionId {get;set;}

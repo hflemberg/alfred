@@ -43,6 +43,9 @@ test('live hub is private and independent from the synthetic demo', async t => {
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.match(await response.text(), /href="\/live\/receipts"/);
   assert.equal((await fetch(url+'/live/bank',{method:'POST',headers:{Origin:'https://other.invalid'}})).status,403);
+  // Form posts need a same-origin referrer policy, or browsers send a null Origin that is refused.
+  assert.equal((await fetch(url+'/live/receipts/import')).headers.get('referrer-policy'),'same-origin');
+  assert.equal((await fetch(url+'/live/receipts/1/analyze',{method:'POST',headers:{Origin:'https://other.invalid'}})).status,403);
   const cloud = await launch(t,'demo',owner);
   for(const path of ['/live','/live/bank','/live/receipts']){
     assert.equal((await fetch(cloud+path)).status,403);

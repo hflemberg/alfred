@@ -2,6 +2,8 @@ targetScope = 'resourceGroup'
 
 // Deploy only to rg-alfred-test after creating the test site's system identity.
 param siteName string
+@description('Lets the owner send single images for reading. Keep false until the owner has approved it.')
+param analysisEnabled bool = false
 var accountName = 'alfred-receipts-test-${uniqueString(resourceGroup().id)}'
 var userRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a97b65f3-24c7-4388-baec-2e87135dc908')
 
@@ -30,6 +32,20 @@ resource analyzeReceipts 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
     principalType: 'ServicePrincipal'
     roleDefinitionId: userRole
   }
+}
+
+// Merged with the current settings. Changing app settings restarts the app.
+module settings 'app-settings.bicep' = {
+  name: 'receipt-app-settings'
+  params: {
+    siteName: siteName
+    current: list(resourceId('Microsoft.Web/sites/config', siteName, 'appsettings'), '2024-11-01').properties
+    additions: {
+      ALFRED_DOCUMENT_ENDPOINT: analyzer.properties.endpoint
+      ALFRED_RECEIPT_ANALYSIS: analysisEnabled ? 'enabled' : 'disabled'
+    }
+  }
+  dependsOn: [analyzeReceipts]
 }
 
 output endpoint string = analyzer.properties.endpoint

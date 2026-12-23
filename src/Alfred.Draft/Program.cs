@@ -16,6 +16,7 @@ if (builder.Configuration.GetValue<bool>("migrate"))
     return;
 }
 builder.Services.AddAlfredData(builder.Configuration, azure);
+builder.Services.AddReceiptPipeline(builder.Configuration, azure);
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Alfred:Database"])
     && new EnableBanking(builder.Configuration).Configured)
 {
@@ -47,7 +48,8 @@ app.Use(async (context, next) =>
 
     context.Response.Headers.CacheControl = "no-store";
     context.Response.Headers["Referrer-Policy"] =
-        context.Request.Path.StartsWithSegments("/live/bank") && !context.Request.QueryString.HasValue
+        (context.Request.Path.StartsWithSegments("/live/bank") || context.Request.Path.StartsWithSegments("/live/receipts"))
+            && !context.Request.QueryString.HasValue
             ? "same-origin" : "no-referrer";
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";

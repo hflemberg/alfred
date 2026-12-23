@@ -1,6 +1,6 @@
 # Alfred data model proposal
 
-Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. The schema is deployed to the test environment as the first EF Core migration. Accounts, balances and transactions are imported. Sign-in mapping, grants, categories and receipts have tables but no application behavior yet.
+Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. The schema is deployed to the test environment as the first EF Core migration. Accounts, balances and transactions are imported. Sign-in mapping, grants and categories have tables but no application behavior yet. Receipts support [import and single-image reading](../src/Alfred.Draft/Receipts/README.md#imported-receipts); grouping and payment matching are not built.
 
 Use SQL Server LocalDB for development and a paid Azure SQL Database Basic database in each hosted environment. Each environment has its own database. Use singular table names in one `dbo` schema. The schema simplifies migrations and foreign keys. Enforce access through the API on every request.
 
@@ -13,7 +13,7 @@ The diagrams show selected fields. Arrows run from parent to child. Labels count
 | Identity and access | AppUser, ExternalIdentity, SectionGrant |
 | Integrations | SourceConnection |
 | Finance | AccountGroup, Account, Posting, Category, CategoryRule |
-| Receipts | ReceiptSetting, Receipt, ReceiptImage, ImageExtraction, ReceiptExtraction, ExtractionInput, ReceiptLine, LineClassification |
+| Receipts | ReceiptSetting, Receipt, ReceiptImage, ReceiptSubmission, ImageExtraction, ReceiptExtraction, ExtractionInput, ReceiptLine, LineClassification |
 
 Only the owning module changes its tables. For example, receipts checks a posting through finance before linking it. The daily overview requests permitted summaries. Calendar, training and trips will own their records when introduced.
 

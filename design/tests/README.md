@@ -55,3 +55,22 @@ Plan written before implementation. Baseline aec100e passed Vitest, 16 design te
 | Consent renewal | An expired session shows an alert with Forny samtykke on the bank page and a notice on Egne data. Saved postings stay visible. Renewing clears both without duplicates. |
 
 `dotnet run --project src/DataChecks` covers migrations, constraints, idempotent replay, reconnect identity, the 24 hour schedule, leases, failures, consent expiry and encryption at rest against LocalDB.
+
+## Receipt import and reading
+
+Plan written before implementation. Baseline d697cc7 passed Vitest, the 16 design tests, the bank preview and import tests, the five host tests, `src/ReceiptChecks` and `src/DataChecks`. The Drive preview without a database stays unchanged, so its receipt reference must not move.
+
+All data, images, Drive answers and analyzer answers are synthetic. No test contacts Google or Azure.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Empty list | Says that no images are imported and offers Hent billedliste fra Drev. |
+| Import | Lists each image once with status Ikke påbegyndt. A second import adds nothing. No image is downloaded or sent for reading. |
+| Reading disabled (default) | The image page explains that reading is off and has no send button. A direct request is refused without any analyzer call. |
+| Explicit send | The send button needs a ticked confirmation. One action sends one image. Keyboard only works. |
+| Result | Store, date, total and lines are shown as unconfirmed. Status is Behandlet. A missing value shows a dash, never zero. |
+| Total check | Lines that do not add up to the total show a Tjek beløb warning. |
+| Failure and recovery | A failed reading shows Mislykkedes, keeps the image and can be sent again. |
+| Layout | No horizontal page scroll at 360 and 1024 pixels. No Drive identifier appears in the page. |
+
+`npx vitest run receipt-pages.test.js` checks the rendered pages through accessible roles and labels. `npx playwright test --config pipeline.config.js` starts `src/Receipt.Tests -- --browser` with a fresh LocalDB database. `dotnet run --project src/Receipt.Tests` covers idempotent import, replaced revisions, the off switch, the monthly limit, throttling, unsupported and oversized files, cleanup of the Azure result and log contents.

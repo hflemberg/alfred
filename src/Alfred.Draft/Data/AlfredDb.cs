@@ -18,6 +18,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<ReceiptImage> ReceiptImages => Set<ReceiptImage>();
     public DbSet<ImageExtraction> ImageExtractions => Set<ImageExtraction>();
+    public DbSet<ReceiptSubmission> ReceiptSubmissions => Set<ReceiptSubmission>();
     public DbSet<ReceiptExtraction> ReceiptExtractions => Set<ReceiptExtraction>();
     public DbSet<ExtractionInput> ExtractionInputs => Set<ExtractionInput>();
     public DbSet<ReceiptLine> ReceiptLines => Set<ReceiptLine>();
@@ -111,6 +112,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         model.Entity<Receipt>(e => {
             e.ToTable("Receipt");
             e.HasKey(x => x.ReceiptId);
+            // Also part of the current-reading key, so EF would not generate it by convention.
+            e.Property(x => x.ReceiptId).UseSequence("ReceiptSequence");
             e.Property(x => x.GroupingState).HasMaxLength(20);
             e.Property(x => x.Evidence).HasColumnType("nvarchar(max)");
             e.Property(x => x.Version).IsRowVersion();
@@ -134,6 +137,12 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.ToTable("ImageExtraction");
             e.HasKey(x => x.ImageExtractionId);
             e.Property(x => x.RawJson).HasColumnType("nvarchar(max)");
+            e.HasOne<ReceiptImage>().WithMany().HasForeignKey(x => x.ReceiptImageId);
+        });
+        model.Entity<ReceiptSubmission>(e => {
+            e.ToTable("ReceiptSubmission");
+            e.HasKey(x => x.ReceiptSubmissionId);
+            e.HasIndex(x => x.SubmittedUtc);
             e.HasOne<ReceiptImage>().WithMany().HasForeignKey(x => x.ReceiptImageId);
         });
         model.Entity<ReceiptExtraction>(e => {

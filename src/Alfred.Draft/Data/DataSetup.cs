@@ -20,6 +20,12 @@ public static class DataSetup
             throw new InvalidOperationException("Alfred:DataProtectionKey is required to store provider sessions.");
     }
 
+    // What the app identity may do with data. The name must already be quoted.
+    public static string Access(string quoted) => $"""
+        ALTER ROLE db_datareader ADD MEMBER {quoted};
+        ALTER ROLE db_datawriter ADD MEMBER {quoted};
+        """;
+
     // Run by the deployment operator, never by the web app: applies migrations and grants the app identity data access.
     public static async Task Migrate(IConfiguration config)
     {
@@ -40,8 +46,7 @@ public static class DataSetup
         var sql = $"""
             IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name = {literal} AND sid <> {sid}) DROP USER {quoted};
             IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = {literal}) CREATE USER {quoted} WITH SID = {sid}, TYPE = E;
-            ALTER ROLE db_datareader ADD MEMBER {quoted};
-            ALTER ROLE db_datawriter ADD MEMBER {quoted};
+            {Access(quoted)}
             """;
         await db.Database.ExecuteSqlRawAsync(sql);
         Console.WriteLine("Runtime user ready.");

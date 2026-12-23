@@ -1,0 +1,109 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+// Synthetic stand-ins for Google Drive and Document Intelligence. Neither contacts the network.
+public sealed record FakeFile(string Id, string Name, string Revision, string Mime, byte[] Bytes);
+
+public sealed class FakeDrive : HttpMessageHandler
+{
+    public List<string> Requests = [];
+    public List<FakeFile> Files = [];
+    public int PageSize = 2;
+    static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+
+    // The trailing marker makes each synthetic image unique and tells the fake analyzer what it shows.
+    public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png") =>
+        new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, [.. Png, .. Encoding.UTF8.GetBytes("|" + key)]);
+
+    public void Reset() => Files = [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        if (req.Headers.Authorization?.Parameter != "synthetic") throw new Exception("Unauthorized");
+        var url = Uri.UnescapeDataString(req.RequestUri!.PathAndQuery);
+        Requests.Add(url);
+        HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+        object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
+            md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { "folder" }, trashed = false };
+        if (url.Contains("'folder' in parents"))
+        {
+            var from = url.Contains("pageToken=") ? int.Parse(url.Split("pageToken=")[1].Split('&')[0]) : 0;
+            var page = Files.Skip(from).Take(PageSize).Select(Meta).ToList();
+            return Task.FromResult(Json(from + PageSize < Files.Count
+                ? new { files = page, nextPageToken = (from + PageSize).ToString() } : (object)new { files = page }));
+        }
+        var id = req.RequestUri.AbsolutePath.Split('/')[^1];
+        var file = Files.FirstOrDefault(f => f.Id == id);
+        if (file == null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        if (!url.Contains("alt=media")) return Task.FromResult(Json(Meta(file)));
+        var content = new ByteArrayContent(file.Bytes);
+        content.Headers.ContentType = new(file.Mime);
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+    }
+}
+
+public sealed class FakeAnalyzer : HttpMessageHandler
+{
+    public const string Endpoint = "https://synthetic.cognitiveservices.azure.com/";
+    public List<string> Requests = [];
+    public int FailNext, ThrottleNext, ThrottlePoll, Documents = 1;
+    public bool ForeignOperation;
+    string shown = "";
+
+    public int Submitted => Requests.Count(r => r.StartsWith("POST"));
+    public void Reset() { Requests.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = false; }
+
+    static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
+    static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
+        ? (object)new { Description = new { valueString = text }, Quantity = new { valueNumber = quantity }, TotalPrice = Money(t) }
+        : new { Description = new { valueString = text } } };
+
+    // a: complete and consistent. b: lines do not add up. c: nothing readable but one unpriced line.
+    object Fields() => shown switch
+    {
+        "a" => new { MerchantName = new { valueString = "Testkøbmanden", confidence = 0.98 },
+            TransactionDate = new { valueDate = "2026-01-02", confidence = 0.97 }, Total = Money(37.50m),
+            Items = new { valueArray = new[] { Line("Mælk", 12.50m), Line("Rugbrød", 25.00m) } } },
+        "b" => new { MerchantName = new { valueString = "Prøvebageren <b>", confidence = 0.9 },
+            TransactionDate = new { valueDate = "2026-01-03", confidence = 0.9 }, Total = Money(100m),
+            Items = new { valueArray = new[] { Line("Kage", 40m) } } },
+        _ => new { Items = new { valueArray = new[] { Line("Ulæselig vare", null) } } }
+    };
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        if (req.Headers.Authorization?.Parameter != "synthetic-ai") throw new Exception("Unauthorized");
+        var url = req.RequestUri!.AbsoluteUri;
+        Requests.Add(req.Method + " " + url);
+        if (!url.StartsWith(Endpoint)) throw new Exception("Token sent to another host");
+        HttpResponseMessage Busy()
+        {
+            var busy = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            busy.Headers.RetryAfter = new(TimeSpan.FromSeconds(ThrottlePoll > 0 ? 0 : 60));
+            return busy;
+        }
+        if (req.Method == HttpMethod.Post)
+        {
+            if (ThrottleNext > 0) { ThrottleNext--; return Busy(); }
+            var bytes = await req.Content!.ReadAsByteArrayAsync(ct);
+            shown = Encoding.UTF8.GetString(bytes).Split('|')[^1];
+            var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
+            accepted.Headers.Add("Operation-Location", (ForeignOperation ? "https://other.invalid/" : Endpoint)
+                + "documentintelligence/documentModels/prebuilt-receipt/analyzeResults/secret-op?api-version=2024-11-30");
+            return accepted;
+        }
+        if (req.Method == HttpMethod.Delete) return new HttpResponseMessage(HttpStatusCode.NoContent);
+        if (ThrottlePoll > 0) { var busy = Busy(); ThrottlePoll--; return busy; }
+        if (FailNext > 0)
+        {
+            FailNext--;
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { status = "failed", error = new { message = "secret-detail" } }) };
+        }
+        var documents = Enumerable.Range(0, Documents).Select(_ => new { fields = Fields() }).ToArray();
+        // The service uses these exact field names, so no naming policy is applied.
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(options: new System.Text.Json.JsonSerializerOptions(), inputValue: new { status = "succeeded",
+            analyzeResult = new { modelId = "prebuilt-receipt", apiVersion = "2024-11-30", documents } }) };
+    }
+}
