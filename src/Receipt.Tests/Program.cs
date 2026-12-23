@@ -34,6 +34,7 @@ async Task Reset()
     await db.Database.MigrateAsync();
     drive.Reset(); azure.Reset(); drive.Requests.Clear(); options.Enabled = false; options.MonthlyLimit = 450;
     app.Services.GetRequiredService<DocumentAnalyzer>().Resume();
+    pipeline.Resume();
 }
 // The production guard, so a browser form that loses its Origin header fails here too.
 app.UseOwnerGuard(azure: false, local: true, owner: null);
@@ -81,6 +82,7 @@ try
     await Checks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, logs, Reset);
     await BookChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await SafetyChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
+    await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

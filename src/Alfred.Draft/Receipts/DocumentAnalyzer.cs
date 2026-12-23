@@ -9,7 +9,8 @@ public sealed class AnalyzerException(AnalyzerFailure failure, bool accepted = f
     // Only an accepted request (202) is read, and billed, by the service.
     public bool Accepted { get; } = accepted;
 }
-// Failed and Rejected concern one file. The others concern the service and would hit every file.
+// Rejected concerns one file, and Failed one request that may or may not be the file's fault.
+// The others concern the service and would hit every file.
 public enum AnalyzerFailure { Failed, Rejected, Throttled, Refused, Unavailable }
 
 // Azure Document Intelligence, prebuilt receipt model. One image at a time, paced for the free tier.
@@ -28,7 +29,7 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
     public void Resume() => (notBefore, retryAt, failures) = (default, default, 0);
 
     // 30 minutes, doubling up to six hours while it keeps failing.
-    void BackOff() => retryAt = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(Math.Min(360, 30 << Math.Min(failures++, 4)));
+    public void BackOff() => retryAt = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(Math.Min(360, 30 << Math.Min(failures++, 4)));
 
     public static bool ValidEndpoint(string? value) =>
         value != null && Regex.IsMatch(value, @"\Ahttps://[a-z0-9-]+\.cognitiveservices\.azure\.com/\z");
@@ -45,7 +46,9 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
         catch (Exception e) when (!ct.IsCancellationRequested) { throw new AnalyzerException(AnalyzerFailure.Unavailable, cause: e); }
     }
 
-    // The error codes the service uses when the file itself is the problem. Anything else is not the file's fault.
+    // The error codes the service uses when the file itself is the problem.
+    static bool AboutFile(string? code) =>
+        code != null && (code.StartsWith("InvalidContent", StringComparison.Ordinal) || code == "UnsupportedContent");
     static async Task<bool> UnreadableFile(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge) return true;
@@ -53,7 +56,7 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
         try
         {
             var code = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))?["error"]?["innererror"]?["code"]?.ToString();
-            return code != null && (code.StartsWith("InvalidContent", StringComparison.Ordinal) || code == "UnsupportedContent");
+            return AboutFile(code);
         }
         catch (Exception) when (!ct.IsCancellationRequested) { return false; }
     }
@@ -93,6 +96,8 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
             throw new AnalyzerException(await UnreadableFile(submit, ct) ? AnalyzerFailure.Rejected
                 // 403 covers both a used-up free quota and a missing role assignment.
                 : submit.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? AnalyzerFailure.Refused
+                // A 400 with an unknown code is most likely about this file.
+                : submit.StatusCode == HttpStatusCode.BadRequest ? AnalyzerFailure.Failed
                 : AnalyzerFailure.Unavailable);
         // The token is only ever sent back to the configured resource.
         if (!submit.Headers.TryGetValues("Operation-Location", out var locations)
@@ -115,7 +120,9 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
 
     async Task<string> Poll(string operation, CancellationToken ct)
     {
-        for (var attempt = 0; attempt < 30; attempt++)
+        // The free tier can be slow: up to five minutes. The request is already paid for.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        for (var attempt = 0; attempt < 150 && waited.Elapsed < TimeSpan.FromMinutes(5); attempt++)
         {
             await Task.Delay(pace, ct);
             using var response = await Send(HttpMethod.Get, operation, ct);
@@ -132,6 +139,8 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
             var result = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct));
             var status = result?["status"]?.ToString();
             if (status == "succeeded" && result!["analyzeResult"] is { } analyzed) return analyzed.ToJsonString();
+            if (status == "failed" && AboutFile(result?["error"]?["innererror"]?["code"]?.ToString()))
+                throw new AnalyzerException(AnalyzerFailure.Rejected);
             if (status is not ("running" or "notStarted")) break;
         }
         throw new AnalyzerException(AnalyzerFailure.Failed);

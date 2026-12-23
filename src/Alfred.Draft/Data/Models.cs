@@ -103,6 +103,8 @@ public class ReceiptSubmission
     public long ReceiptImageId {get;set;}
     public DateTime SubmittedUtc {get;set;}
     public int Pages {get;set;} = 1;
+    // "Read", or "Rejected" when the file itself cannot be read. Empty while unknown, and when the reading was lost.
+    public string? Result {get;set;}
 }
 public class ReceiptExtraction
 {

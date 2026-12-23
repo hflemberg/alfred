@@ -166,7 +166,7 @@ static class BookChecks
         Require(azure.Submitted == 1 && await pipeline.Quota(default) == (2, 2));
         Require((await Of("pdf")) is { GroupingState: "Auto", PostingId: not null });
 
-        // The limit and a throttle end the round. A failing file is given up after three rounds.
+        // The limit and a throttle end the round. A reading that keeps getting lost waits after two sends.
         await reset(); options.Enabled = true; options.MonthlyLimit = 1;
         await pipeline.RunAutomatic(default);
         Require(azure.Submitted == 1);
@@ -179,6 +179,6 @@ static class BookChecks
         drive.Files = [FakeDrive.Image("a", "Bon A.png")];
         azure.FailNext = 10;
         for (var round = 0; round < 5; round++) await pipeline.RunAutomatic(default);
-        Require(azure.Submitted == 3);
+        Require(azure.Submitted == 2);
     }
 }

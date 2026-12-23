@@ -11,6 +11,10 @@ public sealed class FakeDrive : HttpMessageHandler
     public List<string> Requests = [];
     public List<FakeFile> Files = [];
     public int PageSize = 2;
+    // Downloads of these files break off without any HTTP status.
+    public HashSet<string> Broken = [];
+    // Downloads of these files are answered with a server error.
+    public HashSet<string> Erroring = [];
     // Downloads can be slowed to see how many run at once.
     public TimeSpan Delay;
     public int Running, MostRunning;
@@ -40,7 +44,9 @@ public sealed class FakeDrive : HttpMessageHandler
     public static FakeFile Raw(string key, string name, string mime, byte[] bytes) =>
         new("secret-file-" + key, name, "secret-rev-" + key + "1", mime, bytes);
 
-    public void Reset() => Files = [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
+    public void Reset() => Files = Clear() ?? [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
+
+    List<FakeFile>? Clear() { Broken.Clear(); Erroring.Clear(); return null; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
     {
@@ -73,6 +79,8 @@ public sealed class FakeDrive : HttpMessageHandler
         var file = Files.FirstOrDefault(f => f.Id == id);
         if (file == null) return new HttpResponseMessage(HttpStatusCode.NotFound);
         if (!url.Contains("alt=media")) return Json(Meta(file));
+        if (Erroring.Contains(id)) return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+        if (Broken.Contains(id)) throw new HttpRequestException("secret-detail " + url);
         var content = new ByteArrayContent(file.Bytes);
         content.Headers.ContentType = new(file.Mime);
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
@@ -89,12 +97,18 @@ public sealed class FakeAnalyzer : HttpMessageHandler
     public HttpStatusCode? SubmitStatus, PollStatus;
     // The one file the service finds unreadable.
     public string? Unreadable;
+    // Submits of these files get a 400 with a code the app does not know.
+    public HashSet<string> Odd = [];
+    // Accepted requests stay unfinished for this many result requests.
+    public int RunningPolls;
+    // The error code of a failed reading, and the one file it applies to.
+    public (string Key, string Code)? FailedFile;
     public HttpStatusCode DeleteStatus = HttpStatusCode.NoContent;
     public List<byte[]> Sent = [];
     string shown = "";
 
     public int Submitted => Requests.Count(r => r.StartsWith("POST"));
-    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = TokenFails = SubmitThrows = false; SubmitStatus = PollStatus = null; Unreadable = null; DeleteStatus = HttpStatusCode.NoContent; }
+    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = TokenFails = SubmitThrows = false; SubmitStatus = PollStatus = null; Unreadable = null; Odd.Clear(); RunningPolls = 0; FailedFile = null; DeleteStatus = HttpStatusCode.NoContent; }
 
     static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
     static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
@@ -146,6 +160,8 @@ public sealed class FakeAnalyzer : HttpMessageHandler
             if (shown == Unreadable)
                 return new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = new
                     { code = "InvalidRequest", innererror = new { code = "InvalidContent", message = "secret-detail" } } }) };
+            if (Odd.Contains(shown))
+                return new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = new { code = "InvalidRequest" } }) };
             Sent.Add(bytes);
             var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
             accepted.Headers.Add("Operation-Location", (ForeignOperation ? "https://other.invalid/" : Endpoint)
@@ -156,6 +172,14 @@ public sealed class FakeAnalyzer : HttpMessageHandler
             return DeleteThrows ? throw new HttpRequestException("secret-detail " + url) : new HttpResponseMessage(DeleteStatus);
         if (PollStatus is { } broken) return new(broken);
         if (ThrottlePoll > 0) { var busy = Busy(); ThrottlePoll--; return busy; }
+        if (RunningPolls > 0)
+        {
+            RunningPolls--;
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { status = "running" }) };
+        }
+        if (FailedFile is var (key, code) && key == shown)
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { status = "failed",
+                error = new { code = "InvalidRequest", innererror = new { code, message = "secret-detail" } } }) };
         if (FailNext > 0)
         {
             FailNext--;

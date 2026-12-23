@@ -147,6 +147,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.HasKey(x => x.ReceiptSubmissionId);
             e.HasIndex(x => x.SubmittedUtc);
             e.Property(x => x.Pages).HasDefaultValue(1);
+            e.Property(x => x.Result).HasMaxLength(20);
             e.HasOne<ReceiptImage>().WithMany().HasForeignKey(x => x.ReceiptImageId);
         });
         model.Entity<ReceiptExtraction>(e => {

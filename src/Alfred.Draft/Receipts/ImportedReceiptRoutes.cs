@@ -64,6 +64,7 @@ public static class ImportedReceiptRoutes
                     AnalyzeOutcome.Refused => (502, "Azure afviste kaldet. Den gratis kvote kan være brugt op, eller appen mangler adgang."),
                     AnalyzeOutcome.Throttled => (429, "Azure begrænser antallet af kald. Vent lidt og prøv igen."),
                     AnalyzeOutcome.Unavailable => (502, "Azure eller Drev kunne ikke nås. Intet tæller med i månedens forbrug. Prøv igen senere."),
+                    AnalyzeOutcome.Skipped => (502, "Filen kunne ikke hentes eller sendes. Intet tæller med i månedens forbrug. Prøv igen senere."),
                     _ => (502, "Aflæsningen mislykkedes. Prøv igen.")
                 };
             var notice = ReceiptPages.Notice(text, status != 200);

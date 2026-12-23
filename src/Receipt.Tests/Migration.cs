@@ -55,8 +55,13 @@ static class MigrationCheck
                 INSERT ReceiptImage (ConnectionId, FolderId, FileId, Revision, FileName, IsCurrent, Status)
                     SELECT ConnectionId, N'folder', N'file', N'1', N'Stor.heic', 1, N'Unsupported' FROM SourceConnection;
                 """);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT ReceiptSubmission (ReceiptImageId, SubmittedUtc) SELECT ReceiptImageId, SYSUTCDATETIME() FROM ReceiptImage;
+                """);
             await migrator.MigrateAsync();
             Require(await Scalar("SELECT COUNT_BIG(*) AS [Value] FROM ReceiptImage WHERE Status = N'Pending'") == 1 && await Kept() == 2);
+            // Earlier sends do not count as lost readings.
+            Require(await Scalar("SELECT COUNT_BIG(*) AS [Value] FROM ReceiptSubmission WHERE Result = N'Read'") == 1);
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }

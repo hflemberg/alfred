@@ -39,6 +39,7 @@ public static class PhotoPreparer
     }
 
     // Null when the file cannot be read: an unknown format, a damaged picture or a PDF over the size limit.
+    // A lack of memory or disk says nothing about the file, so that is thrown and the file is tried again.
     public static Prepared? ForAnalysis(byte[] bytes)
     {
         if (IsPdf(bytes))
@@ -55,7 +56,7 @@ public static class PhotoPreparer
             }
             return new(Jpeg(bytes, format, MaximumSide), 1, false);
         }
-        catch (MagickException) { return null; }
+        catch (MagickException e) when (e is not (MagickResourceLimitErrorException or MagickCacheErrorException)) { return null; }
     }
 
     public static (byte[] Bytes, string Type) ForDisplay(byte[] bytes) => IsPdf(bytes) ? (bytes, "application/pdf") : Format(bytes) switch

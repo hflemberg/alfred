@@ -123,3 +123,13 @@ Added before automatic reading is turned on. The checks run in `src/Receipt.Test
 | Converted pictures | One conversion at a time, at most 1600 pixels, cached, and still checked against the folder. |
 | Metadata | JPEG and PNG are sent without location, camera data, comments or trailing bytes, with the same pixels and upright. |
 
+
+## Failures that must not spend the month's pages
+
+Defined before the change, in `src/Receipt.Tests/ResilienceChecks.cs`, and seen to fail on the previous revision. No layout or screenshot changes.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Lost readings | Status failed, poll time-out, refused result request, unexpected result address and a failed database write stop the round after two, wait longer each time also after a restart, give up no file and recover by themselves. A slow reading is waited for. |
+| One bad file | A download that breaks off or errors and a 400 with an unknown code skip that file. The others are read. Three skips in a row end the round. A failed reading with a content error code uses up the file's three attempts. |
+| Image resources | A lack of memory or disk leaves the file pending, not unsupported. |

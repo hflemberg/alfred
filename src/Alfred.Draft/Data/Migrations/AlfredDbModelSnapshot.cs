@@ -693,6 +693,10 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<long>("ReceiptImageId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Result")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("SubmittedUtc")
                         .HasColumnType("datetime2");
 

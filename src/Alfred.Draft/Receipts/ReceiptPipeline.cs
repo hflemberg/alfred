@@ -19,7 +19,7 @@ public sealed class ReceiptOptions
     };
 }
 
-public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed, Unavailable }
+public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed, Unavailable, Skipped }
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null);
@@ -33,14 +33,43 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     public const string Provider = "googledrive";
     public const string Pending = "Pending", Processing = "Processing", Read = "Read", Failed = "Failed", Unsupported = "Unsupported";
     const string SingleMerge = "single-image-1", OverlapMerge = "overlap-1";
-    // Automatic reading gives up on a file after this many sends. The owner can still send it.
+    // Automatic reading gives up on a file the service cannot read after this many sends. The owner can still send it.
+    // A file whose readings were lost this often may be fine, so it is tried again after a week.
     const int Attempts = 3;
+    static readonly TimeSpan Later = TimeSpan.FromDays(7);
+    // So many files skipped in a row is probably not about the files.
+    const int Skips = 3;
     static readonly TimeSpan Abandoned = TimeSpan.FromMinutes(10);
     // The test host runs as a single instance, so in-process locks serialize submissions and changes to receipts.
     readonly SemaphoreSlim editing = new(1, 1), reading = new(1, 1), converting = new(1, 1);
     readonly MemoryCache converted = new(new MemoryCacheOptions { SizeLimit = 32_000_000 });
 
     public bool AnalysisEnabled => options.Enabled && analyzer != null;
+
+    // Files that could not be fetched, converted or sent wait 30 minutes, doubling up to a day, so others get their turn.
+    readonly System.Collections.Concurrent.ConcurrentDictionary<long, (int Times, DateTime Until)> deferred = new();
+
+    // Forgets the waits held in memory, as a restart does.
+    public void Resume() => deferred.Clear();
+
+    void Defer(long id)
+    {
+        var times = deferred.GetValueOrDefault(id).Times;
+        deferred[id] = (times + 1, DateTime.UtcNow + Backoff(times));
+    }
+
+    static TimeSpan Backoff(int times) => TimeSpan.FromMinutes(Math.Min(1440, 30 << Math.Min(times, 6)));
+
+    // Accepted readings that were lost one after the other point to a common cause: the status, the result address,
+    // the time it takes or storing it. Each costs pages, so rounds wait, longer for each one. Kept in the database.
+    async Task<bool> Stalled(CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var read = await db.ReceiptSubmissions.Where(s => s.Result == "Read").MaxAsync(s => (long?)s.ReceiptSubmissionId, ct) ?? 0;
+        var lost = db.ReceiptSubmissions.Where(s => s.ReceiptSubmissionId > read && s.Result == null && s.Pages > 0);
+        var count = await lost.CountAsync(ct);
+        return count >= 2 && DateTime.UtcNow < await lost.MaxAsync(s => s.SubmittedUtc, ct) + Backoff(count - 2);
+    }
 
     // Idempotent: one row per file revision. Nothing is downloaded.
     public async Task<ImportResult> Import(CancellationToken ct)
@@ -118,24 +147,49 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         {
             try { await Import(ct); }
             catch (Exception e) when (!ct.IsCancellationRequested) { Report(e); }
-            List<long> waiting = [];
-            if (!analyzer!.BackingOff)
-            {
-                await using var db = await factory.CreateDbContextAsync(ct);
-                waiting = await db.ReceiptImages
-                    .Where(i => i.IsCurrent && (i.Status == Pending || i.Status == Failed || i.Status == Processing)
-                        && db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId) < Attempts)
-                    .OrderBy(i => i.ReceiptImageId).Select(i => i.ReceiptImageId).ToListAsync(ct);
-            }
-            foreach (var id in waiting)
-            {
-                var outcome = await ReadFile(id, ct);
-                if (outcome is AnalyzeOutcome.Disabled or AnalyzeOutcome.QuotaReached or AnalyzeOutcome.Throttled or AnalyzeOutcome.Refused
-                    or AnalyzeOutcome.Unavailable)
-                    break;
-            }
+            if (!analyzer!.BackingOff && !await Stalled(ct)) await ReadWaiting(ct);
         }
         await Reconcile(ct);
+    }
+
+    async Task ReadWaiting(CancellationToken ct)
+    {
+        List<long> waiting;
+        await using (var db = await factory.CreateDbContextAsync(ct))
+        {
+            var recent = DateTime.UtcNow - Later;
+            waiting = (await db.ReceiptImages
+                .Where(i => i.IsCurrent && (i.Status == Pending || i.Status == Failed || i.Status == Processing))
+                .Select(i => new
+                {
+                    Id = i.ReceiptImageId,
+                    Answered = db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId && s.Result != null),
+                    Lost = db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId && s.Result == null),
+                    Last = db.ReceiptSubmissions.Where(s => s.ReceiptImageId == i.ReceiptImageId).Max(s => (DateTime?)s.SubmittedUtc)
+                }).ToListAsync(ct))
+                .Where(i => i.Answered < Attempts && (i.Lost < Attempts || i.Last < recent)
+                    && !(deferred.TryGetValue(i.Id, out var wait) && wait.Until > DateTime.UtcNow))
+                // Files that have lost nothing go first, so one that always fails does not stand in front.
+                .OrderBy(i => i.Lost).ThenBy(i => i.Id).Select(i => i.Id).ToList();
+        }
+        var skipped = 0;
+        foreach (var id in waiting)
+        {
+            var outcome = await ReadFile(id, ct);
+            if (outcome is AnalyzeOutcome.Disabled or AnalyzeOutcome.QuotaReached or AnalyzeOutcome.Throttled or AnalyzeOutcome.Refused
+                or AnalyzeOutcome.Unavailable)
+                break;
+            if (outcome == AnalyzeOutcome.Skipped)
+            {
+                Defer(id);
+                if (++skipped < Skips) continue;
+                analyzer!.BackOff();
+                break;
+            }
+            skipped = 0;
+            deferred.TryRemove(id, out _);
+            if (outcome == AnalyzeOutcome.Failed && await Stalled(ct)) break;
+        }
     }
 
     static DateTime Month(DateTime now) => new(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -182,10 +236,13 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             {
                 (byte[] Bytes, string Type)? downloaded;
                 try { downloaded = await drive.Content(image.FileId, ct); }
-                // Drive or its sign-in is down: that would hit every file, so the round ends.
-                catch (Exception e) when (!ct.IsCancellationRequested && ServiceWide(e))
+                catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     Report(e);
+                    // Drive refusing everything ends the round. Anything else may be this one file.
+                    if (!ServiceWide(e)) return await NotSent(imageId, submission, before, AnalyzeOutcome.Skipped, ct);
+                    // It may still be about this file, so the next round starts with the others.
+                    Defer(imageId);
                     return await NotSent(imageId, submission, before, AnalyzeOutcome.Unavailable, ct);
                 }
                 if (downloaded is not var (content, _))
@@ -212,14 +269,14 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             catch (Exception e) when (!ct.IsCancellationRequested)
             {
                 Report(e);
-                return await NotSent(imageId, submission, Pending, AnalyzeOutcome.Failed, ct);
+                return await NotSent(imageId, submission, before, AnalyzeOutcome.Skipped, ct);
             }
             var bytes = prepared.Bytes;
 
             try
             {
                 var raw = await analyzer!.Analyze(bytes, ct);
-                await Store(imageId, raw, prepared.Document, ct);
+                await Store(imageId, submission.ReceiptSubmissionId, raw, prepared.Document, ct);
                 log.LogInformation("Receipt image read");
                 return AnalyzeOutcome.Done;
             }
@@ -232,15 +289,20 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                     AnalyzerFailure.Throttled => AnalyzeOutcome.Throttled,
                     AnalyzerFailure.Refused => AnalyzeOutcome.Refused,
                     AnalyzerFailure.Unavailable => AnalyzeOutcome.Unavailable,
+                    AnalyzerFailure.Failed when !failure.Accepted => AnalyzeOutcome.Skipped,
                     _ => AnalyzeOutcome.Failed
                 };
-                if (failure is { Accepted: false })
+                // Not accepted, so nothing was read. Only a file the service cannot read uses up an attempt.
+                if (failure is { Accepted: false } && failure.Failure != AnalyzerFailure.Rejected)
+                    return await NotSent(imageId, submission, before, outcome, ct);
+                if (failure?.Failure == AnalyzerFailure.Rejected)
                 {
-                    // Not accepted, so nothing was read. Only a file the service cannot read uses up an attempt.
-                    if (failure.Failure != AnalyzerFailure.Rejected) return await NotSent(imageId, submission, before, outcome, ct);
                     await using var db = await factory.CreateDbContextAsync(ct);
+                    // An accepted request is billed, also when the file then turns out to be unreadable.
+                    var pages = failure.Accepted ? 1 : 0;
                     await db.ReceiptSubmissions.Where(s => s.ReceiptSubmissionId == submission.ReceiptSubmissionId)
-                        .ExecuteUpdateAsync(u => u.SetProperty(s => s.Pages, 0), ct);
+                        .ExecuteUpdateAsync(u => u.SetProperty(s => s.Result, "Rejected").SetProperty(s => s.Pages, s => s.Pages * pages), ct);
+                    outcome = AnalyzeOutcome.Failed;
                 }
                 await SetStatus(imageId, Failed, ct);
                 return outcome;
@@ -250,8 +312,8 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         finally { reading.Release(); }
     }
 
-    static bool ServiceWide(Exception e) => e is not HttpRequestException { StatusCode: { } status }
-        || status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.TooManyRequests || (int)status >= 500;
+    static bool ServiceWide(Exception e) => e is HttpRequestException { StatusCode: { } status }
+        && (status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.TooManyRequests || (int)status >= 500);
 
     // Never log messages or payloads: they can carry identifiers or receipt text.
     void Report(Exception e) => log.LogWarning("Receipt reading failed {Type}", e.GetType().Name);
@@ -272,7 +334,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     }
 
     // The raw result is kept as long as the receipt. A file that is new gets a receipt of its own, to be grouped later.
-    async Task Store(long imageId, string raw, bool document, CancellationToken ct)
+    async Task Store(long imageId, long submission, string raw, bool document, CancellationToken ct)
     {
         var parsed = ReceiptReading.Parse(raw, document);
         await editing.WaitAsync(ct);
@@ -290,6 +352,8 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                 image.Status = Read;
                 await db.SaveChangesAsync(ct);
                 await Rebuild(db, receipt, ct);
+                await db.ReceiptSubmissions.Where(s => s.ReceiptSubmissionId == submission)
+                    .ExecuteUpdateAsync(u => u.SetProperty(s => s.Result, "Read"), ct);
                 return true;
             }, ct);
         }
