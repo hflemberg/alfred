@@ -45,7 +45,7 @@ public static class ReceiptPages
         html.Append("<div class=table tabindex=0 role=region aria-label='Hentede billeder'><table><thead><tr><th>Filnavn<th>Status<th>Dato<th>Butiksnavn<th>Totalbeløb</tr></thead><tbody>");
         foreach (var r in rows)
             html.Append($"<tr><td><a href='/live/receipts/{r.Id}'>{H(r.FileName)}</a></td><td>{Status(r.Status)}</td>")
-                .Append($"<td>{Day(r.Date)}</td><td>{Text(r.Merchant)}</td><td>{Money(r.Total, r.Currency)}</td></tr>");
+                .Append($"<td>{Day(r.Date)}</td><td>{Text(r.Merchant)}</td><td>{Money(r.Total, r.Currency)}{(r.Total == null ? "" : "<br><small>Ikke bekræftet</small>")}</td></tr>");
         return Page(html.Append("</tbody></table></div>").ToString());
     }
 

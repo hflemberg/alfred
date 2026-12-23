@@ -56,6 +56,12 @@ test('owner sends one image by keyboard and sees the unconfirmed result',async({
  await fits(page)
  await page.getByRole('link',{name:'Alle kvitteringer'}).click()
  await expect(page.getByRole('row',{name:/Syntetisk 01/})).toContainText('Behandlet')
+ await expect(page.getByRole('cell',{name:/37,50 DKK/})).toContainText('Ikke bekræftet')
+ await expect(page.getByText('Ikke bekræftet')).toHaveCount(1)
+ // The total is the last column, out of view on a narrow screen until the table is scrolled.
+ await page.getByRole('region',{name:'Hentede billeder'}).evaluate(e=>e.scrollLeft=e.scrollWidth)
+ await expect(page).toHaveScreenshot('imported-list-unconfirmed.png')
+ await fits(page)
  await open(page,'Syntetisk 02.png')
  await confirm(page).check()
  await send.click()

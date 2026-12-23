@@ -70,8 +70,9 @@ All data, images, Drive answers and analyzer answers are synthetic. No test cont
 | Reading disabled (default) | The image page explains that reading is off and has no send button. A direct request is refused without any analyzer call. |
 | Explicit send | The send button needs a ticked confirmation. One action sends one image. Keyboard only works. |
 | Result | Store, date, total and lines are shown as unconfirmed. Status is Behandlet. A missing value shows a dash, never zero. |
+| Unconfirmed total in the list | Every total in the list is marked Ikke bekræftet. A row without a total shows only a dash. New list screenshot with one read image at both widths. |
 | Total check | Lines that do not add up to the total show a Tjek beløb warning. |
 | Failure and recovery | A failed reading shows Mislykkedes, keeps the image and can be sent again. |
 | Layout | No horizontal page scroll at 360 and 1024 pixels. No Drive identifier appears in the page. |
 
-`npx vitest run receipt-pages.test.js` checks the rendered pages through accessible roles and labels. `npx playwright test --config pipeline.config.js` starts `src/Receipt.Tests -- --browser` with a fresh LocalDB database. `dotnet run --project src/Receipt.Tests` covers idempotent import, replaced revisions, the off switch, the monthly limit, throttling, unsupported and oversized files, cleanup of the Azure result and log contents.
+`npx vitest run receipt-pages.test.js` checks the rendered pages through accessible roles and labels. `npx playwright test --config pipeline.config.js` starts `src/Receipt.Tests -- --browser` with a fresh LocalDB database. `dotnet run --project src/Receipt.Tests` covers idempotent import, replaced revisions, the off switch, the monthly limit, throttling, unsupported and oversized files, cleanup of the Azure result, logging of a failed cleanup, rejected calls counting toward the limit, upgrade and rollback of the migration with stored receipts and log contents. The browser and LocalDB hosts run the production owner guard, so a form post with `Origin: null` fails the tests.
