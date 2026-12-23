@@ -12,9 +12,10 @@ public static class ImportedReceiptRoutes
             try { return await next(context); }
             catch (Exception e) when (!context.HttpContext.RequestAborted.IsCancellationRequested)
             {
-                log.LogWarning("Receipt request failed {Type}", e.GetType().Name);
+                var access = e as DriveAccessException;
+                log.LogWarning("Receipt request failed {Type} {Code}", e.GetType().Name, access?.Code);
                 return Html(Shell.Render(Area.Receipts,
-                    ReceiptPages.Notice("Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.", true)), 502);
+                    ReceiptPages.Notice(access?.Message ?? "Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.", true)), 502);
             }
         });
         static IResult Html(string page, int status = 200) => Results.Content(page, "text/html; charset=utf-8", statusCode: status);

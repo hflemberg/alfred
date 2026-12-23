@@ -151,6 +151,45 @@ try
     using var none = CopiedData.LocalDrive(Path.Combine(AppContext.BaseDirectory, "no-such-settings.json"));
     Require(none.Folder == null && await none.FolderName(default) == "");
 
+    // Every way the Google sign-in can fail names its own reason. A later sign-in works without a restart.
+    var files = Directory.CreateTempSubdirectory("alfred-local-");
+    try
+    {
+        var settings = Path.Combine(files.FullName, "drive.json");
+        var signIn = Path.Combine(files.FullName, "adc.json");
+        File.WriteAllText(settings, """{"folder":"folder","account":"sample@demo.iam.gserviceaccount.com"}""");
+        var google = new FakeGoogle();
+        using var local = CopiedData.LocalDrive(settings, signIn, google);
+        async Task<DriveAccessException?> Refused()
+        {
+            // Every case here stops at the sign-in, so Drive itself is never asked.
+            try { await local.Images(default); }
+            catch (DriveAccessException e) { return e; }
+            return null;
+        }
+        var missing = await Refused();
+        Require(missing is { Code: "no-sign-in" } && missing.Message.Contains("application-default login") && google.Calls == 0);
+
+        File.WriteAllText(signIn, """{"type":"authorized_user","client_id":"synthetic","client_secret":"synthetic","refresh_token":"synthetic"}""");
+        var written = DateTime.UtcNow.AddMinutes(-10);
+        foreach (var (code, step, status, body) in new (string, string, int, string)[]
+        {
+            ("sign-in-expired", "token", 400, """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""),
+            ("missing-scope", "impersonate", 403, """{"error":{"code":403,"status":"PERMISSION_DENIED","message":"Request had insufficient authentication scopes.","details":[{"reason":"ACCESS_TOKEN_SCOPE_INSUFFICIENT"}]}}"""),
+            ("api-disabled", "impersonate", 403, """{"error":{"code":403,"status":"PERMISSION_DENIED","message":"IAM Service Account Credentials API has not been used in project 1 before or it is disabled.","details":[{"reason":"SERVICE_DISABLED"}]}}"""),
+            ("not-permitted", "impersonate", 403, """{"error":{"code":403,"status":"PERMISSION_DENIED","message":"Permission 'iam.serviceAccounts.getAccessToken' denied on resource."}}""")
+        })
+        {
+            google.Fail(step, status, body);
+            // A new sign-in rewrites the file, and the app reads it again.
+            File.SetLastWriteTimeUtc(signIn, written = written.AddSeconds(1));
+            var refused = await Refused();
+            Require(refused?.Code == code);
+            Require(!refused!.Message.Contains("synthetic") && !refused.Message.Contains("sample@"));
+        }
+    }
+    finally { files.Delete(true); }
+
     Console.WriteLine("Local copy checks passed.");
 }
 finally
@@ -160,5 +199,28 @@ finally
     {
         await using var db = Db($@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true");
         await db.Database.EnsureDeletedAsync();
+    }
+}
+
+// Google's sign-in and impersonation endpoints, synthetic.
+sealed class FakeGoogle : Google.Apis.Http.HttpClientFactory
+{
+    string step = "", body = "";
+    int status;
+    public int Calls;
+    public void Fail(string at, int with, string answer) => (step, status, body) = (at, with, answer);
+    protected override HttpMessageHandler CreateHandler(Google.Apis.Http.CreateHttpClientArgs args) => new Handler(this);
+    sealed class Handler(FakeGoogle google) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            google.Calls++;
+            var at = request.RequestUri!.Host.StartsWith("iamcredentials", StringComparison.Ordinal) ? "impersonate" : "token";
+            var (code, answer) = at == google.step ? (google.status, google.body) : (200, at == "token"
+                ? """{"access_token":"synthetic","expires_in":3600,"token_type":"Bearer"}"""
+                : """{"accessToken":"synthetic","expireTime":"2099-01-01T00:00:00Z"}""");
+            return Task.FromResult(new HttpResponseMessage((HttpStatusCode)code)
+            { Content = new StringContent(answer, System.Text.Encoding.UTF8, "application/json") });
+        }
     }
 }

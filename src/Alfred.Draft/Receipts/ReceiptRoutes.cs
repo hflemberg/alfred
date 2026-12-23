@@ -25,6 +25,7 @@ public static class ReceiptRoutes
         app.MapGet("/kvitteringer/drev", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
         {
             try { return Results.Content(await drive.List(cursor, ct), "text/html; charset=utf-8"); }
+            catch (DriveAccessException e) { return Shell.Page(Area.Receipts, ReceiptPages.Notice(e.Message, true) + "<a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502); }
             catch (Exception) when (!ct.IsCancellationRequested)
             {
                 return Shell.Page(Area.Receipts, "<p class=notice>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502);
@@ -33,6 +34,7 @@ public static class ReceiptRoutes
         app.MapGet("/kvitteringer/drev/foto/{key}", async (ReceiptDrive drive, string key, CancellationToken ct) =>
         {
             try { return await drive.Photo(key,ct) ?? Results.NotFound(); }
+            catch (DriveAccessException e) { return Shell.Page(Area.Receipts, ReceiptPages.Notice(e.Message, true), 502); }
             catch (Exception) when (!ct.IsCancellationRequested) { return Results.StatusCode(502); }
         });
         return async ct =>
@@ -52,6 +54,12 @@ public static class ReceiptRoutes
             return Sections.Folder(await drive.FolderName(ct), functions);
         };
     }
+}
+
+// Signing in to Drive failed. The message is shown to the owner and holds no data; the code is what gets logged.
+public sealed class DriveAccessException(string code, string message, Exception? inner = null) : Exception(message, inner)
+{
+    public string Code => code;
 }
 
 public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5);

@@ -214,3 +214,13 @@ test('overlapping photos are grouped and matched, and the owner can change both'
  await expect(order.first()).toContainText('Lang bon 2')
  await expect(bank).toContainText('Syntetisk kortkøb')
 })
+
+test('a picture that cannot be fetched says why on the page, once',async({page})=>{
+ await importFiles(page)
+ await expect(images(page)).toHaveCount(3)
+ // The server answers a failed picture with a page that carries the reason.
+ const reason='Syntetisk årsag: log ind igen.'
+ await page.route('**/kvitteringer/billeder/*',route=>route.fulfill({status:502,contentType:'text/html; charset=utf-8',body:`<p class=notice role=alert>${reason}</p>`}))
+ await page.reload()
+ await expect(page.getByRole('alert').filter({hasText:reason})).toHaveCount(1)
+})

@@ -30,6 +30,13 @@ Failures, unexplained differences and missing required tests block merge and pro
 
 These recovery permissions apply only to test. Follow the [manual production process](delivery.md#from-idea-to-deployment) for live releases. Report any production incident to the owner for a manual rollback decision.
 
+## Receipt pictures that cannot be fetched
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Picture fails | One notice under the page heading says why. The file names stay. |
+| Local Google sign-in | A missing, expired or refused sign-in names its own reason. A new sign-in works without a restart. |
+
 ## One app in the mockup design
 
 Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, the build deployed to test). The owner asked for one app that looks and behaves like `design/index.html`, fed by real data. A mockup feature that is not developed keeps its components, has no data and its controls do nothing. The app shows no demo data and no wording the mockup does not have, except what developed functions need. The mockup file stays as the design reference and its own tests do not change. All data in tests is synthetic. All earlier screenshots of live pages are replaced on purpose. The new ones are not accepted by the owner, who judges the UI in the test app.

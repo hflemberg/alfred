@@ -276,3 +276,23 @@ if (inbox) {
  };
  $('button', viewer).onclick = () => viewer.close();
 }
+
+// A receipt picture that cannot be fetched says why, once, instead of leaving only its file name.
+let explaining = false;
+async function explain(image) {
+ if (explaining || !image.getAttribute('src')?.startsWith('/kvitteringer/')) return;
+ explaining = true;
+ try {
+  const response = await fetch(image.getAttribute('src'));
+  if (response.ok) { explaining = false; return; }
+  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const notice = document.createElement('p');
+  notice.className = 'notice';
+  notice.setAttribute('role', 'alert');
+  notice.textContent = page.querySelector('.notice[role=alert]')?.textContent || 'Billederne kunne ikke hentes fra Google Drev.';
+  $('main .title').after(notice);
+ } catch { explaining = false; }
+}
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) explain(e.target); }, true);
+// Pictures that failed before this script ran.
+for (const image of $$('img[src]')) if (image.complete && !image.naturalWidth) explain(image);

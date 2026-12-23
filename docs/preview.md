@@ -63,11 +63,11 @@ $d = Get-Content "$env:LOCALAPPDATA\Alfred\Local\drive.json" | ConvertFrom-Json
 $project = $d.account -replace '^.*@|\.iam\.gserviceaccount\.com$'
 gcloud iam service-accounts add-iam-policy-binding $d.account --project $project `
     --member "user:<your Google account>" --role roles/iam.serviceAccountTokenCreator
-gcloud auth application-default login    # the same account; the app uses this sign-in
+gcloud auth application-default login    # the same account; tick every box on Google's consent page
 .\start-local.ps1 -Real -Background
 ```
 
-The role lets that account act as the service account, which can only view the receipt folder. A new grant can take a few minutes to work. To undo it, use `remove-iam-policy-binding` with the same arguments and `gcloud auth application-default revoke`.
+The role lets that account act as the service account, which can only view the receipt folder. A new grant can take a few minutes to work. If a box on the consent page is left unticked, `gcloud` reports `cloud-platform scope is required but not consented` and saves no sign-in: run the command again. A new sign-in is picked up without a restart. A page whose pictures cannot be fetched says why. To undo it, use `remove-iam-policy-binding` with the same arguments and `gcloud auth application-default revoke`.
 
 `dotnet run --project src/Local.Tests` checks the copy and the switched-off functions with synthetic data.
 
