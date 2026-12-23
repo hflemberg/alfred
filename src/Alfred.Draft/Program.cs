@@ -4,10 +4,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-// URLs can contain provider authorization codes. Only log host lifecycle events.
-// Alfred's own messages carry only status codes, never data.
-builder.Logging.AddFilter((category, level) => category == "Microsoft.Hosting.Lifetime"
-    || (category == typeof(BankStore).FullName && level >= LogLevel.Information));
+builder.Logging.AddFilter(AlfredLogging.Allows);
 builder.Services.AddReceiptServices();
 var local = builder.Configuration.GetValue<bool>("local-draft");
 var azure = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));

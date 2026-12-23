@@ -34,6 +34,64 @@ ServiceProvider Host()
 var host = Host();
 var factory = host.GetRequiredService<IDbContextFactory<AlfredDb>>();
 AlfredDb Db() => factory.CreateDbContext();
+// The bank routes over real HTTP with the application's log filter.
+async Task RouteChecks()
+{
+    var logs = new Logs();
+    var builder = WebApplication.CreateBuilder();
+    builder.Logging.ClearProviders();
+    builder.Logging.AddProvider(logs);
+    builder.Logging.AddFilter(AlfredLogging.Allows);
+    builder.Services.AddAlfredData(settings, cloud: false);
+    builder.Services.AddSingleton(_ => new EnableBanking(settings, bank));
+    builder.Services.AddSingleton<BankStore>();
+    foreach (var setting in settings.AsEnumerable()) builder.Configuration[setting.Key] = setting.Value;
+    await using var app = builder.Build();
+    app.MapBankRoutes(bank);
+    app.Urls.Add("http://127.0.0.1:0");
+    await app.StartAsync();
+    using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(app.Urls.First()) };
+
+    async Task<string> Begin()
+    {
+        var response = await client.PostAsync("/live/bank/connect", new FormUrlEncodedContent([new("bank", "Testbank")]));
+        Require(response.StatusCode == HttpStatusCode.Redirect);
+        return bank.State!;
+    }
+    async Task<string> Before()
+    {
+        await using var db = Db();
+        return (await db.SourceConnections.SingleAsync()).ProtectedSession!;
+    }
+    var stored = await Before();
+    bank.Requests.Clear();
+
+    // A callback with the wrong state is refused without creating a session.
+    var state = await Begin();
+    var wrong = await client.GetAsync("/live/bank/callback?code=synthetic-code&state=wrong");
+    Require(wrong.StatusCode == HttpStatusCode.BadRequest && !bank.Requests.Contains("/sessions"));
+
+    // Cancelled consent returns a retry page, stores nothing and uses up the state.
+    var cancelled = await client.GetAsync("/live/bank/callback?error=access_denied&state=" + state);
+    Require(cancelled.StatusCode == HttpStatusCode.BadRequest);
+    Require((await cancelled.Content.ReadAsStringAsync()).Contains("annulleret"));
+    var replay = await client.GetAsync("/live/bank/callback?code=synthetic-code&state=" + state);
+    Require(replay.StatusCode == HttpStatusCode.BadRequest && !bank.Requests.Contains("/sessions"));
+    Require(await Before() == stored);
+
+    // A failed exchange is logged with type, status and error code only.
+    bank.SessionsFail = "ASPSP_ERROR";
+    state = await Begin();
+    var failed = await client.GetAsync("/live/bank/callback?code=synthetic-code&state=" + state);
+    Require(failed.StatusCode == HttpStatusCode.BadGateway);
+    var log = string.Join("\n", logs.Lines);
+    Require(log.Contains("BankApiException") && log.Contains("400") && log.Contains("ASPSP_ERROR"));
+    foreach (var secret in new[] { "synthetic-code", state, "secret", "synthetic-detail", "/live/bank" })
+        Require(!log.Contains(secret), "Log leaked " + secret);
+    bank.SessionsFail = null;
+    await app.StopAsync();
+}
+
 try
 {
     await DataSetup.Migrate(settings);
@@ -170,6 +228,75 @@ try
     Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
     Require(bank.Requests.Any(r => r.Contains($"date_from={DateTime.UtcNow.AddDays(-89):yyyy-MM-dd}")));
 
+    async Task<string> AccountPage(params (string Key, string Value)[] query) => (await SavedBankPages.Postings(factory, accountId,
+        new QueryCollection(query.ToDictionary(q => q.Key, q => new Microsoft.Extensions.Primitives.StringValues(q.Value))), default)).Html;
+    async Task Renew()
+    {
+        bank.Requests.Clear();
+        await store.SaveConsent("Testbank", Consent(), DateTime.UtcNow.AddDays(90), default);
+        Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
+    }
+    bool AskedLongest() => bank.Requests.Any(r => r.Contains("strategy=longest"));
+    const string Incomplete = "Historikken kan være ufuldstændig";
+
+    // Short history is recorded and shown, and the next consent asks for the long period again.
+    Require((await AccountPage()).Contains(Incomplete));
+    bank.RejectLongPeriod = false;
+    await Renew();
+    Require(AskedLongest() && !(await AccountPage()).Contains(Incomplete));
+    // A complete history is not requested again.
+    await Renew();
+    Require(!AskedLongest());
+
+    // A gap longer than the bank allows falls back to 89 days instead of failing on every run.
+    await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, DateTime.UtcNow.AddDays(-200)));
+    bank.RejectOldDates = true;
+    bank.Requests.Clear();
+    await Due();
+    Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
+    Require(bank.Requests.Any(r => r.Contains($"date_from={DateTime.UtcNow.AddDays(-89):yyyy-MM-dd}")));
+    await using (var db = Db()) Require((await db.Accounts.SingleAsync()).SyncedUtc > DateTime.UtcNow.AddMinutes(-5));
+    Require((await AccountPage()).Contains(Incomplete));
+    bank.RejectOldDates = false;
+    await Renew();
+    Require(AskedLongest() && !(await AccountPage()).Contains(Incomplete));
+
+    // Unreadable and other-currency rows are skipped and counted; the balance and other postings are saved.
+    await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.Balance, (decimal?)null));
+    bank.BadRows = true;
+    bank.Booked = "God post";
+    await Due();
+    Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
+    await using (var db = Db())
+    {
+        Require((await db.Accounts.SingleAsync()).Balance == 1000.20m);
+        Require(await db.Postings.CountAsync() == 5 && await db.Postings.AnyAsync(p => p.Description == "God post"));
+    }
+    var partial = await AccountPage();
+    Require(partial.Contains("Mindst 3 posteringer kunne ikke læses") && !partial.Contains("Udenlandsk"));
+    // A later replay of a shorter window does not forget them. A new consent reads everything again.
+    bank.BadRows = false;
+    await Due();
+    Require(await store.Sync(id, default) && (await AccountPage()).Contains("Mindst 3 posteringer"));
+    await Renew();
+    Require(AskedLongest() && !(await AccountPage()).Contains("kunne ikke læses"));
+    bank.Booked = null;
+
+    // Amount filters read a point as a decimal separator only when it cannot mean thousands.
+    foreach (var amount in new[] { "12,34", "12.34" })
+    {
+        var filtered = await AccountPage(("min", amount), ("max", amount));
+        Require(filtered.Contains("Testbutik") && !filtered.Contains("Arbejdsgiver"));
+    }
+    Require((await AccountPage(("max", "1.000"))).Contains("Arbejdsgiver"));
+    foreach (var amount in new[] { "1.2345", "12.34,5", "1,000.50" })
+    {
+        var rejected = await AccountPage(("min", amount));
+        Require(rejected.Contains("role=alert") && !rejected.Contains("Testbutik"));
+    }
+
+    await RouteChecks();
+
     await using (var db = Db())
         Require(await db.DataProtectionKeys.AllAsync(k => k.Xml!.Contains("encryptedSecret")) && await db.DataProtectionKeys.AnyAsync());
     Console.WriteLine("Migration, persistence and synchronization checks passed.");
@@ -181,13 +308,25 @@ finally
     await host.DisposeAsync();
 }
 
+sealed class Logs : ILoggerProvider, ILogger
+{
+    public System.Collections.Concurrent.ConcurrentQueue<string> Lines = new();
+    public ILogger CreateLogger(string category) => this;
+    public IDisposable? BeginScope<T>(T state) where T : notnull => null;
+    public bool IsEnabled(LogLevel level) => true;
+    public void Log<T>(LogLevel level, EventId id, T state, Exception? e, Func<T,Exception?,string> format) =>
+        Lines.Enqueue(format(state, e) + e);
+    public void Dispose() { }
+}
+
 sealed class Fake : HttpMessageHandler
 {
     public List<string> Requests = [];
     public int Generation = 1;
     public string Status = "AUTHORIZED";
     public string? Fail, Booked;
-    public bool RejectLongPeriod;
+    public bool RejectLongPeriod, RejectOldDates, BadRows;
+    public string? State, SessionsFail;
     public Func<Task>? BeforeTransactions;
     string Uid => "secret-uid-" + Generation;
 
@@ -204,16 +343,33 @@ sealed class Fake : HttpMessageHandler
         object Row(string? reference, string text, string amount, string direction = "DBIT", string status = "BOOK") => new {
             entry_reference = reference, status, booking_date = "2026-01-02", remittance_information = direction == "DBIT" ? new[] { text } : [],
             credit_debit_indicator = direction, debtor = new { name = text }, transaction_amount = new { amount, currency = "DKK" } };
+        if (url.StartsWith("/aspsps")) return Reply(new { aspsps = new[] { new { name = "Testbank", maximum_consent_validity = 15552000 } } });
+        if (url == "/auth")
+        {
+            State = JsonNode.Parse(await req.Content!.ReadAsStringAsync(token))!["state"]!.ToString();
+            return Reply(new { url = "https://enablebanking.com/mock" });
+        }
+        if (url == "/sessions") return SessionsFail != null
+            ? Reply(new { error = SessionsFail, message = "synthetic-detail" }, HttpStatusCode.BadRequest) : Reply(Session());
         if (url == "/sessions/secret-session-" + Generation) return Reply(new { status = Status });
         if (url == $"/accounts/{Uid}/balances") return Reply(new { balances = new[] { new { balance_type = "CLBD", balance_amount = new { amount = "1000.20", currency = "DKK" } } } });
         if (!url.StartsWith($"/accounts/{Uid}/transactions")) throw new Exception("Unexpected request");
         if (Fail != null) return Reply(new { error = Fail }, HttpStatusCode.BadRequest);
         if (RejectLongPeriod && url.Contains("strategy=longest")) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
+        if (RejectOldDates && DateOnly.ParseExact(url.Split("date_from=")[1][..10], "yyyy-MM-dd")
+            < DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-89))) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
         if (BeforeTransactions != null) await BeforeTransactions();
         if (url.Contains("continuation_key=next"))
         {
             var rows = new List<object> { Row(null, "Kaffe", "25.00"), Row(null, "Venter", "9.00", status: "PDNG") };
             if (Booked != null) rows.Add(Row("new", Booked, "1.00"));
+            if (BadRows)
+            {
+                rows.Add(new { entry_reference = "secret-eur", status = "BOOK", booking_date = "2026-01-02",
+                    remittance_information = new[] { "Udenlandsk" }, transaction_amount = new { amount = "5.00", currency = "EUR" } });
+                rows.Add(Row("secret-amount", "Udenlandsk", "ukendt"));
+                rows.Add(new { entry_reference = "secret-shape", status = "BOOK", booking_date = "2026-01-02", transaction_amount = "5.00" });
+            }
             return Reply(new { transactions = rows });
         }
         return Reply(new { continuation_key = "next", transactions = new[] {

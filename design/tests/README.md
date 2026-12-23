@@ -49,6 +49,9 @@ Plan written before implementation. Baseline aec100e passed Vitest, 16 design te
 | Account postings | Both provider pages are listed once. No horizontal page scroll. |
 | Filters | Inclusive dates, absolute amount bounds and reset change the visible postings. |
 | Validation and empty result | An invalid date raises an alert and hides results. A search without hits says so. |
+| Refused callback | A wrong state or a cancelled consent returns a retry page, creates no session and stores nothing. A failed exchange logs type, status and error code only. Covered by `src/DataChecks`. |
+| Incomplete import | Short history or unreadable rows show a notice with Forny samtykke on the account page. The other postings stay. A new consent reads the long period again and clears the notice. |
+| Amount input | `12,34` and `12.34` mean the same. A misplaced point raises the alert. Covered by `src/DataChecks`. |
 | Consent renewal | An expired session shows an alert with Forny samtykke on the bank page and a notice on Egne data. Saved postings stay visible. Renewing clears both without duplicates. |
 
 `dotnet run --project src/DataChecks` covers migrations, constraints, idempotent replay, reconnect identity, the 24 hour schedule, leases, failures, consent expiry and encryption at rest against LocalDB.

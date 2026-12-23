@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 
 // Views over imported data. They read the database only, so no provider call is made on page load.
@@ -84,7 +85,12 @@ public static class SavedBankPages
         decimal? Amount(string key)
         {
             if (Value(key).Length == 0) return null;
-            if (decimal.TryParse(Value(key), NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Danish, out var amount)) return amount;
+            var text = Value(key);
+            // One or two digits after a lone point cannot be a thousands group, so read it as a decimal.
+            if (Regex.IsMatch(text, @"^\d+\.\d{1,2}$")) text = text.Replace('.', ',');
+            // Any other misplaced point is rejected rather than silently dropped.
+            if (Regex.IsMatch(text, @"^(\d{1,3}(\.\d{3})+|\d*)(,\d*)?$")
+                && decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Danish, out var amount)) return amount;
             errors.Add("Skriv beløb uden fortegn, for eksempel 125,50.");
             return null;
         }
@@ -100,6 +106,11 @@ public static class SavedBankPages
         if (connection != null) html.Append(BankStore.NeedsRenewal(connection, DateTime.UtcNow)
             ? "<div role=status>Samtykket er udløbet. Posteringerne opdateres ikke.</div>" : "");
         html.Append($"<h2>{H(account.Name)}</h2>");
+        var missing = new List<string>();
+        if (account.HistoryShort) missing.Add("Historikken kan være ufuldstændig.");
+        if (account.SkippedRows > 0) missing.Add($"Mindst {account.SkippedRows} {(account.SkippedRows == 1 ? "postering" : "posteringer")} kunne ikke læses og mangler i listen.");
+        if (missing.Count > 0) html.Append($"<div role=status>{string.Join(" ", missing)} Forny samtykke for at hente posteringerne igen.")
+            .Append(connection == null ? "" : Renew(connection)).Append("</div>");
         string Field(string name, string label, string hint) =>
             $"<label>{label}<input name={name} value='{H(Value(name))}' placeholder='{hint}' autocomplete=off></label>";
         string Option(string value, string label) => $"<option value='{value}'{(type == value ? " selected" : "")}>{label}</option>";

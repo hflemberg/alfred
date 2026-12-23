@@ -33,6 +33,9 @@ public class Account
     public DateTime? BalanceUtc {get;set;}
     public string? BalanceType {get;set;}
     public DateTime? SyncedUtc {get;set;}
+    // The bank returned less than was asked for, or rows could not be read. A new consent reads everything again.
+    public bool HistoryShort {get;set;}
+    public int SkippedRows {get;set;}
     public int Position {get;set;}
     public byte[] Version {get;set;} = [];
 }

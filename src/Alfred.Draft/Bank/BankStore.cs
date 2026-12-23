@@ -64,6 +64,8 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 var account = existing.SingleOrDefault(a => a.ExternalAccountId == id);
                 if (account == null) db.Add(account = new Account { ConnectionId = connection.ConnectionId, ExternalAccountId = id, Position = ++position });
                 account.Name = AccountName(data, account.Position);
+                // Only a fresh consent allows the long history, so ask for it again when something is missing.
+                if (account.HistoryShort || account.SkippedRows > 0) account.SyncedUtc = null;
                 if (data["currency"]?.ToString() is { Length: 3 } currency) account.Currency = currency;
             }
             await db.SaveChangesAsync(ct);
@@ -162,15 +164,31 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         var balance = balances.FirstOrDefault(b => b?["balance_type"]?.ToString() is "CLBD" or "ITBD") ?? balances.FirstOrDefault();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         List<JsonNode> rows;
+        var complete = false;
+        var gap = false;
         if (account.SyncedUtc is { } synced)
-            rows = await Fetch(uid, DateOnly.FromDateTime(synced).AddDays(-14), false, ct);
+        {
+            var from = DateOnly.FromDateTime(synced).AddDays(-14);
+            try { rows = await Fetch(uid, from, false, ct); }
+            // After a long pause the bank may refuse the whole period. Take what it allows and record the hole.
+            catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD" && from < today.AddDays(-89))
+            {
+                rows = await Fetch(uid, today.AddDays(-89), false, ct);
+                gap = DateOnly.FromDateTime(synced) < today.AddDays(-89);
+            }
+        }
         else
         {
             // A fresh consent allows the longest history. Fall back when the bank rejects the period.
-            try { rows = await Fetch(uid, today.AddYears(-2), true, ct); }
-            catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD") { rows = await Fetch(uid, today.AddDays(-89), false, ct); }
+            try { rows = await Fetch(uid, today.AddYears(-2), true, ct); complete = true; }
+            catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD")
+            {
+                rows = await Fetch(uid, today.AddDays(-89), false, ct);
+                gap = true;
+            }
         }
-        var entries = Read(rows, account.Currency);
+        var (entries, skipped) = Read(rows, account.Currency);
+        if (skipped > 0) log.LogWarning("Bank rows skipped {Count}", skipped);
         await using var strategyContext = await factory.CreateDbContextAsync(ct);
         await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -201,6 +219,9 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 posting.PaymentMethod = entry.Method;
             }
             target.SyncedUtc = DateTime.UtcNow;
+            target.HistoryShort = !complete && (gap || target.HistoryShort);
+            // A shorter window cannot tell whether earlier rows were recovered, so only a complete read lowers the count.
+            target.SkippedRows = complete ? skipped : Math.Max(skipped, target.SkippedRows);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         });
@@ -228,37 +249,49 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         decimal.TryParse(amount?["amount"]?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     // Pending items change before booking and are not imported.
-    static List<Entry> Read(List<JsonNode> rows, string accountCurrency)
+    // A row that cannot be read is counted and left out, so it does not block the rest of the account.
+    static (List<Entry> Entries, int Skipped) Read(List<JsonNode> rows, string accountCurrency)
     {
         var result = new List<Entry>();
         var seen = new Dictionary<string,int>();
+        var skipped = 0;
         foreach (var row in rows)
         {
-            if (row["status"]?.ToString() is { } status && status != "BOOK") continue;
-            var dateText = row["booking_date"]?.ToString() ?? row["value_date"]?.ToString() ?? row["transaction_date"]?.ToString();
-            if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                || Number(row["transaction_amount"]) is not { } amount) throw new InvalidDataException("Unreadable transaction");
-            var debit = row["credit_debit_indicator"]?.ToString() == "DBIT";
-            amount = debit ? -Math.Abs(amount) : Math.Abs(amount);
-            var currency = row["transaction_amount"]?["currency"]?.ToString() ?? accountCurrency;
-            if (currency != accountCurrency) throw new InvalidDataException("Unexpected transaction currency");
-            var lines = row["remittance_information"] is JsonArray text
-                ? string.Join(" ", text.Select(t => t?.ToString()).Where(t => !string.IsNullOrWhiteSpace(t))) : "";
-            var party = row[debit ? "creditor" : "debtor"]?["name"]?.ToString();
-            var method = row["bank_transaction_code"]?["description"]?.ToString();
-            var description = lines.Length > 0 ? lines : party ?? method ?? "";
-            // entry_reference is stable per account. transaction_id is not and is ignored.
-            var reference = row["entry_reference"]?.ToString();
-            var key = !string.IsNullOrEmpty(reference)
-                ? "ref:" + (reference.Length <= 150 ? reference : Hash(reference))
-                : "fp:" + Hash(JsonSerializer.Serialize(new object?[] { date, row["value_date"]?.ToString(), amount, currency,
-                    lines, row["creditor"]?["name"]?.ToString(), row["debtor"]?["name"]?.ToString(), row["reference_number"]?.ToString() }));
-            // Identical rows are separate purchases; number them within the fetched whole days.
-            seen[key] = seen.GetValueOrDefault(key) + 1;
-            result.Add(new Entry($"{key}#{seen[key]}", date, amount, currency,
-                Limit(description, 2000), method == null ? null : Limit(method, 400)));
+            try
+            {
+                if (row["status"]?.ToString() is { } status && status != "BOOK") continue;
+                if (Read(row, accountCurrency) is not { } entry) { skipped++; continue; }
+                // Identical rows are separate purchases; number them within the fetched whole days.
+                seen[entry.Key] = seen.GetValueOrDefault(entry.Key) + 1;
+                result.Add(entry with { Key = $"{entry.Key}#{seen[entry.Key]}" });
+            }
+            // Thrown when a row or one of its fields has an unexpected JSON shape.
+            catch (Exception e) when (e is InvalidOperationException or NullReferenceException) { skipped++; }
         }
-        return result;
+        return (result, skipped);
+    }
+
+    static Entry? Read(JsonNode row, string accountCurrency)
+    {
+        var dateText = row["booking_date"]?.ToString() ?? row["value_date"]?.ToString() ?? row["transaction_date"]?.ToString();
+        if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || Number(row["transaction_amount"]) is not { } amount || Math.Abs(amount) >= 1_000_000_000_000_000m) return null;
+        var debit = row["credit_debit_indicator"]?.ToString() == "DBIT";
+        amount = debit ? -Math.Abs(amount) : Math.Abs(amount);
+        var currency = row["transaction_amount"]?["currency"]?.ToString() ?? accountCurrency;
+        if (currency != accountCurrency) return null;
+        var lines = row["remittance_information"] is JsonArray text
+            ? string.Join(" ", text.Select(t => t?.ToString()).Where(t => !string.IsNullOrWhiteSpace(t))) : "";
+        var party = row[debit ? "creditor" : "debtor"]?["name"]?.ToString();
+        var method = row["bank_transaction_code"]?["description"]?.ToString();
+        var description = lines.Length > 0 ? lines : party ?? method ?? "";
+        // entry_reference is stable per account. transaction_id is not and is ignored.
+        var reference = row["entry_reference"]?.ToString();
+        var key = !string.IsNullOrEmpty(reference)
+            ? "ref:" + (reference.Length <= 150 ? reference : Hash(reference))
+            : "fp:" + Hash(JsonSerializer.Serialize(new object?[] { date, row["value_date"]?.ToString(), amount, currency,
+                lines, row["creditor"]?["name"]?.ToString(), row["debtor"]?["name"]?.ToString(), row["reference_number"]?.ToString() }));
+        return new Entry(key, date, amount, currency, Limit(description, 2000), method == null ? null : Limit(method, 400));
     }
 
     static string Limit(string text, int length) => text.Length > length ? text[..length] : text;

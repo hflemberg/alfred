@@ -10,6 +10,7 @@ using Microsoft.Extensions.Caching.Memory;
 public static class BankRoutes
 {
     sealed record Pending(string State, string Bank, DateTime ValidUntil);
+    public const string LogCategory = "Alfred.Bank";
     const string Home = "/live/bank";
     const string Cookie = "alfred-bank";
     static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
@@ -57,11 +58,17 @@ public static class BankRoutes
             return (debit ? -Math.Abs(amount) : amount).ToString("N2",CultureInfo.GetCultureInfo("da-DK"))+" "+H(value?["currency"]?.ToString());
         }
 
+        var log=app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategory);
         var routes=app.MapGroup(Home);
         routes.AddEndpointFilter(async (ctx,next) => {
             if(!configured) return Page("<section><h2>Banken er ikke tilsluttet</h2>Konfigurér Enable Banking for at hente dine konti.</section>");
             try { return await next(ctx); }
-            catch(Exception) { return Page("<section>Kunne ikke hente bankdata. Kontrollér forbindelsen og dit samtykke.</section><a href='/live/bank'>Prøv igen</a>",502); }
+            catch(Exception e) {
+                // Never log messages or URLs: they can carry codes, identifiers or financial text.
+                log.LogWarning("Bank request error {Type} {Status} {Code}",
+                    e.GetType().Name, (e as BankApiException)?.Status, (e as BankApiException)?.Code);
+                return Page("<section>Kunne ikke hente bankdata. Kontrollér forbindelsen og dit samtykke.</section><a href='/live/bank'>Prøv igen</a>",502);
+            }
         });
         static string Key(HttpContext c) => c.Request.Headers["X-MS-CLIENT-PRINCIPAL-ID"]+"|"+c.Request.Cookies[Cookie];
         static void SetCookie(HttpContext c,string value) => c.Response.Cookies.Append(Cookie,value,new CookieOptions {

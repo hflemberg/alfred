@@ -55,12 +55,18 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("HistoryShort")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
                     b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SkippedRows")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("SyncedUtc")

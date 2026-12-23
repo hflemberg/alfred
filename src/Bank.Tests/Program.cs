@@ -37,6 +37,17 @@ if (saved)
         await store.SyncDue(ct);
         return Results.Ok();
     });
+    // A run after a long pause where the bank returns less than asked for.
+    app.MapPost("/test/partial/{on:bool}", async (bool on, CancellationToken ct) =>
+    {
+        provider.Partial = on;
+        if (!on) return Results.Ok();
+        await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
+        await context.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, DateTime.UtcNow.AddDays(-200)), ct);
+        await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.NextDueUtc, DateTime.UtcNow.AddMinutes(-1)), ct);
+        await store.SyncDue(ct);
+        return Results.Ok();
+    });
 }
 app.MapBankRoutes(provider);
 app.Run($"http://127.0.0.1:{port}");
