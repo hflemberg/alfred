@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {readFile} from 'node:fs/promises';
+import {readdir, readFile} from 'node:fs/promises';
+import {dirname, join} from 'node:path';
 import {createInterface} from 'node:readline';
 
 const owner = '00000000-0000-4000-8000-000000000001';
@@ -75,4 +76,25 @@ test('App Service trusts only the designated Entra identity', async t => {
   }
   assert.equal((await fetch(url+'/health')).status,403);
   assert.equal((await fetch(url,{headers})).status,200);
+});
+
+// The local app signs nobody in, so it must be impossible to run it where others can reach it.
+test('the local app with synthetic data refuses to start in App Service', async () => {
+  const child = spawn('dotnet', [process.env.ALFRED_LOCAL_DLL || 'artifacts/local/Alfred.Local.dll'],
+    {env:{...process.env, WEBSITE_SITE_NAME:'demo'}, stdio:'ignore'});
+  assert.equal(await new Promise(done => child.on('exit', done)), 1);
+});
+
+test('the deployed artifact carries neither the local app nor its stand-ins', async () => {
+  const folder = dirname(process.env.ALFRED_TEST_DLL || 'artifacts/host/Alfred.Draft.dll');
+  const files = await readdir(folder);
+  assert.ok(files.includes('Alfred.Draft.dll'));
+  assert.deepEqual(files.filter(name => name.startsWith('Alfred.Local')), []);
+  const app = await readFile(join(folder,'Alfred.Draft.dll'));
+  for (const name of ['FakeDrive','FakeAnalyzer','FakeBank']) assert.equal(app.includes(name), false, name);
+});
+
+test('App Service ignores the local sign-in', async t => {
+  const url = await launch(t,'demo',owner,true);
+  assert.equal((await fetch(url)).status,403);
 });

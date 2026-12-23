@@ -10,6 +10,7 @@ Run on a trusted single-user workstation. Local mode trusts loopback connections
 dotnet dev-certs https --trust
 dotnet publish src/Alfred.Draft -c Release -o artifacts/owner
 $env:ALFRED_TEST_DLL = 'artifacts/owner/Alfred.Draft.dll'
+dotnet publish src/Alfred.Local -c Release -o artifacts/local
 node --test src/host.test.mjs
 dotnet artifacts/owner/Alfred.Draft.dll --local-draft true --urls https://127.0.0.1:5188
 ```
@@ -18,7 +19,22 @@ For an existing test site, use ZIP deployment only after verifying Easy Auth req
 
 The host takes the menu, styles and behaviour from the mockup. The mockup file itself is the design reference and has its own tests. Use synthetic data for examples and screenshots.
 
-## Run locally
+## Try it locally with synthetic data
+
+```powershell
+.\start-local.ps1 -Background
+```
+
+Open <https://localhost:7443>. This needs the .NET 10 SDK and SQL Server LocalDB, and no Azure, bank or Google account. The first start may ask you to trust the development certificate.
+
+- The data is synthetic and lives in the LocalDB database `AlfredLocal`. Changes are kept between starts. `-Reset` starts over and `-Stop` stops the app.
+- The bank, Google Drive and Document Intelligence are stand-ins inside the process. Nothing is sent from the PC and nothing costs money, although the receipt pages still say a picture is sent to Azure.
+- Connecting a bank goes straight back to the accounts.
+- Nobody signs in: the app answers only this PC. It is a separate project, `src/Alfred.Local`, that is not published for Azure and refuses to start in App Service. `src/host.test.mjs` checks both.
+
+A background instance runs until `-Stop` or a restart of the PC.
+
+## Run with your own providers
 
 Follow the [host build and launch instructions](../src/README.md) from the repository root. Stop the previous instance before rebuilding in the same folder. Open [Alfred](http://127.0.0.1:5187/) and check [health](http://127.0.0.1:5187/health) for the published revision.
 
