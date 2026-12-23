@@ -14,6 +14,16 @@ namespace Alfred.Draft.Data.Migrations
             migrationBuilder.CreateSequence(
                 name: "ReceiptSequence");
 
+            // Receipts stored before the sequence existed keep their IDs, so continue above the highest one.
+            migrationBuilder.Sql("""
+                DECLARE @start bigint = (SELECT MAX(ReceiptId) + 1 FROM Receipt);
+                IF @start > 1
+                BEGIN
+                    DECLARE @sql nvarchar(100) = CONCAT(N'ALTER SEQUENCE ReceiptSequence RESTART WITH ', @start);
+                    EXEC (@sql);
+                END
+                """);
+
             migrationBuilder.AlterColumn<long>(
                 name: "ReceiptId",
                 table: "Receipt",
@@ -60,9 +70,6 @@ namespace Alfred.Draft.Data.Migrations
             migrationBuilder.DropTable(
                 name: "ReceiptSubmission");
 
-            migrationBuilder.DropSequence(
-                name: "ReceiptSequence");
-
             migrationBuilder.AlterColumn<long>(
                 name: "ReceiptId",
                 table: "Receipt",
@@ -71,6 +78,10 @@ namespace Alfred.Draft.Data.Migrations
                 oldClrType: typeof(long),
                 oldType: "bigint",
                 oldDefaultValueSql: "NEXT VALUE FOR [ReceiptSequence]");
+
+            // Only after the column default that uses it is gone.
+            migrationBuilder.DropSequence(
+                name: "ReceiptSequence");
         }
     }
 }
