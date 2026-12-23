@@ -1,0 +1,164 @@
+using System.Net;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+// The one-way copy and the local app over it, with synthetic data only. The source is a LocalDB database standing in
+// for Azure, Drive is the tests' stand-in and nothing leaves the PC.
+static void Require(bool result, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(result))] string? check = null)
+{ if (!result) throw new Exception("Local check failed: " + check); }
+
+var suffix = Guid.NewGuid().ToString("N")[..12];
+string sourceName = "AlfredSource_" + suffix, copyName = "AlfredCopy_" + suffix;
+var sourceConnection = $@"Server=(localdb)\MSSQLLocalDB;Database={sourceName};Integrated Security=true";
+AlfredDb Db(string connection) => new(new DbContextOptionsBuilder<AlfredDb>().UseSqlServer(connection).Options);
+AlfredDb Source() => Db(sourceConnection);
+AlfredDb Copy() => Db(RealCopy.LocalDatabase(copyName));
+
+var drive = new FakeDrive { PageSize = 100 };
+drive.Reset();
+var analyzer = new FakeAnalyzer();
+ReceiptDrive Drive() => new(new HttpClient(drive, disposeHandler: false), "folder", _ => Task.FromResult("synthetic"));
+
+try
+{
+    // A source as the deployed app would have it: read receipts, a bank session, keys and a sign-in.
+    var builder = WebApplication.CreateBuilder();
+    builder.Logging.ClearProviders();
+    builder.Configuration["Alfred:Database"] = sourceConnection;
+    builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+    builder.Services.AddSingleton(_ => Drive());
+    builder.Services.AddSingleton(new ReceiptOptions { Enabled = true });
+    builder.Services.AddSingleton(services => new DocumentAnalyzer(new HttpClient(analyzer), new Uri(FakeAnalyzer.Endpoint),
+        _ => Task.FromResult("synthetic-ai"), TimeSpan.Zero, services.GetRequiredService<ILogger<ReceiptPipeline>>()));
+    builder.Services.AddSingleton<ReceiptPipeline>();
+    await using (var seed = builder.Build())
+    {
+        await using var db = Source();
+        await db.Database.MigrateAsync();
+#pragma warning disable EF1002 // The name is made above from a GUID.
+        await db.Database.ExecuteSqlRawAsync($"ALTER DATABASE [{sourceName}] SET ALLOW_SNAPSHOT_ISOLATION ON");
+#pragma warning restore EF1002
+        var bank = new SourceConnection { Provider = BankStore.Provider, ExternalId = "DK/Testbank", Name = "Testbank",
+            ProtectedSession = "synthetic-session", Status = BankStore.Connected, NextDueUtc = DateTime.UtcNow.AddHours(-1),
+            LeaseId = Guid.NewGuid(), LeaseUntilUtc = DateTime.UtcNow, ConsentUntilUtc = DateTime.UtcNow.AddDays(90) };
+        db.Add(bank);
+        db.Add(new AppUser { Role = "Owner" });
+        await db.SaveChangesAsync();
+        var account = new Account { ConnectionId = bank.ConnectionId, ExternalAccountId = "synthetic", Name = "Testkonto", Balance = 100, BalanceType = "CLBD" };
+        db.Add(account);
+        db.Add(new Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey { FriendlyName = "synthetic", Xml = "<key/>" });
+        await db.SaveChangesAsync();
+        db.Add(new Posting { AccountId = account.AccountId, ExternalPostingId = "p1", BookingDate = new(2026, 1, 2), Amount = -37.50m, Description = "Testkøbmanden" });
+        await db.SaveChangesAsync();
+        var pipeline = seed.Services.GetRequiredService<ReceiptPipeline>();
+        await pipeline.Import(default);
+        await pipeline.RunAutomatic(default);
+    }
+
+    static async Task<Dictionary<string, int>> Counts(AlfredDb db) => new()
+    {
+        ["connections"] = await db.SourceConnections.CountAsync(), ["accounts"] = await db.Accounts.CountAsync(),
+        ["postings"] = await db.Postings.CountAsync(), ["receipts"] = await db.Receipts.CountAsync(),
+        ["images"] = await db.ReceiptImages.CountAsync(), ["readings"] = await db.ImageExtractions.CountAsync(),
+        ["merged"] = await db.ReceiptExtractions.CountAsync(), ["lines"] = await db.ReceiptLines.CountAsync(),
+        ["inputs"] = await db.ExtractionInputs.CountAsync(), ["submissions"] = await db.ReceiptSubmissions.CountAsync()
+    };
+    Dictionary<string, int> expected;
+    await using (var db = Source()) expected = await Counts(db);
+    Require(expected["images"] == 3 && expected["merged"] > 0 && expected["lines"] > 0);
+
+    // The copy holds every row and none of the secrets, and the source is as before.
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await Counts(db)).SequenceEqual(expected));
+        var bank = await db.SourceConnections.SingleAsync(c => c.Provider == BankStore.Provider);
+        Require(bank is { ProtectedSession: null, LeaseId: null, LeaseUntilUtc: null, NextDueUtc: null });
+        Require(!await db.DataProtectionKeys.AnyAsync() && !await db.AppUsers.AnyAsync());
+    }
+    await using (var db = Source())
+    {
+        Require((await Counts(db)).SequenceEqual(expected));
+        Require((await db.SourceConnections.SingleAsync(c => c.Provider == BankStore.Provider)).ProtectedSession == "synthetic-session");
+        Require(await db.DataProtectionKeys.CountAsync() == 1);
+    }
+
+    // A new copy overwrites what was changed locally. A new receipt gets an ID of its own.
+    await using (var db = Copy()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.Name, "Rettet lokalt"));
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.Accounts.SingleAsync()).Name == "Testkonto" && (await Counts(db)).SequenceEqual(expected));
+        var added = new Receipt();
+        db.Add(added);
+        await db.SaveChangesAsync();
+        Require(await db.Receipts.CountAsync(r => r.ReceiptId == added.ReceiptId) == 1);
+        db.Remove(added);
+        await db.SaveChangesAsync();
+    }
+    foreach (var name in new[] { "AlfredLocal", "Other", "Alfred;Server=tcp:x" })
+    {
+        try { RealCopy.LocalDatabase(name); Require(false); }
+        catch (ArgumentException) { }
+    }
+
+    // The app over the copy: pictures through the Drive code, and nothing else reaching out.
+    drive.Requests.Clear();
+    var sent = analyzer.Requests.Count;
+    await using (var app = await CopiedData.Build(copyName, Drive(), "http://127.0.0.1:0"))
+    {
+        await app.StartAsync();
+        Require(app.Services.GetService<DocumentAnalyzer>() == null && !app.Services.GetRequiredService<ReceiptPipeline>().AnalysisEnabled);
+        Require(!app.Services.GetServices<IHostedService>().Any(s => s is BankSyncWorker or ReceiptWorker));
+        try { await app.Services.GetRequiredService<EnableBanking>().Call("aspsps?country=DK", default); Require(false); }
+        catch (HttpRequestException) { }
+
+        var address = app.Urls.First();
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new(address) };
+        async Task<HttpStatusCode> Post(string path, params (string, string)[] form)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, path)
+            { Content = new FormUrlEncodedContent(form.ToDictionary(f => f.Item1, f => f.Item2)) };
+            request.Headers.Add("Origin", address);
+            using var response = await client.SendAsync(request);
+            return response.StatusCode;
+        }
+        long accountId, imageId;
+        await using (var db = Copy())
+        {
+            accountId = (await db.Accounts.SingleAsync()).AccountId;
+            imageId = (await db.ReceiptImages.OrderBy(i => i.ReceiptImageId).FirstAsync()).ReceiptImageId;
+        }
+        foreach (var path in new[] { "/", "/konti", $"/konti/{accountId}", "/kvitteringer", "/kvitteringer/uidentificerede", "/indstillinger" })
+            Require((await client.GetAsync(path)).StatusCode == HttpStatusCode.OK);
+        var picture = await client.GetAsync($"/kvitteringer/billeder/{imageId}");
+        Require(picture.StatusCode == HttpStatusCode.OK && picture.Content.Headers.ContentType!.MediaType == "image/png");
+        Require(drive.Downloads == 1);
+
+        Require(await Post("/konti/connect", ("bank", "Testbank")) == HttpStatusCode.Conflict);
+        Require((await client.GetAsync("/live/bank/callback?code=synthetic&state=x")).StatusCode == HttpStatusCode.Conflict);
+        await using (var db = Copy()) await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId)
+            .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, ReceiptPipeline.Pending));
+        Require(await Post($"/kvitteringer/{imageId}/analyze", ("confirm", "yes")) == HttpStatusCode.Conflict);
+        // Listing the folder is read-only and works as in Azure. It reads and sends nothing.
+        Require(await Post("/kvitteringer/import") == HttpStatusCode.OK);
+        await using (var db = Copy()) Require(await db.ReceiptSubmissions.CountAsync() == expected["submissions"]);
+        Require(analyzer.Requests.Count == sent);
+        await app.StopAsync();
+    }
+
+    // Without saved settings or a Google sign-in there are no pictures and no call is made.
+    using var none = CopiedData.LocalDrive(Path.Combine(AppContext.BaseDirectory, "no-such-settings.json"));
+    Require(none.Folder == null && await none.FolderName(default) == "");
+
+    Console.WriteLine("Local copy checks passed.");
+}
+finally
+{
+    SqlConnection.ClearAllPools();
+    foreach (var name in new[] { sourceName, copyName })
+    {
+        await using var db = Db($@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true");
+        await db.Database.EnsureDeletedAsync();
+    }
+}

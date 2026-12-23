@@ -66,10 +66,13 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     // Photos of any realistic size are fetched whole and shrunk for reading.
     const int MaximumDownload = 100*1024*1024;
     static bool Valid(string? id) => id != null && Regex.IsMatch(id, @"\A[A-Za-z0-9_-]{1,256}\z");
+    // The HTTP settings every way of signing in shares.
+    public static HttpClient Client() => new(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false })
+    { MaxResponseContentBufferSize = MaximumDownload, Timeout = TimeSpan.FromSeconds(100) };
+
     public static ReceiptDrive Configure()
     {
-        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false })
-        { MaxResponseContentBufferSize = MaximumDownload, Timeout = TimeSpan.FromSeconds(100) };
+        var http = Client();
         try
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Alfred","Drive");

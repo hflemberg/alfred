@@ -3,9 +3,11 @@
 #   .\start-local.ps1 -Background   start hidden and return
 #   .\start-local.ps1 -Reset        start with fresh synthetic data
 #   .\start-local.ps1 -Stop         stop a running instance
+#   .\start-local.ps1 -Real         show the local copy of real data made by .\Copy-RealData.ps1 (add -Background to detach)
 # Needs the .NET 10 SDK and SQL Server LocalDB. Uses no Azure, bank or Google account.
-param([switch]$Background, [switch]$Reset, [switch]$Stop)
+param([switch]$Background, [switch]$Reset, [switch]$Stop, [switch]$Real)
 $ErrorActionPreference = 'Stop'
+if ($Real -and $Reset) { throw 'Refresh real data with .\Copy-RealData.ps1. -Reset is for the synthetic data only.' }
 $url = 'https://localhost:7443'
 $out = Join-Path $PSScriptRoot 'src\artifacts\run-local'
 
@@ -41,6 +43,12 @@ if (Get-NetTCPConnection -State Listen -LocalPort 7443 -ErrorAction SilentlyCont
 }
 $arguments = @()
 if ($Reset) { $arguments += '--reset' }
+if ($Real) {
+    $arguments += '--real'
+    if (-not (Test-Path "$env:APPDATA\gcloud\application_default_credentials.json")) {
+        Write-Warning 'No Google sign-in for this PC, so receipt pictures are unavailable. See docs/preview.md.'
+    }
+}
 if (-not $Background) {
     Write-Host "Open $url"
     & dotnet "$out\Alfred.Local.dll" @arguments

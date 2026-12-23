@@ -6,6 +6,7 @@ This .NET 10 host serves [one app](../docs/preview.md#one-app) in the layout of 
 dotnet publish src/Alfred.Draft -c Release -o artifacts/host
 dotnet publish src/Alfred.Local -c Release -o artifacts/local
 node --test src/host.test.mjs
+dotnet run --project src/Local.Tests
 dotnet artifacts/host/Alfred.Draft.dll --local-draft true --urls http://127.0.0.1:5187
 ```
 

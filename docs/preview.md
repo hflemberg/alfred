@@ -34,6 +34,43 @@ Open <https://localhost:7443>. This needs the .NET 10 SDK and SQL Server LocalDB
 
 A background instance runs until `-Stop` or a restart of the PC.
 
+## Try it locally with your own data
+
+There is no production environment, so your data is in Azure Test. It is copied one way into the LocalDB database `AlfredReal`; `AlfredLocal` stays synthetic. The local app is never pointed at the Azure database.
+
+```powershell
+.\Copy-RealData.ps1                     # refresh the copy
+.\start-local.ps1 -Real -Background     # https://localhost:7443
+```
+
+- The copy needs the Azure sign-in used for deployment. It only reads the Azure database, inside one snapshot, adds a firewall rule for this PC and removes it again. No export file is written.
+- The bank session, the data protection keys and the sign-in tables are not copied. Only row counts are printed.
+- Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them.** Nothing is ever written back.
+- The bank is switched off: no consent, callback or synchronization. No receipt is sent to Document Intelligence, and no background job runs, so nothing costs money. Grouping and matching run after your own edits.
+- "Hent billedliste fra Drev" and the folder view read Google Drive, as in Azure, and change only the local copy. A new file stays unread.
+- The data is real. Keep the PC to yourself and record no screenshots. Delete the database when you are done: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "DROP DATABASE AlfredReal"` with the app stopped.
+
+### Receipt pictures
+
+Pictures are read from Google Drive with the same code as in Azure, read-only, as the same service account. Azure proves its identity with its managed identity; on the PC your own Google sign-in stands in for it. No key is created or stored. `Copy-RealData.ps1` saves the folder and account names in `%LOCALAPPDATA%\Alfred\Local\drive.json`.
+
+Until the following is done once, pictures are unavailable locally. It installs software and grants your Google account one role on the receipt service account, so decide first.
+
+```powershell
+winget install --id Google.CloudSDK      # then open a new PowerShell window
+gcloud auth login                        # the account that manages the Google Cloud project
+$d = Get-Content "$env:LOCALAPPDATA\Alfred\Local\drive.json" | ConvertFrom-Json
+$project = $d.account -replace '^.*@|\.iam\.gserviceaccount\.com$'
+gcloud iam service-accounts add-iam-policy-binding $d.account --project $project `
+    --member "user:<your Google account>" --role roles/iam.serviceAccountTokenCreator
+gcloud auth application-default login    # the same account; the app uses this sign-in
+.\start-local.ps1 -Real -Background
+```
+
+The role lets that account act as the service account, which can only view the receipt folder. A new grant can take a few minutes to work. To undo it, use `remove-iam-policy-binding` with the same arguments and `gcloud auth application-default revoke`.
+
+`dotnet run --project src/Local.Tests` checks the copy and the switched-off functions with synthetic data.
+
 ## Run with your own providers
 
 Follow the [host build and launch instructions](../src/README.md) from the repository root. Stop the previous instance before rebuilding in the same folder. Open [Alfred](http://127.0.0.1:5187/) and check [health](http://127.0.0.1:5187/health) for the published revision.

@@ -1,9 +1,10 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 
 // The app on the owner's own PC: the pages and logic of Alfred.Draft, a LocalDB database with synthetic data, and
 // stand-ins instead of the bank, Google Drive and Document Intelligence. --reset starts the data over.
+// --real shows the copy of the owner's data in AlfredReal instead, and --copy <source> refreshes that copy.
 
 // The owner is not asked to sign in here, so this must never answer anyone but this PC.
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME")))
@@ -12,6 +13,34 @@ if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"
     return 1;
 }
 const string Address = "https://localhost:7443";
+const string Copy = "AlfredReal";
+string? Option(string name) => Array.IndexOf(args, name) is var at && at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+
+if (Option("--copy") is { } source)
+{
+    try
+    {
+        // Only counts are written: the rows are the owner's own.
+        foreach (var (table, rows) in await RealCopy.Run(source, Environment.GetEnvironmentVariable("ALFRED_SQL_TOKEN"), Copy))
+            Console.WriteLine($"{table}: {rows}");
+        return 0;
+    }
+    catch (Microsoft.Data.SqlClient.SqlException e)
+    {
+        // The refusal of a client address names it, which the refresh script needs. Other details may quote rows.
+        Console.WriteLine(e.Number == 40615 ? e.Message : $"The copy failed with SQL error {e.Number}.");
+        return 2;
+    }
+}
+if (args.Contains("--real"))
+{
+    var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alfred", "Local", "drive.json");
+    using var folder = CopiedData.LocalDrive(settings);
+    await using var real = await CopiedData.Build(Copy, folder, Address);
+    Console.WriteLine($"Alfred runs on {Address} with a local copy of real data.");
+    await real.RunAsync();
+    return 0;
+}
 var reset = args.Contains("--reset");
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
