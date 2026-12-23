@@ -6,11 +6,41 @@ import {execFileSync} from 'node:child_process'
 const pages={}
 beforeAll(()=>{
   execFileSync('dotnet',['build','../../src/Receipt.Tests'],{stdio:'ignore',timeout:170000})
-  for(const state of ['empty','list','disabled','enabled','read'])
+  for(const state of ['hub','drive','empty','list','disabled','enabled','read'])
     pages[state]=execFileSync('dotnet',['run','--no-build','--project','../../src/Receipt.Tests','--','--example',state],{encoding:'utf8'})
 },180000)
 const show=state=>{ document.documentElement.innerHTML=pages[state]; return within(document.body) }
 
+describe('shared live layout',()=>{
+  it.each([['hub','Egne data'],['drive','Kvitteringer'],['list','Kvitteringer'],['read','Kvitteringer']])(
+    'gives the %s page the rail, one style block and no outside asset',(state,current)=>{
+    const ui=show(state)
+    const rail=within(ui.getByRole('navigation',{name:'Hovedmenu'}))
+    expect(rail.getAllByRole('link').map(a=>[a.getAttribute('aria-label'),a.getAttribute('href')]))
+      .toEqual([['Egne data','/live'],['Konti','/live/bank'],['Kvitteringer','/live/receipts'],['Demo','/']])
+    expect(rail.getByRole('link',{current:'page'}).getAttribute('aria-label')).toBe(current)
+    expect(ui.getByRole('main')).toBeTruthy()
+    expect(document.querySelectorAll('style')).toHaveLength(1)
+    expect(document.querySelectorAll('script,link,[style]')).toHaveLength(0)
+  })
+  // Narrow screens lay each row out as labelled lines, so the roles and labels must be in the markup.
+  it('keeps table semantics and cell labels in the list',()=>{
+    const ui=show('list')
+    const table=within(within(ui.getByRole('region',{name:'Hentede billeder'})).getByRole('table'))
+    const headers=table.getAllByRole('columnheader').map(c=>c.textContent)
+    for(const row of table.getAllByRole('row').slice(1)){
+      expect(row.getAttribute('role')).toBe('row')
+      expect([...row.children].map(c=>[c.getAttribute('role'),c.dataset.label])).toEqual(headers.map(h=>['cell',h]))
+    }
+  })
+})
+describe('owner hub',()=>{
+  it('provides distinct real data routes and a demo return',()=>{
+    const ui=show('hub')
+    expect(within(ui.getByRole('main')).getAllByRole('link').map(a=>a.getAttribute('href'))).toEqual(['/live/bank','/live/receipts'])
+    expect(ui.getByRole('link',{name:'Demo'}).getAttribute('href')).toBe('/')
+  })
+})
 describe('imported receipt list',()=>{
   it('offers an explicit import when nothing is imported',()=>{
     const ui=show('empty')

@@ -11,11 +11,13 @@ public sealed class FakeDrive : HttpMessageHandler
     public List<string> Requests = [];
     public List<FakeFile> Files = [];
     public int PageSize = 2;
-    static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+    // Visible synthetic receipts from Images/, showing what the fake analyzer reads from them.
+    static byte[] Png(string key) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images",
+        (key is "a" or "b" ? key : "c") + ".png"));
 
     // The trailing marker makes each synthetic image unique and tells the fake analyzer what it shows.
     public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png") =>
-        new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, [.. Png, .. Encoding.UTF8.GetBytes("|" + key)]);
+        new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, [.. Png(key), .. Encoding.UTF8.GetBytes("|" + key)]);
 
     public void Reset() => Files = [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
 

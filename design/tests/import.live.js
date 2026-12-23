@@ -1,6 +1,12 @@
 ﻿const {test,expect}=require('@playwright/test')
+const {livePage}=require('./live-layout')
 const bank='http://127.0.0.1:53218/live/bank'
 // Every synthetic provider identifier starts with "secret-".
+// Replaces the import and consent moments with fixed ones, so screenshots need no masks.
+const fixTimes=async page=>{
+ expect((await page.request.post('http://127.0.0.1:53218/test/times')).status()).toBe(200)
+ await page.reload()
+}
 const noIdentifiers=async page=>expect(await page.content()).not.toContain('secret-')
 test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await page.goto(bank)
@@ -12,7 +18,11 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await page.goto(bank+'/callback?code=demo&state='+state)
  await expect(page.getByText('Budget <Test>')).toBeVisible()
  await expect(page.getByText(/1.000,20/)).toBeVisible()
- await expect(page).toHaveScreenshot('saved-accounts.png',{mask:[page.locator('time')]})
+ // Back to the overview, so the reload after fixing the times does not replay the callback.
+ await page.goto(bank)
+ await fixTimes(page)
+ await livePage(page,'Konti')
+ await expect(page).toHaveScreenshot('saved-accounts.png')
  await noIdentifiers(page)
  await page.context().clearCookies()
  await page.goto(bank)
@@ -20,6 +30,7 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await expect(page.getByText('Testbutik')).toHaveCount(1)
  await expect(page.getByText('Side to')).toHaveCount(1)
  await expect(page.getByText(/-12,34/)).toBeVisible()
+ await livePage(page,'Konti')
  await expect(page).toHaveScreenshot('saved-postings.png')
  await noIdentifiers(page)
  await page.getByLabel('Fra dato').fill('03-01-2026')
@@ -34,7 +45,7 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await page.getByRole('button',{name:'Søg'}).click()
  await expect(page.getByText('Testbutik')).toHaveCount(1)
  await expect(page.getByText('Side to')).not.toBeVisible()
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+ await livePage(page,'Konti')
 })
 
 test('expired consent asks for renewal and keeps saved postings',async({page,request})=>{
@@ -44,10 +55,13 @@ test('expired consent asks for renewal and keeps saved postings',async({page,req
  expect((await request.post('http://127.0.0.1:53218/test/expire')).status()).toBe(200)
  await page.goto(bank)
  await expect(page.getByRole('alert')).toContainText('Samtykket er udløbet')
- await expect(page).toHaveScreenshot('saved-renewal.png',{mask:[page.locator('time')]})
+ await fixTimes(page)
+ await livePage(page,'Konti')
+ await expect(page).toHaveScreenshot('saved-renewal.png')
  await noIdentifiers(page)
  await page.goto('http://127.0.0.1:53218/live')
  await expect(page.getByRole('alert')).toContainText('Forny samtykke')
+ await livePage(page,'Egne data')
  await page.goto(bank)
  await page.getByRole('link',{name:/Budget/}).click()
  await expect(page.getByText('Testbutik')).toHaveCount(1)
@@ -74,9 +88,9 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await expect(page.getByText('Mindst 1 postering kunne ikke læses')).toBeVisible()
  await expect(page.getByText('Testbutik')).toHaveCount(1)
  await expect(page.getByText('Udenlandsk')).toHaveCount(0)
+ await livePage(page,'Konti')
  await expect(page).toHaveScreenshot('saved-incomplete.png')
  await noIdentifiers(page)
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
  expect((await request.post('http://127.0.0.1:53218/test/partial/false')).status()).toBe(200)
  // Renewal must also work from a filtered or paged address.
  await page.getByRole('button',{name:'Søg'}).click()

@@ -1,8 +1,11 @@
 const {test,expect}=require('@playwright/test')
+const {livePage}=require('./live-layout')
 const host='http://127.0.0.1:53219'
 const list=host+'/live/receipts'
 const noIdentifiers=async page=>expect(await page.content()).not.toContain('secret-')
-const fits=async page=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+const fits=page=>livePage(page,'Kvitteringer')
+// The whole element is on screen without scrolling in either direction.
+const onScreen=locator=>expect(locator).toBeInViewport({ratio:1})
 const importButton=page=>page.getByRole('button',{name:'Hent billedliste fra Drev'})
 const open=async(page,name)=>{ await page.getByRole('link',{name}).click(); await page.locator('img').evaluate(i=>i.decode()) }
 const confirm=page=>page.getByRole('checkbox',{name:'Jeg vil sende dette billede til Azure til aflæsning'})
@@ -14,6 +17,7 @@ test.beforeEach(async({request,page})=>{
 
 test('import lists each image once and reading stays off by default',async({page})=>{
  await expect(page.getByText('Ingen billeder er hentet endnu.')).toBeVisible()
+ await fits(page)
  await expect(page).toHaveScreenshot('imported-empty.png')
  await importButton(page).click()
  await expect(page.getByRole('status')).toContainText('3 nye')
@@ -25,6 +29,9 @@ test('import lists each image once and reading stays off by default',async({page
  await fits(page)
  await open(page,'Syntetisk 01.png')
  await expect(page.getByText('Aflæsning er slået fra')).toBeVisible()
+ // The synthetic image shows a receipt, not a blank square.
+ expect(await page.locator('img').evaluate(i=>i.naturalWidth)).toBe(300)
+ await fits(page)
  await expect(page.getByRole('button')).toHaveCount(0)
  await expect(page).toHaveScreenshot('reading-off.png')
  await noIdentifiers(page)
@@ -51,6 +58,7 @@ test('owner sends one image by keyboard and sees the unconfirmed result',async({
  await expect(page.getByText('Tjek beløb')).toHaveCount(0)
  await expect(send).toHaveCount(0)
  await page.locator('img').evaluate(i=>i.decode())
+ await onScreen(page.locator('dd').filter({hasText:'37,50 DKK'}))
  await expect(page).toHaveScreenshot('reading-result.png',{fullPage:true})
  await noIdentifiers(page)
  await fits(page)
@@ -58,8 +66,7 @@ test('owner sends one image by keyboard and sees the unconfirmed result',async({
  await expect(page.getByRole('row',{name:/Syntetisk 01/})).toContainText('Behandlet')
  await expect(page.getByRole('cell',{name:/37,50 DKK/})).toContainText('Ikke bekræftet')
  await expect(page.getByText('Ikke bekræftet')).toHaveCount(1)
- // The total is the last column, out of view on a narrow screen until the table is scrolled.
- await page.getByRole('region',{name:'Hentede billeder'}).evaluate(e=>e.scrollLeft=e.scrollWidth)
+ await onScreen(page.getByRole('cell',{name:/37,50 DKK/}))
  await expect(page).toHaveScreenshot('imported-list-unconfirmed.png')
  await fits(page)
  await open(page,'Syntetisk 02.png')

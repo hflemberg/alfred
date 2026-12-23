@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,7 +23,6 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["Alfred:Database"])
     builder.Services.AddHostedService<BankSyncWorker>();
 }
 var page = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "index.html"));
-var hub = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "live.html"));
 var revision = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 var app = builder.Build();
 app.UseExceptionHandler(error => error.Run(context =>
@@ -37,9 +35,8 @@ app.UseExceptionHandler(error => error.Run(context =>
 app.UseOwnerGuard(azure, local, hasOwner ? owner : null);
 
 app.MapGet("/", () => Results.Bytes(page, "text/html; charset=utf-8"));
-app.MapGet("/live", async (IServiceProvider services, CancellationToken ct) => Results.Content(Encoding.UTF8.GetString(hub)
-    .Replace("<!--notice-->", await SavedBankPages.HubNotice(services.GetService<BankStore>(), ct)),
-    "text/html; charset=utf-8"));
+app.MapGet("/live", async (IServiceProvider services, CancellationToken ct) => Results.Content(
+    LivePage.Hub(await SavedBankPages.HubNotice(services.GetService<BankStore>(), ct)), "text/html; charset=utf-8"));
 app.MapReceiptRoutes();
 app.MapBankRoutes();
 app.MapGet("/health", async (IServiceProvider services, CancellationToken ct) =>

@@ -76,3 +76,16 @@ All data, images, Drive answers and analyzer answers are synthetic. No test cont
 | Layout | No horizontal page scroll at 360 and 1024 pixels. No Drive identifier appears in the page. |
 
 `npx vitest run receipt-pages.test.js` checks the rendered pages through accessible roles and labels. `npx playwright test --config pipeline.config.js` starts `src/Receipt.Tests -- --browser` with a fresh LocalDB database. `dotnet run --project src/Receipt.Tests` covers idempotent import, replaced revisions, the off switch, the monthly limit, throttling, unsupported and oversized files, cleanup of the Azure result, logging of a failed cleanup, rejected calls counting toward the limit, upgrade and rollback of the migration with stored receipts and log contents. The browser and LocalDB hosts run the production owner guard, so a form post with `Origin: null` fails the tests.
+
+## Designed layout on the live pages
+
+Plan written before implementation. Baseline 4261bad passed Vitest, the 16 design tests, the bank preview, saved bank and receipt pipeline tests, the five host tests, `src/DataChecks`, `src/ReceiptChecks`, `src/ReceiptTrial` and `src/Receipt.Tests`. The live pages take the design's navigation rail, panels and tables. Routes, forms, the owner guard and data behaviour stay the same, so the earlier behaviour tests still apply. The demo page and its screenshots do not change. All older screenshots of live pages are replaced on purpose and need reviewer acceptance.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Rail | Every live page links to Egne data, Konti, Kvitteringer and Demo, marks the current area and works by keyboard without script. |
+| Styling | One inline style block from one source. No script, style attribute or outside asset, and the content security policy lets the style apply. |
+| Width | No sideways scroll of the page or of a table at 360 and 1024 pixels. |
+| Receipt total | On screen without scrolling in the list and on the page of a read image at both widths. |
+| Narrow tables | Receipt rows become labelled lines and keep their table roles and accessible names. |
+| Screenshots | Synthetic images show a readable receipt. Import and consent times are fixed by the test host instead of masked. |

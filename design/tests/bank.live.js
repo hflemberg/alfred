@@ -1,7 +1,9 @@
 ﻿const {test,expect}=require('@playwright/test')
+const {livePage}=require('./live-layout')
 const bank='http://127.0.0.1:53217/live/bank'
 test('read-only consent binds state to browser and lists Danish bank data', async({page,request})=>{
   await page.goto(bank)
+  await livePage(page,'Konti')
   await expect(page).toHaveScreenshot('bank-directory.png')
   await page.getByLabel('Bank',{exact:true}).selectOption('Testbank')
   await page.route('https://enablebanking.com/**',r=>r.fulfill({body:'mock'}))
@@ -14,11 +16,12 @@ test('read-only consent binds state to browser and lists Danish bank data', asyn
   await expect(page.getByText('Budget <Test>')).toBeVisible()
   expect(await page.content()).not.toContain('secret-uid')
   await expect(page.getByText(/1.000,20/)).toBeVisible()
+  await livePage(page,'Konti')
   await expect(page).toHaveScreenshot('bank-accounts.png')
   await page.getByRole('button',{name:'Vis posteringer'}).click()
   await expect(page.getByText('Testbutik')).toBeVisible()
   await expect(page.getByText(/-12,34/)).toBeVisible()
+  await livePage(page,'Konti')
   await expect(page).toHaveScreenshot('bank-transactions.png')
   expect((await page.request.get(callback)).status()).toBe(400)
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
 })

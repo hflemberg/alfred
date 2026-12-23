@@ -1,18 +1,26 @@
 ﻿const {test,expect}=require('@playwright/test')
 const {execFileSync}=require('node:child_process')
+const {readFileSync}=require('node:fs')
+const {livePage}=require('./live-layout')
 test('receipt page uses scoped previews, next-page links and keyboard navigation',async({page})=>{
  const html=execFileSync('dotnet',['run','--project','../../src/ReceiptChecks','--','--example'],{encoding:'utf8',timeout:45000})
  await page.route('http://preview.invalid/**',route=>{
-   if(route.request().resourceType()==='image') return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')})
+   if(route.request().resourceType()==='image') return route.fulfill({contentType:'image/png',body:readFileSync('../../src/Receipt.Tests/Images/a.png')})
    return route.fulfill({contentType:'text/html; charset=utf-8',body:html.slice(html.indexOf('<!doctype'))})
  })
  await page.goto('http://preview.invalid/live/receipts')
  await expect(page.getByRole('heading',{name:'Kvitteringer'})).toBeVisible()
  await expect(page.getByText('Ingen forhåndsvisning')).toBeVisible()
  await expect(page.getByRole('link',{name:'Næste side'})).toHaveAttribute('href','?cursor=page2')
+ await page.locator('img').evaluate(i=>i.decode())
+ await livePage(page,'Kvitteringer')
  await expect(page).toHaveScreenshot('receipt-preview.png')
+ // The four rail links come first, then the image.
  await page.keyboard.press('Tab')
- await page.keyboard.press('Tab')
+ await expect(page.getByRole('link',{name:'Egne data'})).toBeFocused()
+ // Keyboard focus opens the rail, so the icon gets its written name.
+ await expect(page.getByRole('navigation',{name:'Hovedmenu'}).getByText('Egne data')).toBeVisible()
+ for(let i=0;i<4;i++) await page.keyboard.press('Tab')
  const image=page.getByRole('link',{name:'Billede 01.jpg'})
  await expect(image).toBeFocused()
  await expect(image).toHaveAttribute('href','/live/receipts/photo/sample')

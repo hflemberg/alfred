@@ -6,6 +6,13 @@ static class Examples
 
     public static string Page(string state) => state switch
     {
+        "hub" => LivePage.Hub(""),
+        "long" => ReceiptPages.List([Read with
+        {
+            FileName = "IMG_20260102_123456789_HDR_redigeret_kopi.jpeg",
+            Merchant = "Supermarkedetmedetmegetlangtnavnudenmellemrum", Total = -1234567.89m
+        }], null),
+        "drive" => ReceiptDrive.Render([("Billede 01.jpg", "sample"), ("Billede 02.heic", null)], "page2"),
         "empty" => ReceiptPages.List([], null),
         "list" => ReceiptPages.List([Read, Waiting], null),
         "disabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: false, null),

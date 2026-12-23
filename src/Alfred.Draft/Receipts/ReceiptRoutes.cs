@@ -21,7 +21,7 @@ public static class ReceiptRoutes
             try { return Results.Content(await drive.List(cursor, ct), "text/html; charset=utf-8"); }
             catch (Exception) when (!ct.IsCancellationRequested)
             {
-                return Results.Content(ReceiptDrive.Shell("<p>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a href='/live/receipts'>Prøv igen</a>"), "text/html; charset=utf-8", statusCode:502);
+                return Results.Content(ReceiptDrive.Shell("<p>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=back href='/live/receipts'>Prøv igen</a>"), "text/html; charset=utf-8", statusCode:502);
             }
         });
         app.MapGet("/live/receipts/photo/{key}", async (ReceiptDrive drive, string key, CancellationToken ct) =>
@@ -158,19 +158,11 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             return photo.Key is null ? $"<article>{name}<p>Ingen forhåndsvisning</p></article>" :
                 $"<a href='/live/receipts/photo/{photo.Key}'><img loading='lazy' src='/live/receipts/photo/{photo.Key}' alt=''>{name}</a>";
         }));
-        return Shell($"<p>Google Drev · Nyeste først · Kun læsning</p><section>{cards}</section>" +
-            (cards.Length==0 ? "<p>Ingen billeder i mappen.</p>" : "") +
-            (next!=null ? $"<a href='?cursor={next}'>Næste side →</a>" : ""));
+        return Shell("<p class=source>Google Drev · Nyeste først · Kun læsning</p>" +
+            (cards.Length==0 ? "<p class=panel>Ingen billeder i mappen.</p>" : $"<section class=photos>{cards}</section>") +
+            (next!=null ? $"<a class=back href='?cursor={next}'>Næste side →</a>" : ""));
     }
 
-    public static string Shell(string body) => """
-        <!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Kvitteringer · Alfred</title><style>
-        body{max-width:1080px;margin:auto;padding:24px;background:#f4f7fc;color:#153253;font:16px/1.5 system-ui}
-        a{color:#1454a0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px;margin-bottom:24px}
-        section>*{padding:14px;background:white;border:1px solid #d5e0ef;border-radius:9px;overflow-wrap:anywhere}
-        img{display:block;width:100%;height:280px;object-fit:contain;background:#edf3fa;margin-bottom:10px}
-        </style><main><a href="/live">← Tilbage til Alfred</a><h1>Kvitteringer</h1>
-        """ + body + "</main></html>";
+    public static string Shell(string body) => LivePage.Render(LivePage.Receipts, body);
     public void Dispose() { handles.Dispose(); client.Dispose(); }
 }

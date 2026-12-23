@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 // Synthetic browser host. --saved adds a throwaway LocalDB database; the default is the in-memory preview.
@@ -30,15 +29,23 @@ if (saved)
     await db.Database.EnsureDeletedAsync();
     await db.Database.MigrateAsync();
     var store = app.Services.GetRequiredService<BankStore>();
-    var hub = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "live.html"), Encoding.UTF8);
     app.MapGet("/live", async (CancellationToken ct) => Results.Content(
-        hub.Replace("<!--notice-->", await SavedBankPages.HubNotice(store, ct)), "text/html; charset=utf-8"));
+        LivePage.Hub(await SavedBankPages.HubNotice(store, ct)), "text/html; charset=utf-8"));
     app.MapPost("/test/expire", async (CancellationToken ct) =>
     {
         provider.Expired = true;
         await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
         await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.NextDueUtc, DateTime.UtcNow.AddMinutes(-1)), ct);
         await store.SyncDue(ct);
+        return Results.Ok();
+    });
+    // Fixed values for screenshots. Consent stays far ahead, so no expiry notice appears.
+    app.MapPost("/test/times", async (CancellationToken ct) =>
+    {
+        await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
+        await context.SourceConnections.ExecuteUpdateAsync(u => u
+            .SetProperty(c => c.LastSuccessUtc, new DateTime(2026, 1, 5, 8, 30, 0, DateTimeKind.Utc))
+            .SetProperty(c => c.ConsentUntilUtc, new DateTime(2099, 6, 30, 10, 0, 0, DateTimeKind.Utc)), ct);
         return Results.Ok();
     });
     // A run long after consent and after a long pause, where the bank may have returned less than it holds.

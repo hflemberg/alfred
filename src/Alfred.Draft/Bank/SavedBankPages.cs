@@ -16,14 +16,8 @@ public static class SavedBankPages
     static string Moment(DateTime utc) => Time(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone), "dd-MM-yyyy 'kl.' HH.mm");
     static string Time(DateTime value, string format) => $"<time datetime='{value:yyyy-MM-ddTHH:mm}'>{value.ToString(format, CultureInfo.InvariantCulture)}</time>";
 
-    public const string Style = """
-        <style>
-        .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px 16px}
-        input,.fields select{font:inherit;padding:10px;border:1px solid #9fb6d6;border-radius:6px;width:100%;box-sizing:border-box;margin:4px 0}
-        [role=alert],[role=status]{background:#fff4da;border:1px solid #d99a1b;border-radius:8px;padding:12px 16px}
-        time{white-space:nowrap}
-        </style>
-        """;
+    public const string Icon = "<svg viewBox='0 0 24 24' aria-hidden=true><path d='M3 7H21V20H3ZM8 7V4H16V7M3 12H21M10 12V14H14V12'/></svg>";
+    public const string TableStart = "<div class=table role=region aria-label='Posteringer'><table><thead><tr><th>Dato<th>Tekst<th class=num>Beløb</tr></thead><tbody>";
 
     static string Renew(SourceConnection c) =>
         $"<form method=post action='/live/bank/connect'><input type=hidden name=bank value='{H(c.Name)}'><button>Forny samtykke</button></form>";
@@ -45,22 +39,24 @@ public static class SavedBankPages
         await using var db = await factory.CreateDbContextAsync(ct);
         var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
         var now = DateTime.UtcNow;
-        var html = new StringBuilder(Style + "<p>Gemte data · Opdateres hver 24. time · Kun læseadgang</p>");
+        var html = new StringBuilder("<p class=lead>Gemte data · Opdateres hver 24. time · Kun læseadgang</p>");
         foreach (var c in connections)
         {
             html.Append(Notice(c, now));
-            html.Append($"<h2>{H(c.Name)}</h2><p>");
+            html.Append($"<h2>{H(c.Name)}</h2><p><small>");
             html.Append(c.LastSuccessUtc is { } last ? $"Senest opdateret {Moment(last)}." : "Endnu ikke opdateret.");
             if (!BankStore.NeedsRenewal(c, now) && c.ConsentUntilUtc is { } until) html.Append($" Samtykke til {Day(until)}.");
-            html.Append("</p>");
+            html.Append("</small></p>");
             var owned = accounts.Where(a => a.ConnectionId == c.ConnectionId).ToList();
-            if (owned.Count == 0) html.Append("<p>Ingen konti blev delt.</p>");
+            if (owned.Count == 0) html.Append("<p class=panel>Ingen konti blev delt.</p>");
+            else html.Append("<ul class=accounts>");
             foreach (var a in owned)
             {
                 var label = a.BalanceType is "CLBD" or "ITBD" ? "Bogført saldo" : "Saldo (" + H(a.BalanceType) + ")";
                 var balance = a.Balance is { } value ? label + " · " + Money(value, a.Currency) : "Saldo ikke tilgængelig";
-                html.Append($"<section><h2><a href='/live/bank/accounts/{a.AccountId}'>{H(a.Name)}</a></h2><p>{balance}</p></section>");
+                html.Append($"<li><a class=account href='/live/bank/accounts/{a.AccountId}'>{Icon}<span>{H(a.Name)}</span><span class=balance>{balance}</span></a></li>");
             }
+            if (owned.Count > 0) html.Append("</ul>");
         }
         return html.ToString();
     }
@@ -70,7 +66,7 @@ public static class SavedBankPages
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountId == accountId, ct);
-        if (account == null) return ("<p>Kontoen findes ikke.</p><a href='/live/bank'>Alle konti</a>", 404);
+        if (account == null) return ("<p class=panel>Kontoen findes ikke.</p><a class=back href='/live/bank'>Alle konti</a>", 404);
         var connection = await db.SourceConnections.AsNoTracking().SingleOrDefaultAsync(c => c.ConnectionId == account.ConnectionId, ct);
 
         var errors = new List<string>();
@@ -102,7 +98,7 @@ public static class SavedBankPages
         var search = Value("q");
         var path = $"/live/bank/accounts/{account.AccountId}";
 
-        var html = new StringBuilder(Style + "<a href='/live/bank'>Alle konti</a>");
+        var html = new StringBuilder("<a class=back href='/live/bank'>Alle konti</a>");
         if (connection != null) html.Append(BankStore.NeedsRenewal(connection, DateTime.UtcNow)
             ? "<div role=status>Samtykket er udløbet. Posteringerne opdateres ikke.</div>" : "");
         html.Append($"<h2>{H(account.Name)}</h2>");
@@ -114,12 +110,12 @@ public static class SavedBankPages
         string Field(string name, string label, string hint) =>
             $"<label>{label}<input name={name} value='{H(Value(name))}' placeholder='{hint}' autocomplete=off></label>";
         string Option(string value, string label) => $"<option value='{value}'{(type == value ? " selected" : "")}>{label}</option>";
-        html.Append($"<section><form method=get action='{path}'><div class=fields>")
-            .Append(Field("q", "Søg i tekst", "")).Append("<label>Type<select name=type>")
+        html.Append($"<section class=panel><form method=get action='{path}'><div class='fields one'>")
+            .Append(Field("q", "Søg i tekst", "")).Append("</div><div class=fields><label>Type<select name=type>")
             .Append(Option("", "Alle")).Append(Option("in", "Indbetalinger")).Append(Option("out", "Udbetalinger"))
             .Append("</select></label>").Append(Field("from", "Fra dato", "dd-mm-åååå")).Append(Field("to", "Til dato", "dd-mm-åååå"))
             .Append(Field("min", "Minimumsbeløb", "0,00")).Append(Field("max", "Maksimumsbeløb", "0,00"))
-            .Append($"</div><button>Søg</button></form><a href='{path}'>Nulstil</a></section>");
+            .Append($"</div><div class=actions><button class=primary>Søg</button><a href='{path}'>Nulstil</a></div></form></section>");
         if (errors.Count > 0) return (html.Append($"<div role=alert>{string.Join(" ", errors.Distinct())}</div>").ToString(), 200);
 
         var rows = db.Postings.AsNoTracking().Where(p => p.AccountId == account.AccountId);
@@ -135,11 +131,16 @@ public static class SavedBankPages
         var number = int.TryParse(Value("page"), out var requested) ? Math.Clamp(requested, 1, pages) : 1;
         var items = await rows.OrderByDescending(p => p.BookingDate).ThenByDescending(p => p.PostingId)
             .Skip((number - 1) * PageSize).Take(PageSize).ToListAsync(ct);
-        if (count == 0) html.Append("<p>Ingen posteringer matcher.</p>");
-        foreach (var p in items)
-            html.Append($"<section>{Time(p.BookingDate.ToDateTime(default), "dd-MM-yyyy")}<h2>{H(p.Description)}</h2>")
-                .Append($"<strong>{Money(p.Amount, account.Currency)}</strong>")
-                .Append(p.PaymentMethod == null ? "" : $"<p>{H(p.PaymentMethod)}</p>").Append("</section>");
+        if (count == 0) html.Append("<p class=panel>Ingen posteringer matcher.</p>");
+        else
+        {
+            html.Append(TableStart);
+            foreach (var p in items)
+                html.Append($"<tr><td class=date>{Time(p.BookingDate.ToDateTime(default), "dd-MM-yyyy")}</td><td>{H(p.Description)}")
+                    .Append(p.PaymentMethod == null ? "" : $"<br><small>{H(p.PaymentMethod)}</small>")
+                    .Append($"</td><td class=num>{Money(p.Amount, account.Currency)}</td></tr>");
+            html.Append("</tbody></table></div>");
+        }
         if (pages > 1)
         {
             string Link(int page, string label) => $"<a href='{path}{H(QueryString.Create(query.Where(q => q.Key != "page")
