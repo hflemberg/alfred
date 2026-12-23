@@ -49,11 +49,12 @@ public sealed class FakeAnalyzer : HttpMessageHandler
     public const string Endpoint = "https://synthetic.cognitiveservices.azure.com/";
     public List<string> Requests = [];
     public int FailNext, ThrottleNext, ThrottlePoll, Documents = 1;
-    public bool ForeignOperation;
+    public bool ForeignOperation, DeleteThrows;
+    public HttpStatusCode DeleteStatus = HttpStatusCode.NoContent;
     string shown = "";
 
     public int Submitted => Requests.Count(r => r.StartsWith("POST"));
-    public void Reset() { Requests.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = false; }
+    public void Reset() { Requests.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = false; DeleteStatus = HttpStatusCode.NoContent; }
 
     static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
     static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
@@ -94,7 +95,8 @@ public sealed class FakeAnalyzer : HttpMessageHandler
                 + "documentintelligence/documentModels/prebuilt-receipt/analyzeResults/secret-op?api-version=2024-11-30");
             return accepted;
         }
-        if (req.Method == HttpMethod.Delete) return new HttpResponseMessage(HttpStatusCode.NoContent);
+        if (req.Method == HttpMethod.Delete)
+            return DeleteThrows ? throw new HttpRequestException("secret-detail " + url) : new HttpResponseMessage(DeleteStatus);
         if (ThrottlePoll > 0) { var busy = Busy(); ThrottlePoll--; return busy; }
         if (FailNext > 0)
         {

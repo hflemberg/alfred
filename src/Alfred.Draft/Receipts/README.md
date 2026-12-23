@@ -21,8 +21,8 @@ With a database configured, `/live/receipts` lists imported images and the direc
 
 - **Hent billedliste fra Drev** stores one reference per file revision. It downloads no image. Repeating it adds nothing. A rename updates the name. A new revision replaces the old row, keeps its readings and suspends the receipt's review state and bank link. Files removed from the folder keep their rows.
 - Reading is off by default. It needs `ALFRED_DOCUMENT_ENDPOINT`, `ALFRED_RECEIPT_ANALYSIS=enabled` and the app's managed identity, so it never runs locally. Each image then needs its own ticked confirmation. There is no background or bulk processing.
-- One JPEG or PNG of at most 4 MB is sent at a time, with at least two seconds between calls. A `Retry-After` pauses further sends. `ALFRED_RECEIPT_MONTHLY_LIMIT` (default 450, at most 500) caps submissions per UTC month, counted in `ReceiptSubmission`. Calls made outside the app are not counted.
-- The raw result, store, date, total and lines are stored as an unconfirmed one-photo receipt. The result is then deleted from Document Intelligence.
+- One JPEG or PNG of at most 4 MB is sent at a time, with at least two seconds between calls. A `Retry-After` pauses further sends. `ALFRED_RECEIPT_MONTHLY_LIMIT` (default 450, at most 500) caps submissions per UTC month, counted in `ReceiptSubmission`. A call that Azure rejects, throttles or fails to read still counts, because it left the server. Only images stopped before sending are not counted. Calls made outside the app are not counted.
+- The raw result, store, date, total and lines are stored as an unconfirmed one-photo receipt. The result is then deleted from Document Intelligence. A failed deletion is logged with its status code or error type only; the service removes results after 24 hours.
 
 Run the checks with `dotnet run --project src/Receipt.Tests` (SQL Server LocalDB, synthetic data).
 

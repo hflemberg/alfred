@@ -118,6 +118,27 @@ static class Checks
         Require(azure.Requests.Count(r => r.StartsWith("DELETE")) == 1);
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK && await StatusOf("a") == "Read");
 
+        // A result that Azure does not delete is logged without receipt data. The reading is still stored.
+        await reset(); options.Enabled = true;
+        await client.PostAsync("/live/receipts/import", null);
+        logs.Lines.Clear();
+        Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);
+        Require(!logs.Lines.Any(l => l.Contains("deletion")));
+        foreach (var (key, status, throws, expected) in new[] {
+            ("b", HttpStatusCode.InternalServerError, false, "Receipt result deletion failed 500"),
+            ("c", HttpStatusCode.TooManyRequests, false, "Receipt result deletion failed 429") })
+        {
+            azure.DeleteStatus = status; azure.DeleteThrows = throws; logs.Lines.Clear();
+            Require((await Send(await Id(key))).StatusCode == HttpStatusCode.OK && await StatusOf(key) == "Read");
+            Require(logs.Lines.Count(l => l == expected) == 1);
+        }
+        await reset(); options.Enabled = true;
+        await client.PostAsync("/live/receipts/import", null);
+        azure.DeleteThrows = true; logs.Lines.Clear();
+        Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);
+        Require(logs.Lines.Count(l => l == "Receipt result deletion failed HttpRequestException") == 1);
+        Require(!logs.Lines.Any(l => l.Contains("secret-") || l.Contains("http") || l.Contains("Testk")));
+
         // Missing values stay empty. Several receipts in one photo give no fields.
         Require((await Send(await Id("c"))).StatusCode == HttpStatusCode.OK);
         azure.Documents = 2;
@@ -135,6 +156,8 @@ static class Checks
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.TooManyRequests && await StatusOf("a") == "Failed");
         var calls = azure.Requests.Count;
         Require((await Send(await Id("b"))).StatusCode == HttpStatusCode.TooManyRequests && azure.Requests.Count == calls);
+        // The rejected call counts toward the monthly limit. The one refused during the pause was never sent.
+        await using (var db = Db()) Require(await db.ReceiptSubmissions.CountAsync() == 1);
         analyzer.Resume();
         azure.ThrottlePoll = 2;
         Require((await Send(await Id("a"))).StatusCode == HttpStatusCode.OK);

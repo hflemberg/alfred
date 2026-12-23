@@ -20,8 +20,8 @@ builder.Configuration["Alfred:Database"] = $@"Server=(localdb)\MSSQLLocalDB;Data
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(options);
-builder.Services.AddSingleton(_ => new DocumentAnalyzer(new HttpClient(azure), new Uri(FakeAnalyzer.Endpoint),
-    _ => Task.FromResult("synthetic-ai"), TimeSpan.Zero));
+builder.Services.AddSingleton(provider => new DocumentAnalyzer(new HttpClient(azure), new Uri(FakeAnalyzer.Endpoint),
+    _ => Task.FromResult("synthetic-ai"), TimeSpan.Zero, provider.GetRequiredService<ILogger<ReceiptPipeline>>()));
 builder.Services.AddSingleton<ReceiptPipeline>();
 await using var app = builder.Build();
 var factory = app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>();
@@ -51,6 +51,7 @@ if (browser)
 
 try
 {
+    await MigrationCheck.Run();
     await Reset();
     app.Urls.Add("http://127.0.0.1:0");
     await app.StartAsync();

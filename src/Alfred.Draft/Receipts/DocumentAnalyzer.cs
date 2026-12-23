@@ -10,7 +10,7 @@ public sealed class AnalyzerException(AnalyzerFailure failure) : Exception
 public enum AnalyzerFailure { Failed, Throttled, Refused }
 
 // Azure Document Intelligence, prebuilt receipt model. One image at a time, paced for the free tier.
-public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<CancellationToken,Task<string>> token, TimeSpan pace)
+public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<CancellationToken,Task<string>> token, TimeSpan pace, ILogger log)
 {
     const string Version = "?api-version=2024-11-30";
     readonly string model = endpoint.AbsoluteUri + "documentintelligence/documentModels/prebuilt-receipt";
@@ -85,19 +85,22 @@ public sealed class DocumentAnalyzer(HttpClient http, Uri endpoint, Func<Cancell
         throw new AnalyzerException(AnalyzerFailure.Failed);
     }
 
-    // Best effort: the service removes results after 24 hours anyway.
+    // Best effort: the service removes results after 24 hours anyway. A failure is logged without the result address.
     async Task Delete(string operation)
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {
-            for (var attempt = 0; attempt < 3; attempt++)
+            var status = HttpStatusCode.TooManyRequests;
+            for (var attempt = 0; attempt < 3 && status == HttpStatusCode.TooManyRequests; attempt++)
             {
                 await Task.Delay(pace, limit.Token);
                 using var response = await Send(HttpMethod.Delete, operation, limit.Token);
-                if (response.StatusCode != HttpStatusCode.TooManyRequests) return;
+                if (response.IsSuccessStatusCode) return;
+                status = response.StatusCode;
             }
+            log.LogWarning("Receipt result deletion failed {Status}", (int)status);
         }
-        catch (Exception) { }
+        catch (Exception e) { log.LogWarning("Receipt result deletion failed {Type}", e.GetType().Name); }
     }
 }

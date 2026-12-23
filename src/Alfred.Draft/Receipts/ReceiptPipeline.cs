@@ -274,13 +274,14 @@ public static class ReceiptPipelineSetup
         services.AddSingleton<ReceiptPipeline>();
         var endpoint = config["ALFRED_DOCUMENT_ENDPOINT"];
         if (!cloud || !DocumentAnalyzer.ValidEndpoint(endpoint)) return;
-        services.AddSingleton(_ =>
+        services.AddSingleton(provider =>
         {
             var identity = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
             var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             { Timeout = TimeSpan.FromSeconds(25), MaxResponseContentBufferSize = 4_000_000 };
             return new DocumentAnalyzer(http, new Uri(endpoint!), async ct => (await identity.GetTokenAsync(
-                new TokenRequestContext(["https://cognitiveservices.azure.com/.default"]), ct)).Token, TimeSpan.FromSeconds(2));
+                new TokenRequestContext(["https://cognitiveservices.azure.com/.default"]), ct)).Token, TimeSpan.FromSeconds(2),
+                provider.GetRequiredService<ILogger<ReceiptPipeline>>());
         });
     }
 }
