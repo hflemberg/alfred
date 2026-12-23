@@ -89,3 +89,23 @@ Plan written before implementation. Baseline 4261bad passed Vitest, the 16 desig
 | Receipt total | On screen without scrolling in the list and on the page of a read image at both widths. |
 | Narrow tables | Receipt rows become labelled lines and keep their table roles and accessible names. |
 | Screenshots | Synthetic images show a readable receipt. Import and consent times are fixed by the test host instead of masked. |
+
+## Grouping, background reading and bank matching
+
+Plan written before implementation. Baseline 7e3ae60 (feature/live-design with feature/test-data-platform merged) passed `npm test`, the bank, import and pipeline configs, the host tests, `src/Receipt.Tests`, `src/DataChecks`, `src/ReceiptChecks` and `src/ReceiptTrial`. All data, images, PDFs, Drive answers and analyzer answers are synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Single complete photo | Store, date, total and lines that add up are accepted automatically as one receipt. |
+| Overlapping photos | Two or more photos with at least two shared lines at the boundary become one receipt in reading order. Shared lines count once. Repeated items on one photo stay separate. |
+| Uncertain photos | Missing fields, low confidence, sums that do not add up, conflicting headers, several possible neighbours and possible duplicates stay unidentified with a written reason. |
+| Manual handling | Combine selected photos, move a photo earlier or later, take one out, dissolve the receipt and correct store, date and total. Keyboard only works. A form from an older revision is refused. |
+| Owner decisions | A receipt the owner split or unmatched is not grouped or matched again automatically. |
+| Bank match | Linked only when one posting and one receipt fit each other: same amount and currency, booked 0 to 4 days after the purchase. A negative total matches a deposit. The owner can link and remove. One posting holds one receipt. |
+| Any photo size and format | A photo over 4 MB, HEIC, TIFF, BMP, GIF and WebP are converted for reading and display. The original stays on Drive. |
+| PDF | Read and linked like a photo. A PDF with more than two pages says only two were read and is not accepted automatically. |
+| Background work | With the server setting off nothing is downloaded or sent. With it on, one round imports, reads pending files oldest first, stops at the monthly page limit or a throttle, and gives up on a file after three attempts. |
+| Upgrade | The migration keeps stored readings and returns files marked unsupported to pending. |
+| Tabs | Kvitteringer lists accepted receipts. Uidentificerede billeder shows the other files with thumbnails. No horizontal page scroll at 360 and 1024 pixels and no script. |
+
+`dotnet run --project src/Receipt.Tests` covers grouping, matching, conversion, the background round and the migration. `receipt-pages.test.js` and `pipeline.config.js` cover the pages. The receipt list, image page and reading result change on purpose, so their earlier screenshots are replaced and need reviewer acceptance.

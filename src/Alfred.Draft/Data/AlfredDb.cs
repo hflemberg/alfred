@@ -115,6 +115,9 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             // Also part of the current-reading key, so EF would not generate it by convention.
             e.Property(x => x.ReceiptId).UseSequence("ReceiptSequence");
             e.Property(x => x.GroupingState).HasMaxLength(20);
+            e.Property(x => x.MatchState).HasMaxLength(20);
+            // One bank transaction holds one physical receipt.
+            e.HasIndex(x => x.PostingId).IsUnique().HasFilter("[PostingId] IS NOT NULL");
             e.Property(x => x.Evidence).HasColumnType("nvarchar(max)");
             e.Property(x => x.Version).IsRowVersion();
             e.HasOne<Posting>().WithMany().HasForeignKey(x => x.PostingId);
@@ -143,6 +146,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.ToTable("ReceiptSubmission");
             e.HasKey(x => x.ReceiptSubmissionId);
             e.HasIndex(x => x.SubmittedUtc);
+            e.Property(x => x.Pages).HasDefaultValue(1);
             e.HasOne<ReceiptImage>().WithMany().HasForeignKey(x => x.ReceiptImageId);
         });
         model.Entity<ReceiptExtraction>(e => {

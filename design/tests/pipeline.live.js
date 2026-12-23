@@ -7,7 +7,13 @@ const fits=page=>livePage(page,'Kvitteringer')
 // The whole element is on screen without scrolling in either direction.
 const onScreen=locator=>expect(locator).toBeInViewport({ratio:1})
 const importButton=page=>page.getByRole('button',{name:'Hent billedliste fra Drev'})
-const open=async(page,name)=>{ await page.getByRole('link',{name}).click(); await page.locator('img').evaluate(i=>i.decode()) }
+const open=async(page,name)=>{ await page.getByRole('link',{name:'Vis '+name}).click(); await decoded(page) }
+// Thumbnails load lazily, so they are loaded before anything is measured or captured.
+const decoded=page=>page.locator('img').evaluateAll(all=>Promise.all(all.map(i=>{ i.loading='eager'; return i.decode() })))
+const tab=(page,name)=>page.getByRole('navigation',{name:'Visning'}).getByRole('link',{name})
+const unidentified=page=>page.getByRole('list',{name:'Uidentificerede billeder'}).getByRole('listitem')
+// Run the layout check first: capturing leaves empty style attributes on inputs.
+const shot=async(page,name)=>{ await decoded(page); await expect(page).toHaveScreenshot(name+'.png',{fullPage:true}) }
 const confirm=page=>page.getByRole('checkbox',{name:'Jeg vil sende dette billede til Azure til aflæsning'})
 
 test.beforeEach(async({request,page})=>{
@@ -15,29 +21,34 @@ test.beforeEach(async({request,page})=>{
  await page.goto(list)
 })
 
-test('import lists each image once and reading stays off by default',async({page})=>{
- await expect(page.getByText('Ingen billeder er hentet endnu.')).toBeVisible()
+test('import lists each file once and reading stays off by default',async({page,request})=>{
+ await expect(page.getByText('Ingen kvitteringer endnu.')).toBeVisible()
  await fits(page)
- await expect(page).toHaveScreenshot('imported-empty.png')
+ await shot(page,'imported-empty')
  await importButton(page).click()
  await expect(page.getByRole('status')).toContainText('3 nye')
  await importButton(page).click()
  await expect(page.getByRole('status')).toContainText('0 nye')
- await expect(page.getByRole('cell',{name:'Ikke påbegyndt'})).toHaveCount(3)
- await expect(page).toHaveScreenshot('imported-list.png')
- await noIdentifiers(page)
+ await expect(unidentified(page)).toHaveCount(3)
+ await expect(page.getByText('Ikke påbegyndt')).toHaveCount(3)
  await fits(page)
+ await shot(page,'unidentified-unread')
+ await noIdentifiers(page)
+ // A background round sends nothing while the setting is off.
+ await request.post(host+'/test/round')
+ await page.reload()
+ await expect(tab(page,/Uidentificerede billeder 3/)).toHaveAttribute('aria-current','page')
  await open(page,'Syntetisk 01.png')
  await expect(page.getByText('Aflæsning er slået fra')).toBeVisible()
  // The synthetic image shows a receipt, not a blank square.
  expect(await page.locator('img').evaluate(i=>i.naturalWidth)).toBe(300)
  await fits(page)
  await expect(page.getByRole('button')).toHaveCount(0)
- await expect(page).toHaveScreenshot('reading-off.png')
+ await shot(page,'reading-off')
  await noIdentifiers(page)
 })
 
-test('owner sends one image by keyboard and sees the unconfirmed result',async({page,request})=>{
+test('owner sends one image by keyboard and a complete reading becomes a receipt',async({page,request})=>{
  await request.post(host+'/test/analysis/true')
  await importButton(page).click()
  await open(page,'Syntetisk 01.png')
@@ -54,26 +65,31 @@ test('owner sends one image by keyboard and sees the unconfirmed result',async({
  await expect(page.getByText('02-01-2026')).toBeVisible()
  await expect(page.getByText('37,50 DKK')).toBeVisible()
  await expect(page.getByRole('row',{name:/Rugbrød/})).toContainText('25,00')
- await expect(page.getByText('Ikke bekræftet')).toBeVisible()
+ await expect(page.getByRole('link',{name:'Del af kvittering'})).toBeVisible()
+ await expect(page.getByText('Ikke bekræftet')).toHaveCount(0)
  await expect(page.getByText('Tjek beløb')).toHaveCount(0)
  await expect(send).toHaveCount(0)
- await page.locator('img').evaluate(i=>i.decode())
+ await decoded(page)
  await onScreen(page.locator('dd').filter({hasText:'37,50 DKK'}))
- await expect(page).toHaveScreenshot('reading-result.png',{fullPage:true})
- await noIdentifiers(page)
  await fits(page)
+ await shot(page,'reading-result')
+ await noIdentifiers(page)
  await page.getByRole('link',{name:'Alle kvitteringer'}).click()
  await expect(page.getByRole('row',{name:/Syntetisk 01/})).toContainText('Behandlet')
- await expect(page.getByRole('cell',{name:/37,50 DKK/})).toContainText('Ikke bekræftet')
- await expect(page.getByText('Ikke bekræftet')).toHaveCount(1)
  await onScreen(page.getByRole('cell',{name:/37,50 DKK/}))
- await expect(page).toHaveScreenshot('imported-list-unconfirmed.png')
  await fits(page)
+ await shot(page,'imported-list')
+ await tab(page,/Uidentificerede billeder 2/).click()
  await open(page,'Syntetisk 02.png')
  await confirm(page).check()
  await send.click()
  await expect(page.getByText('Tjek beløb')).toBeVisible()
  await expect(page.getByText('Prøvebageren <b>')).toBeVisible()
+ await expect(page.getByText('Varelinjerne summer ikke til totalen.',{exact:true})).toBeVisible()
+ await page.getByRole('link',{name:'Uidentificerede billeder'}).click()
+ await expect(unidentified(page).filter({hasText:'Syntetisk 02'})).toContainText('Ikke bekræftet')
+ await fits(page)
+ await shot(page,'imported-list-unconfirmed')
 })
 
 test('a failed reading can be sent again',async({page,request})=>{
@@ -89,4 +105,66 @@ test('a failed reading can be sent again',async({page,request})=>{
  await confirm(page).check()
  await page.getByRole('button',{name:'Send og aflæs'}).click()
  await expect(page.getByText('Testkøbmanden')).toBeVisible()
+})
+
+test('overlapping photos are grouped and matched, and the owner can change both',async({page,request})=>{
+ await request.post(host+'/test/overlap')
+ await request.post(host+'/test/analysis/true')
+ await request.post(host+'/test/posting/-65/6')
+ await request.post(host+'/test/round')
+ await page.reload()
+ const row=page.getByRole('row',{name:/Lang bon 1/})
+ await expect(row).toContainText('2 billeder')
+ await expect(row).toContainText('Matchet')
+ await expect(page.getByRole('row',{name:/Syntetisk 01/})).toContainText('Ikke matchet')
+ await fits(page)
+ await shot(page,'receipts-grouped')
+ await row.getByRole('link').click()
+ await expect(page.getByText('Godkendt automatisk')).toBeVisible()
+ await expect(page.getByRole('region',{name:'Bank'})).toContainText('Syntetisk kortkøb')
+ const lines=page.getByRole('region',{name:'Varelinjer'}).getByRole('row')
+ await expect(lines).toHaveCount(5)
+ await fits(page)
+ await shot(page,'receipt-grouped')
+ await noIdentifiers(page)
+
+ // Reorder by keyboard.
+ const order=page.getByRole('list',{name:'Billeder i læserækkefølge'}).getByRole('listitem')
+ await page.getByRole('button',{name:'Flyt senere: Lang bon 1.png'}).press('Enter')
+ await expect(page.getByText('Rækkefølgen er ændret.')).toBeVisible()
+ await expect(order.first()).toContainText('Lang bon 2')
+ // In the wrong order the shared lines no longer collapse, and that is said.
+ await expect(page.getByText('Tjek beløb')).toBeVisible()
+ await expect(page.getByText('Godkendt af dig')).toBeVisible()
+ await page.getByRole('button',{name:'Flyt tidligere: Lang bon 1.png'}).press('Enter')
+ await expect(order.first()).toContainText('Lang bon 1')
+ await expect(page.getByText('Tjek beløb')).toHaveCount(0)
+
+ // Remove the match and set it again.
+ await page.getByRole('button',{name:'Fjern match'}).click()
+ await expect(page.getByRole('region',{name:'Bank'})).toContainText('Ikke matchet')
+ await page.getByRole('button',{name:/Match med Syntetisk kortkøb/}).press('Enter')
+ await expect(page.getByRole('status')).toContainText('Posteringen er matchet')
+
+ // Correct the values.
+ await page.getByText('Ret oplysninger').press('Enter')
+ await page.getByLabel('Butik').fill('Rettet butik')
+ await page.getByRole('button',{name:'Gem rettelser'}).click()
+ await expect(page.getByRole('heading',{level:1,name:'Rettet butik'})).toBeVisible()
+ await expect(lines).toHaveCount(5)
+
+ // Take apart and put together again with the keyboard.
+ await page.getByRole('button',{name:'Opløs kvitteringen'}).click()
+ await expect(unidentified(page)).toHaveCount(2)
+ await expect(page.getByText('Taget fra hinanden af dig.')).toHaveCount(2)
+ await shot(page,'unidentified-split')
+ await page.getByRole('button',{name:'Saml til kvittering'}).click()
+ await expect(page.getByRole('alert')).toContainText('Vælg mindst ét billede')
+ await page.getByRole('checkbox',{name:'Vælg Lang bon 1.png'}).press('Space')
+ await page.getByRole('checkbox',{name:'Vælg Lang bon 2.png'}).press('Space')
+ await fits(page)
+ await page.getByRole('button',{name:'Saml til kvittering'}).press('Enter')
+ await expect(page.getByRole('status')).toContainText('Kvitteringen er oprettet')
+ await expect(order).toHaveCount(2)
+ await expect(page.getByRole('region',{name:'Bank'})).toContainText('Syntetisk kortkøb')
 })

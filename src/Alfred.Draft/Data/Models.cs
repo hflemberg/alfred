@@ -72,6 +72,8 @@ public class ReceiptImage
     public long? ReceiptId {get;set;}
     public int? Position {get;set;}
     public string Status {get;set;} = "Pending";
+    // Pages in a PDF. The free tier reads the first two.
+    public int? PageCount {get;set;}
 }
 public class Receipt
 {
@@ -81,6 +83,8 @@ public class Receipt
     public int GroupingRevision {get;set;} = 1;
     public string? Evidence {get;set;}
     public long? CurrentExtractionId {get;set;}
+    // Auto, Manual or Rejected: the owner removed a link and it must not come back by itself.
+    public string? MatchState {get;set;}
     public byte[] Version {get;set;} = [];
 }
 public class ImageExtraction
@@ -92,12 +96,13 @@ public class ImageExtraction
     public DateTime CreatedUtc {get;set;} = DateTime.UtcNow;
     public decimal? Confidence {get;set;}
 }
-// One row per image actually sent for reading. It enforces the free tier's monthly limit across restarts.
+// One row per file actually sent for reading. It enforces the free tier's monthly page limit across restarts.
 public class ReceiptSubmission
 {
     public long ReceiptSubmissionId {get;set;}
     public long ReceiptImageId {get;set;}
     public DateTime SubmittedUtc {get;set;}
+    public int Pages {get;set;} = 1;
 }
 public class ReceiptExtraction
 {

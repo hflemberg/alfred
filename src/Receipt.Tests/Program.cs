@@ -45,12 +45,33 @@ if (browser)
     app.MapPost("/test/reset", async () => { await Reset(); return Results.Ok(); });
     app.MapPost("/test/analysis/{on:bool}", (bool on) => { options.Enabled = on; return Results.Ok(); });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
+    // A long receipt in two overlapping halves beside a complete one.
+    app.MapPost("/test/overlap", () =>
+    {
+        drive.Files = [FakeDrive.Image("a", "Syntetisk 01.png"), FakeDrive.Image("top", "Lang bon 1.png"),
+            FakeDrive.Image("bottom", "Lang bon 2.png")];
+        return Results.Ok();
+    });
+    app.MapPost("/test/posting/{amount:int}/{day:int}", async (int amount, int day) =>
+    {
+        await using var db = Db();
+        var account = await db.Accounts.FirstOrDefaultAsync();
+        if (account == null) db.Add(account = new Account { Name = "Syntetisk konto" });
+        await db.SaveChangesAsync();
+        db.Add(new Posting
+        { AccountId = account.AccountId, Amount = amount, BookingDate = new(2026, 1, day), Description = "Syntetisk kortkøb" });
+        await db.SaveChangesAsync();
+        return Results.Ok();
+    });
+    app.MapPost("/test/round", async (CancellationToken ct) => { await pipeline.RunAutomatic(ct); return Results.Ok(); });
     app.Run("http://127.0.0.1:53219");
     return;
 }
 
 try
 {
+    GroupingChecks.Run();
+    PhotoChecks.Run();
     await MigrationCheck.Run();
     await Reset();
     app.Urls.Add("http://127.0.0.1:0");
@@ -58,8 +79,9 @@ try
     using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
     client.DefaultRequestHeaders.Add("Origin", app.Urls.First());
     await Checks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, logs, Reset);
+    await BookChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await app.StopAsync();
-    Console.WriteLine("Receipt import, reading and safety checks passed.");
+    Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }
 finally
 {

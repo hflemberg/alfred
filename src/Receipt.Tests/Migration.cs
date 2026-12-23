@@ -47,6 +47,16 @@ static class MigrationCheck
 
             await migrator.MigrateAsync();
             Require(await Insert() == 43 && await Kept() == 2);
+
+            // Files that could not be read before are queued again, and earlier readings stay.
+            await migrator.MigrateAsync("ReceiptPipeline");
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT SourceConnection (Provider, ExternalId, Name, Status) VALUES (N'test', N'x', N'test', N'Connected');
+                INSERT ReceiptImage (ConnectionId, FolderId, FileId, Revision, FileName, IsCurrent, Status)
+                    SELECT ConnectionId, N'folder', N'file', N'1', N'Stor.heic', 1, N'Unsupported' FROM SourceConnection;
+                """);
+            await migrator.MigrateAsync();
+            Require(await Scalar("SELECT COUNT_BIG(*) AS [Value] FROM ReceiptImage WHERE Status = N'Pending'") == 1 && await Kept() == 2);
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }

@@ -462,6 +462,10 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("MatchState")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<long?>("PostingId")
                         .HasColumnType("bigint");
 
@@ -473,7 +477,9 @@ namespace Alfred.Draft.Data.Migrations
 
                     b.HasKey("ReceiptId");
 
-                    b.HasIndex("PostingId");
+                    b.HasIndex("PostingId")
+                        .IsUnique()
+                        .HasFilter("[PostingId] IS NOT NULL");
 
                     b.HasIndex("CurrentExtractionId", "ReceiptId");
 
@@ -573,6 +579,9 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<string>("MimeType")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
+
+                    b.Property<int?>("PageCount")
+                        .HasColumnType("int");
 
                     b.Property<int?>("Position")
                         .HasColumnType("int");
@@ -675,6 +684,11 @@ namespace Alfred.Draft.Data.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ReceiptSubmissionId"));
+
+                    b.Property<int>("Pages")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<long>("ReceiptImageId")
                         .HasColumnType("bigint");

@@ -2,19 +2,28 @@
 static class Examples
 {
     static readonly ReceiptRow Waiting = new(1, "Syntetisk 01.png", "Pending", null, null, null, null);
-    static readonly ReceiptRow Read = new(2, "Syntetisk <02>.png", "Read", "Testkøbmanden", new(2026, 1, 2), 100m, "DKK");
+    static readonly ReceiptRow Read = new(2, "Syntetisk <02>.png", "Read", "Testkøbmanden", new(2026, 1, 2), 100m, "DKK",
+        Hold: ReceiptGrouping.Sum, With: ["Syntetisk <03>.png"]);
+    static readonly ReadingState Off = new(false, 0, 450), On = new(true, 3, 450);
+    static readonly ReceiptSummary Summary = new(7, 2, "Syntetisk <02>.png", 2, "Read", "Testkøbmanden", new(2026, 1, 2), 100m, "DKK", false, false);
+    static readonly ReceiptView View = new(Summary, 4, [Read with { Accepted = true, ReceiptId = 7, Hold = null },
+        new(3, "Bon.pdf", "Read", null, null, null, null, Document: true, Pages: 5, ReceiptId: 7, Accepted: true)],
+        [new("Kage", 1, 100m)], null, [new(9, new(2026, 1, 3), -100m, "DKK", "Kort <køb>", "Lønkonto")]);
 
     public static string Page(string state) => state switch
     {
         "hub" => LivePage.Hub(""),
-        "long" => ReceiptPages.List([Read with
+        "long" => ReceiptPages.List([Summary with
         {
             FileName = "IMG_20260102_123456789_HDR_redigeret_kopi.jpeg",
             Merchant = "Supermarkedetmedetmegetlangtnavnudenmellemrum", Total = -1234567.89m
-        }], null),
+        }], 0, Off, null),
         "drive" => ReceiptDrive.Render([("Billede 01.jpg", "sample"), ("Billede 02.heic", null)], "page2"),
-        "empty" => ReceiptPages.List([], null),
-        "list" => ReceiptPages.List([Read, Waiting], null),
+        "empty" => ReceiptPages.List([], 0, Off, null),
+        "list" => ReceiptPages.List([Summary, Summary with { Id = 8, Images = 1, ByOwner = true, Matched = true }], 2, On, null),
+        "unidentified" => ReceiptPages.Unidentified([Read, Waiting], Off, null),
+        "receipt" => ReceiptPages.Receipt(View, null),
+        "linked" => ReceiptPages.Receipt(View with { Linked = View.Choices[0], Choices = [] }, null),
         "disabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: false, null),
         "enabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: true, null),
         "read" => ReceiptPages.Detail(new(Read, [new("Kage", 1, 40m), new("Ulæselig vare", null, null)]), analysisEnabled: true, null),

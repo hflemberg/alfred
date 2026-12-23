@@ -13,11 +13,14 @@ public sealed class FakeDrive : HttpMessageHandler
     public int PageSize = 2;
     // Visible synthetic receipts from Images/, showing what the fake analyzer reads from them.
     static byte[] Png(string key) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images",
-        (key is "a" or "b" ? key : "c") + ".png"));
+        (key is "a" or "b" or "top" or "bottom" ? key : "c") + ".png"));
 
     // The trailing marker makes each synthetic image unique and tells the fake analyzer what it shows.
     public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png") =>
         new("secret-file-" + key, name, "secret-rev-" + key + revision, mime, [.. Png(key), .. Encoding.UTF8.GetBytes("|" + key)]);
+
+    public static FakeFile Raw(string key, string name, string mime, byte[] bytes) =>
+        new("secret-file-" + key, name, "secret-rev-" + key + "1", mime, bytes);
 
     public void Reset() => Files = [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
 
@@ -53,10 +56,11 @@ public sealed class FakeAnalyzer : HttpMessageHandler
     public int FailNext, ThrottleNext, ThrottlePoll, Documents = 1;
     public bool ForeignOperation, DeleteThrows;
     public HttpStatusCode DeleteStatus = HttpStatusCode.NoContent;
+    public List<byte[]> Sent = [];
     string shown = "";
 
     public int Submitted => Requests.Count(r => r.StartsWith("POST"));
-    public void Reset() { Requests.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = false; DeleteStatus = HttpStatusCode.NoContent; }
+    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = false; DeleteStatus = HttpStatusCode.NoContent; }
 
     static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
     static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
@@ -72,6 +76,17 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         "b" => new { MerchantName = new { valueString = "Prøvebageren <b>", confidence = 0.9 },
             TransactionDate = new { valueDate = "2026-01-03", confidence = 0.9 }, Total = Money(100m),
             Items = new { valueArray = new[] { Line("Kage", 40m) } } },
+        // The two halves of one long receipt, with two shared lines.
+        "top" => new { MerchantName = new { valueString = "Testmarkedet", confidence = 0.96 },
+            TransactionDate = new { valueDate = "2026-01-05", confidence = 0.95 },
+            Items = new { valueArray = new[] { Line("Havregryn", 10m), Line("Banan", 8m), Line("Ost", 32m) } } },
+        "bottom" => new { Total = Money(65m), Items = new { valueArray = new[] { Line("Banan", 8m), Line("Ost", 32m), Line("Te", 15m) } } },
+        "refund" => new { MerchantName = new { valueString = "Testmarkedet", confidence = 0.96 },
+            TransactionDate = new { valueDate = "2026-01-07", confidence = 0.95 }, Total = Money(-25m),
+            Items = new { valueArray = new[] { Line("Retur vare", -25m) } } },
+        "pdf" => new { MerchantName = new { valueString = "Testforsikring", confidence = 0.96 },
+            TransactionDate = new { valueDate = "2026-01-08", confidence = 0.95 }, Total = Money(200m),
+            Items = new { valueArray = new[] { Line("Præmie", 200m) } } },
         _ => new { Items = new { valueArray = new[] { Line("Ulæselig vare", null) } } }
     };
 
@@ -91,6 +106,7 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         {
             if (ThrottleNext > 0) { ThrottleNext--; return Busy(); }
             var bytes = await req.Content!.ReadAsByteArrayAsync(ct);
+            Sent.Add(bytes);
             shown = Encoding.UTF8.GetString(bytes).Split('|')[^1];
             var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
             accepted.Headers.Add("Operation-Location", (ForeignOperation ? "https://other.invalid/" : Endpoint)

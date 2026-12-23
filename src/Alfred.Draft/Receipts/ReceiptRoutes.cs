@@ -39,11 +39,15 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     const string Files = "https://www.googleapis.com/drive/v3/files";
     readonly MemoryCache handles = new(new MemoryCacheOptions { SizeLimit = 2000 });
     static readonly string[] Types = ["image/jpeg","image/png","image/webp","image/gif"];
+    // Files that can be imported and read. The direct folder view previews only the types above.
+    static readonly string[] Readable = [..Types,"image/heic","image/heif","image/tiff","image/bmp","application/pdf"];
+    // Photos of any realistic size are fetched whole and shrunk for reading.
+    const int MaximumDownload = 100*1024*1024;
     static bool Valid(string? id) => id != null && Regex.IsMatch(id, @"\A[A-Za-z0-9_-]{1,256}\z");
     public static ReceiptDrive Configure()
     {
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false })
-        { MaxResponseContentBufferSize = 16*1024*1024, Timeout = TimeSpan.FromSeconds(25) };
+        { MaxResponseContentBufferSize = MaximumDownload, Timeout = TimeSpan.FromSeconds(100) };
         try
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Alfred","Drive");
@@ -109,7 +113,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     public async Task<List<DriveImage>> Images(CancellationToken ct)
     {
         if (!Valid(folder)) throw new InvalidOperationException();
-        var query = $"'{folder}' in parents and trashed = false and mimeType contains 'image/'";
+        var query = $"'{folder}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/pdf')";
         var path = $"?q={Uri.EscapeDataString(query)}&pageSize=100&orderBy=createdTime&fields=nextPageToken,files(id,name,mimeType,headRevisionId,md5Checksum)";
         var images = new List<DriveImage>();
         string? next = null;
@@ -144,7 +148,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         using var doc = await JsonDocument.ParseAsync(await metadata.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
         var data = doc.RootElement;
         var type = data.GetProperty("mimeType").GetString();
-        if (!Types.Contains(type) || data.GetProperty("trashed").GetBoolean() ||
+        if (!Readable.Contains(type) || data.GetProperty("trashed").GetBoolean() ||
             !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==folder)) return null;
         using var image = await Get($"/{id}?alt=media",ct);
         if (image.Content.Headers.ContentType?.MediaType != type) return null;

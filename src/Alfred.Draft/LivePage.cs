@@ -108,6 +108,19 @@ public static class LivePage
         dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0 0 12px;align-items:baseline}
         dt{color:#536988}dd{margin:0}
         dd.total{font-size:23px;font-weight:600}
+        .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+        .tabs a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:6px;background:white;font-weight:550;text-decoration:none}
+        .tabs a[aria-current]{background:#2159b6;color:white}
+        .count{min-width:24px;padding:1px 7px;border-radius:12px;background:#e1eaff;color:#164796;font-size:12px;text-align:center}
+        ul.photos,ol.photos{list-style:none;padding:0;margin:8px 0 16px;align-items:start}
+        .photos li:has(:checked){outline:3px solid #1556c7}
+        .photos li p{margin:4px 0;font-size:14px}
+        .photos label.check{align-items:center;min-height:44px;margin:0}
+        .document{display:grid;place-items:center;height:280px;margin-bottom:8px;background:#edf3fa;font-weight:600}
+        .choices{list-style:none;padding:0;margin:0}
+        .choices li{margin-bottom:8px}
+        details form{margin-top:12px}
+        summary{cursor:pointer;font-weight:550;min-height:28px}
         @media(max-width:680px){
         .detail{grid-template-columns:minmax(0,1fr)}
         .detail.read .photo{grid-column:auto;grid-row:auto}
@@ -116,7 +129,7 @@ public static class LivePage
         .receipts thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
         .receipts table,.receipts tbody,.receipts tr{display:block}
         .receipts tr{padding:10px 12px;border-bottom:1px solid #e1e9fa}
-        .receipts td{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:2px 0;border:0;text-align:left;font-size:13px}
+        .receipts td{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;padding:2px 0;border:0;text-align:left;font-size:13px}
         .receipts td:before{content:attr(data-label) / '';color:#536988}
         .receipts td:first-child{display:block;margin-bottom:4px;font-size:14px;font-weight:600}
         .receipts td:first-child:before{content:none}

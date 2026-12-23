@@ -78,8 +78,8 @@ static class Checks
             Require(reading is { Merchant: "Testkøbmanden", Total: 37.50m, Currency: "DKK", ReviewState: "Pending" });
             Require(reading.PurchaseDate == new DateOnly(2026, 1, 2));
             var receipt = await db.Receipts.SingleAsync();
-            // Unconfirmed: no current reviewed version and no bank link.
-            Require(receipt is { GroupingState: "Pending", CurrentExtractionId: null, PostingId: null });
+            // A complete reading that adds up is accepted automatically. No posting fits, so no bank link.
+            Require(receipt is { GroupingState: "Auto", CurrentExtractionId: not null, PostingId: null });
             Require(await db.ReceiptLines.CountAsync() == 2 && await db.ExtractionInputs.CountAsync() == 1);
             Require((await db.ReceiptImages.SingleAsync(i => i.ReceiptImageId == a)) is { Status: "Read", Position: 1 });
         }
@@ -93,14 +93,16 @@ static class Checks
         {
             Require(await db.ReceiptImages.CountAsync() == 4 && await db.ReceiptImages.CountAsync(i => i.IsCurrent) == 3);
             Require(await db.ImageExtractions.CountAsync() == 1);
-            Require((await db.Receipts.SingleAsync()).GroupingRevision == 2);
+            Require(await db.Receipts.SingleAsync() is { GroupingRevision: 2, GroupingState: "Pending", CurrentExtractionId: null, PostingId: null });
             Require(await db.ReceiptImages.AnyAsync(i => i.FileName == "Omdøbt.png" && i.Status == "Pending"));
         }
 
-        // Changed, oversized and unsupported files are never submitted and use no quota.
+        // Changed, unreadable and oversized PDF files are never submitted and use no quota.
         await reset(); options.Enabled = true;
-        drive.Files.Add(FakeDrive.Image("g", "Animation.gif", mime: "image/gif"));
-        drive.Files.Add(FakeDrive.Image("big", "Stor.png") with { Bytes = new byte[4_000_001] });
+        drive.Files.Add(FakeDrive.Raw("g", "Ødelagt.png", "image/png", [1, 2, 3]));
+        var oversized = new byte[4_000_001];
+        "%PDF-1.7"u8.CopyTo(oversized);
+        drive.Files.Add(FakeDrive.Raw("big", "Stor.pdf", "application/pdf", oversized));
         await client.PostAsync("/live/receipts/import", null);
         Require((await Send(await Id("g"))).StatusCode == HttpStatusCode.UnprocessableEntity);
         Require((await Send(await Id("big"))).StatusCode == HttpStatusCode.UnprocessableEntity);
