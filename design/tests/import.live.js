@@ -78,6 +78,9 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await noIdentifiers(page)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
  expect((await request.post('http://127.0.0.1:53218/test/partial/false')).status()).toBe(200)
+ // Renewal must also work from a filtered or paged address.
+ await page.getByRole('button',{name:'Søg'}).click()
+ expect(new URL(page.url()).search).not.toBe('')
  await connect(page,'Forny samtykke')
  await page.getByRole('link',{name:/Budget/}).click()
  await expect(page.getByText('Side to')).toBeVisible()

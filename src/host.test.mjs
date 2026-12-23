@@ -42,10 +42,18 @@ test('live hub is private and independent from the synthetic demo', async t => {
   assert.equal(response.headers.get('referrer-policy'),'no-referrer');
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.match(await response.text(), /href="\/live\/receipts"/);
+  // Forms must send their Origin from bank and receipt pages, while the callback code never becomes a referrer.
+  for (const [path, policy] of [['/live/bank','strict-origin'],['/live/bank/accounts/1?page=2','strict-origin'],
+    ['/live/receipts','strict-origin'],['/live/receipts/import','strict-origin'],['/live/receipts/1?from=list','strict-origin'],
+    ['/live/bank/callback?code=synthetic','no-referrer']]) {
+    assert.equal((await fetch(url+path)).headers.get('referrer-policy'),policy,path);
+  }
   assert.equal((await fetch(url+'/live/bank',{method:'POST',headers:{Origin:'https://other.invalid'}})).status,403);
-  // Form posts need a same-origin referrer policy, or browsers send a null Origin that is refused.
-  assert.equal((await fetch(url+'/live/receipts/import')).headers.get('referrer-policy'),'same-origin');
-  assert.equal((await fetch(url+'/live/receipts/1/analyze',{method:'POST',headers:{Origin:'https://other.invalid'}})).status,403);
+  for (const path of ['/live/receipts/import','/live/receipts/1/analyze']) {
+    for (const origin of ['https://other.invalid','null']) {
+      assert.equal((await fetch(url+path,{method:'POST',headers:{Origin:origin}})).status,403,path+' '+origin);
+    }
+  }
   const cloud = await launch(t,'demo',owner);
   for(const path of ['/live','/live/bank','/live/receipts']){
     assert.equal((await fetch(cloud+path)).status,403);

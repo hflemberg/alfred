@@ -35,6 +35,8 @@ async Task Reset()
     drive.Reset(); azure.Reset(); drive.Requests.Clear(); options.Enabled = false; options.MonthlyLimit = 450;
     app.Services.GetRequiredService<DocumentAnalyzer>().Resume();
 }
+// The production guard, so a browser form that loses its Origin header fails here too.
+app.UseOwnerGuard(azure: false, local: true, owner: null);
 app.MapReceiptRoutes();
 
 if (browser)
@@ -53,6 +55,7 @@ try
     app.Urls.Add("http://127.0.0.1:0");
     await app.StartAsync();
     using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+    client.DefaultRequestHeaders.Add("Origin", app.Urls.First());
     await Checks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, logs, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading and safety checks passed.");

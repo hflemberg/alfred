@@ -19,7 +19,8 @@ using var key = RSA.Create(2048);
 var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> {
     ["Alfred:Database"] = connectionString, ["Bank:ApplicationId"] = Guid.NewGuid().ToString(),
     ["Bank:PrivateKey"] = key.ExportPkcs8PrivateKeyPem(), ["Bank:RedirectUri"] = "https://localhost/live/bank/callback" }).Build();
-var bank = new Fake();
+var clock = new Clock();
+var bank = new Fake(clock);
 
 // A new provider instance per call stands in for a restart or redeployment.
 ServiceProvider Host()
@@ -27,6 +28,7 @@ ServiceProvider Host()
     var services = new ServiceCollection();
     services.AddLogging();
     services.AddAlfredData(settings, cloud: false);
+    services.AddSingleton<TimeProvider>(clock);
     services.AddSingleton(_ => new EnableBanking(settings, bank));
     services.AddSingleton<BankStore>();
     return services.BuildServiceProvider();
@@ -220,46 +222,106 @@ try
     }
     Require(BankStore.ExpiresSoon((await store.Connections(default)).Single(), DateTime.UtcNow));
 
-    // A bank rejecting the long period falls back to 89 days.
-    bank.RejectLongPeriod = true;
-    bank.Requests.Clear();
-    await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, (DateTime?)null));
-    await Due();
-    Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
-    Require(bank.Requests.Any(r => r.Contains($"date_from={DateTime.UtcNow.AddDays(-89):yyyy-MM-dd}")));
-
     async Task<string> AccountPage(params (string Key, string Value)[] query) => (await SavedBankPages.Postings(factory, accountId,
         new QueryCollection(query.ToDictionary(q => q.Key, q => new Microsoft.Extensions.Primitives.StringValues(q.Value))), default)).Html;
-    async Task Renew()
+    async Task Consented()
     {
         bank.Requests.Clear();
         await store.SaveConsent("Testbank", Consent(), DateTime.UtcNow.AddDays(90), default);
-        Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
     }
+    async Task Run(string expected = BankStore.Connected)
+    {
+        Require(await store.Sync(id, default));
+        Require((await store.Connections(default)).Single().Status == expected, expected);
+    }
+    async Task Renew() { await Consented(); await Run(); }
     bool AskedLongest() => bank.Requests.Any(r => r.Contains("strategy=longest"));
+    async Task<Account> Stored() { await using var db = Db(); return await db.Accounts.AsNoTracking().SingleAsync(); }
+    async Task<bool> HasOld() { await using var db = Db(); return await db.Postings.AnyAsync(p => p.Description == "Gammel post"); }
     const string Incomplete = "Historikken kan være ufuldstændig";
 
-    // Short history is recorded and shown, and the next consent asks for the long period again.
-    Require((await AccountPage()).Contains(Incomplete));
-    bank.RejectLongPeriod = false;
+    // The first import fails and succeeds hours later: the bank now returns 90 days, so history is flagged as short.
+    bank.Older = true;
+    await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, (DateTime?)null));
+    await Consented();
+    bank.Fail = "ASPSP_ERROR";
+    await Run(BankStore.Failed);
+    bank.Fail = null;
+    clock.Advance(TimeSpan.FromHours(6));
+    await Due();
+    bank.Requests.Clear();
+    await Run();
+    Require(AskedLongest() && !await HasOld());
+    Require((await Stored()).HistoryShort && (await AccountPage()).Contains(Incomplete));
+
+    // The next consent asks for the long period again, and a prompt import reads all of it.
     await Renew();
-    Require(AskedLongest() && !(await AccountPage()).Contains(Incomplete));
-    // A complete history is not requested again.
-    await Renew();
+    Require(AskedLongest() && await HasOld());
+    Require(!(await Stored()).HistoryShort && !(await AccountPage()).Contains(Incomplete));
+    // Daily runs after that stay incremental.
+    await Due();
+    bank.Requests.Clear();
+    await Run();
     Require(!AskedLongest());
 
+    // Every new consent asks again, also for complete accounts. A late run that overlaps saved history leaves no hole.
+    await Consented();
+    clock.Advance(TimeSpan.FromHours(2));
+    await Run();
+    Require(AskedLongest() && !(await Stored()).HistoryShort);
+
     // A gap longer than the bank allows falls back to 89 days instead of failing on every run.
-    await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, DateTime.UtcNow.AddDays(-200)));
-    bank.RejectOldDates = true;
-    bank.Requests.Clear();
+    clock.Advance(TimeSpan.FromDays(100));
     await Due();
-    Require(await store.Sync(id, default) && (await store.Connections(default)).Single().Status == BankStore.Connected);
-    Require(bank.Requests.Any(r => r.Contains($"date_from={DateTime.UtcNow.AddDays(-89):yyyy-MM-dd}")));
-    await using (var db = Db()) Require((await db.Accounts.SingleAsync()).SyncedUtc > DateTime.UtcNow.AddMinutes(-5));
-    Require((await AccountPage()).Contains(Incomplete));
-    bank.RejectOldDates = false;
+    bank.Requests.Clear();
+    await Run();
+    Require(!AskedLongest() && bank.Requests.Any(r => r.Contains($"date_from={clock.Now.AddDays(-89):yyyy-MM-dd}")));
+    Require((await Stored()) is { HistoryShort: true } stored && stored.SyncedUtc > clock.Now.AddMinutes(-5));
+
+    // The same hole after a new consent whose import runs late.
     await Renew();
-    Require(AskedLongest() && !(await AccountPage()).Contains(Incomplete));
+    Require(!(await Stored()).HistoryShort);
+    clock.Advance(TimeSpan.FromDays(100));
+    await Consented();
+    clock.Advance(TimeSpan.FromHours(2));
+    await Run();
+    Require(AskedLongest() && (await Stored()).HistoryShort);
+    await Renew();
+    bank.Older = false;
+
+    // An import where no row can be read does not count as synchronized.
+    bank.OnlyBadRows = true;
+    var before = await Stored();
+    var succeeded = (await store.Connections(default)).Single().LastSuccessUtc;
+    await Due();
+    await Run(BankStore.Failed);
+    Require((await Stored()).SyncedUtc == before.SyncedUtc && (await Stored()).SkippedRows > 0);
+    Require((await store.Connections(default)).Single().LastSuccessUtc == succeeded);
+    await Consented();
+    await Run(BankStore.Failed);
+    bank.OnlyBadRows = false;
+    await Due();
+    bank.Requests.Clear();
+    await Run();
+    Require(AskedLongest() && (await Stored()).SyncedUtc > before.SyncedUtc && (await Stored()).SkippedRows == 0);
+
+    // References differing only in letter case or trailing space are separate postings and replay cleanly.
+    bank.CaseReferences = true;
+    async Task<int> Cased() { await using var db = Db(); return await db.Postings.CountAsync(p => p.Description == "Sag"); }
+    for (var run = 0; run < 2; run++)
+    {
+        await Due();
+        await Run();
+        Require(await Cased() == 3);
+    }
+    bank.CaseReferences = false;
+    int saved;
+    await using (var db = Db())
+    {
+        await db.Postings.Where(p => p.Description == "Sag" || p.Description == "Gammel post").ExecuteDeleteAsync();
+        saved = await db.Postings.CountAsync();
+    }
+    Require(saved == 4);
 
     // Unreadable and other-currency rows are skipped and counted; the balance and other postings are saved.
     await using (var db = Db()) await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.Balance, (decimal?)null));
@@ -319,21 +381,37 @@ sealed class Logs : ILoggerProvider, ILogger
     public void Dispose() { }
 }
 
-sealed class Fake : HttpMessageHandler
+sealed class Clock : TimeProvider
+{
+    TimeSpan offset;
+    public void Advance(TimeSpan by) => offset += by;
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + offset;
+    public DateTime Now => GetUtcNow().UtcDateTime;
+}
+
+// Behaves as documented at https://enablebanking.com/docs/faq: strategy=longest returns what is available without
+// a period error, and many banks limit history to 90 days once about an hour has passed since authorization.
+sealed class Fake(Clock clock) : HttpMessageHandler
 {
     public List<string> Requests = [];
     public int Generation = 1;
     public string Status = "AUTHORIZED";
     public string? Fail, Booked;
-    public bool RejectLongPeriod, RejectOldDates, BadRows;
+    public bool Older, BadRows, OnlyBadRows, CaseReferences;
+    DateTime authorized = clock.Now;
+    bool Limited => clock.Now - authorized > TimeSpan.FromHours(1);
     public string? State, SessionsFail;
     public Func<Task>? BeforeTransactions;
     string Uid => "secret-uid-" + Generation;
 
-    public JsonNode Session() => JsonSerializer.SerializeToNode(new {
+    public JsonNode Session()
+    {
+        authorized = clock.Now;
+        return JsonSerializer.SerializeToNode(new {
         session_id = "secret-session-" + Generation,
         accounts = new[] { new { uid = Uid, identification_hash = "secret-hash", product = "Lønkonto", currency = "DKK",
             account_id = new { iban = "DK0000000000000001" } } } })!;
+    }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
@@ -355,9 +433,9 @@ sealed class Fake : HttpMessageHandler
         if (url == $"/accounts/{Uid}/balances") return Reply(new { balances = new[] { new { balance_type = "CLBD", balance_amount = new { amount = "1000.20", currency = "DKK" } } } });
         if (!url.StartsWith($"/accounts/{Uid}/transactions")) throw new Exception("Unexpected request");
         if (Fail != null) return Reply(new { error = Fail }, HttpStatusCode.BadRequest);
-        if (RejectLongPeriod && url.Contains("strategy=longest")) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
-        if (RejectOldDates && DateOnly.ParseExact(url.Split("date_from=")[1][..10], "yyyy-MM-dd")
-            < DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-89))) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
+        var longest = url.Contains("strategy=longest");
+        if (!longest && Limited && DateOnly.ParseExact(url.Split("date_from=")[1][..10], "yyyy-MM-dd")
+            < DateOnly.FromDateTime(clock.Now.AddDays(-89))) return Reply(new { error = "WRONG_TRANSACTIONS_PERIOD" }, HttpStatusCode.UnprocessableEntity);
         if (BeforeTransactions != null) await BeforeTransactions();
         if (url.Contains("continuation_key=next"))
         {
@@ -370,9 +448,13 @@ sealed class Fake : HttpMessageHandler
                 rows.Add(Row("secret-amount", "Udenlandsk", "ukendt"));
                 rows.Add(new { entry_reference = "secret-shape", status = "BOOK", booking_date = "2026-01-02", transaction_amount = "5.00" });
             }
+            if (OnlyBadRows) rows = [new { entry_reference = "secret-bad", status = "BOOK", booking_date = "2026-01-02", transaction_amount = "5.00" }];
             return Reply(new { transactions = rows });
         }
-        return Reply(new { continuation_key = "next", transactions = new[] {
-            Row("r1", "Testbutik", "12.34"), Row("r2", "Arbejdsgiver", "500.00", "CRDT"), Row(null, "Kaffe", "25.00") } });
+        if (OnlyBadRows) return Reply(new { continuation_key = "next", transactions = Array.Empty<object>() });
+        var first = new List<object> { Row("r1", "Testbutik", "12.34"), Row("r2", "Arbejdsgiver", "500.00", "CRDT"), Row(null, "Kaffe", "25.00") };
+        if (Older && longest && !Limited) first.Add(Row("old", "Gammel post", "7.00"));
+        if (CaseReferences) first.AddRange([Row("Ab-1", "Sag", "1.00"), Row("aB-1", "Sag", "2.00"), Row("Ab-1 ", "Sag", "3.00")]);
+        return Reply(new { continuation_key = "next", transactions = first });
     }
 }

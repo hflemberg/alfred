@@ -20,8 +20,9 @@ With `Alfred__Database` set, the consent is stored and accounts, balances and bo
 - Alfred asks for the longest consent the bank offers, at most 180 days. The bank page and Egne data show a renewal notice from 14 days before expiry and after expiry or revocation. Only the owner's Forny samtykke action starts a new authorization.
 - A background job checks every five minutes and synchronizes each connection every 24 hours, using a database lease. Missed runs coalesce into one. Failures retry after six hours and keep saved data.
 - Accounts are matched on the provider's identification hash and transactions on `entry_reference`, so renewal and replay do not duplicate rows. Rows without a reference are matched on their content and their order among identical rows. A bank that later rewrites such a row would produce a duplicate.
-- When the bank refuses the period, at first import or after a long pause, Alfred takes the last 89 days. It records the short history and asks for the long period again after the next consent.
-- Rows that cannot be read or use another currency than the account are left out and counted. The account page shows the count, and the next consent reads everything again.
+- Every consent asks for the long history (`strategy=longest`) until one import succeeds. The bank returns what it has without reporting a shortened period, and many banks give only 90 days once about an hour has passed. An import that runs later is flagged as possibly short, unless complete saved history overlaps those 90 days.
+- After a long pause the bank may refuse the incremental period. Alfred then takes the last 89 days and records the hole.
+- Rows that cannot be read or use another currency than the account are left out and counted. The account page shows the count, and the next consent reads everything again. A run where no row can be read fails and does not move the synchronization point.
 - A failed bank request logs exception type, provider status and error code only.
 - Pending items are not imported. Category rules are not applied yet. There is no in-app disconnect. Revoke at the bank to stop access.
 
