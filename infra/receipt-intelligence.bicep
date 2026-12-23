@@ -2,7 +2,7 @@ targetScope = 'resourceGroup'
 
 // Deploy only to rg-alfred-test after creating the test site's system identity.
 param siteName string
-@description('Lets the owner send single images for reading. Keep false until the owner has approved it.')
+@description('Lets the app read every imported photo and PDF in the background, and on request. Keep false until the owner turns it on.')
 param analysisEnabled bool = false
 var accountName = 'alfred-receipts-test-${uniqueString(resourceGroup().id)}'
 var userRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a97b65f3-24c7-4388-baec-2e87135dc908')

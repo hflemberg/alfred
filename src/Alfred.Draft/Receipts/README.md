@@ -17,12 +17,19 @@ See [App Service identity](https://learn.microsoft.com/en-us/azure/app-service/o
 
 ## Imported receipts
 
-With a database configured, `/live/receipts` lists imported images and the direct folder view moves to `/live/receipts/drive`.
+With a database configured, `/live/receipts` shows the accepted receipts, `/live/receipts/unidentified` the other files, and the direct folder view moves to `/live/receipts/drive`.
 
-- **Hent billedliste fra Drev** stores one reference per file revision. It downloads no image. Repeating it adds nothing. A rename updates the name. A new revision replaces the old row, keeps its readings and suspends the receipt's review state and bank link. Files removed from the folder keep their rows.
-- Reading is off by default. It needs `ALFRED_DOCUMENT_ENDPOINT`, `ALFRED_RECEIPT_ANALYSIS=enabled` and the app's managed identity, so it never runs locally. Each image then needs its own ticked confirmation. There is no background or bulk processing.
-- One JPEG or PNG of at most 4 MB is sent at a time, with at least two seconds between calls. A `Retry-After` pauses further sends. `ALFRED_RECEIPT_MONTHLY_LIMIT` (default 450, at most 500) caps submissions per UTC month, counted in `ReceiptSubmission`. A call that Azure rejects, throttles or fails to read still counts, because it left the server. Only images stopped before sending are not counted. Calls made outside the app are not counted.
-- The raw result, store, date, total and lines are stored as an unconfirmed one-photo receipt. The result is then deleted from Document Intelligence. A failed deletion is logged with its status code or error type only; the service removes results after 24 hours.
+- **Hent billedliste fra Drev** stores one reference per file revision of every image and PDF. It downloads no file. A rename updates the name. A new revision replaces the old row, keeps its readings and suspends the receipt's review state and bank link.
+- Reading is off by default. It needs `ALFRED_DOCUMENT_ENDPOINT`, `ALFRED_RECEIPT_ANALYSIS=enabled` and the app's managed identity, so it never runs locally. When on, a background round every 15 minutes imports the folder and reads waiting files, oldest first. A file is sent at most three times automatically; its page still has a send button.
+- With the setting off the round sends and downloads nothing. It still groups and matches what has already been read.
+- JPEG and PNG up to 4 MB are sent unchanged. Larger pictures and HEIC, TIFF, BMP, GIF and WebP are converted to JPEG under 4 MB (Magick.NET). The original on Drive is not changed. A file over 100 MB cannot be fetched. A multi-page TIFF is read as its first page.
+- PDFs are sent as they are, at most 4 MB. The free tier reads two pages; a longer PDF says so and waits for the owner.
+- Calls are at least two seconds apart and `Retry-After` pauses them. `ALFRED_RECEIPT_MONTHLY_LIMIT` (default 450, at most 500) caps pages per UTC month, counted in `ReceiptSubmission`. A call that Azure rejects, throttles or fails to read still counts. Calls made outside the app are not counted.
+- The raw result is kept with the file's reading. It is then deleted from Document Intelligence. A failed deletion is logged with its status code or error type only; the service removes results after 24 hours.
+
+## Grouping and matching
+
+A complete reading that adds up becomes a receipt by itself. Photos that share at least two lines at their boundary, agree on store, date and total and add up together become one receipt. Everything else stays unidentified with its reason, and the owner combines it. On a receipt the owner can reorder, take a photo out, dissolve it, correct its values and set or remove its bank posting. Forms carry the revision they were shown for; an older one is refused. The rules are in [the data model](../../../docs/data-model.md#owner-decisions-2026-12-23).
 
 Run the checks with `dotnet run --project src/Receipt.Tests` (SQL Server LocalDB, synthetic data).
 
