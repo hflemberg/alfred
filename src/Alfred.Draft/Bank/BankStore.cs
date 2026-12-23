@@ -8,17 +8,21 @@ using Microsoft.EntityFrameworkCore;
 
 // Persists the consent and imports accounts, balances and booked transactions.
 public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking api,
-    IDataProtectionProvider protection, ILogger<BankStore> log)
+    IDataProtectionProvider protection, ILogger<BankStore> log, TimeProvider? clock = null)
 {
+    // Banks typically offer the full history only for about an hour after the owner authorizes.
+    static readonly TimeSpan FullHistory = TimeSpan.FromHours(1);
+    readonly TimeProvider time = clock ?? TimeProvider.System;
     public const string Provider = "enablebanking";
     public const string Connected = "Connected", Failed = "Failed", RenewalRequired = "RenewalRequired";
     static readonly TimeSpan Interval = TimeSpan.FromHours(24), Retry = TimeSpan.FromHours(6), Lease = TimeSpan.FromMinutes(10);
     static readonly TimeSpan Warning = TimeSpan.FromDays(14);
     readonly IDataProtector protector = protection.CreateProtector("Alfred.Bank.Session.v1");
 
-    sealed record Session(string Id, Dictionary<string,string> Accounts);
+    sealed record Session(string Id, Dictionary<string,string> Accounts, DateTime ConsentedUtc);
     sealed record Entry(string Key, DateOnly Date, decimal Amount, string Currency, string Description, string? Method);
     sealed class StaleLease : Exception;
+    sealed class UnreadableImport : Exception;
 
     public static bool NeedsRenewal(SourceConnection c, DateTime now) =>
         c.Status == RenewalRequired || c.ConsentUntilUtc <= now;
@@ -37,7 +41,8 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         var shared = response["accounts"]!.AsArray().Where(a => a?["uid"] != null)
             .Select(a => (Data: a!, Id: a!["identification_hash"]?.ToString() ?? a["uid"]!.ToString()))
             .DistinctBy(a => a.Id).ToList();
-        var session = new Session(response["session_id"]!.ToString(), shared.ToDictionary(a => a.Id, a => a.Data["uid"]!.ToString()));
+        var session = new Session(response["session_id"]!.ToString(), shared.ToDictionary(a => a.Id, a => a.Data["uid"]!.ToString()),
+            time.GetUtcNow().UtcDateTime);
         var secret = protector.Protect(JsonSerializer.Serialize(session));
         var until = DateTimeOffset.TryParse(response["access"]?["valid_until"]?.ToString(), CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal, out var provided) ? provided.UtcDateTime : validUntil;
@@ -64,8 +69,6 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 var account = existing.SingleOrDefault(a => a.ExternalAccountId == id);
                 if (account == null) db.Add(account = new Account { ConnectionId = connection.ConnectionId, ExternalAccountId = id, Position = ++position });
                 account.Name = AccountName(data, account.Position);
-                // Only a fresh consent allows the long history, so ask for it again when something is missing.
-                if (account.HistoryShort || account.SkippedRows > 0) account.SyncedUtc = null;
                 if (data["currency"]?.ToString() is { Length: 3 } currency) account.Currency = currency;
             }
             await db.SaveChangesAsync(ct);
@@ -126,7 +129,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             foreach (var account in accounts)
             {
                 if (!session.Accounts.TryGetValue(account.ExternalAccountId!, out var uid)) continue;
-                try { await Import(connectionId, lease, account, Uri.EscapeDataString(uid), ct); }
+                try { await Import(connectionId, lease, account, Uri.EscapeDataString(uid), session.ConsentedUtc, ct); }
                 catch (Exception e) when (IsAccountFailure(e, ct))
                 {
                     status = Failed;
@@ -158,37 +161,39 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
     void Report(Exception e) => log.LogWarning("Bank synchronization error {Type} {Status} {Code}",
         e.GetType().Name, (e as BankApiException)?.Status, (e as BankApiException)?.Code);
 
-    async Task Import(long connectionId, Guid lease, Account account, string uid, CancellationToken ct)
+    async Task Import(long connectionId, Guid lease, Account account, string uid, DateTime consented, CancellationToken ct)
     {
         var balances = (await api.Call($"accounts/{uid}/balances", ct))["balances"]!.AsArray();
         var balance = balances.FirstOrDefault(b => b?["balance_type"]?.ToString() is "CLBD" or "ITBD") ?? balances.FirstOrDefault();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var now = time.GetUtcNow().UtcDateTime;
+        var today = DateOnly.FromDateTime(now);
         List<JsonNode> rows;
         var complete = false;
-        var gap = false;
-        if (account.SyncedUtc is { } synced)
+        bool historyShort;
+        // Every consent reads the long history once, until that import has succeeded.
+        if (account.SyncedUtc is { } synced && synced >= consented)
         {
             var from = DateOnly.FromDateTime(synced).AddDays(-14);
+            historyShort = account.HistoryShort;
             try { rows = await Fetch(uid, from, false, ct); }
             // After a long pause the bank may refuse the whole period. Take what it allows and record the hole.
             catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD" && from < today.AddDays(-89))
             {
                 rows = await Fetch(uid, today.AddDays(-89), false, ct);
-                gap = DateOnly.FromDateTime(synced) < today.AddDays(-89);
+                historyShort |= DateOnly.FromDateTime(synced) < today.AddDays(-89);
             }
         }
         else
         {
-            // A fresh consent allows the longest history. Fall back when the bank rejects the period.
-            try { rows = await Fetch(uid, today.AddYears(-2), true, ct); complete = true; }
-            catch (BankApiException e) when (e.Code is "WRONG_TRANSACTIONS_PERIOD")
-            {
-                rows = await Fetch(uid, today.AddDays(-89), false, ct);
-                gap = true;
-            }
+            // The bank returns what it has for this strategy and does not report a shortened period.
+            rows = await Fetch(uid, today.AddYears(-2), true, ct);
+            complete = now - consented <= FullHistory;
+            // A late read may stop at 90 days. That leaves no hole only when complete saved history reaches into them.
+            historyShort = !complete && !(!account.HistoryShort && account.SyncedUtc >= now.AddDays(-89));
         }
         var (entries, skipped) = Read(rows, account.Currency);
         if (skipped > 0) log.LogWarning("Bank rows skipped {Count}", skipped);
+        var unreadable = entries.Count == 0 && skipped > 0;
         await using var strategyContext = await factory.CreateDbContextAsync(ct);
         await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -203,7 +208,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             {
                 target.Balance = value;
                 target.BalanceType = balance["balance_type"]?.ToString();
-                target.BalanceUtc = DateTime.UtcNow;
+                target.BalanceUtc = now;
                 if (balance["balance_amount"]?["currency"]?.ToString() is { Length: 3 } currency) target.Currency = currency;
             }
             var known = await db.Postings.Where(p => p.AccountId == account.AccountId && p.ExternalPostingId != null)
@@ -218,13 +223,19 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 posting.Description = entry.Description;
                 posting.PaymentMethod = entry.Method;
             }
-            target.SyncedUtc = DateTime.UtcNow;
-            target.HistoryShort = !complete && (gap || target.HistoryShort);
+            // An import with nothing readable is not a synchronization, so the same period is asked for again.
+            if (!unreadable)
+            {
+                target.SyncedUtc = now;
+                target.HistoryShort = historyShort;
+            }
             // A shorter window cannot tell whether earlier rows were recovered, so only a complete read lowers the count.
             target.SkippedRows = complete ? skipped : Math.Max(skipped, target.SkippedRows);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         });
+        // Keeps the balance and the skipped count, but reports the run as failed.
+        if (unreadable) throw new UnreadableImport();
     }
 
     async Task<List<JsonNode>> Fetch(string uid, DateOnly from, bool longest, CancellationToken ct)
@@ -286,9 +297,10 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         var method = row["bank_transaction_code"]?["description"]?.ToString();
         var description = lines.Length > 0 ? lines : party ?? method ?? "";
         // entry_reference is stable per account. transaction_id is not and is ignored.
+        // Always hashed: the database compares text without regard to letter case or trailing spaces.
         var reference = row["entry_reference"]?.ToString();
         var key = !string.IsNullOrEmpty(reference)
-            ? "ref:" + (reference.Length <= 150 ? reference : Hash(reference))
+            ? "ref:" + Hash(reference)
             : "fp:" + Hash(JsonSerializer.Serialize(new object?[] { date, row["value_date"]?.ToString(), amount, currency,
                 lines, row["creditor"]?["name"]?.ToString(), row["debtor"]?["name"]?.ToString(), row["reference_number"]?.ToString() }));
         return new Entry(key, date, amount, currency, Limit(description, 2000), method == null ? null : Limit(method, 400));

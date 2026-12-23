@@ -16,10 +16,7 @@ public sealed class FakeProvider : HttpMessageHandler
         var body = req.Content == null ? default : JsonSerializer.Deserialize<JsonElement>(await req.Content.ReadAsStringAsync(token));
         if (path == "/sessions" && body.GetProperty("code").GetString() == "demo") { Expired = false; sessions++; }
         var uid = "secret-uid-" + sessions;
-        // Partial: the bank refuses old dates and returns one row in another currency.
-        var from = req.RequestUri.Query.Split("date_from=") is [_, var rest] ? DateOnly.ParseExact(rest[..10], "yyyy-MM-dd") : default(DateOnly?);
-        if (Partial && from < DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-89)))
-            return new HttpResponseMessage(HttpStatusCode.UnprocessableEntity){Content=JsonContent.Create(new {error="WRONG_TRANSACTIONS_PERIOD"})};
+        // Partial: one row arrives in another currency.
         var other = new {entry_reference="secret-ref-3", status="BOOK", booking_date="2026-01-03", remittance_information=new[]{"Udenlandsk"}, credit_debit_indicator="DBIT", transaction_amount=new{amount="5.00", currency="EUR"}};
         var more = req.RequestUri.Query.Contains("continuation_key=next");
         object response = path switch {

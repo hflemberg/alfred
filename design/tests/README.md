@@ -50,7 +50,8 @@ Plan written before implementation. Baseline aec100e passed Vitest, 16 design te
 | Filters | Inclusive dates, absolute amount bounds and reset change the visible postings. |
 | Validation and empty result | An invalid date raises an alert and hides results. A search without hits says so. |
 | Refused callback | A wrong state or a cancelled consent returns a retry page, creates no session and stores nothing. A failed exchange logs type, status and error code only. Covered by `src/DataChecks`. |
-| Incomplete import | Short history or unreadable rows show a notice with Forny samtykke on the account page. The other postings stay. A new consent reads the long period again and clears the notice. |
+| Incomplete import | Short history or unreadable rows show a notice with Forny samtykke on the account page, also from a filtered address. The other postings stay. A new consent reads the long period again and clears the notice. |
+| History window | A first import that succeeds hours after consent is flagged as short. Every new consent asks for the long period again. A run with no readable row does not count as synchronized. References differing only in letter case stay apart. Covered by `src/DataChecks` with a fake that limits history as the provider documents. |
 | Amount input | `12,34` and `12.34` mean the same. A misplaced point raises the alert. Covered by `src/DataChecks`. |
 | Consent renewal | An expired session shows an alert with Forny samtykke on the bank page and a notice on Egne data. Saved postings stay visible. Renewing clears both without duplicates. |
 

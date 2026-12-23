@@ -42,6 +42,11 @@ test('live hub is private and independent from the synthetic demo', async t => {
   assert.equal(response.headers.get('referrer-policy'),'no-referrer');
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.match(await response.text(), /href="\/live\/receipts"/);
+  // Forms must send their Origin from filtered bank pages, while the callback code never becomes a referrer.
+  for (const [path, policy] of [['/live/bank','strict-origin'],['/live/bank/accounts/1?page=2','strict-origin'],
+    ['/live/bank/callback?code=synthetic','no-referrer']]) {
+    assert.equal((await fetch(url+path)).headers.get('referrer-policy'),policy,path);
+  }
   assert.equal((await fetch(url+'/live/bank',{method:'POST',headers:{Origin:'https://other.invalid'}})).status,403);
   const cloud = await launch(t,'demo',owner);
   for(const path of ['/live','/live/bank','/live/receipts']){

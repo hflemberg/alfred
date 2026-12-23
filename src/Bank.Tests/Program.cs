@@ -12,14 +12,18 @@ builder.Configuration["Bank:PrivateKey"] = key.ExportPkcs8PrivateKeyPem();
 builder.Configuration["Bank:ApplicationId"] = Guid.NewGuid().ToString();
 builder.Configuration["Bank:RedirectUri"] = $"http://127.0.0.1:{port}/live/bank/callback";
 var provider = new FakeProvider();
+var clock = new Clock();
 if (saved)
 {
     builder.Configuration["Alfred:Database"] = @"Server=(localdb)\MSSQLLocalDB;Database=AlfredBankBrowser;Integrated Security=true";
     builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+    builder.Services.AddSingleton<TimeProvider>(clock);
     builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, provider));
     builder.Services.AddSingleton<BankStore>();
 }
 var app = builder.Build();
+// The same headers and origin check as the application, so forms behave as they do there.
+app.UseOwnerGuard(azure: false, local: true, owner: null);
 if (saved)
 {
     await using var db = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync();
@@ -37,17 +41,27 @@ if (saved)
         await store.SyncDue(ct);
         return Results.Ok();
     });
-    // A run after a long pause where the bank returns less than asked for.
+    // A run long after consent and after a long pause, where the bank may have returned less than it holds.
     app.MapPost("/test/partial/{on:bool}", async (bool on, CancellationToken ct) =>
     {
         provider.Partial = on;
         if (!on) return Results.Ok();
+        clock.Offset = TimeSpan.FromHours(3);
         await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
         await context.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, DateTime.UtcNow.AddDays(-200)), ct);
         await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.NextDueUtc, DateTime.UtcNow.AddMinutes(-1)), ct);
         await store.SyncDue(ct);
+        clock.Offset = TimeSpan.Zero;
+        // The simulated run must not appear to be newer than the next consent.
+        await context.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedUtc, DateTime.UtcNow), ct);
         return Results.Ok();
     });
 }
 app.MapBankRoutes(provider);
 app.Run($"http://127.0.0.1:{port}");
+
+sealed class Clock : TimeProvider
+{
+    public TimeSpan Offset;
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + Offset;
+}
