@@ -52,6 +52,8 @@ There is no production environment, so your data is in Azure Test. It is copied 
 
 ### Receipt pictures
 
+The grid shows Drive's own small renditions and the viewer and receipt pages larger ones. The original is fetched when the picture on a file page is opened, and for reading. Your browser keeps the renditions privately for a day, also after you sign out; other pages are not kept.
+
 Pictures are read from Google Drive with the same code as in Azure, read-only, as the same service account. Azure proves its identity with its managed identity; on the PC your own Google sign-in stands in for it. No key is created or stored. `Copy-RealData.ps1` saves the folder and account names in `%LOCALAPPDATA%\Alfred\Local\drive.json`.
 
 Until the following is done once, pictures are unavailable locally. It installs software and grants your Google account one role on the receipt service account, so decide first.
