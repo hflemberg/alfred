@@ -1,4 +1,4 @@
-# Bank preview
+# Bank connection
 
 Use [Enable Banking registration](https://enablebanking.com/docs/api/quick-start/) with account information access only. Test in sandbox first. Restricted production requires [linking your accounts](https://enablebanking.com/docs/api/linked-accounts) separately before the owner can initiate consent in Alfred. Check terms and charges before production use.
 
@@ -8,16 +8,16 @@ Register the precise callback for that deployment, for example `https://127.0.0.
 ./infra/Set-Bank.ps1 -ApplicationId (Read-Host 'Application ID') -PrivateKeyPath (Read-Host 'Path to private PEM')
 ```
 
-Launch the local preview from the same shell on loopback port 5188. For Azure use protected settings `Bank__ApplicationId`, `Bank__RedirectUri` and a Key Vault reference for `Bank__PrivateKey` (PEM). Disable request logging that captures query strings in any reverse proxy. Never copy secrets or callback query strings to chat, issues or logs. Local loopback assumes a trusted single-user machine.
+The script also points `Alfred__Database` at LocalDB; migrate it, then launch the local preview from the same shell on loopback port 5188. For Azure use protected settings `Bank__ApplicationId`, `Bank__RedirectUri` and a Key Vault reference for `Bank__PrivateKey` (PEM). Disable request logging that captures query strings in any reverse proxy. Never copy secrets or callback query strings to chat, issues or logs. Local loopback assumes a trusted single-user machine.
 
-Visit `/live/bank`, select the institution as listed in the Danish provider directory, then approve only an expected bank redirect. No payments are requested. Consider the bank's consent screen authoritative. A callback requires a matching single-use browser state within ten minutes.
+Open `/indstillinger`, select the institution as listed in the Danish provider directory, then approve only an expected bank redirect. No payments are requested. Consider the bank's consent screen authoritative. A callback requires a matching single-use browser state within ten minutes.
 
 ## Saved connection
 
-With `Alfred__Database` set, the consent is stored and accounts, balances and booked transactions are imported into SQL.
+The consent is stored and accounts, balances and booked transactions are imported into SQL.
 
 - The provider session is encrypted with ASP.NET Data Protection. Its key ring lives in SQL, wrapped by the Key Vault key in `Alfred__DataProtectionKey` on Azure and by Windows DPAPI locally.
-- Alfred asks for the longest consent the bank offers, at most 180 days. The accounts and the start page show a renewal notice from 14 days before expiry and after expiry or revocation. Only the owner's Forny samtykke action starts a new authorization.
+- Alfred asks for the longest consent the bank offers, at most 180 days. The accounts and the start page show a renewal notice from 14 days before expiry and after expiry or revocation, linking to the settings. Only the owner's Forny samtykke action there starts a new authorization.
 - A background job checks every five minutes and synchronizes each connection every 24 hours, using a database lease. Missed runs coalesce into one. Failures retry after six hours and keep saved data.
 - An account's default name is the provider's `details` (the account description, set by the account holder or the bank), else `product` (the kind of account, often the same for many), else `name` (the holder), followed by the last four digits of the IBAN. It is read at each consent. Enable Banking has [no separate field for a nickname](https://enablebanking.com/docs/api/reference/), and whether a bank puts the owner's own name in `details` is the bank's choice. The owner's own names and groups are stored apart and survive every consent.
 - Accounts are matched on the provider's identification hash, or another hash it lists for the account, and transactions on `entry_reference`, so renewal and replay do not duplicate rows. Rows without a reference are matched on their content and their order among identical rows. A bank that later rewrites such a row would produce a duplicate.
@@ -36,10 +36,6 @@ $env:Alfred__Database = 'Server=(localdb)\MSSQLLocalDB;Database=Alfred;Integrate
 dotnet run --project src/Alfred.Draft -- --migrate true
 ```
 
-## Preview without a database
-
-Without `Alfred__Database` the consent asks for one day, the in-memory account view expires after 30 minutes or process restart and shows the first page of the past 30 days. Closing the view does not revoke bank consent.
-
 ## Tests
 
-`dotnet run --project src/DataChecks` needs SQL Server LocalDB. In `design/tests` run `npx playwright test --config bank.config.js` for the preview and `--config import.config.js` for the saved connection. Both use a generated key and a fake HTTP handler and never request real bank data.
+`dotnet run --project src/DataChecks` needs SQL Server LocalDB. In `design/tests` run `npx playwright test --config import.config.js` for the connection. It uses a generated key and a fake HTTP handler and never request real bank data.

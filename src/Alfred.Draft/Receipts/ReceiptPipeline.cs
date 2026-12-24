@@ -77,19 +77,11 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         await editing.WaitAsync(ct);
         try
         {
-            var files = await drive.Images(ct);
-            var folder = drive.Folder!;
+            var folder = await Folder(ct) ?? throw new InvalidOperationException();
+            var files = await drive.Images(folder, ct);
             return await Write(async db =>
             {
-                var connection = await db.SourceConnections.SingleOrDefaultAsync(c => c.Provider == Provider, ct);
-                if (connection == null)
-                {
-                    db.Add(connection = new SourceConnection { Provider = Provider, ExternalId = "receipts", Name = "Google Drev", Status = "Connected" });
-                    await db.SaveChangesAsync(ct);
-                }
-                var setting = await db.ReceiptSettings.SingleOrDefaultAsync(ct);
-                if (setting == null) db.Add(setting = new ReceiptSetting { ConnectionId = connection.ConnectionId });
-                setting.FolderId = folder;
+                var (connection, _) = await Source(db, ct);
                 var known = (await db.ReceiptImages.Where(i => i.ConnectionId == connection.ConnectionId).ToListAsync(ct))
                     .GroupBy(i => i.FileId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
                 int added = 0, replaced = 0;
@@ -149,6 +141,48 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         }
         finally { editing.Release(); }
     }
+
+    // Where new pictures come from: the owner's choice, else the configured folder.
+    public async Task<string?> Folder(CancellationToken ct)
+    {
+        if (drive.Folder is not { } configured) return null;
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.ReceiptSettings.Select(s => s.FolderId).SingleOrDefaultAsync(ct) is { Length: > 0 } chosen ? chosen : configured;
+    }
+
+    // Only a folder the service account can see may be chosen. What is already imported stays as it is.
+    public async Task<bool> ChooseFolder(string folder, CancellationToken ct)
+    {
+        if ((await drive.Folders(ct)).All(f => f.Id != folder)) return false;
+        await editing.WaitAsync(ct);
+        try
+        {
+            return await Write(async db =>
+            {
+                var (_, setting) = await Source(db, ct);
+                setting.FolderId = folder == drive.Folder ? "" : folder;
+                return true;
+            }, ct);
+        }
+        finally { editing.Release(); }
+    }
+
+    // The one source of pictures and its setting, made when first needed.
+    static async Task<(SourceConnection, ReceiptSetting)> Source(AlfredDb db, CancellationToken ct)
+    {
+        var connection = await db.SourceConnections.SingleOrDefaultAsync(c => c.Provider == Provider, ct);
+        if (connection == null)
+        {
+            db.Add(connection = new SourceConnection { Provider = Provider, ExternalId = "receipts", Name = "Google Drev", Status = "Connected" });
+            await db.SaveChangesAsync(ct);
+        }
+        var setting = await db.ReceiptSettings.SingleOrDefaultAsync(ct);
+        if (setting == null) db.Add(setting = new ReceiptSetting { ConnectionId = connection.ConnectionId });
+        return (connection, setting);
+    }
+
+    // A file is only fetched while it is in the folder it was imported from.
+    string From(ReceiptImage file) => file.FolderId is { Length: > 0 } folder ? folder : drive.Folder ?? "";
 
     // One file the owner asked for, followed by grouping and matching.
     public async Task<AnalyzeOutcome> Analyze(long imageId, CancellationToken ct)
@@ -253,7 +287,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             try
             {
                 (byte[] Bytes, string Type)? downloaded;
-                try { downloaded = await drive.Content(image.FileId, ct); }
+                try { downloaded = await drive.Content(image.FileId, From(image), ct); }
                 catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     Report(e);
@@ -387,7 +421,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var file = await db.ReceiptImages.AsNoTracking().SingleOrDefaultAsync(i => i.ReceiptImageId == imageId && i.IsCurrent, ct);
-        if (file == null || await drive.Find(file.FileId, ct) is not { } found) return null;
+        if (file == null || await drive.Find(file.FileId, From(file), ct) is not { } found) return null;
         if (found.Type == "application/pdf") side = 0;
         (byte[] Bytes, string Type) picture;
         var key = (file.FileId, file.Revision, file.ContentHash, side);
@@ -423,7 +457,6 @@ public static class ReceiptPipelineSetup
     // Needs saved data. The analyzer exists only in Azure, where the app identity signs in without keys.
     public static void AddReceiptPipeline(this IServiceCollection services, IConfiguration config, bool cloud)
     {
-        if (string.IsNullOrWhiteSpace(config["Alfred:Database"])) return;
         services.AddSingleton(ReceiptOptions.From(config));
         services.AddSingleton<ReceiptPipeline>();
         services.AddHostedService<ReceiptWorker>();

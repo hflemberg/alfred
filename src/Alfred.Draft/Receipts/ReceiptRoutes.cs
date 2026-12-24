@@ -14,44 +14,46 @@ public static class ReceiptRoutes
     // Returns the settings panel about the receipt folder.
     public static Func<CancellationToken,Task<string>> MapReceiptRoutes(this WebApplication app)
     {
-        // Without a database there are no imported receipts, so the section has its layout and no rows.
-        var pipeline = app.Services.GetService<ReceiptPipeline>();
-        if (pipeline != null) app.MapImportedReceipts(pipeline);
-        else
-        {
-            app.MapGet("/kvitteringer", () => Shell.Page(Area.Receipts, ReceiptPages.Tabs([], [], true, null)));
-            app.MapGet("/kvitteringer/uidentificerede", () => Shell.Page(Area.Receipts, ReceiptPages.Tabs([], [], false, null)));
-        }
+        var pipeline = app.Services.GetRequiredService<ReceiptPipeline>();
+        app.MapImportedReceipts(pipeline);
+        const string Closed = "Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.";
+        static IResult Trouble(string message) => Shell.Page(Area.Receipts, "<div id=\"receipts\"><a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
+            + ReceiptPages.Notice(message, true) + "<a class=\"button next\" href='/kvitteringer/drev'>Prøv igen</a></div>", 502);
         app.MapGet("/kvitteringer/drev", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
         {
-            try { return Results.Content(await drive.List(cursor, ct), "text/html; charset=utf-8"); }
-            catch (DriveAccessException e) { return Shell.Page(Area.Receipts, ReceiptPages.Notice(e.Message, true) + "<a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502); }
-            catch (Exception) when (!ct.IsCancellationRequested)
-            {
-                return Shell.Page(Area.Receipts, "<p class=notice>Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.</p><a class=button href='/kvitteringer/drev'>Prøv igen</a>", 502);
-            }
+            try { return Results.Content(await drive.List(await pipeline.Folder(ct), cursor, ct), "text/html; charset=utf-8"); }
+            catch (DriveAccessException e) { return Trouble(e.Message); }
+            catch (Exception) when (!ct.IsCancellationRequested) { return Trouble(Closed); }
         });
         app.MapGet("/kvitteringer/drev/foto/{key}", async (ReceiptDrive drive, string key, string? size, CancellationToken ct) =>
         {
             try { return await drive.Photo(key,PictureSize.Side(size),ct) ?? Results.NotFound(); }
-            catch (DriveAccessException e) { return Shell.Page(Area.Receipts, ReceiptPages.Notice(e.Message, true), 502); }
+            catch (DriveAccessException e) { return Trouble(e.Message); }
             catch (Exception) when (!ct.IsCancellationRequested) { return Results.StatusCode(502); }
         });
         return async ct =>
         {
             var drive = app.Services.GetRequiredService<ReceiptDrive>();
-            var functions = drive.Folder == null ? "" : "<p><a href='/kvitteringer/drev'>Se mappen på Drev</a></p>";
-            if (pipeline != null)
+            var functions = "";
+            try
             {
-                try
-                {
-                    var (used, limit) = await pipeline.Quota(ct);
-                    functions = ReceiptPages.FolderFunctions(new(pipeline.AnalysisEnabled, used, limit)) + functions;
-                }
-                catch (Exception) when (!ct.IsCancellationRequested)
-                { functions += "<p class=notice role=status>Status for aflæsning kunne ikke hentes.</p>"; }
+                var (used, limit) = await pipeline.Quota(ct);
+                functions = ReceiptPages.FolderFunctions(new(pipeline.AnalysisEnabled, used, limit));
             }
-            return Sections.Folder(await drive.FolderName(ct), functions);
+            catch (Exception) when (!ct.IsCancellationRequested)
+            { functions = "<p class=notice role=status>Status for aflæsning kunne ikke hentes.</p>"; }
+            if (drive.Folder != null) functions += "<p><a href='/kvitteringer/drev'>Se mappen på Drev</a></p>";
+            string? current = null;
+            List<DriveFolder> folders = [];
+            try
+            {
+                current = await pipeline.Folder(ct);
+                folders = await drive.Folders(ct);
+            }
+            catch (Exception) when (!ct.IsCancellationRequested) { }
+            // Without a list of folders the control only names the one in use.
+            var name = folders.Count > 0 || current == null ? "" : await drive.FolderName(current, ct);
+            return Sections.Folder(folders, current, name, functions);
         };
     }
 }
@@ -71,6 +73,7 @@ public static class PictureSize
 }
 
 public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5);
+public sealed record DriveFolder(string Id, string Name);
 
 public sealed class ReceiptDrive(HttpClient client, string folder, Func<CancellationToken,Task<string>> token) : IDisposable
 {
@@ -127,12 +130,13 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         throw new HttpRequestException(null,null,status);
     }
 
-    public async Task<string> List(string? cursor,CancellationToken ct)
+    public async Task<string> List(string? from,string? cursor,CancellationToken ct)
     {
-        if (!Valid(folder)) return Page("<p class=notice>Google Drev er ikke tilsluttet. Kontrollér tjenestekontoen og den valgte mappe.</p>");
-        var query = $"'{folder}' in parents and trashed = false and mimeType contains 'image/'";
+        if (!Valid(from)) return Page("<p class=notice>Google Drev er ikke tilsluttet. Kontrollér tjenestekontoen og den valgte mappe.</p>");
+        var query = $"'{from}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/pdf')";
         var path = $"?q={Uri.EscapeDataString(query)}&pageSize=24&orderBy=createdTime%20desc&fields=nextPageToken,files(id,name,mimeType)";
-        if (cursor != null && handles.Get<string>("cursor"+cursor) is string next)
+        // A page of another folder is not continued.
+        if (cursor != null && handles.Get<string>("cursor"+cursor)?.Split('\n') is [var of, var next] && of == from)
             path += "&pageToken="+Uri.EscapeDataString(next);
         using var response = await Get(path,ct);
         using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
@@ -141,28 +145,62 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         {
             var id = file.GetProperty("id").GetString();
             if (!Valid(id)) continue;
-            photos.Add((file.GetProperty("name").GetString()!,Types.Contains(file.GetProperty("mimeType").GetString()) ? Ticket("file",id!) : null));
+            photos.Add((file.GetProperty("name").GetString()!,Types.Contains(file.GetProperty("mimeType").GetString()) ? Ticket("file",from+"\n"+id) : null));
         }
-        return Render(photos,doc.RootElement.TryGetProperty("nextPageToken",out var page) ? Ticket("cursor",page.GetString()!) : null);
+        return Render(photos,doc.RootElement.TryGetProperty("nextPageToken",out var page) ? Ticket("cursor",from+"\n"+page.GetString()) : null);
     }
 
     public async Task<IResult?> Photo(string key,int side,CancellationToken ct)
     {
-        if (handles.Get<string>("file"+key) is not string id) return null;
-        if (side > 0 && await Find(id,ct) is { } file && await Thumbnail(file,side,ct) is var (bytes,type))
+        if (handles.Get<string>("file"+key)?.Split('\n') is not [var from, var id]) return null;
+        if (side > 0 && await Find(id,from,ct) is { } file && await Thumbnail(file,side,ct) is var (bytes,type))
             return Results.Bytes(bytes,type);
-        return await Read(id,ct);
+        return await Read(id,from,ct);
+    }
+
+    // Every folder the service account has been given, named by the path it can see. The configured one is always there.
+    public async Task<List<DriveFolder>> Folders(CancellationToken ct)
+    {
+        if (!Valid(folder)) return [];
+        const string query = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+        var path = $"?q={Uri.EscapeDataString(query)}&pageSize=1000&fields=nextPageToken,files(id,name,parents)";
+        var found = new Dictionary<string,(string Name,string? Parent)>(StringComparer.Ordinal);
+        string? next = null;
+        for (var pages = 0; pages < 20; pages++)
+        {
+            using var response = await Get(next == null ? path : path+"&pageToken="+Uri.EscapeDataString(next),ct);
+            using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
+            foreach (var file in doc.RootElement.GetProperty("files").EnumerateArray())
+            {
+                var id = file.GetProperty("id").GetString();
+                if (!Valid(id)) continue;
+                var parent = file.TryGetProperty("parents",out var parents) && parents.GetArrayLength() > 0 ? parents[0].GetString() : null;
+                found[id!] = (file.GetProperty("name").GetString() ?? "",parent);
+            }
+            next = doc.RootElement.TryGetProperty("nextPageToken",out var more) ? more.GetString() : null;
+            if (next == null) break;
+        }
+        if (!found.ContainsKey(folder)) found[folder] = (await FolderName(folder,ct),null);
+        string Path(string id)
+        {
+            var names = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (string? at = id; at != null && seen.Add(at) && found.TryGetValue(at,out var entry); at = entry.Parent)
+                names.Insert(0,entry.Name);
+            return string.Join(" › ",names);
+        }
+        return found.Keys.Select(id => new DriveFolder(id,Path(id))).OrderBy(f => f.Name,StringComparer.Create(Shell.Danish,true)).ToList();
     }
 
     public string? Folder => Valid(folder) ? folder : null;
 
-    // Shown in the settings. Empty when the folder cannot be asked.
-    public async Task<string> FolderName(CancellationToken ct)
+    // Empty when the folder cannot be asked.
+    public async Task<string> FolderName(string of,CancellationToken ct)
     {
-        if (!Valid(folder)) return "";
+        if (!Valid(of)) return "";
         try
         {
-            using var response = await Get($"/{folder}?fields=name",ct);
+            using var response = await Get($"/{of}?fields=name",ct);
             using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
             return doc.RootElement.TryGetProperty("name",out var name) ? name.GetString() ?? "" : "";
         }
@@ -170,10 +208,10 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     }
 
     // References only: names, types and revisions for every image directly in the folder.
-    public async Task<List<DriveImage>> Images(CancellationToken ct)
+    public async Task<List<DriveImage>> Images(string from,CancellationToken ct)
     {
-        if (!Valid(folder)) throw new InvalidOperationException();
-        var query = $"'{folder}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/pdf')";
+        if (!Valid(folder) || !Valid(from)) throw new InvalidOperationException();
+        var query = $"'{from}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/pdf')";
         var path = $"?q={Uri.EscapeDataString(query)}&pageSize=100&orderBy=createdTime&fields=nextPageToken,files(id,name,mimeType,headRevisionId,md5Checksum)";
         var images = new List<DriveImage>();
         string? next = null;
@@ -197,28 +235,28 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
         throw new InvalidDataException("Folder paging did not finish");
     }
 
-    public async Task<IResult?> Read(string id,CancellationToken ct) =>
-        await Content(id,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;
+    public async Task<IResult?> Read(string id,string from,CancellationToken ct) =>
+        await Content(id,from,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;
 
     // The file's type, or null when it may not be read. Folder membership is checked before every download.
-    public async Task<string?> Listed(string id,CancellationToken ct) => (await Find(id,ct))?.Type;
+    public async Task<string?> Listed(string id,string from,CancellationToken ct) => (await Find(id,from,ct))?.Type;
 
     // The same check, with the address of Drive's own rendition of the file when it has one.
-    public async Task<DriveFile?> Find(string id,CancellationToken ct)
+    public async Task<DriveFile?> Find(string id,string from,CancellationToken ct)
     {
-        if (!Valid(id)) return null;
+        if (!Valid(id) || !Valid(from)) return null;
         using var metadata = await Get($"/{id}?fields=parents,mimeType,trashed,thumbnailLink",ct);
         using var doc = await JsonDocument.ParseAsync(await metadata.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
         var data = doc.RootElement;
         var type = data.GetProperty("mimeType").GetString();
         if (!Readable.Contains(type) || data.GetProperty("trashed").GetBoolean() ||
-            !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==folder)) return null;
+            !data.GetProperty("parents").EnumerateArray().Any(p=>p.GetString()==from)) return null;
         return new(type!,data.TryGetProperty("thumbnailLink",out var link) ? link.GetString() : null);
     }
 
-    public async Task<(byte[] Bytes,string Type)?> Content(string id,CancellationToken ct)
+    public async Task<(byte[] Bytes,string Type)?> Content(string id,string from,CancellationToken ct)
     {
-        return await Listed(id,ct) is { } type ? await Download(id,type,ct) : null;
+        return await Listed(id,from,ct) is { } type ? await Download(id,type,ct) : null;
     }
 
     // Only after Find has shown that the file may be read.
@@ -256,12 +294,13 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     {
         var cards = string.Concat(photos.Select(photo => {
             var name = WebUtility.HtmlEncode(photo.Name);
-            return photo.Key is null ? $"<li><div class=document>Ingen forhåndsvisning</div><div class=meta>{name}</div></li>" :
-                $"<li><a class=preview-photo href='/kvitteringer/drev/foto/{photo.Key}'><img loading='lazy' src='/kvitteringer/drev/foto/{photo.Key}?size=thumb' alt=''>{name}</a></li>";
+            return photo.Key is null ? $"<li><span class=document>Ingen forhåndsvisning</span>{name}</li>" :
+                $"<li><button type=\"button\" data-name=\"{name}\" data-src=\"/kvitteringer/drev/foto/{photo.Key}?size=view\" aria-label=\"Vis {name}\">"
+                + $"<img loading='lazy' src='/kvitteringer/drev/foto/{photo.Key}?size=thumb' alt=''></button>{name}</li>";
         }));
-        return Page("<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a><p class=source>Google Drev · Nyeste først · Kun læsning</p>" +
-            (cards.Length==0 ? "<p>Ingen billeder i mappen.</p>" : $"<div id=inbox><ul>{cards}</ul></div>") +
-            (next!=null ? $"<a class=button href='?cursor={next}'>Næste side →</a>" : ""));
+        return Page("<div id=\"receipts\"><a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a><p>Google Drev · Nyeste først · Kun læsning</p>" +
+            (cards.Length==0 ? "<p>Ingen billeder i mappen.</p>" : $"<ul class=\"drive\">{cards}</ul>") +
+            (next!=null ? $"<a class=\"button next\" href='?cursor={next}'>Næste side →</a>" : "") + "</div>" + Shell.Viewer);
     }
 
     static string Page(string body) => Shell.Render(Area.Receipts, body);

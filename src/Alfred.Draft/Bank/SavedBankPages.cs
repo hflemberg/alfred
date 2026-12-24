@@ -35,16 +35,22 @@ public static class SavedBankPages
         return $"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"{match.Path ?? Icons[0].Path}\"/></svg>";
     }
 
-    public static string Renew(SourceConnection c) =>
-        $"<form method=post action='/konti/connect'><input type=hidden name=bank value='{H(c.Name)}'><button data-op>Forny samtykke</button></form>";
+    // Connecting and renewing are in the settings. Elsewhere there is a link to them.
+    const string Settings = "/indstillinger#bank-settings";
+    const string RenewLink = $"<a href='{Settings}'>Forny samtykke i Indstillinger</a>";
+    public const string ConnectAnchor = $"<a href='{Settings}'>Tilslut din bank i Indstillinger</a>";
+    public const string ConnectLink = $"<p>{ConnectAnchor}</p>";
+
+    static string Renew(SourceConnection c) =>
+        $"<form method=post action='/konti/connect'><input type=hidden name=bank value='{H(c.Name)}'><p><button data-op>Forny samtykke</button></p></form>";
 
     static string Notice(SourceConnection c, DateTime now)
     {
         if (BankStore.NeedsRenewal(c, now))
-            return $"<div class=notice role=alert>{H(c.Name)}: Samtykket er udløbet. Gemte data vises, men opdateres ikke.{Renew(c)}</div>";
+            return $"<div class=notice role=alert>{H(c.Name)}: Samtykket er udløbet. Gemte data vises, men opdateres ikke. {RenewLink}</div>";
         var text = "";
         if (BankStore.ExpiresSoon(c, now))
-            text += $"<div class=notice role=status>{H(c.Name)}: Samtykket udløber {Day(c.ConsentUntilUtc!.Value)}.{Renew(c)}</div>";
+            text += $"<div class=notice role=status>{H(c.Name)}: Samtykket udløber {Day(c.ConsentUntilUtc!.Value)}. {RenewLink}</div>";
         if (c.LeaseUntilUtc > now)
             text += $"<div class=notice role=status>{H(c.Name)}: Posteringer hentes. Opdatér siden om lidt.</div>";
         if (c.Status == BankStore.Failed)
@@ -72,7 +78,7 @@ public static class SavedBankPages
     }
 
     public static async Task<string> Accounts(IDbContextFactory<AlfredDb> factory, List<SourceConnection> connections,
-        string connect, CancellationToken ct)
+        CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
@@ -98,20 +104,19 @@ public static class SavedBankPages
             accounts = accounts.ToDictionary(a => a.AccountId.ToString(),
                 a => new { bank = a.Name, name = a.DisplayName, number = a.Number, balance = WebUtility.HtmlDecode(Balance(a)) })
         });
-        return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, editor, connect);
+        return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, editor, connections.Count == 0 ? ConnectLink : "");
     }
 
-    // One line of the postings box. The receipt button is there when the posting is saved; without it it does nothing.
-    public static string Entry(string name, DateOnly date, decimal amount, string? currency, string category, long? posting,
+    // One line of the postings box.
+    static string Entry(string name, DateOnly date, decimal amount, string? currency, string category, long posting,
         ReceiptSummary? receipt, bool band)
     {
         var code = currency?.Trim() is null or "DKK" ? "" : " " + H(currency);
         var text = $"{name} {Shell.Short(date)} {Shell.Signed(amount)} {Shell.Unit(currency)}";
-        var button = posting == null ? "<button type=\"button\" class=\"state none\" disabled>+ Kvittering</button>"
-            : $"<button type=\"button\" class=\"state {(receipt == null ? "none" : "matched")}\" data-tx=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\""
+        var button = $"<button type=\"button\" class=\"state {(receipt == null ? "none" : "matched")}\" data-tx=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\""
               + H((receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text)
               + $"\">{(receipt == null ? "+" : "✓")} Kvittering</button>";
-        return $"<li class=\"tx listrow{(band ? " band" : "")}\"{(posting == null ? "" : $" id=\"tx-{posting}\"")}><span class=\"date\">{Shell.Short(date)}</span>"
+        return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{posting}\"><span class=\"date\">{Shell.Short(date)}</span>"
             + $"<span class=\"name\">{H(name)}</span><span class=\"meta\">{(category.Length == 0 ? "" : H(category))}</span><span class=\"status\">{button}</span>"
             + $"<span class=\"amount {(amount > 0 ? "pos" : "neg")}\">{Shell.Signed(amount)}{code}</span></li>";
     }
@@ -130,7 +135,7 @@ public static class SavedBankPages
         var before = await db.Postings.CountAsync(p => p.AccountId == posting.AccountId && (p.BookingDate > posting.BookingDate
             || p.BookingDate == posting.BookingDate && p.PostingId > postingId), ct);
         var page = before / PageSize + 1;
-        return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#tx-{postingId}";
+        return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#show-tx-{postingId}";
     }
 
     // "Store 17. dec. 120,00 kr. (file)", or the file alone for a receipt without a date.
@@ -165,7 +170,7 @@ public static class SavedBankPages
     }
 
     public static async Task<(string Html, int Status)> Postings(IDbContextFactory<AlfredDb> factory, long accountId,
-        IQueryCollection query, CancellationToken ct, ReceiptPipeline? pipeline = null)
+        IQueryCollection query, CancellationToken ct, ReceiptPipeline pipeline)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountId == accountId, ct);
@@ -203,12 +208,12 @@ public static class SavedBankPages
 
         var html = new StringBuilder(Total(account.DisplayName, account.Number, account.Balance, account.Currency));
         if (connection != null && BankStore.NeedsRenewal(connection, DateTime.UtcNow))
-            html.Append("<div class=notice role=status>Samtykket er udløbet. Posteringerne opdateres ikke.</div>");
+            html.Append($"<div class=notice role=status>Samtykket er udløbet. Posteringerne opdateres ikke. {RenewLink}</div>");
         var missing = new List<string>();
         if (account.HistoryShort) missing.Add("Historikken kan være ufuldstændig.");
         if (account.SkippedRows > 0) missing.Add($"Mindst {account.SkippedRows} {(account.SkippedRows == 1 ? "postering" : "posteringer")} kunne ikke læses og mangler i listen.");
-        if (missing.Count > 0) html.Append($"<div class=notice role=status>{string.Join(" ", missing)} Forny samtykke for at hente posteringerne igen.")
-            .Append(connection == null ? "" : Renew(connection)).Append("</div>");
+        if (missing.Count > 0) html.Append($"<div class=notice role=status>{string.Join(" ", missing)} Forny samtykke for at hente posteringerne igen. ")
+            .Append(connection == null ? "" : RenewLink).Append("</div>");
 
         string Field(string id, string name, string label, string attributes) =>
             $"<label>{label}<input id=\"{id}\" name=\"{name}\" value=\"{H(Value(name))}\" {attributes} autocomplete=\"off\"></label>";
@@ -261,7 +266,7 @@ public static class SavedBankPages
                 var used = items.Where(p => p.CategoryId != null).Select(p => p.CategoryId!.Value).Distinct().ToList();
                 var categories = await db.Categories.AsNoTracking().Where(c => used.Contains(c.CategoryId))
                     .ToDictionaryAsync(c => c.CategoryId, c => c.Name, ct);
-                var receipts = pipeline == null ? [] : await pipeline.Matched(items.Select(p => p.PostingId).ToList(), ct);
+                var receipts = await pipeline.Matched(items.Select(p => p.PostingId).ToList(), ct);
                 html.Append("<ul>");
                 for (var i = 0; i < items.Count; i++)
                 {
@@ -277,7 +282,7 @@ public static class SavedBankPages
         if (pages > 1)
         {
             string Link(int page, string label) => $"<a href=\"{path}{H(QueryString.Create(query.Where(q => q.Key != "page")
-                .SelectMany(q => q.Value.Select(v => new KeyValuePair<string,string?>(q.Key, v)))).Add("page", page.ToString()).Value)}\">{label}</a>";
+                .SelectMany(q => q.Value.Select(v => new KeyValuePair<string,string?>(q.Key, v)))).Add("page", page.ToString()).Value)}#list-box\">{label}</a>";
             html.Append("<div class=\"pager\">").Append(number > 1 ? Link(number - 1, "← Forrige side") : "<span></span>")
                 .Append($"<span>Side {number} af {pages}</span>").Append(number < pages ? Link(number + 1, "Næste side →") : "<span></span>").Append("</div>");
         }
@@ -293,12 +298,12 @@ public static class SavedBankPages
         {
             var now = DateTime.UtcNow;
             return string.Concat((await store.Connections(ct)).Select(c =>
-                BankStore.NeedsRenewal(c, now) ? $"<p class=notice role=alert>{H(c.Name)}: Samtykket er udløbet. <a href='/konti'>Forny samtykke</a></p>"
-                : BankStore.ExpiresSoon(c, now) ? $"<p class=notice role=status>{H(c.Name)}: Samtykket udløber snart. <a href='/konti'>Forny samtykke</a></p>" : ""));
+                BankStore.NeedsRenewal(c, now) ? $"<div class=notice role=alert id=home-notice>{H(c.Name)}: Samtykket er udløbet. {RenewLink}</div>"
+                : BankStore.ExpiresSoon(c, now) ? $"<div class=notice role=status id=home-notice>{H(c.Name)}: Samtykket udløber snart. {RenewLink}</div>" : ""));
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            return "<p class=notice role=status>Bankstatus kunne ikke hentes.</p>";
+            return "<div class=notice role=status>Bankstatus kunne ikke hentes.</div>";
         }
     }
 

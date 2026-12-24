@@ -5,11 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 public static class DataSetup
 {
-    // Saved data is enabled only when a database connection is configured.
+    // Alfred only runs with a database.
     public static void AddAlfredData(this IServiceCollection services, IConfiguration config, bool cloud)
     {
         var connection = config["Alfred:Database"];
-        if (string.IsNullOrWhiteSpace(connection)) return;
+        if (string.IsNullOrWhiteSpace(connection))
+            throw new InvalidOperationException("Alfred:Database is required. Alfred only runs with a database.");
         services.AddDbContextFactory<AlfredDb>(o => o.UseSqlServer(connection, sql => sql.EnableRetryOnFailure()));
         var protection = services.AddDataProtection().SetApplicationName("Alfred").PersistKeysToDbContext<AlfredDb>();
         if (Uri.TryCreate(config["Alfred:DataProtectionKey"], UriKind.Absolute, out var key))

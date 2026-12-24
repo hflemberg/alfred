@@ -143,3 +143,23 @@ Plan written before the fix. A save on the receipt page answers with a new page,
 | Gruppér | The names cannot be edited while the save runs, so nothing typed can be lost. |
 
 `pipeline.live.js` covers the receipt page and `import.live.js` the Gruppér mode.
+
+## Mockup drafts 30 to 34: existing functions, the Drive folder and a required database
+
+Plan written before implementation. Baseline 17fb9ff passed all local suites against the committed draft 29. `design/index.html` draft 34 is the specification. The box "Mockup: vis tilstande" is not built. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Database | The app does not start without `Alfred:Database` and says so. There is no temporary account preview and no page variant without a database. |
+| Bank connection | Connecting and renewing exist only under Indstillinger. Konti and the start page warn and link there. A refused or cancelled consent says so with Prøv igen. |
+| Sign-in state | The bank's callback needs the browser that started it and works once. |
+| Gå til posteringen | The posting is scrolled to the middle, has focus and flashes twice. With reduced motion it is highlighted without movement. Coming back from a receipt does not flash. |
+| Receipt list | Pictures and bank match in two columns under Billeder og bank. |
+| Unread file | With reading on there is only Send og aflæs, which sends that one file. With reading off there is the notice and no button. A request without the confirmation still sends nothing. |
+| Drive folder | The settings list the folders the service account can see. Choosing one is stored and used by the import and the folder view. A folder outside the list is refused. |
+| Earlier receipts | After a folder change receipts, pictures and matches stay. New imports come from the chosen folder. A picture is served only while its file is in the folder it was imported from. |
+| Folder view | The chosen folder, newest first, with PDF and HEIC named without preview, and pictures opening in the viewer. |
+| Account page | The total box has the larger name and number. Pages of postings are turned at the foot of the list. |
+| Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
+
+`src/Receipt.Tests` covers the folder rules, `src/host.test.mjs` startup with and without a database, `app.live.js` the app with an empty database, `import.live.js` the bank connection and postings, `pipeline.live.js` reading, matching and the folder. `bank.live.js` and its images tested only the removed preview and go with it.

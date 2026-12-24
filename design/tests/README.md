@@ -133,3 +133,7 @@ Defined before the change, in `src/Receipt.Tests/ResilienceChecks.cs`, and seen 
 | Lost readings | Status failed, poll time-out, refused result request, unexpected result address and a failed database write stop the round after two, wait longer each time also after a restart, give up no file and recover by themselves. A slow reading is waited for. |
 | One bad file | A download that breaks off or errors and a 400 with an unknown code skip that file. The others are read. Three skips in a row end the round. A failed reading with a content error code uses up the file's three attempts. |
 | Image resources | A lack of memory or disk leaves the file pending, not unsupported. |
+
+## Database required
+
+The preview without a database is gone, and `bank.config.js`, `bank.live.js` and their images with it. Earlier plans above that mention them are history. The current plan is in [UI testing](../../docs/ui-testing.md#mockup-drafts-30-to-34-existing-functions-the-drive-folder-and-a-required-database). Configs to run besides `npm test`: `app`, `import` and `pipeline`.

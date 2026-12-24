@@ -3,7 +3,7 @@ const {pathToFileURL}=require('node:url')
 const inbox=page=>page.getByRole('tab',{name:'Uidentificerede billeder'})
 async function checkCount(page,n){
  await expect(inbox(page).locator('#image-count')).toHaveText(String(n))
- await expect(inbox(page)).toHaveAccessibleDescription(n+(n===1?' billede i mappen':' billeder i mappen'))
+ await expect(inbox(page)).toHaveAccessibleDescription(n+(n===1?' billede':' billeder'))
 }
 test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
@@ -19,16 +19,18 @@ test.beforeEach(async({page})=>{
 const openFilters=page=>page.getByRole('button',{name:'Søg og filtrér'}).click()
 const rows=page=>page.locator('#receipt-list tbody tr')
 const added=page=>page.locator('#receipt-list tbody tr:has(:focus)')
+// Three pictures that can be grouped, and five examples of files that are not read.
+const loose=8
 test('receipt navigation',async({page})=>{
- await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Bank og billeder','Status','Totalbeløb'])
+ await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Billeder og bank','Status','Totalbeløb'])
  for(const name of ['Behandlet','Tjek beløb','Ikke påbegyndt']){
   await expect(page.locator('#receipt-list td').getByText(name,{exact:true}).first()).toBeVisible()
  }
- await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(8)
+ await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(11)
  await page.getByRole('button',{name:/Åbn kvittering IMG_0416/}).click()
  await expect(page.locator('#receipt-view')).toContainText('86,45')
  await page.getByText('Alle kvitteringer',{exact:false}).first().click()
- await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(8)
+ await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(11)
 })
 test('group manually',async({page})=>{
  const button=name=>page.getByRole('button',{name,exact:true})
@@ -37,7 +39,7 @@ test('group manually',async({page})=>{
  await inbox(page).click()
  await photos.nth(1).check()
  await photos.first().check()
- await checkCount(page,3)
+ await checkCount(page,loose)
  const create=button('Opret kvittering (2)')
  await expect(page.locator('#grouping')).toHaveCount(0)
  const dialog=page.getByRole('dialog',{name:'Er du sikker på, at du vil oprette kvitteringen?'})
@@ -47,9 +49,9 @@ test('group manually',async({page})=>{
   if(cancel==='Escape')await page.keyboard.press('Escape')
   else await dialog.getByText('Annuller').click()
   await expect(create).toBeFocused()
-  await checkCount(page,3)
+  await checkCount(page,loose)
   await expect(page.locator('#inbox :checked')).toHaveCount(2)
-  await expect(page.locator('#inbox .rank')).toHaveText(['2','1',''])
+  await expect(page.locator('#inbox .rank')).toHaveText(['2','1','','','','','',''])
   await expect(rows(page)).toHaveCount(11)
  }
  await create.click()
@@ -58,8 +60,8 @@ test('group manually',async({page})=>{
  // The new receipt has no date yet, so it is listed among those without one, and has the focus.
  await expect(added(page)).toContainText('2 billeder')
  await expect(added(page)).toContainText('Ikke påbegyndt')
- await expect(photos).toHaveCount(1)
- await checkCount(page,1)
+ await expect(photos).toHaveCount(loose-2)
+ await checkCount(page,loose-2)
  await expect(rows(page)).toHaveCount(12)
  await openFilters(page)
  for(const name of ['IMG_8142.jpg','SCAN_03.jpg']){
@@ -72,18 +74,17 @@ test('group manually',async({page})=>{
  await button('Indstillinger').click()
  await page.locator('#folder').selectOption('home')
  await button('Vis kvitteringer →').click()
- await expect(photos).toHaveCount(0)
- await checkCount(page,0)
- await inbox(page).click()
- await expect(page.getByText('Ingen uidentificerede billeder.')).toBeVisible()
+ // Pictures already fetched stay when another folder is chosen.
+ await expect(photos).toHaveCount(loose-2)
+ await checkCount(page,loose-2)
 })
 test('single photo and filter recovery',async({page})=>{
- await checkCount(page,3)
+ await checkCount(page,loose)
  await expect(page).toHaveScreenshot('badge-receipts.png',{fullPage:true})
- await expect(page.locator('#inbox img')).toHaveCount(3)
+ await expect(page.locator('#inbox img')).toHaveCount(loose-2)
  await openFilters(page)
  await page.locator('#receipt-term').fill('Ingen fund')
- await checkCount(page,3)
+ await checkCount(page,loose)
  await inbox(page).click()
  await page.getByRole('checkbox',{name:'Vælg IMG_8143.jpg'}).check()
  await page.getByText('Opret kvittering (1)').click()
@@ -92,8 +93,8 @@ test('single photo and filter recovery',async({page})=>{
  await expect(page.locator('#receipt-term')).toHaveValue('')
  await expect(added(page)).toContainText('1 billede')
  await expect(page.locator('#receipt-result')).toContainText('nulstillet')
- await checkCount(page,2)
- await expect(page.locator('#inbox img')).toHaveCount(2)
+ await checkCount(page,loose-1)
+ await expect(page.locator('#inbox img')).toHaveCount(loose-3)
 })
 test('full image isolates selection and grid only orders',async({page})=>{
  const button=name=>page.getByRole('button',{name,exact:true})
@@ -111,7 +112,7 @@ test('full image isolates selection and grid only orders',async({page})=>{
  await thumb.click()
  await button('Luk').click()
  await expect(thumb).toBeFocused()
- const boxes=page.getByRole('checkbox')
+ const boxes=page.locator('#inbox input[type=checkbox]')
  const ranks=page.locator('#inbox .rank')
  const labels=page.locator('#inbox label')
  const original=await labels.allTextContents()
@@ -120,21 +121,23 @@ test('full image isolates selection and grid only orders',async({page})=>{
   await expect(boxes.nth(i)).toBeChecked()
   await expect(boxes.nth(i)).toBeFocused()
  }
- await expect(ranks).toHaveText(['3','1','2'])
+ const five=['','','','','']
+ await expect(ranks).toHaveText(['3','1','2',...five])
  await boxes.nth(2).uncheck()
- await expect(ranks).toHaveText(['2','1',''])
+ await expect(ranks).toHaveText(['2','1','',...five])
  await boxes.nth(2).check()
- await expect(ranks).toHaveText(['2','1','3'])
+ await expect(ranks).toHaveText(['2','1','3',...five])
  await expect(labels).toHaveText(original)
  for(const box of await boxes.all())await box.uncheck()
- await expect(ranks).toHaveText(['','',''])
+ await expect(ranks).toHaveText(['','','',...five])
  await expect(button('Opret kvittering (0)')).toBeDisabled()
 })
 test('uncropped photos by date separate preview and selection',async({page})=>{
  await inbox(page).click()
  const all=page.locator('#inbox')
  const images=all.locator('img')
- await expect(images).toHaveCount(3)
+ // The two PDFs have no picture to show.
+ await expect(images).toHaveCount(loose-2)
  // One list for each date read on the pictures.
  await expect(all.getByRole('list',{name:/^Uidentificerede billeder, /})).toHaveCount(await all.locator('.date-group').count())
  const first=await images.first().boundingBox()
@@ -164,6 +167,6 @@ test('tab navigation preserves filters and selections',async({page})=>{
  await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(1)
  await inbox(page).click()
  await expect(page.getByRole('checkbox').first()).toBeChecked()
- await checkCount(page,3)
+ await checkCount(page,loose)
  await expect(page).toHaveScreenshot('badge-inbox.png',{fullPage:true})
 })

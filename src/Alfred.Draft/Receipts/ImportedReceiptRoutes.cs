@@ -15,8 +15,10 @@ public static class ImportedReceiptRoutes
             {
                 var access = e as DriveAccessException;
                 log.LogWarning("Receipt request failed {Type} {Code}", e.GetType().Name, access?.Code);
-                return Html(Shell.Render(Area.Receipts,
-                    ReceiptPages.Notice(access?.Message ?? "Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.", true)), 502);
+                var path = context.HttpContext.Request.Path.Value;
+                return Html(Shell.Render(Area.Receipts, ReceiptPages.Unavailable(
+                    path != "/kvitteringer/uidentificerede",
+                    access?.Message ?? "Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.")), 502);
             }
         });
         static IResult Html(string page, int status = 200) => Results.Content(page, "text/html; charset=utf-8", statusCode: status);
@@ -33,6 +35,10 @@ public static class ImportedReceiptRoutes
             var text = $"Billedlisten er hentet: {result.Added} nye, {result.Replaced} erstattede.";
             return await Tables(false, ReceiptPages.Notice(text), 200, ct);
         });
+        // The owner's choice of folder. Only one from the list in the settings is taken.
+        routes.MapPost("/folder", async (HttpContext context, CancellationToken ct) =>
+            await pipeline.ChooseFolder((await Form(context))["folder"].ToString(), ct) ? Results.Ok()
+                : Results.Text("Mappen kan ikke vælges.", "text/plain; charset=utf-8", statusCode: 400));
         routes.MapGet("/{id:long}", async (long id, CancellationToken ct) =>
             await pipeline.Detail(id, ct) is { } detail
                 ? Html(ReceiptPages.Detail(detail, pipeline.AnalysisEnabled, null)) : Results.NotFound());

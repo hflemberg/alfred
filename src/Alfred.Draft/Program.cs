@@ -15,8 +15,7 @@ if (builder.Configuration.GetValue<bool>("migrate"))
 }
 builder.Services.AddAlfredData(builder.Configuration, azure);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
-if (!string.IsNullOrWhiteSpace(builder.Configuration["Alfred:Database"])
-    && new EnableBanking(builder.Configuration).Configured)
+if (new EnableBanking(builder.Configuration).Configured)
 {
     builder.Services.AddSingleton<EnableBanking>(_ => new EnableBanking(builder.Configuration));
     builder.Services.AddSingleton<BankStore>();
@@ -36,10 +35,8 @@ app.UseOwnerGuard(azure, local, hasOwner ? owner : null);
 var drive = app.MapReceiptRoutes();
 var bank = app.MapBankRoutes();
 app.MapSections(bank.Notice, drive, bank.Settings);
-app.MapGet("/health", async (IServiceProvider services, CancellationToken ct) =>
+app.MapGet("/health", async (IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
 {
-    var factory = services.GetService<IDbContextFactory<AlfredDb>>();
-    if (factory == null) return Results.Ok(new { status = "ready", revision, database = "off" });
     await using var db = await factory.CreateDbContextAsync(ct);
     // A pending-migration query also proves that the app identity can sign in and read.
     var ready = await db.Database.CanConnectAsync(ct) && !(await db.Database.GetPendingMigrationsAsync(ct)).Any();

@@ -1,17 +1,26 @@
-import {test} from 'node:test';
+import {test, before} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn, execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {readdir, readFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {createInterface} from 'node:readline';
 
 const owner = '00000000-0000-4000-8000-000000000001';
 const headers = {'X-MS-CLIENT-PRINCIPAL-ID':owner, 'X-MS-CLIENT-PRINCIPAL-IDP':'aad'};
+const dll = process.env.ALFRED_TEST_DLL || 'artifacts/host/Alfred.Draft.dll';
+// Alfred only runs with a database: a LocalDB of this test's own, holding no data.
+const database = String.raw`Server=(localdb)\MSSQLLocalDB;Database=AlfredHostTest;Integrated Security=true`;
+before(() => promisify(execFile)('dotnet', [dll, '--migrate', 'true'],
+  {env:{...process.env, Alfred__Database:database, ALFRED_SQL_TOKEN:''}}));
+
 async function launch(t, site, allowed, local = false) {
-  const child = spawn('dotnet', [process.env.ALFRED_TEST_DLL || 'artifacts/host/Alfred.Draft.dll',
-    '--local-draft', String(local), '--urls', 'http://127.0.0.1:0'], {
+  const child = spawn('dotnet', [dll, '--local-draft', String(local), '--urls', 'http://127.0.0.1:0'], {
     // No local provider keys, so a test run never reaches the bank or Drive.
-    env:{...process.env, WEBSITE_SITE_NAME:site, ALFRED_OWNER_ID:allowed, LOCALAPPDATA:'artifacts/no-local-keys'},
+    // Nothing is encrypted in these tests, so the Key Vault address App Service requires is never called.
+    env:{...process.env, WEBSITE_SITE_NAME:site, ALFRED_OWNER_ID:allowed, LOCALAPPDATA:'artifacts/no-local-keys',
+      Alfred__Database:database,
+      Alfred__DataProtectionKey:site ? 'https://synthetic.vault.azure.net/keys/unused' : ''},
     stdio:['ignore','pipe','inherit']
   });
   t.after(() => child.kill());
@@ -76,6 +85,17 @@ test('App Service trusts only the designated Entra identity', async t => {
   }
   assert.equal((await fetch(url+'/health')).status,403);
   assert.equal((await fetch(url,{headers})).status,200);
+});
+
+test('the app does not start without a database', async () => {
+  const child = spawn('dotnet', [dll, '--local-draft', 'true', '--urls', 'http://127.0.0.1:0'],
+    {env:{...process.env, WEBSITE_SITE_NAME:'', Alfred__Database:'', LOCALAPPDATA:'artifacts/no-local-keys'},
+      stdio:['ignore','pipe','pipe']});
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', data => output += data);
+  assert.notEqual(await new Promise(done => child.on('close', done)), 0);
+  assert.match(output, /Alfred:Database is required/);
+  assert.ok(!output.includes('Now listening'));
 });
 
 // The local app signs nobody in, so it must be impossible to run it where others can reach it.

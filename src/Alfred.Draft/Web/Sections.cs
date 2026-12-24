@@ -15,17 +15,26 @@ public static class Sections
         app.MapGet("/bil", () => Shell.Page(Area.Car, Cards(3)));
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
-            var receipts = drive == null ? Folder("", "") : await drive(context.RequestAborted);
+            var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);
             return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context)));
         });
         MapMoved(app);
     }
 
-    public static string Folder(string name, string functions) =>
-        "<div id=\"settings\" class=\"settings\"><h2>Kvitteringer fra Google Drive</h2><label for=\"folder\">Mappe med kvitteringer</label>"
-        + $"<select id=\"folder\" disabled><option>{(name.Length == 0 ? "" : Shell.H(name))}</option></select>"
-        + "<p>Kun billeder fra den valgte mappe vises under Kvitteringer.</p>"
-        + $"<a class=\"button\" href=\"/kvitteringer\">Vis kvitteringer →</a>{functions}</div>";
+    // The receipt folder: a choice among the folders the service account can see, saved as soon as it is made.
+    public static string Folder(IReadOnlyList<DriveFolder> folders, string? current, string name, string functions)
+    {
+        var options = string.Concat(folders.Select(f =>
+            $"<option value=\"{Shell.H(f.Id)}\"{(f.Id == current ? " selected" : "")}>{Shell.H(f.Name)}</option>"));
+        if (folders.Count == 0) options = $"<option>{(name.Length == 0 ? "" : Shell.H(name))}</option>";
+        // A chosen folder that is no longer shared is still the one in use.
+        else if (folders.All(f => f.Id != current)) options = $"<option value=\"\" selected>Mappen kan ikke findes</option>" + options;
+        return "<div id=\"settings\"><h2>Kvitteringer fra Google Drive</h2><label for=\"folder\">Mappe med kvitteringer</label>"
+            + $"<select id=\"folder\"{(folders.Count == 0 ? " disabled" : "")}>{options}</select>"
+            + "<p>Nye billeder hentes fra den valgte mappe. Billeder, der allerede er hentet, bliver stående under Kvitteringer.</p>"
+            + "<small id=\"folder-status\" role=\"status\">Valget gemmes automatisk.</small>"
+            + $"<a class=\"button\" href=\"/kvitteringer\">Vis kvitteringer →</a><div id=\"reading-functions\">{functions}</div></div>";
+    }
 
     // The mockup's four cards. A section page shows one of them, opened, like the mockup does.
     static string Cards(int? only)

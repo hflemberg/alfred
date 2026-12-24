@@ -12,4 +12,6 @@ if ($file.PSIsContainer -or $file.FullName.StartsWith($repo + [IO.Path]::Directo
 $env:Bank__ApplicationId = $ApplicationId.ToString()
 $env:Bank__PrivateKeyPath = $file.FullName
 $env:Bank__RedirectUri = 'https://127.0.0.1:5188/live/bank/callback'
-Write-Host 'Start the local preview in this PowerShell session to use the bank configuration.'
+if (!$env:Alfred__Database) { $env:Alfred__Database = 'Server=(localdb)\MSSQLLocalDB;Database=Alfred;Integrated Security=true' }
+Write-Host 'In this PowerShell session, create or update the database with: dotnet run --project src/Alfred.Draft -- --migrate true'
+Write-Host 'Then start the local preview in the same session to use the bank configuration.'

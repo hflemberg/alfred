@@ -2,7 +2,7 @@
 
 ## One app
 
-Every section is served in the layout of the [design mockup](../design/index.html), fed by real data. Accounts and postings are under `/konti`, receipts under `/kvitteringer` and the receipt folder and bank connection under `/indstillinger`. A feature that is not developed keeps its components with no data, and its controls do nothing. The app never shows the mockup's example data. The earlier `/live` pages redirect here. The bank callback stays at `/live/bank/callback`, so no registered address changes. Setup is described in the [bank](../src/Alfred.Draft/Bank/README.md) and [receipt](../src/Alfred.Draft/Receipts/README.md) notes.
+Every section is served in the layout of the [design mockup](../design/index.html), fed by real data. Accounts and postings are under `/konti`, receipts under `/kvitteringer` and the receipt folder and bank connection under `/indstillinger`. Connecting a bank and renewing its consent are only there; other pages link to it. The receipt folder is chosen among the folders the Drive service account can see. Alfred only runs with a database. A feature that is not developed keeps its components with no data, and its controls do nothing. The app never shows the mockup's example data. The earlier `/live` pages redirect here. The bank callback stays at `/live/bank/callback`, so no registered address changes. Setup is described in the [bank](../src/Alfred.Draft/Bank/README.md) and [receipt](../src/Alfred.Draft/Receipts/README.md) notes.
 
 Run on a trusted single-user workstation. Local mode trusts loopback connections, including other local processes. Do not expose this port via proxies, tunnels or shared machines. Keep keys outside the checkout. Restart after configuration changes. Do not record screenshots or browser traces of private pages.
 
@@ -12,6 +12,8 @@ dotnet publish src/Alfred.Draft -c Release -o artifacts/owner
 $env:ALFRED_TEST_DLL = 'artifacts/owner/Alfred.Draft.dll'
 dotnet publish src/Alfred.Local -c Release -o artifacts/local
 node --test src/host.test.mjs
+$env:Alfred__Database = 'Server=(localdb)\MSSQLLocalDB;Database=Alfred;Integrated Security=true'
+dotnet artifacts/owner/Alfred.Draft.dll --migrate true
 dotnet artifacts/owner/Alfred.Draft.dll --local-draft true --urls https://127.0.0.1:5188
 ```
 
@@ -86,7 +88,7 @@ Set-Location design/tests
 npm.cmd ci
 npx.cmd playwright install chromium --only-shell
 npm.cmd test
-foreach ($config in 'app','bank','import','pipeline') { npx.cmd playwright test --config "$config.config.js" }
+foreach ($config in 'app','import','pipeline') { npx.cmd playwright test --config "$config.config.js" }
 ```
 
 Keep the reviewed reference images unchanged.

@@ -1,4 +1,4 @@
-# Receipt preview
+# Receipts
 
 ## Azure test
 
@@ -6,7 +6,7 @@ Use the App Service system-assigned managed identity. A dedicated, single-tenant
 
 Set the following protected App Service settings:
 
-- `ALFRED_DRIVE_FOLDER` holds the folder ID.
+- `ALFRED_DRIVE_FOLDER` holds the folder ID used until the owner chooses another under Indstillinger.
 - `ALFRED_DRIVE_AZURE_RESOURCE` is the Entra application ID URI.
 - `ALFRED_DRIVE_WIF_AUDIENCE` uses `//iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID`.
 - `ALFRED_DRIVE_SERVICE_ACCOUNT` is the restricted account email.
@@ -17,7 +17,9 @@ See [App Service identity](https://learn.microsoft.com/en-us/azure/app-service/o
 
 ## Imported receipts
 
-With a database configured, `/kvitteringer` shows the accepted receipts and `/kvitteringer/uidentificerede` the other files. The import, the reading status and the direct folder view (`/kvitteringer/drev`) are under Indstillinger.
+`/kvitteringer` shows the accepted receipts and `/kvitteringer/uidentificerede` the other files. The import, the reading status and the direct folder view (`/kvitteringer/drev`) are under Indstillinger.
+
+The settings list every folder the service account can see; to add one, share it with the account as Viewer. The choice is saved in `ReceiptSetting.FolderId` (empty means the configured folder) and only a folder from the list is accepted. Receipts, pictures and matches from earlier folders stay; new pictures come from the chosen folder, and each picture is fetched only if it is still in the folder it was imported from. Removing the share makes those pictures unavailable.
 
 - **Hent billedliste fra Drev** stores one reference per file revision of every image and PDF. It downloads no file. A rename updates the name. A new revision replaces the old row, keeps its readings and suspends the receipt's review state and bank link.
 - Reading is off by default. It needs `ALFRED_DOCUMENT_ENDPOINT`, `ALFRED_RECEIPT_ANALYSIS=enabled` and the app's managed identity, so it never runs locally. When on, a background round every 15 minutes imports the folder and reads waiting files, oldest first. A file the service says it cannot read is sent at most three times automatically; its page still has a send button.
@@ -41,8 +43,8 @@ Run the checks with `dotnet run --project src/Receipt.Tests` (SQL Server LocalDB
 
 ## Local preview
 
-If organisation policy prohibits keys, use the authenticated Azure site for the Drive preview. Never relax that policy. Only where an existing user-approved key is permitted, run `./infra/Set-ReceiptDrive.ps1 -KeyPath '<private path>' -FolderId '<folder identifier>'` from the repository root. This saves the key and folder in the Windows profile under %LOCALAPPDATA%\Alfred\Drive. Keep it outside Git. Restart the preview, then visit /kvitteringer/drev. Keep the local preview on a trusted single-user PC.
+If organisation policy prohibits keys, use the authenticated Azure site for the Drive preview. Never relax that policy. Only where an existing user-approved key is permitted, run `./infra/Set-ReceiptDrive.ps1 -KeyPath '<private path>' -FolderId '<folder identifier>'` from the repository root. This saves the key and folder in the Windows profile under %LOCALAPPDATA%\Alfred\Drive. Keep it outside Git. The app needs a database as [described for the host](../../README.md). Restart it, then visit /indstillinger. Keep the local preview on a trusted single-user PC.
 
-The server requests read-only Drive access. Only immediate image children are listed. Up to 24 are shown per page. Short-lived random handles expire after 30 minutes. Reload the page for new links. Only JPEG, PNG, GIF and WebP files up to 16 MiB can be previewed. The preview loads original bytes lazily, without OCR or permanent local storage of the images. Folder membership is checked before every image fetch.
+The server requests read-only Drive access. The folder view lists the images and PDFs directly in the chosen folder, up to 24 per page. Short-lived random handles expire after 30 minutes. Reload the page for new links. Folder membership is checked before every picture fetch.
 
 Run synthetic integration checks with `dotnet run --project src/ReceiptChecks`. No Google account is required.

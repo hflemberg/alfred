@@ -53,7 +53,8 @@ static class Checks
         await using (var db = Db())
         {
             Require(await db.ReceiptImages.CountAsync() == 3 && await db.SourceConnections.CountAsync() == 1);
-            Require((await db.ReceiptSettings.SingleAsync()).FolderId == "folder");
+            // The setting holds only a folder the owner has chosen.
+            Require((await db.ReceiptSettings.SingleAsync()).FolderId == "");
         }
         Require(!drive.Requests.Any(r => r.Contains("alt=media")) && azure.Requests.Count == 0);
 

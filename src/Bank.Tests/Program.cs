@@ -1,7 +1,8 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 
-// Synthetic browser host. --saved adds a throwaway LocalDB database; the default is the in-memory preview.
+// Synthetic browser host over a throwaway LocalDB database. The default is the app with nothing in it yet; --saved
+// adds what the bank tests need to change the data.
 var saved = args.Contains("--saved");
 var port = saved ? 53218 : 53217;
 Shell.Clock = new FixedClock();
@@ -13,23 +14,25 @@ builder.Configuration["Bank:ApplicationId"] = Guid.NewGuid().ToString();
 builder.Configuration["Bank:RedirectUri"] = $"http://127.0.0.1:{port}/live/bank/callback";
 var provider = new FakeProvider();
 var clock = new Clock();
-if (saved)
-{
-    builder.Configuration["Alfred:Database"] = @"Server=(localdb)\MSSQLLocalDB;Database=AlfredBankBrowser;Integrated Security=true";
-    builder.Services.AddAlfredData(builder.Configuration, cloud: false);
-    builder.Services.AddSingleton<TimeProvider>(clock);
-    builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, provider));
-    builder.Services.AddSingleton<BankStore>();
-}
+builder.Configuration["Alfred:Database"] = $@"Server=(localdb)\MSSQLLocalDB;Database={(saved ? "AlfredBankBrowser" : "AlfredAppBrowser")};Integrated Security=true";
+builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+builder.Services.AddSingleton<TimeProvider>(clock);
+builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, provider));
+builder.Services.AddSingleton<BankStore>();
+// A receipt folder that is not connected, so nothing outside this process is read.
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(), "", _ => throw new InvalidOperationException()));
+builder.Services.AddSingleton(new ReceiptOptions());
+builder.Services.AddSingleton<ReceiptPipeline>();
 var app = builder.Build();
 // The same headers and origin check as the application, so forms behave as they do there.
 app.UseOwnerGuard(azure: false, local: true, owner: null);
-if (saved)
+await using (var db = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync())
 {
-    await using var db = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync();
     await db.Database.EnsureDeletedAsync();
     await db.Database.MigrateAsync();
+}
+if (saved)
+{
     var store = app.Services.GetRequiredService<BankStore>();
     app.MapPost("/test/expire", async (CancellationToken ct) =>
     {
@@ -84,10 +87,8 @@ if (saved)
         return Results.Ok();
     });
 }
-// A receipt folder that is not connected, so nothing outside this process is read.
-var drive = saved ? null : app.MapReceiptRoutes();
 var bank = app.MapBankRoutes(provider);
-app.MapSections(bank.Notice, drive, bank.Settings);
+app.MapSections(bank.Notice, app.MapReceiptRoutes(), bank.Settings);
 app.Run($"http://127.0.0.1:{port}");
 
 sealed class Clock : TimeProvider

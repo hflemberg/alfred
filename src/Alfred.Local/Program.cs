@@ -55,11 +55,12 @@ builder.Configuration["Bank:ApplicationId"] = Guid.NewGuid().ToString();
 builder.Configuration["Bank:RedirectUri"] = Address + "/live/bank/callback";
 
 var drive = new FakeDrive { PageSize = 100 };
+drive.Folders = [("folder", "Syntetisk mappe", null), ("trip", "Rejser", "folder")];
 var analyzer = new FakeAnalyzer();
 drive.Files = SyntheticFiles();
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
 SyntheticBank.Add(builder.Services, builder.Configuration);
-builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(new NamedFolder(drive)), "folder", _ => Task.FromResult("synthetic")));
+builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(new ReceiptOptions { Enabled = true });
 builder.Services.AddSingleton(services => new DocumentAnalyzer(new HttpClient(new PlainMerchant(analyzer)), new Uri(FakeAnalyzer.Endpoint),
     _ => Task.FromResult("synthetic-ai"), TimeSpan.Zero, services.GetRequiredService<ILogger<ReceiptPipeline>>()));
@@ -109,17 +110,9 @@ static List<FakeFile> SyntheticFiles() =>
     FakeDrive.Image("a", "Købmand.png"), FakeDrive.Image("b", "Bager.png"),
     FakeDrive.Image("top", "Lang bon 1.png"), FakeDrive.Image("bottom", "Lang bon 2.png"),
     FakeDrive.Image("c", "Utydelig bon.png"),
+    FakeDrive.Image("refund", "Rejsebilag.png") with { Folder = "trip" },
     FakeDrive.Raw("new", "Ny kvittering.png", "image/png", FakeDrive.Image("a", "").Bytes)
 ];
-
-// Answers the one question the test stand-in does not: the name of the folder.
-sealed class NamedFolder(HttpMessageHandler inner) : DelegatingHandler(inner)
-{
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
-        request.RequestUri!.AbsolutePath.EndsWith("/files/folder", StringComparison.Ordinal)
-            ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { name = "Syntetisk mappe" }) })
-            : base.SendAsync(request, ct);
-}
 
 // One synthetic shop name carries markup for the tests of encoding. It would look like a fault here.
 sealed class PlainMerchant(HttpMessageHandler inner) : DelegatingHandler(inner)

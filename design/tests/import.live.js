@@ -4,6 +4,7 @@ const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
 const host='http://127.0.0.1:53218'
 const bank=host+'/konti'
+const settings=host+'/indstillinger'
 // Every synthetic provider identifier starts with "secret-".
 // Replaces the import and consent moments with fixed ones, so screenshots need no masks.
 const fixTimes=async page=>{
@@ -35,16 +36,23 @@ async function connect(page){
  await page.getByLabel('Bank',{exact:true}).selectOption('Testbank')
  await approve(page,()=>page.getByRole('button',{name:'Forbind via Enable Banking'}).click())
 }
-const renew=page=>approve(page,()=>page.getByRole('button',{name:'Forny samtykke'}).click())
+// Connecting and renewing are only in the settings; elsewhere a link leads there.
+async function renew(page){
+ await page.goto(settings)
+ await approve(page,()=>page.getByRole('button',{name:'Forny samtykke'}).click())
+}
+const renewLink=page=>page.getByRole('link',{name:'Forny samtykke i Indstillinger'})
 // The previous viewport may have left a connection behind.
 async function connected(page){
  await page.goto(bank)
- if(await budget(page).count()===0) await connect(page)
+ if(await budget(page).count()) return
+ await page.goto(settings)
+ await connect(page)
 }
 
 test('persistent consent, daily replay and filtered bookings',async({page})=>{
  // The settings always offer the connection.
- await page.goto(host+'/indstillinger')
+ await page.goto(settings)
  await connect(page)
  await expect(budget(page)).toContainText('1.000,20 kr.')
  await fixTimes(page)
@@ -144,18 +152,22 @@ test('expired consent asks for renewal and keeps saved postings',async({page,req
  await post(request,'/test/expire')
  await page.goto(bank)
  await expect(notices(page)).toContainText('Samtykket er udløbet')
+ await expect(page.getByRole('button',{name:'Forny samtykke'})).toHaveCount(0)
  await fixTimes(page)
  await fits(page)
  await shot(page,'saved-renewal')
  await noIdentifiers(page)
  await page.goto(host)
- await expect(notices(page)).toContainText('Forny samtykke')
  await livePage(page,'I dag')
- await page.goto(host+'/indstillinger')
+ await renewLink(page).click()
+ await expect(page).toHaveURL(settings+'#bank-settings')
  await expect(page.locator('#bank-settings')).toContainText('Samtykket er udløbet')
  await livePage(page,'Indstillinger')
+ await page.evaluate(()=>scrollTo(0,0))
+ await shot(page,'settings-renewal')
  await page.goto(bank)
  await budget(page).click()
+ await expect(renewLink(page)).toBeVisible()
  await expect(posting(page,'Testbutik')).toHaveCount(1)
  await openFilters(page)
  await page.getByLabel('Søg i posteringer').fill('findes ikke')
@@ -178,16 +190,16 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await budget(page).click()
  await expect(notices(page)).toContainText('Historikken kan være ufuldstændig')
  await expect(notices(page)).toContainText('Mindst 1 postering kunne ikke læses')
+ await expect(renewLink(page)).toBeVisible()
+ await expect(page.getByRole('button',{name:'Forny samtykke'})).toHaveCount(0)
  await expect(posting(page,'Testbutik')).toHaveCount(1)
  await expect(page.getByText('Udenlandsk')).toHaveCount(0)
  await fits(page)
  await shot(page,'saved-incomplete')
  await noIdentifiers(page)
  await post(request,'/test/partial/false')
- // Renewal must also work from a filtered or paged address.
- await openFilters(page)
- await page.getByLabel('Søg i posteringer').fill('Test')
- await expect(page).toHaveURL(/q=Test/)
+ await renewLink(page).click()
+ await expect(page).toHaveURL(settings+'#bank-settings')
  await renew(page)
  await budget(page).click()
  await expect(posting(page,'Side to')).toHaveCount(1)
@@ -324,4 +336,23 @@ test('nothing can be typed while the groups are saved',async({page,request})=>{
  await expect(page.locator('#group-editor')).toHaveAttribute('inert','')
  release()
  await expect(button(page,'Gruppér')).toBeFocused()
+})
+
+test('the answer from the bank needs the browser that started the consent and works once',async({page,request})=>{
+ await page.goto(settings)
+ await page.getByLabel('Bank',{exact:true}).selectOption('Testbank')
+ await page.route('https://enablebanking.com/**',r=>r.fulfill({body:'mock'}))
+ await page.getByRole('button',{name:'Forbind via Enable Banking'}).click()
+ await page.waitForURL('https://enablebanking.com/**')
+ const callback=host+'/live/bank/callback?code=demo&state='+new URL(page.url()).searchParams.get('state')
+ expect((await request.get(callback)).status()).toBe(400)
+ await page.goto(callback)
+ await expect(page).toHaveURL(bank)
+ await noIdentifiers(page)
+ const replay=await page.goto(callback)
+ expect(replay.status()).toBe(400)
+ await expect(page.getByRole('alert')).toContainText('udløbet eller annulleret')
+ await expect(page.getByRole('link',{name:'Tilslut din bank i Indstillinger'})).toBeVisible()
+ await page.getByRole('link',{name:'Prøv igen'}).click()
+ await expect(page).toHaveURL(bank)
 })

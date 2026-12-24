@@ -63,16 +63,23 @@ public static class ReceiptPages
         + (state.Enabled
             ? $"Automatisk aflæsning er slået til: billeder og PDF'er fra mappen sendes til Azure. Brugt i denne måned: {state.Used} af {state.Limit} sider."
             : "Aflæsning er slået fra. Ingen billeder eller PDF'er sendes til Azure.")
-        + "</p>" + Form("/kvitteringer/import", "<button data-op>Hent billedliste fra Drev</button>");
+        + "</p>" + Form("/kvitteringer/import", "<p><button data-op>Hent billedliste fra Drev</button></p>");
+
+    // The tabs without their content, when the receipts cannot be fetched.
+    public static string Unavailable(bool receipts, string message) => "<div id=\"receipts\"><div id=\"receipt-tables\">" + TabList(receipts, null)
+        + Notice(message, true) + "</div></div>";
+
+    static string TabList(bool receipts, int? count) => "<div id=\"receipt-tabs\" role=\"tablist\" aria-label=\"Kvitteringer og billeder\">"
+        + $"<a id=\"records-tab\" role=\"tab\"{(count == null ? "" : " aria-controls=\"records\"")} aria-selected=\"{(receipts ? "true" : "false")}\" href=\"/kvitteringer\">Kvitteringer</a>"
+        + $"<a id=\"images-tab\" role=\"tab\"{(count == null ? "" : " aria-controls=\"images-panel\" aria-describedby=\"count-status\"")} aria-selected=\"{(receipts ? "false" : "true")}\" href=\"/kvitteringer/uidentificerede\">"
+        + $"Uidentificerede billeder{(count == null ? "" : $"<span id=\"image-count\" aria-hidden=\"true\">{count}</span>")}</a></div>";
 
     // The two tabs of the design. Both panels are on the page, as in the mockup, and the address decides which shows.
     public static string Tabs(IReadOnlyList<ReceiptSummary> rows, IReadOnlyList<ReceiptRow> loose, bool receipts, string? notice)
     {
         var count = loose.Count;
-        var html = new StringBuilder("<div id=\"receipts\"><div id=\"receipt-tables\"><div id=\"receipt-tabs\" role=\"tablist\" aria-label=\"Kvitteringer og billeder\">")
-            .Append($"<a id=\"records-tab\" role=\"tab\" aria-controls=\"records\" aria-selected=\"{(receipts ? "true" : "false")}\" href=\"/kvitteringer\">Kvitteringer</a>")
-            .Append($"<a id=\"images-tab\" role=\"tab\" aria-controls=\"images-panel\" aria-selected=\"{(receipts ? "false" : "true")}\" aria-describedby=\"count-status\" href=\"/kvitteringer/uidentificerede\">Uidentificerede billeder<span id=\"image-count\" aria-hidden=\"true\">{count}</span></a></div>")
-            .Append($"<span id=\"count-status\">{count} {(count == 1 ? "billede" : "billeder")} i mappen</span>")
+        var html = new StringBuilder("<div id=\"receipts\"><div id=\"receipt-tables\">").Append(TabList(receipts, count))
+            .Append($"<span id=\"count-status\">{count} {(count == 1 ? "billede" : "billeder")}</span>")
             .Append(notice)
             .Append($"<div role=\"tabpanel\" id=\"records\" aria-labelledby=\"records-tab\"{(receipts ? "" : " hidden")}>");
         Records(html, rows);
@@ -93,7 +100,7 @@ public static class ReceiptPages
             .Append(Field("receipt-maximum", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\""))
             .Append("</div><button id=\"receipt-reset\" type=\"button\">Nulstil filtre</button></div></div>")
             .Append("<div id=\"receipt-list\" class=\"ledger listbox\" role=\"region\" aria-label=\"Kvitteringer fra Google Drive\"><table>")
-            .Append("<thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butiksnavn</th><th scope=\"col\">Bank og billeder</th><th scope=\"col\">Status</th><th scope=\"col\">Totalbeløb</th></tr></thead><tbody>");
+            .Append("<thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butiksnavn</th><th scope=\"col\">Billeder og bank</th><th scope=\"col\">Status</th><th scope=\"col\">Totalbeløb</th></tr></thead><tbody>");
         foreach (var r in rows)
         {
             var date = r.Date is { } d ? Shell.Short(d) : "Uden dato";
@@ -102,7 +109,7 @@ public static class ReceiptPages
             var iso = r.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             html.Append($"<tr class=\"listrow\" data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\">")
                 .Append($"<td class=\"date\">{date}</td><td class=\"name\"><a class=\"open\" href=\"/kvitteringer/r/{r.Id}\" aria-label=\"Åbn kvittering {H(r.FileName)}, {date}, {H(store)}, {sum}\">{H(store)}</a></td>")
-                .Append($"<td class=\"meta\">{(r.Matched ? "✓ Bank · " : "")}{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</td>")
+                .Append($"<td class=\"meta pictures\"><span>{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</span><span>{(r.Matched ? "✓ Bank" : "")}</span></td>")
                 .Append($"<td class=\"status\">{Badge(r.Status, r.Review)}</td><td class=\"amount\">{sum}</td></tr>");
         }
         html.Append("</tbody></table></div><small class=\"list-note\">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>");
@@ -172,8 +179,8 @@ public static class ReceiptPages
         {
             if (!analysisEnabled) html.Append("<p>Aflæsning er slået fra. Ingen billeder sendes til Azure.</p>");
             else html.Append($"<form method=post action='/kvitteringer/{r.Id}/analyze'>")
-                .Append("<label class=check><input type=checkbox name=confirm value=yes required>Jeg vil sende dette billede til Azure til aflæsning</label>")
-                .Append("<button data-op>Send og aflæs</button></form>");
+                // The button is the confirmation: without it the server sends nothing.
+                .Append(Hidden("confirm", "yes")).Append("<button class=\"send\" data-op>Send og aflæs</button></form>");
         }
         if (r.Accepted) html.Append($"<p><a href='/kvitteringer/r/{r.ReceiptId}'>Del af kvittering →</a></p>");
         else if (read) html.Append(Form("/kvitteringer/combine", Hidden("image", r.Id)
@@ -192,9 +199,9 @@ public static class ReceiptPages
             .Append(from == null ? "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
                 : $"<a class=button id=receipt-back href=\"{H(from)}\">← Tilbage til kontoen</a>")
             .Append(notice);
+        html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\">");
         foreach (var file in view.Files) html.Append(Truncation(file));
-
-        html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\"><h2 class=\"file\">")
+        html.Append("<h2 class=\"file\">")
             .Append(many ? $"Én kvittering · {view.Files.Count} billeder" : H(s.FileName)).Append("</h2>");
         string Shot(ReceiptRow file) => file.Document
             ? $"<a class=\"picture\" href='/kvitteringer/billeder/{file.Id}' aria-label=\"Vis {H(file.FileName)} stort\"><span class=document>PDF</span></a>"
@@ -230,7 +237,7 @@ public static class ReceiptPages
         html.Append("<template id=\"take-form\">").Append(Form(action + "remove", revision + Hidden("image", 0))).Append("</template>")
             .Append("<template id=\"dissolve-form\">").Append(Form(action + "dissolve", revision)).Append("</template>")
             .Append("<template id=\"add-form\"><form method=post action='").Append(action).Append("add'>").Append(revision)
-            .Append(loose.Count == 0 ? "<p>Der er ingen uidentificerede billeder i mappen.</p><ul></ul>"
+            .Append(loose.Count == 0 ? "<p>Der er ingen uidentificerede billeder.</p><ul></ul>"
                 : "<p>Markér billederne i læserækkefølge. " + (view.Edited ? "Oplysningerne på kvitteringen ændres ikke." : "") + "</p><ul>");
         foreach (var file in loose.OrderBy(f => f.Id))
             html.Append($"<li>{Picture(file, "thumb")}<label><input type=checkbox value=\"{file.Id}\">{H(file.FileName)}</label></li>");

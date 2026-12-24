@@ -25,30 +25,17 @@ select:disabled{opacity:1}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 
-/* Messages from developed functions. */
-.notice{background:#fff0d6;color:#6d4409;border-radius:9px;padding:12px 16px;margin-bottom:16px;font-size:14px}
-.notice a{color:#174eae}
-.source{margin-top:16px}
-.source h2{margin-bottom:8px}
-.source p{margin:8px 0}
-.source select{font:inherit;width:100%;max-width:420px;display:block;padding:11px;margin-top:5px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
-.source button,.source .button{background:#e1eaff;color:#164796;margin:8px 8px 0 0}
-.source button:hover,.source .button:hover{background:#285dc3;color:white}
-.settings{background:white;border-radius:9px;padding:18px;margin-bottom:16px;max-width:640px}
-.settings p{margin:10px 0}
-.settings .button,.settings form button{background:#e1eaff;color:#164796;margin:12px 8px 0 0}
-.settings .button:hover,.settings form button:hover{background:#285dc3;color:white}
-.pager{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:14px;font-size:14px}
-.pager a{color:#174eae}
+/* The mockup's buttons that are links in the app. */
+.source a.button{display:inline-flex}
+.pager a{display:inline-flex;align-items:center;padding:8px 13px;font-weight:550;font-size:13px;text-decoration:none}
+#receipts .next{display:inline-flex;margin-right:8px}
 
 #receipt-tabs a{display:flex;align-items:center;text-decoration:none;font-weight:550;font-size:13px}
 #receipt-tabs a[aria-selected=true]:hover{background:white}
 #inbox a.preview-photo{display:block;color:inherit;text-decoration:none}
 /* A picture not fetched yet holds its place, so lazy loading fetches only those near the view. */
 #inbox img{aspect-ratio:auto 3/4}
-#inbox .document{display:grid;place-items:center;height:172px;background:#dae6f8;font-weight:600}
 
-.document-link{display:inline-block;padding:10px 0}
 /* The Gruppér button keeps its place without accounts. Long group names wrap under their heading. */
 #tools button:disabled,#tools button:disabled:hover{background:#e1eaff;color:#164796;cursor:default}
 #accounts h2{overflow-wrap:anywhere}
@@ -57,12 +44,7 @@ select:disabled{opacity:1}
 #inbox a.open{display:flex;align-items:center;font-weight:550;text-decoration:none}
 #receipts #receipt-list a.open{display:flex;align-items:center;text-decoration:none}
 a.picture{display:flex;align-items:center}
-.receipt-detail a{color:#174eae}
 .receipt-detail form .tags{margin-top:18px}
-.receipt-detail label.check{display:flex;gap:8px;align-items:start;font-weight:400;margin-bottom:8px}
-.document,.receipt-detail .picture .document{display:grid;place-items:center;min-height:160px;width:100%;background:#dae6f8;font-weight:600}
 .receipt-detail form>button,.shots form{display:flex}
 .picture-actions form{display:contents}
 #match-dialog .subject .number{display:block}
-/* The names under the pictures of the Drive folder, which the mockup does not show. */
-#inbox div.meta{padding:0 0 8px;font-size:13px;overflow-wrap:anywhere}

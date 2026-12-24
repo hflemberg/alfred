@@ -268,7 +268,9 @@ try
     Require(BankStore.ExpiresSoon((await store.Connections(default)).Single(), DateTime.UtcNow));
 
     async Task<string> AccountPage(params (string Key, string Value)[] query) => (await SavedBankPages.Postings(factory, accountId,
-        new QueryCollection(query.ToDictionary(q => q.Key, q => new Microsoft.Extensions.Primitives.StringValues(q.Value))), default)).Html;
+        new QueryCollection(query.ToDictionary(q => q.Key, q => new Microsoft.Extensions.Primitives.StringValues(q.Value))), default,
+        new ReceiptPipeline(factory, new ReceiptDrive(new HttpClient(), "", _ => throw new InvalidOperationException()),
+            new ReceiptOptions(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ReceiptPipeline>.Instance))).Html;
     async Task Consented()
     {
         bank.Requests.Clear();

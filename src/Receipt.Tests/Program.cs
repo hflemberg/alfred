@@ -47,6 +47,12 @@ if (browser)
     await Reset();
     app.MapPost("/test/reset", async () => { await Reset(); return Results.Ok(); });
     app.MapPost("/test/analysis/{on:bool}", (bool on) => { options.Enabled = on; return Results.Ok(); });
+    // A picture in another folder the service account has been given.
+    app.MapPost("/test/trip", () =>
+    {
+        drive.Files.Add(FakeDrive.Image("b", "Rejsebilag.png", "trip") with { Id = "secret-file-trip", Folder = "trip" });
+        return Results.Ok();
+    });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
     // A long receipt in two overlapping halves beside a complete one.
     app.MapPost("/test/overlap", () =>
@@ -92,6 +98,7 @@ try
     await SafetyChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
+    await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

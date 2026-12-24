@@ -1,12 +1,14 @@
 # Alfred draft host
 
-This .NET 10 host serves [one app](../docs/preview.md#one-app) in the layout of the design mockup, and version status at /health. Run from the repository root with .NET 10 SDK and Node 22+.
+This .NET 10 host serves [one app](../docs/preview.md#one-app) in the layout of the design mockup, and version status at /health. It only runs with a database: without `Alfred__Database` it stops at startup. Run from the repository root with .NET 10 SDK, SQL Server LocalDB and Node 22+.
 
 ```powershell
 dotnet publish src/Alfred.Draft -c Release -o artifacts/host
 dotnet publish src/Alfred.Local -c Release -o artifacts/local
 node --test src/host.test.mjs
 dotnet run --project src/Local.Tests
+$env:Alfred__Database = 'Server=(localdb)\MSSQLLocalDB;Database=Alfred;Integrated Security=true'
+dotnet artifacts/host/Alfred.Draft.dll --migrate true
 dotnet artifacts/host/Alfred.Draft.dll --local-draft true --urls http://127.0.0.1:5187
 ```
 

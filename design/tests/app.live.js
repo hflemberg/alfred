@@ -89,13 +89,17 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
  await page.goto(app+'/konti')
  await expect(page.getByRole('button',{name:/Opdater konti fra banken/})).toBeDisabled()
  await expect(page.getByRole('button',{name:'Gruppér'})).toBeDisabled()
- await page.goto(app+'/indstillinger')
+ await expect(page.getByRole('button',{name:'Forbind via Enable Banking'})).toHaveCount(0)
+ await page.getByRole('link',{name:'Tilslut din bank i Indstillinger'}).click()
+ await expect(page).toHaveURL(app+'/indstillinger#bank-settings')
+ await expect(page.getByRole('button',{name:'Forbind via Enable Banking'})).toBeVisible()
+ // No Drive is connected here, so there is nothing to choose between.
  await expect(page.getByLabel('Mappe med kvitteringer')).toBeDisabled()
 })
 
 test('the receipt section has the mockup tabs, filters and columns when empty',async({page})=>{
  await page.goto(app+'/kvitteringer')
- await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Bank og billeder','Status','Totalbeløb'])
+ await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Billeder og bank','Status','Totalbeløb'])
  await expect(page.getByText('Ingen matchende kvitteringer.')).toBeVisible()
  const images=page.getByRole('tab',{name:'Uidentificerede billeder'})
  await page.getByRole('tab',{name:'Kvitteringer'}).focus()

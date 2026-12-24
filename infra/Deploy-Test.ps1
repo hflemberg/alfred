@@ -62,5 +62,10 @@ $allowed = $aad.validation.defaultAuthorizationPolicy.allowedPrincipals.identiti
 if (!$config.platform.enabled -or !$config.globalValidation.requireAuthentication -or
     !$aad.enabled -or $aad.registration.clientId -ne "$id" -or $allowed.Count -ne 1 -or
     $allowed -notcontains "$owner") { throw 'Owner-only authentication check failed.' }
+# Alfred does not start without a database, so the app settings must have it before the new build goes out.
+$settings = @(Invoke-AzureCli webapp config appsettings list -g $group -n $name --query '[].name' -o tsv)
+if ($settings -notcontains 'Alfred__Database') {
+    throw 'The site has no database setting. Run ./infra/Deploy-TestData.ps1 -Apply first, then deploy again.'
+}
 Invoke-AzureCli webapp deploy -g $group -n $name --type zip --src-path $zip -o none
 Write-Output $uri

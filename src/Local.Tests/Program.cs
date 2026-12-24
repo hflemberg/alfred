@@ -210,7 +210,7 @@ try
 
     // Without saved settings or a Google sign-in there are no pictures and no call is made.
     using var none = CopiedData.LocalDrive(Path.Combine(AppContext.BaseDirectory, "no-such-settings.json"));
-    Require(none.Folder == null && await none.FolderName(default) == "");
+    Require(none.Folder == null && await none.FolderName("folder", default) == "");
 
     // Every way the Google sign-in can fail names its own reason. A later sign-in works without a restart.
     var files = Directory.CreateTempSubdirectory("alfred-local-");
@@ -224,7 +224,7 @@ try
         async Task<DriveAccessException?> Refused()
         {
             // Every case here stops at the sign-in, so Drive itself is never asked.
-            try { await local.Images(default); }
+            try { await local.Images("folder", default); }
             catch (DriveAccessException e) { return e; }
             return null;
         }

@@ -402,8 +402,18 @@ if (filters) {
 
  // Coming back from a receipt, the list stands where it was left.
  const button = id => $('#entries button[data-tx="' + id + '"]');
- const focused = /^#tx-(\d+)$/.exec(location.hash);
- if (focused) button(focused[1])?.focus();
+ const focused = /^#(show-)?tx-(\d+)$/.exec(location.hash);
+ if (focused && !focused[1]) button(focused[2])?.focus();
+ // Asked for from a receipt: the posting is brought to the middle and flashes. A reload does not do it again.
+ if (focused?.[1]) addEventListener('load', () => setTimeout(() => {
+  const found = button(focused[2]), row = found?.closest('li');
+  history.replaceState(null, '', location.pathname + location.search + '#tx-' + focused[2]);
+  if (!found) return;
+  found.focus({preventScroll: true});
+  row.scrollIntoView({block: 'center'});
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 1800);
+ }));
 
  const dialog = $('#match-dialog');
  let current = null;
@@ -468,6 +478,27 @@ if (filters) {
    confirm.focus();
   } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
  });
+}
+
+// The receipt folder is saved as soon as it is chosen. Nothing else is started until the server has answered.
+const folder = $('#folder');
+if (folder && !folder.disabled) {
+ let kept = folder.value;
+ folder.onchange = async () => {
+  const status = $('#folder-status');
+  running = folder.disabled = true;
+  status.textContent = 'Gemmer …';
+  const result = await send('/kvitteringer/folder', new URLSearchParams({folder: folder.value}));
+  running = folder.disabled = false;
+  if (result.ok) {
+   kept = folder.value;
+   status.textContent = 'Mappevalget er gemt.';
+  } else {
+   folder.value = kept;
+   status.textContent = result.text || failure;
+  }
+  folder.focus();
+ };
 }
 
 // Receipt tabs.

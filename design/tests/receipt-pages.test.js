@@ -25,7 +25,7 @@ describe('shared layout',()=>{
   })
 })
 describe('receipt tabs',()=>{
-  const columns=['Dato','Butiksnavn','Bank og billeder','Status','Totalbeløb']
+  const columns=['Dato','Butiksnavn','Billeder og bank','Status','Totalbeløb']
   it('keeps the list of the design when there is no receipt yet',()=>{
     const ui=show('empty')
     expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(columns)
@@ -43,7 +43,9 @@ describe('receipt tabs',()=>{
     expect(within(first).getByText('2 billeder')).toBeTruthy()
     expect(within(first).getByText('100,00 kr.')).toBeTruthy()
     expect([first.dataset.date,first.dataset.amount,first.dataset.text]).toEqual(['2026-01-02','100','Testkøbmanden'])
-    expect(within(second).getByText('✓ Bank · 1 billede')).toBeTruthy()
+    // The number of pictures and the bank match have a column each.
+    const cells=row=>[...row.querySelector('.meta.pictures').children].map(c=>c.textContent)
+    expect([cells(first),cells(second)]).toEqual([['2 billeder',''],['1 billede','✓ Bank']])
     for(const name of ['Fra og med','Til og med','Min. beløb (kr.)','Maks. beløb (kr.)']) expect(ui.getByLabelText(name)).toBeTruthy()
   })
   it('lets the owner pick unidentified files, grouped by the date read on them',()=>{
@@ -61,16 +63,19 @@ describe('receipt tabs',()=>{
   })
 })
 describe('receipt folder settings',()=>{
-  it('keeps the folder choice off and offers the import and the reading status',()=>{
+  it('offers the folders, the import and the reading status',()=>{
     const ui=show('folder')
     const folder=ui.getByLabelText('Mappe med kvitteringer')
-    expect([folder.disabled,folder.textContent]).toEqual([true,'Testmappen'])
+    expect([folder.disabled,folder.value,[...folder.options].map(o=>o.textContent)])
+      .toEqual([false,'folder',['Testmappen','Testmappen › Rejser']])
     expect(ui.getByText(/Automatisk aflæsning er slået til.*3 af 450 sider/)).toBeTruthy()
     expect(ui.getByRole('button',{name:'Hent billedliste fra Drev'}).closest('form').getAttribute('method')).toBe('post')
     expect(ui.getByRole('link',{name:'Vis kvitteringer →'}).getAttribute('href')).toBe('/kvitteringer')
   })
-  it('says when reading is off',()=>{
-    expect(show('folder-off').getByText(/Aflæsning er slået fra/)).toBeTruthy()
+  it('says when reading is off, and offers no choice without a list of folders',()=>{
+    const ui=show('folder-off')
+    expect(ui.getByText(/Aflæsning er slået fra/)).toBeTruthy()
+    expect(ui.getByLabelText('Mappe med kvitteringer').disabled).toBe(true)
   })
 })
 describe('receipt page',()=>{
@@ -108,12 +113,11 @@ describe('receipt image page',()=>{
     expect(ui.queryByRole('button',{name:'Send og aflæs'})).toBeNull()
     expect(ui.queryByRole('checkbox')).toBeNull()
   })
-  it('requires a ticked confirmation before sending one image',()=>{
+  it('sends one image with the button alone',()=>{
     const ui=show('enabled')
-    const box=ui.getByRole('checkbox',{name:'Jeg vil sende dette billede til Azure til aflæsning'})
-    expect(box.required).toBe(true)
-    expect(box.checked).toBe(false)
-    expect(ui.getByRole('button',{name:'Send og aflæs'}).closest('form').getAttribute('action')).toBe('/kvitteringer/1/analyze')
+    expect(ui.queryByRole('checkbox')).toBeNull()
+    const form=ui.getByRole('button',{name:'Send og aflæs'}).closest('form')
+    expect([form.getAttribute('action'),form.elements.confirm.type,form.elements.confirm.value]).toEqual(['/kvitteringer/1/analyze','hidden','yes'])
   })
   it('shows an unconfirmed reading, a total warning and dashes for missing values',()=>{
     const ui=show('read')

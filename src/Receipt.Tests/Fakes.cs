@@ -4,12 +4,14 @@ using System.Text;
 using System.Text.Json;
 
 // Synthetic stand-ins for Google Drive and Document Intelligence. Neither contacts the network.
-public sealed record FakeFile(string Id, string Name, string Revision, string Mime, byte[] Bytes);
+public sealed record FakeFile(string Id, string Name, string Revision, string Mime, byte[] Bytes, string Folder = "folder");
 
 public sealed class FakeDrive : HttpMessageHandler
 {
     public List<string> Requests = [];
     public List<FakeFile> Files = [];
+    // The folders the service account has been given. "folder" is the configured one.
+    public List<(string Id, string Name, string? Parent)> Folders = [("folder", "Testmappen", null), ("trip", "Rejser", "folder")];
     public int PageSize = 2;
     // Downloads of these files break off without any HTTP status.
     public HashSet<string> Broken = [];
@@ -71,7 +73,7 @@ public sealed class FakeDrive : HttpMessageHandler
         lock (Requests) Requests.Add(url);
         HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
         object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
-            md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { "folder" }, trashed = false,
+            md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { f.Folder }, trashed = false,
             thumbnailLink = Thumbnails ? $"https://{ThumbnailHost}/secret-thumb/{f.Id}=s220" : null };
         if (url.StartsWith("/secret-thumb/"))
         {
@@ -81,14 +83,19 @@ public sealed class FakeDrive : HttpMessageHandler
             rendition.Headers.ContentType = new("image/jpeg");
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = rendition };
         }
-        if (url.Contains("'folder' in parents"))
+        if (url.Contains("mimeType = 'application/vnd.google-apps.folder'"))
+            return Json(new { files = Folders.Select(f => new { id = f.Id, name = f.Name,
+                parents = f.Parent == null ? Array.Empty<string>() : [f.Parent] }) });
+        if (System.Text.RegularExpressions.Regex.Match(url, "'([A-Za-z0-9_-]+)' in parents") is { Success: true } asked)
         {
+            var listed = Files.Where(f => f.Folder == asked.Groups[1].Value).ToList();
             var from = url.Contains("pageToken=") ? int.Parse(url.Split("pageToken=")[1].Split('&')[0]) : 0;
-            var page = Files.Skip(from).Take(PageSize).Select(Meta).ToList();
-            return Json(from + PageSize < Files.Count
+            var page = listed.Skip(from).Take(PageSize).Select(Meta).ToList();
+            return Json(from + PageSize < listed.Count
                 ? new { files = page, nextPageToken = (from + PageSize).ToString() } : (object)new { files = page });
         }
         var id = req.RequestUri.AbsolutePath.Split('/')[^1];
+        if (Folders.Where(f => f.Id == id).ToList() is [var named]) return Json(new { name = named.Name });
         var file = Files.FirstOrDefault(f => f.Id == id);
         if (file == null) return new HttpResponseMessage(HttpStatusCode.NotFound);
         if (!url.Contains("alt=media")) return Json(Meta(file));
