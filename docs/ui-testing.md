@@ -110,3 +110,23 @@ Plan written before implementation. Baseline 9936cb7 passed `npm test` except `r
 | Looks | Controls have the mockup's computed type, colour, corners and padding at 360 and 1024 pixels, without sideways scroll. |
 
 `accounts.spec.js` covers the mockup's mode, `accounts.test.js` the script against the app's markup, `import.config.js` the saved journey and compares it with the mockup, `src/DataChecks` the storage rules and `src/Local.Tests` the copy. New screenshots: `mockup-groups`. Replaced on purpose: `saved-accounts`, `saved-renewal`, `saved-groups`, `saved-organise`, `accounts-empty` and the `bank-accounts` images that change; `saved-reorder` is removed. None is accepted by the owner.
+
+## Mockup draft 29: matching, editing and the new lists
+
+Plan written before implementation. Baseline 3e7bff1 passed `src/DataChecks`, `src/Receipt.Tests`, `src/ReceiptChecks`, `src/ReceiptTrial`, `src/Local.Tests`, the host tests and the app, bank, import and pipeline configs. `grouping.test.js`, `grouping.spec.js` and `accounts.spec.js` failed against the approved, then uncommitted, draft: their assertions describe the earlier mockup. `design/index.html` draft 29 is the specification. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Spinner | A button that does work turns into a spinner until the server answers. Nothing else can be pressed meanwhile. |
+| Account numbers | The number from the bank is stored and shown in full under the account name in the list, the total card, the editor and the match dialog. An account imported before gets it at the next synchronization without a new consent. No number is logged. |
+| Account page | Total card, a collapsed Søg og filtrér box that names active filters, and a Posteringer box with one line per posting: date, name, category, receipt button, amount. Lines alternate in colour. |
+| Matching from a posting | + Kvittering lists receipts with the exact amount and sign, bought 0 to 7 days before booking. A taken receipt asks before it moves. ✓ Kvittering offers the receipt and removal. Opening the receipt returns to the same filters. |
+| Matching rules | Automatic only 0 to 4 days after purchase. A removed or moved match is never made automatically again, for the receipt or the posting. |
+| Receipt list | Collapsed filter box, one line per receipt with date, store, bank and picture count, status and total, colour per date. An unedited receipt whose lines do not add up shows Tjek beløb and no total, and is not matched. |
+| Unidentified pictures | Cards under date headings. A card opens its details; returning keeps the selection. |
+| Receipt page | Pictures with move, take out, add and dissolve, each confirmed where the mockup confirms. Store, date, total, currency, comment, lines with comments, adding and removing lines, and the match are saved together by Gem. Invalid fields are marked and nothing is saved. Leaving with changes asks. |
+| Keeping edits | Edited values, lines and comments survive added pictures, a new reading and a file replaced on Drive. An unedited receipt is read and matched as before. |
+| Deleting | Dissolving removes corrections, comments, match and readings for good. The same photos are read again and matched afresh, also when approved one by one. |
+| Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
+
+`src/Receipt.Tests` covers the matching, editing, keeping and deleting rules, `src/DataChecks` the account numbers and migrations, `receipt-pages.test.js` the markup, `pipeline.live.js` and `import.live.js` the journeys and looks, `grouping.test.js`, `grouping.spec.js` and `accounts.spec.js` the mockup. Screenshots that change are replaced on purpose and are not accepted by the owner.

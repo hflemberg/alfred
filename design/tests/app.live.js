@@ -95,7 +95,7 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
 
 test('the receipt section has the mockup tabs, filters and columns when empty',async({page})=>{
  await page.goto(app+'/kvitteringer')
- await expect(page.getByRole('columnheader')).toHaveText(['Filnavn','Billeder','Status','Dato','Butiksnavn','Totalbeløb'])
+ await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Bank og billeder','Status','Totalbeløb'])
  await expect(page.getByText('Ingen matchende kvitteringer.')).toBeVisible()
  const images=page.getByRole('tab',{name:'Uidentificerede billeder'})
  await page.getByRole('tab',{name:'Kvitteringer'}).focus()

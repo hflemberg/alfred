@@ -152,7 +152,7 @@ static class SafetyChecks
         Require(view.Summary is { Merchant: "Rettet butik", Total: 70m, Currency: null });
 
         // The owner's link survives reordering, correcting and taking a file out.
-        var posting = await Posting(-65m, 6);
+        var posting = await Posting(-70m, 6);
         Require(await pipeline.Link(id, view.Revision, posting, default) == EditOutcome.Done);
         view = await View(id);
         Require(await pipeline.Move(id, view.Revision, bottom, 1, default) == EditOutcome.Done);
@@ -162,49 +162,89 @@ static class SafetyChecks
         view = await View(id);
         Require(view.Linked?.Id == posting);
 
-        // Taking everything apart and putting the same files together again restores values and link.
-        Require(await pipeline.Dissolve(id, view.Revision, default) == EditOutcome.Done);
+        // The owner may choose a posting of the same amount from the purchase day to a week after, never before.
+        var late = await Posting(-70m, 12);
+        var tooLate = await Posting(-70m, 13);
+        var early = await Posting(-70m, 4);
+        view = await View(id);
+        Require(view.Choices.Select(c => c.Id).SequenceEqual([posting, late]));
+        Require(await pipeline.Link(id, view.Revision, tooLate, default) == EditOutcome.Invalid);
+        Require(await pipeline.Link(id, view.Revision, early, default) == EditOutcome.Invalid);
+        Require(await pipeline.Link(id, view.Revision, late, default) == EditOutcome.Done);
+        Require(await pipeline.Link(id, (await View(id)).Revision, posting, default) == EditOutcome.Done);
+
+        // Dissolving discards the values, the comment, the match and the readings of the pictures.
+        view = await View(id);
+        Require(await pipeline.Save(id, view.Revision, new("Ny butik", view.Summary.Date, 70m, "DKK", "Til gæster", null), default) == EditOutcome.Done);
+        var dissolved = id;
+        Require(await pipeline.Dissolve(id, (await View(id)).Revision, default) == EditOutcome.Done);
+        await using (var db = Db())
+            Require(!await db.Receipts.AnyAsync(r => r.ReceiptId == dissolved) && !await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == dissolved)
+                && !await db.ImageExtractions.AnyAsync() && !await db.Postings.AnyAsync(p => p.BlockedReceiptId != null));
+        // The same pictures are read again and matched like new ones: on the total that is read, not the one typed before.
+        var sixtyFive = await Posting(-65m, 6);
+        var sent = azure.Submitted;
+        await pipeline.RunAutomatic(default);
+        Require(azure.Submitted == sent + 2);
+        id = (await pipeline.Combine([top, bottom], default)).ReceiptId;
+        view = await View(id);
+        Require(view.Summary is { Merchant: "Testmarkedet", Total: 65m } && view is { Comment: null, Edited: false });
+        Require(view.Linked?.Id == sixtyFive && (await Of("top")).MatchState == "Auto");
+        // A removed match is forgotten with the receipt it was on.
+        Require(await pipeline.Unlink(id, view.Revision, default) == EditOutcome.Done);
+        Require(await pipeline.Dissolve(id, (await View(id)).Revision, default) == EditOutcome.Done);
         await pipeline.RunAutomatic(default);
         id = (await pipeline.Combine([top, bottom], default)).ReceiptId;
-        view = await View(id);
-        Require(view.Summary is { Merchant: "Ny butik", Total: 70m, Currency: "DKK" } && view.Linked?.Id == posting);
-        Require((await Of("top")).MatchState == "Manual");
-        Require(await pipeline.Remove(id, view.Revision, bottom, default) == EditOutcome.Done);
-        view = await View(id);
-        Require(view.Summary is { Merchant: "Ny butik", Total: 70m } && view.Linked?.Id == posting);
+        Require((await Of("top")) is { MatchState: "Auto" } again && again.PostingId == sixtyFive);
 
-        // The same holds for a receipt of one file.
-        Require(await pipeline.Remove(id, view.Revision, top, default) == EditOutcome.Done);
-        id = (await pipeline.Combine([top], default)).ReceiptId;
+        // What the owner wrote stays when a picture is taken out, added again or changed on Drive.
         view = await View(id);
-        Require(view.Summary is { Merchant: "Ny butik", Total: 70m } && view.Linked?.Id == posting);
-        // Other files together are another purchase and get none of it.
-        Require(await pipeline.Dissolve(id, view.Revision, default) == EditOutcome.Done);
-        id = (await pipeline.Combine([top, bottom], default)).ReceiptId;
-        view = await View(id);
-        Require(view.Summary.Merchant == "Testmarkedet" && (await Of("top")).MatchState != "Manual");
-        // A match rejected later is not overruled by an older decision about the same files.
-        Require(await pipeline.Link(id, view.Revision, posting, default) == EditOutcome.Done);
-        Require(await pipeline.Dissolve(id, (await View(id)).Revision, default) == EditOutcome.Done);
-        id = (await pipeline.Combine([top, bottom], default)).ReceiptId;
-        Require((await View(id)).Linked?.Id == posting);
-        Require(await pipeline.Unlink(id, (await View(id)).Revision, default) == EditOutcome.Done);
+        Require(await pipeline.Save(id, view.Revision, new("Egen butik", view.Summary.Date, view.Summary.Total, "DKK", "Gæster",
+            [new(0, "Egen vare", "Note", 65m), new(-1, "Ekstra", null, 0m)], true, sixtyFive), default) == EditOutcome.Done);
+        async Task Kept()
+        {
+            var shown = await View(id);
+            Require(shown.Summary is { Merchant: "Egen butik", Total: 65m } && shown.Comment == "Gæster" && shown.Linked?.Id == sixtyFive);
+            Require(shown.Lines.Select(l => (l.Text, l.Comment, l.Amount)).SequenceEqual([("Egen vare", "Note", 65m), ("Ekstra", null, 0m)]));
+        }
+        await Kept();
         Require(await pipeline.Remove(id, (await View(id)).Revision, bottom, default) == EditOutcome.Done);
-        Require(await pipeline.Dissolve(id, (await View(id)).Revision, default) == EditOutcome.Done);
-        id = (await pipeline.Combine([top, bottom], default)).ReceiptId;
-        Require((await Of("top")) is { PostingId: null, MatchState: "Rejected" });
+        await Kept();
+        Require(await pipeline.Add(id, (await View(id)).Revision, [bottom], default) == EditOutcome.Done);
+        await Kept();
+        Require((await View(id)).Files.Count == 2);
+        drive.Files[0] = FakeDrive.Image("top", "Lang bon 1.png", "2");
+        await pipeline.RunAutomatic(default);
+        await Kept();
+        Require((await Of("top")).ReceiptId == id && (await View(id)).Files.Count == 2);
+        // Taking the only picture out dissolves the receipt.
+        top = await Image("top");
+        Require(await pipeline.Remove(id, (await View(id)).Revision, bottom, default) == EditOutcome.Done);
+        Require(await pipeline.Remove(id, (await View(id)).Revision, top, default) == EditOutcome.Done);
+        Require(await pipeline.View(id, default) == null);
 
-        // A rejected match is remembered through dissolving and combining again.
+        // A posting another receipt has is moved only on request, and the other receipt does not take one by itself.
         await reset(); options.Enabled = true;
-        drive.Files = [FakeDrive.Image("a", "Bon A.png")];
-        await Posting(-37.50m, 2);
+        drive.Files = [FakeDrive.Image("a", "Bon A.png"),
+            FakeDrive.Image("a", "Bon A igen.png") with { Id = "secret-file-copy", Revision = "secret-rev-copy" }];
         await pipeline.RunAutomatic(default);
-        id = (await Of("a")).ReceiptId;
-        Require(await pipeline.Unlink(id, (await View(id)).Revision, default) == EditOutcome.Done);
-        Require(await pipeline.Dissolve(id, (await View(id)).Revision, default) == EditOutcome.Done);
-        id = (await pipeline.Combine([await Image("a")], default)).ReceiptId;
+        var only = await Posting(-37.50m, 2);
+        // Two pictures of the same text wait for the owner, so each is approved as its own receipt.
+        async Task<long> Approved(string key)
+        {
+            var found = await Of(key);
+            return found.GroupingState is "Auto" or "Manual" ? found.ReceiptId : (await pipeline.Combine([await Image(key)], default)).ReceiptId;
+        }
+        var one = await Approved("a");
+        var other = await Approved("copy");
         await pipeline.RunAutomatic(default);
-        Require((await Of("a")) is { PostingId: null, MatchState: "Rejected" });
+        Require(await pipeline.Link(one, (await View(one)).Revision, only, default) == EditOutcome.Done);
+        Require(await pipeline.Link(other, (await View(other)).Revision, only, default) == EditOutcome.Taken);
+        var offered = (await pipeline.Match(only, default))!;
+        Require(offered.Linked?.Id == one && offered.Choices.Count == 0);
+        Require(await pipeline.Link(other, (await View(other)).Revision, only, default, move: true) == EditOutcome.Done);
+        await pipeline.RunAutomatic(default);
+        Require((await Of("copy")).PostingId == only && (await Of("a")) is { PostingId: null, MatchState: "Rejected" });
 
         // Converted pictures are made once, one at a time and no larger than a screen needs.
         await reset();

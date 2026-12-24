@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 
 public static class ImportedReceiptRoutes
@@ -24,7 +25,8 @@ public static class ImportedReceiptRoutes
             Html(Shell.Render(Area.Receipts, ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Unidentified(ct), receipts, notice)), status);
 
         routes.MapGet("", (CancellationToken ct) => Tables(true, null, 200, ct));
-        routes.MapGet("/uidentificerede", (CancellationToken ct) => Tables(false, null, 200, ct));
+        routes.MapGet("/uidentificerede", (string? done, CancellationToken ct) =>
+            Tables(false, done == "dissolved" ? Shell.Announce("Kvitteringen er opløst.") : null, 200, ct));
         routes.MapPost("/import", async (CancellationToken ct) =>
         {
             var result = await pipeline.Import(ct);
@@ -82,11 +84,14 @@ public static class ImportedReceiptRoutes
             EditOutcome.NotFound => (404, "Kvitteringen eller billedet findes ikke længere."),
             _ => (400, "Værdierne kunne ikke bruges. Intet blev ændret.")
         };
+        // The page of one receipt, with the pictures that can be added to it.
+        async Task<IResult?> ReceiptPage(long id, string? notice, int status, CancellationToken ct, string? from = null) =>
+            await pipeline.View(id, ct) is { } view
+                ? Html(ReceiptPages.Receipt(view, await pipeline.Unidentified(ct), notice, from), status) : null;
         async Task<IResult> Shown(long id, string text, int status, CancellationToken ct)
         {
-            var notice = ReceiptPages.Notice(text, status != 200);
-            return await pipeline.View(id, ct) is { } view
-                ? Html(ReceiptPages.Receipt(view, notice), status) : await Tables(false, notice, status, ct);
+            var notice = status == 200 ? Shell.Announce(text) : ReceiptPages.Notice(text, true);
+            return await ReceiptPage(id, notice, status, ct) ?? await Tables(false, notice, status, ct);
         }
         async Task<IResult> After(long id, EditOutcome outcome, string done, CancellationToken ct)
         {
@@ -103,13 +108,15 @@ public static class ImportedReceiptRoutes
             var (status, text) = images.Count == 0 ? (400, "Vælg mindst ét billede.") : Refusal(outcome);
             return await Tables(false, ReceiptPages.Notice(text, true), status, ct);
         });
-        routes.MapGet("/r/{id:long}", async (long id, CancellationToken ct) =>
-            await pipeline.View(id, ct) is { } view ? Html(ReceiptPages.Receipt(view, null)) : Results.NotFound());
+        // Back leads to the account page the receipt was opened from, and nowhere else.
+        routes.MapGet("/r/{id:long}", async (long id, string? from, CancellationToken ct) =>
+            await ReceiptPage(id, null, 200, ct, from != null && Regex.IsMatch(from, @"\A/konti/\d+(\?[^\\\r\n#]*)?(#tx-\d+)?\z") ? from : null)
+                ?? Results.NotFound());
         routes.MapPost("/r/{id:long}/dissolve", async (HttpContext context, long id, CancellationToken ct) =>
         {
             var outcome = await pipeline.Dissolve(id, (int)Number(await Form(context), "revision"), ct);
             if (outcome != EditOutcome.Done) return await After(id, outcome, "", ct);
-            return await Tables(false, ReceiptPages.Notice("Kvitteringen er opløst."), 200, ct);
+            return await Tables(false, Shell.Announce("Kvitteringen er opløst."), 200, ct);
         });
         routes.MapPost("/r/{id:long}/remove", async (HttpContext context, long id, CancellationToken ct) =>
         {
@@ -134,29 +141,85 @@ public static class ImportedReceiptRoutes
             var outcome = await pipeline.Unlink(id, (int)Number(await Form(context), "revision"), ct);
             return await After(id, outcome, "Matchet er fjernet.", ct);
         });
-        routes.MapPost("/r/{id:long}/correct", async (HttpContext context, long id, CancellationToken ct) =>
+        routes.MapPost("/r/{id:long}/add", async (HttpContext context, long id, CancellationToken ct) =>
         {
             var form = await Form(context);
-            string Value(string name) => form[name].ToString().Trim();
-            DateOnly? date = null;
-            decimal? total = null;
-            var valid = true;
-            if (Value("date").Length > 0)
-            {
-                if (DateOnly.TryParseExact(Value("date"), "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) date = day;
-                else valid = false;
-            }
-            if (Value("total").Length > 0)
-            {
-                // Comma or point before the decimals; no thousand separators to misread.
-                if (Regex.IsMatch(Value("total"), @"\A-?\d{1,12}([.,]\d{1,2})?\z"))
-                    total = decimal.Parse(Value("total").Replace(',', '.'), CultureInfo.InvariantCulture);
-                else valid = false;
-            }
-            var outcome = valid
-                ? await pipeline.Correct(id, (int)Number(form, "revision"), Value("merchant"), date, total, Value("currency"), ct)
-                : EditOutcome.Invalid;
-            return await After(id, outcome, "Rettelserne er gemt.", ct);
+            var images = form["image"].Select(v => long.TryParse(v, out var image) ? image : 0).ToList();
+            var outcome = await pipeline.Add(id, (int)Number(form, "revision"), images, ct);
+            return await After(id, outcome, images.Count == 1 ? "Billedet er tilføjet." : "Billederne er tilføjet.", ct);
         });
+        // Gem on the receipt page. A refusal is plain text, so the page keeps what was typed and shows why.
+        routes.MapPost("/r/{id:long}/save", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var edit = Edit(form);
+            var outcome = edit == null ? EditOutcome.Invalid : await pipeline.Save(id, (int)Number(form, "revision"), edit, ct);
+            if (outcome == EditOutcome.Done) return await Shown(id, "Gemt", 200, ct);
+            var (status, text) = Refusal(outcome);
+            return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
+        });
+        // The design's dialogs about one posting: which receipt it has, or can be given.
+        var postings = app.MapGroup("/konti/postings/{id:long}");
+        postings.MapGet("/match", async (long id, CancellationToken ct) =>
+            await pipeline.Match(id, ct) is { } match ? Html(SavedBankPages.MatchDialog(match)) : Results.NotFound());
+        // Where a posting is listed: its account, on the page that holds it.
+        postings.MapGet("", async (long id, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
+            await SavedBankPages.Address(factory, id, ct) is { } address ? Results.Redirect(address) : Results.NotFound());
+        static IResult Answer(EditOutcome outcome)
+        {
+            if (outcome == EditOutcome.Done) return Results.Ok();
+            var (status, text) = Refusal(outcome);
+            return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
+        }
+        postings.MapPost("/match", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            return Answer(await pipeline.Link(Number(form, "receipt"), (int)Number(form, "revision"), id, ct, form["move"] == "yes"));
+        });
+        postings.MapPost("/unmatch", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var receipt = Number(form, "receipt");
+            // Only the receipt that has this posting can be taken from it.
+            if (await pipeline.View(receipt, ct) is not { Linked.Id: var linked } || linked != id) return Answer(EditOutcome.Stale);
+            return Answer(await pipeline.Unlink(receipt, (int)Number(form, "revision"), ct));
+        });
+    }
+
+    // Danish amounts, negative allowed: 1.250,50 or -10. A point before one or two digits is read as a decimal comma.
+    static bool Amount(string text, out decimal? value)
+    {
+        value = null;
+        text = text.Trim().Replace('−', '-');
+        if (text.Length == 0) return true;
+        if (Regex.IsMatch(text, @"\A-?\d+\.\d{1,2}\z")) text = text.Replace('.', ',');
+        if (!Regex.IsMatch(text, @"\A-?(\d{1,12}|\d{1,3}(\.\d{3}){1,3})(,\d{1,2})?\z")) return false;
+        value = decimal.Parse(text.Replace(".", "").Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    static ReceiptEdit? Edit(IFormCollection form)
+    {
+        string Value(string name) => form[name].ToString().Trim();
+        DateOnly? date = null;
+        if (Value("date").Length > 0)
+        {
+            if (!DateOnly.TryParseExact(Value("date"), "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) || day.Year < 1900) return null;
+            date = day;
+        }
+        if (!Amount(Value("total"), out var total)) return null;
+        var (index, texts, notes, amounts) = (form["line"], form["text"], form["note"], form["amount"]);
+        if (index.Count != texts.Count || index.Count != notes.Count || index.Count != amounts.Count) return null;
+        var lines = new List<EditLine>();
+        for (var i = 0; i < index.Count; i++)
+        {
+            // A line left completely empty is not a line.
+            if (string.IsNullOrWhiteSpace(texts[i]) && string.IsNullOrWhiteSpace(notes[i]) && string.IsNullOrWhiteSpace(amounts[i])) continue;
+            if (!Amount(amounts[i] ?? "", out var amount) || !int.TryParse(index[i], out var at)) return null;
+            lines.Add(new(at, texts[i] ?? "", notes[i], amount));
+        }
+        var changed = form["match"] != form["saved-match"];
+        long? posting = long.TryParse(form["match"], out var chosen) ? chosen : null;
+        return new(Value("merchant"), date, total, Value("currency"), form["comment"].ToString(), lines, changed, posting, form["move"] == "yes");
     }
 }

@@ -69,6 +69,10 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<string>("Number")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<int>("Position")
                         .HasColumnType("int");
 
@@ -388,6 +392,9 @@ namespace Alfred.Draft.Data.Migrations
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
 
+                    b.Property<long?>("BlockedReceiptId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateOnly>("BookingDate")
                         .HasColumnType("date");
 
@@ -450,6 +457,10 @@ namespace Alfred.Draft.Data.Migrations
                         .HasDefaultValueSql("NEXT VALUE FOR [ReceiptSequence]");
 
                     SqlServerPropertyBuilderExtensions.UseSequence(b.Property<long>("ReceiptId"), "ReceiptSequence");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<long?>("CurrentExtractionId")
                         .HasColumnType("bigint");
@@ -626,6 +637,10 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<decimal?>("Amount")
                         .HasPrecision(19, 4)
                         .HasColumnType("decimal(19,4)");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<long>("ExtractionId")
                         .HasColumnType("bigint");

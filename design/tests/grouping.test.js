@@ -1,5 +1,5 @@
 ﻿// @vitest-environment jsdom
-import {it,expect} from 'vitest'
+import {it,expect,vi} from 'vitest'
 import {within,fireEvent} from '@testing-library/react'
 import {readFileSync} from 'node:fs'
 it('requires explicit selection and confirmation',()=>{
@@ -18,9 +18,10 @@ it('requires explicit selection and confirmation',()=>{
  fireEvent.click(ui.getByRole('tab',{name:'Uidentificerede billeder'}))
  expect(button('Opret kvittering (0)').disabled).toBe(true)
  const photos=ui.getAllByRole('checkbox')
- const grid=ui.getByRole('list',{name:'Uidentificerede billeder'})
- expect(within(grid).getAllByRole('listitem')).toHaveLength(3)
- expect(within(grid).getAllByRole('button',{name:/Vis /})).toHaveLength(3)
+ // The pictures are divided by the date read on them, one list a date.
+ const grids=ui.getAllByRole('list',{name:/^Uidentificerede billeder, /})
+ expect(grids.flatMap(grid=>within(grid).getAllByRole('listitem'))).toHaveLength(3)
+ expect(grids.flatMap(grid=>within(grid).getAllByRole('button',{name:/Vis /}))).toHaveLength(3)
  expect(photos.every(p=>!p.checked)).toBe(true)
  fireEvent.click(photos[0])
  expect(button('Opret kvittering (1)').disabled).toBe(false)
@@ -29,7 +30,8 @@ it('requires explicit selection and confirmation',()=>{
  fireEvent.click(photos[0])
  expect(button('Opret kvittering (1)').disabled).toBe(false)
  fireEvent.click(photos[0])
- expect([...grid.querySelectorAll('.rank')].map(rank=>rank.textContent)).toEqual(['2','1',''])
+ expect([...document.querySelectorAll('#inbox .rank')].map(rank=>rank.textContent)).toEqual(['2','1',''])
+ const receipts=()=>document.querySelectorAll('#receipt-list tbody tr').length, before=receipts()
  const confirm=button('Opret kvittering (2)')
  const dialog=document.querySelector('#creation')
  dialog.showModal=()=>dialog.open=true
@@ -37,9 +39,16 @@ it('requires explicit selection and confirmation',()=>{
  fireEvent.click(confirm)
  expect(dialog.open).toBe(true)
  const submit=within(dialog).getByText('Opret kvittering')
+ // The button spins until the operation is done; a second click meanwhile does nothing.
+ vi.useFakeTimers()
  fireEvent.click(submit)
  fireEvent.click(submit)
- expect(document.querySelectorAll('#receipt-list tbody tr')).toHaveLength(9)
+ expect(submit.getAttribute('aria-busy')).toBe('true')
+ expect(receipts()).toBe(before)
+ vi.advanceTimersByTime(1000)
+ vi.useRealTimers()
+ expect(receipts()).toBe(before+1)
  expect(count.textContent).toBe('1')
- expect(document.querySelector('#receipt-list tbody tr').textContent).toContain('Ikke påbegyndt')
+ // It has no date yet, so it is listed last, and it has the focus.
+ expect(document.activeElement.closest('tr').textContent).toContain('Ikke påbegyndt')
 })

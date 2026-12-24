@@ -20,7 +20,7 @@ public static class BankRoutes
     const string Cookie = "alfred-bank";
     static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-    static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, body, status, tool);
+    static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, "<div id=\"bank\">"+body+"</div>", status, tool);
 
     public static BankViews MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
     {
@@ -45,7 +45,7 @@ public static class BankRoutes
         static string ConnectForm(IEnumerable<string> names, string intro) {
             var options=string.Concat(names.Select(n=>$"<option>{H(n)}</option>"));
             return $"<div class=source id=bank-connection><h2>Tilslut din bank</h2><p>{intro}</p>"+
-                $"<form method=post action='/konti/connect'><label for=bank>Bank</label><select required name=bank id=bank><option value=''>Vælg bank</option>{options}</select><button>Forbind via Enable Banking</button></form></div>";
+                $"<form method=post action='/konti/connect'><label for=bank-name>Bank</label><select required name=bank id=bank-name><option value=''>Vælg bank</option>{options}</select><button data-op>Forbind via Enable Banking</button></form></div>";
         }
         const string Unavailable="<p class=notice role=status>Bankoversigten kunne ikke hentes lige nu.</p>";
         const string SavedIntro="Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer forbindelsen krypteret og opdaterer hver 24. time.";
@@ -110,11 +110,11 @@ public static class BankRoutes
                         var booked=rows.FirstOrDefault(b=>b?["balance_type"]?.ToString() is "CLBD" or "ITBD");
                         balance=Amount((booked ?? rows.FirstOrDefault())?["balance_amount"]);
                     } catch(HttpRequestException) { /* allow other accounts to load */ }
-                    html.Append($"<form method=post action='/konti/transactions/{i}'><button>{SavedBankPages.Icon(name)}{H(name)}<span>{balance}</span></button></form>");
+                    html.Append($"<form method=post action='/konti/transactions/{i}'><button data-op>{SavedBankPages.Icon(name)}{H(name)}<span>{balance}</span></button></form>");
                 }
                 var note="<p class=source>Visning i 30 minutter · Kun læseadgang</p>"+(accounts.Count==0 ? "<p>Ingen konti blev delt.</p>" : "");
                 return Page(SavedBankPages.Overview("",[("Konti",html.ToString())],null,
-                    note+"<form method=post action='/konti/close'><button>Luk visning</button></form>"),tool:Shell.Refresh);
+                    note+"<form method=post action='/konti/close'><button data-op>Luk visning</button></form>"),tool:Shell.Refresh);
             }
             var names=(await Banks(c.RequestAborted)).ToList();
             return Page(Empty(names.Count==0 ? "<p class=notice>Ingen danske banker fundet.</p>" : ConnectForm(names,PreviewIntro)),tool:Shell.Refresh);
@@ -178,7 +178,7 @@ public static class BankRoutes
             return Results.Redirect(Home);
         });
         if(store!=null) routes.MapGet("/konti/{id:long}",async (HttpContext c,long id) => {
-            var (html,status)=await SavedBankPages.Postings(factory!,id,c.Request.Query,c.RequestAborted);
+            var (html,status)=await SavedBankPages.Postings(factory!,id,c.Request.Query,c.RequestAborted,app.Services.GetService<ReceiptPipeline>());
             return Page(html,status);
         });
         routes.MapPost("/konti/transactions/{index:int}",async (HttpContext c,int index) => {
@@ -187,17 +187,18 @@ public static class BankRoutes
             var name=accounts[index]!["name"]?.ToString() ?? $"Konto {index+1}";
             var result=await Call($"accounts/{uid}/transactions?date_from={DateTime.UtcNow.AddDays(-30):yyyy-MM-dd}",c.RequestAborted);
             var rows=result["transactions"]!.AsArray();
-            var html=new StringBuilder(SavedBankPages.Total(name,"—"))
-                .Append("<div class=ledger><div class=row><h2>Seneste posteringer</h2><small>Seneste 30 dage · første side</small></div><div id=entries>");
+            var html=new StringBuilder(SavedBankPages.Total(name,null,null,null))
+                .Append("<div class=\"ledger listbox\"><h2>Posteringer</h2><small>Seneste 30 dage · første side</small><div id=entries><ul>");
+            var shown=0;
             if(rows.Count==0) html.Append("Ingen posteringer");
             foreach(var item in rows) {
                 if(!DateOnly.TryParseExact(item!["booking_date"]?.ToString(),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date)
                     || !decimal.TryParse(item["transaction_amount"]?["amount"]?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var amount)) continue;
                 var text=item["remittance_information"]?.AsArray().FirstOrDefault()?.ToString() ?? item["creditor"]?["name"]?.ToString() ?? "—";
                 if(item["credit_debit_indicator"]?.ToString()=="DBIT") amount=-Math.Abs(amount);
-                html.Append(SavedBankPages.Entry(text,date,name,amount,item["transaction_amount"]?["currency"]?.ToString(),null));
+                html.Append(SavedBankPages.Entry(text,date,amount,item["transaction_amount"]?["currency"]?.ToString(),"",null,null,shown++%2==0));
             }
-            return Page(html.Append("</div></div>").ToString());
+            return Page(html.Append("</ul></div></div>").ToString());
         });
         routes.MapPost("/konti/close",(HttpContext c) => {
             cache.Remove(Key(c));

@@ -22,7 +22,7 @@ test('read-only consent binds state to browser and lists Danish bank data', asyn
   await expect(page).toHaveScreenshot('bank-accounts.png')
   await page.getByRole('button',{name:/Budget/}).click()
   await expect(page.getByText('Testbutik')).toBeVisible()
-  await expect(page.getByText(/-12,34/)).toBeVisible()
+  await expect(page.getByText(/−12,34/)).toBeVisible()
   await livePage(page,'Økonomi')
   await expect(page).toHaveScreenshot('bank-transactions.png')
   expect((await page.request.get(callback)).status()).toBe(400)

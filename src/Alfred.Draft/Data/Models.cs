@@ -34,6 +34,8 @@ public class Account
     public string Name {get;set;} = "";
     public string? CustomName {get;set;}
     public string DisplayName => CustomName ?? Name;
+    // The account number as the bank gives it, in full. Shown to the owner and never logged.
+    public string? Number {get;set;}
     public string Currency {get;set;} = "DKK";
     public decimal? Balance {get;set;}
     public DateTime? BalanceUtc {get;set;}
@@ -60,6 +62,8 @@ public class Posting
     public long? CategoryRuleId {get;set;}
     public int? RuleRevision {get;set;}
     public bool ManualCategory {get;set;}
+    // The owner removed or moved this posting's match, from this receipt. It is never matched automatically again.
+    public long? BlockedReceiptId {get;set;}
     public byte[] Version {get;set;} = [];
 }
 
@@ -91,6 +95,7 @@ public class Receipt
     public long? CurrentExtractionId {get;set;}
     // Auto, Manual or Rejected: the owner removed a link and it must not come back by itself.
     public string? MatchState {get;set;}
+    public string? Comment {get;set;}
     public byte[] Version {get;set;} = [];
 }
 public class ImageExtraction
@@ -142,6 +147,7 @@ public class ReceiptLine
     public decimal? UnitPrice {get;set;}
     public decimal? Amount {get;set;}
     public string? SourceReferences {get;set;}
+    public string? Comment {get;set;}
 }
 public class AppUser
 {

@@ -82,6 +82,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 if (account == null) db.Add(account = new Account { ConnectionId = connection.ConnectionId, ExternalAccountId = id, Position = ++position });
                 // The numbered fallback name stays as it was, also after the owner has moved the account.
                 var name = AccountName(data, account.Position);
+                account.Number = AccountNumber(data) ?? account.Number;
                 if (account.Name.Length == 0 || !name.StartsWith("Konto ", StringComparison.Ordinal)) account.Name = name;
                 if (data["currency"]?.ToString() is { Length: 3 } currency) account.Currency = currency;
             }
@@ -101,6 +102,33 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         var iban = data["account_id"]?["iban"]?.ToString();
         if (iban is { Length: > 4 }) name += " ··" + iban[^4..];
         return name.Length > 400 ? name[..400] : name;
+    }
+
+    // The full account number. A Danish IBAN holds the registration number and the account number.
+    public static string? AccountNumber(JsonNode data)
+    {
+        static string? Text(JsonNode? node) => node is JsonValue && node.ToString().Replace(" ", "") is { Length: > 0 and <= 34 } text ? text : null;
+        static string Split(string digits) => digits.Length == 14 && digits.All(char.IsAsciiDigit) ? digits[..4] + " " + digits[4..] : digits;
+        var identifiers = new[] { data["account_id"]?["other"] }
+            .Concat(data["all_account_ids"] as JsonArray ?? Enumerable.Empty<JsonNode?>());
+        var iban = Text(data["account_id"]?["iban"]);
+        if (iban is { Length: 18 } && iban.StartsWith("DK", StringComparison.Ordinal)) return Split(iban[4..]);
+        var bban = identifiers.OfType<JsonObject>().Where(i => i["scheme_name"]?.ToString() == "BBAN")
+            .Select(i => Text(i["identification"])).FirstOrDefault(i => i != null);
+        return bban != null ? Split(bban) : iban;
+    }
+
+    // Accounts saved without a number ask for it once, within the consent already given. A refusal waits for the next run.
+    async Task FillNumber(Account account, string uid, CancellationToken ct)
+    {
+        try
+        {
+            if (AccountNumber(await api.Call($"accounts/{uid}/details", ct)) is not { } number) return;
+            await using var db = await factory.CreateDbContextAsync(ct);
+            await db.Accounts.Where(a => a.AccountId == account.AccountId)
+                .ExecuteUpdateAsync(u => u.SetProperty(a => a.Number, number), ct);
+        }
+        catch (Exception e) when (IsAccountFailure(e, ct)) { Report(e); }
     }
 
     public async Task SyncDue(CancellationToken ct)
@@ -145,6 +173,7 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
             foreach (var account in accounts)
             {
                 if (!session.Accounts.TryGetValue(account.ExternalAccountId!, out var uid)) continue;
+                if (account.Number == null) await FillNumber(account, Uri.EscapeDataString(uid), ct);
                 try { await Import(connectionId, lease, account, Uri.EscapeDataString(uid), session.ConsentedUtc, ct); }
                 catch (Exception e) when (IsAccountFailure(e, ct))
                 {

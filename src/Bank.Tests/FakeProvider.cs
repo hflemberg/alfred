@@ -26,6 +26,7 @@ public sealed class FakeProvider : HttpMessageHandler
                 session_id = "secret-session-" + sessions,
                 accounts = new[]{ new {uid, identification_hash="secret-hash", name="Budget <Test>", currency="DKK"} } },
             _ when path == "/sessions/secret-session-" + sessions => new { status = Expired ? "EXPIRED" : "AUTHORIZED" },
+            _ when path == $"/accounts/{uid}/details" => new { account_id = new { iban="DK0000000000000001" } },
             _ when path == $"/accounts/{uid}/balances" => new { balances = new[]{ new {balance_type="CLBD", balance_amount=new {amount="1000.20", currency="DKK"}}} },
             _ when path == $"/accounts/{uid}/transactions" && !more => new { continuation_key = "next", transactions = new object[]{
                 new {entry_reference="secret-ref-1", status="BOOK", booking_date="2026-01-02", remittance_information=new[]{"Testbutik"}, credit_debit_indicator="DBIT", transaction_amount=new{amount="12.34", currency="DKK"}}}},

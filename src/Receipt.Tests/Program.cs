@@ -66,6 +66,12 @@ if (browser)
         await db.SaveChangesAsync();
         return Results.Ok();
     });
+    // The account page of the saved bank data, for matching from the posting's side.
+    app.MapGet("/konti/{id:long}", async (HttpContext context, long id) =>
+    {
+        var (html, status) = await SavedBankPages.Postings(factory, id, context.Request.Query, context.RequestAborted, pipeline);
+        return Shell.Page(Area.Finance, "<div id=\"bank\">" + html + "</div>", status);
+    });
     app.MapPost("/test/round", async (CancellationToken ct) => { await pipeline.RunAutomatic(ct); return Results.Ok(); });
     app.Run("http://127.0.0.1:53219");
     return;

@@ -8,6 +8,8 @@ public static class ReceiptMatching
 {
     // Card payments are booked on the purchase day or up to a few days later, over weekends and holidays.
     public const int DaysAfter = 4;
+    // The owner may match a booking that came later than that.
+    public const int OwnerDaysAfter = 7;
 
     // Phrases that mean money back. Return policy and bottle deposit wording is deliberately not listed.
     public static bool RefundWords(string text) => Regex.IsMatch(text,
@@ -15,10 +17,10 @@ public static class ReceiptMatching
 
     // A purchase is a debit of the total. A negative total is money back and is a deposit.
     // A reading without a currency is treated as Danish kroner.
-    public static bool Fits(MatchReceipt receipt, MatchPosting posting) =>
+    public static bool Fits(MatchReceipt receipt, MatchPosting posting, int days = DaysAfter) =>
         receipt is { Date: { } date, Total: { } total } && total != 0 && posting.Amount == -total
         && (receipt.Currency ?? "DKK") == posting.Currency
-        && posting.Booked >= date && posting.Booked <= date.AddDays(DaysAfter);
+        && posting.Booked >= date && posting.Booked <= date.AddDays(days);
 
     // All unlinked receipts take part, so one that is not yet accepted still makes a posting ambiguous.
     public static Dictionary<long, long> Match(IReadOnlyList<MatchReceipt> receipts, IReadOnlyList<MatchPosting> postings)

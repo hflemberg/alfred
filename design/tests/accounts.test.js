@@ -86,7 +86,9 @@ describe('the Gruppér mode',()=>{
     fetch.mockResolvedValueOnce(new Response('')).mockResolvedValueOnce(new Response(page.replace('>Hverdag</h2>','>Gemt navn</h2>')))
     group()
     click('Gem')
-    await waitFor(()=>expect(notice()).toBe('Grupper, navne og rækkefølge er gemt.'))
+    // As in the mockup the save is only read aloud; nothing is written on the page.
+    await waitFor(()=>expect(ui.getByText('Gemt')).toBeTruthy())
+    expect(notice()).toBe('')
     expect(headings()).toEqual(['Gemt navn','Konti'])
     expect(document.querySelector('#accounts').hidden).toBe(false)
     expect(document.activeElement).toBe(ui.getByRole('button',{name:'Gruppér'}))

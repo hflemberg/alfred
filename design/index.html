@@ -11,22 +11,23 @@
 .filters>input,.filters>select,.ranges input{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px}
 .filters input{flex:1;min-width:0}
 #bank{font-variant-numeric:tabular-nums}
-#entries details{margin:0;padding:0}
-#entries summary{display:flex;align-items:center;gap:12px;padding:13px 0}
-#entries summary::-webkit-details-marker{display:none}
-#entries summary:before{content:'↗';background:#edf2fb;border-radius:50%;padding:7px 11px}
-#entries .credit summary:before{content:'↙';background:#dbeaff}
-#entries summary:after{content:'+';color:#536988}
-#entries details[open] summary:after{content:'−'}
-#entries span{margin-right:auto}
-#entries small{display:block}
-#entries p{padding:0 0 16px 45px;color:#536988}
-.credit .amount{color:#2055b6}
+.ledger h2{margin:0}
+#filter-box,#receipts #receipt-filters{padding-block:8px}
+.filter-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#receipt-tables .filter-head h2,.filter-head h2{margin:0}
+#receipts .filter-head .filter-toggle{margin:0;background:transparent;color:inherit}
+#receipts .filter-head .filter-toggle:hover{color:#154cb4}
+#receipt-error{margin:0}
+#receipts #receipt-result{margin:0 0 6px}
+.filter-toggle{min-height:44px;padding:6px 0;font-size:17px;font-weight:600;letter-spacing:-.4px;border-radius:5px;background:transparent;color:inherit;gap:8px}
+.filter-toggle::after{content:'▾';color:#285dc3}
+.filter-toggle[aria-expanded=true]::after{content:'▴'}
+.filter-toggle:hover{color:#154cb4}
+.filter-summary{color:#174eae;font-weight:600;background:#e1eaff;border-radius:6px;padding:4px 9px;overflow-wrap:anywhere}
+.filter-body{padding-bottom:8px}
+.pos{color:#136b47}.neg{color:#b3261e}
 @media(max-width:600px){
  .ledger{padding:12px}
- #entries summary{gap:6px;font-size:13px}
- #entries summary:before{display:none}
- #entries p{padding-left:0}
 }
 
 body{padding-left:66px}
@@ -45,7 +46,7 @@ aside.open span{display:inline}
 #accounts svg{flex:0 0 22px;height:22px;margin:0;fill:none;stroke:#285dc3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #accounts button{justify-content:flex-start;overflow-wrap:anywhere}
 #accounts span{flex-shrink:0}
-@media(max-width:390px){#accounts button{display:grid;grid-template-columns:24px 1fr 10px}#accounts svg{grid-row:1/3}#accounts span{grid-column:2;margin:0;font-weight:400}#accounts button:after{grid-column:3;grid-row:1/3}}
+@media(max-width:390px){#accounts button{display:grid;grid-template-columns:24px 1fr 10px}#accounts svg{grid-row:1/3}#accounts .account-name{grid-column:2}#accounts span{grid-column:2;margin:0;font-weight:400}#accounts button:after{grid-column:3;grid-row:1/3}}
 @media(min-width:850px){body.pinned{padding-left:190px}}
 #accounts h2{margin:20px 0 8px 4px}
 .account-group{background:white;border-radius:9px;padding:6px;overflow:hidden}
@@ -55,9 +56,16 @@ aside.open span{display:inline}
 #accounts button:focus-visible{outline:2px solid #285dc3;outline-offset:-2px}
 #accounts button:hover,#accounts button:focus-visible{background:#edf4ff;color:#154cb4}
 #accounts span{margin-left:auto;font-weight:600;white-space:nowrap}
+.account-name{font-style:normal;min-width:0;text-align:left;overflow-wrap:anywhere}
+.account-name small,.number{display:block;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:0;color:#536988}
+#total .number{color:#2c4a78}
 #accounts button:after{content:'›';font-size:20px;color:#4173cc}
 #total{background:linear-gradient(110deg,#dcecff,#b9d8ff);padding:20px;border-radius:9px;color:#102f60;margin-bottom:16px}
 #total strong{margin:0}
+#total:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:12px}
+#total>div{min-width:0;overflow-wrap:anywhere}
+#total>strong{white-space:nowrap;text-align:right}
+@media(max-width:420px){#total:not([hidden]){padding:14px 12px;gap:8px}}
 @media(max-width:550px){
  .title>small{display:none}
  #accounts button{padding:11px 6px}
@@ -114,33 +122,162 @@ aside.open span{display:inline}
 .source{padding:14px;background:#dfeafa;border-radius:9px;margin-bottom:14px;font-size:14px}
 .scroll-hint,.scroll-hint:has(+ [hidden]){display:none}
 .source small{display:block;font-weight:400;margin-top:3px}
-#receipt-list,.receipt-detail{padding:6px 12px;background:white;border-radius:9px}
-#receipt-list{overflow-x:auto;padding:0}
-#receipt-list table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
-#receipt-list th,#receipt-list td{padding:10px 12px;border-bottom:1px solid #e1e9fa}
-#receipt-list th{font-size:13px;background:#e6effc}
-#receipt-list td{white-space:nowrap}
-#receipt-list tr>*:last-child{text-align:right}
-#receipt-list button{padding:4px 0;color:#174eae;border-radius:3px;text-decoration:underline;text-underline-offset:3px}
-#receipt-list button:hover{background:transparent}
-#receipt-list tbody tr{cursor:pointer}
-#receipt-list tbody tr:hover,#receipt-list tbody tr:focus-within{background:#edf4ff}
-#receipt-list caption{caption-side:bottom;padding:10px 12px;text-align:left;font-size:12px;color:#536988}
-.state{justify-self:start;padding:4px 9px;border-radius:6px;background:#dff4ef;color:#125948;font:550 12px system-ui}
-.state.wait{background:#edf1fa;color:#435880}
-.state.review{background:#fff0d6;color:#80500c}
+.receipt-detail{padding:18px;background:white;border-radius:9px}
+.date-group:not([hidden]){display:block}
+.date-group>h2{margin:20px 4px 8px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#inbox .open{padding:0;text-align:left;justify-content:flex-start;border-radius:4px;background:transparent;color:inherit;margin:0}
+#inbox .open::after{content:'';position:absolute;inset:0;border-radius:9px}
+#inbox .open:focus-visible{outline:none}
+#inbox .open:focus-visible::after{outline:2px solid #285dc3}
+.store{font-size:19px;font-weight:650;letter-spacing:-.4px;overflow-wrap:anywhere}
+.sum{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.list-note{display:block;margin:12px 4px}
+#receipt-list{background:white;border-radius:9px;overflow:hidden}
+/* One list look for receipts and postings: one line each and no header row. Only the columns differ. */
+.ledger.listbox{padding:8px 10px}
+.listbox table,.listbox tbody{display:block;width:100%}
+.listbox thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.listbox ul{list-style:none;margin:0;padding:0}
+.listbox>h2{padding:8px 8px 4px}
+.listbox .listrow:not([hidden]){display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'date name meta status amount';gap:2px 12px;align-items:center;padding:5px 8px;min-height:52px;font-size:14px;color:#142c52}
+.listbox .listrow+.listrow{border-top:1px solid #e1e9fa}
+.listbox .listrow.band{background:#edf4ff}
+.listbox .listrow:hover{background:#d9e6fb}
+.listbox .listrow:has(:focus-visible){box-shadow:inset 0 0 0 2px #285dc3}
+.listbox .listrow>*{display:block;min-width:0;padding:0}
+.listbox .listrow>.date{grid-area:date;color:#536988;font-size:12px}
+.listbox .listrow>.name{grid-area:name;display:grid;align-content:center;min-height:36px;overflow-wrap:anywhere;font-weight:550}
+.listbox .listrow>.meta{grid-area:meta;color:#536988;font-size:12px}
+.listbox .listrow>.status{grid-area:status}
+.listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
+.listbox .state{display:inline-block;white-space:nowrap}
+/* A receipt row opens the receipt; a posting row has only its receipt button. */
+#receipt-list .listrow{cursor:pointer}
+#receipts #receipt-list .open{padding:0;min-height:36px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
+.listbox button.state{display:inline-block;min-height:0;margin:0;padding:4px 9px;border-radius:6px;font:550 12px system-ui,sans-serif;letter-spacing:normal;cursor:pointer}
+.listbox button.state.matched{background:#dff4ef;border:1px solid #9fd4c6;color:#125948}
+.listbox button.state.none{background:white;border:1px dashed #b4c4e4;color:#47608a}
+.listbox button.state:hover{background:#285dc3;border-color:#285dc3;color:white}
+@media(max-width:600px){
+ .ledger.listbox{padding:4px}
+ .listbox .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'name name amount' 'date meta status';gap:2px 8px;padding:8px}
+}
+.state{justify-self:start;padding:4px 9px;border-radius:6px;background:#dff4ef;border:1px solid #9fd4c6;color:#125948;font:550 12px system-ui,sans-serif}
+.state.done::before{content:'✓ '}
+.state.wait{background:#e6edf9;border-color:#b4c4e4;color:#2c4370}
+.state.wait::before{content:'○ '}
+.state.review{background:#fcf1d3;border-color:#e3cb85;color:#6a4b00}
+.state.review::before{content:'! '}
 .receipt-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px}
-.receipt-detail img{width:100%;max-width:330px;justify-self:center}
+.receipt-detail img{width:100%;max-width:330px;display:block;margin:auto}
+.receipt-detail .picture{padding:0;background:transparent;align-self:start;justify-content:center}
+.receipt-detail>div{min-width:0;overflow-wrap:anywhere}
+.receipt-detail textarea,.line-comment input{font:inherit;font-size:14px;color:inherit;width:100%;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:10px}
+.receipt-detail h2.file,.receipt-detail h2.title-line{margin:0 0 12px;overflow-wrap:anywhere}
+.receipt-detail h2.title-line{font-size:21px}
+.tags{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px}
+.receipt-detail .photo{text-align:center}
+.processed{margin-top:12px}
+.shots{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.shots figure{margin:0;flex:0 1 260px;min-width:0;font-size:13px}
+.shots figcaption{margin-top:6px}
+.receipt-detail .photo .picture{width:100%;justify-content:center;margin:0 auto}
+.save-row{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
+.receipt-detail .save,#unsaved button:last-child{background:#2159b6;color:white;border-radius:6px;min-height:40px;padding-inline:22px}
+.receipt-detail .save:hover{background:#173978}
+.processed .state{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:5px 11px;border-width:1px;border-radius:6px;font:550 12px/1.45 system-ui,sans-serif}
+.receipt-detail.stacked label,.receipt-detail.stacked h2:not(.title-line):not(.file){font-size:17px;font-weight:600;letter-spacing:-.4px}
+.receipt-detail.stacked label{margin:18px 0 0}
+.receipt-detail label textarea,.receipt-detail .lines textarea{font:400 14px/1.45 system-ui,sans-serif;letter-spacing:normal}
+[aria-busy=true]{position:relative;cursor:progress;color:transparent!important;background:transparent!important;border-color:transparent!important;box-shadow:none}
+[aria-busy=true]>*{visibility:hidden}
+button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;width:20px;height:20px;border:3px solid #b9cdf2;border-top-color:#2159b6;border-radius:50%;visibility:visible;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#unsaved{width:min(440px,94vw);padding:22px;border:0;border-radius:12px;color:#142c52}
+#unsaved::backdrop{background:#102849bb}
+#unsaved .row{margin-top:20px;justify-content:flex-end;flex-wrap:wrap}
+#unsaved button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#unsaved button:hover{background:#173978;color:white}
+.receipt-detail .tag{justify-content:flex-start;gap:6px;min-height:36px;margin:0;padding:5px 11px;border-radius:6px;background:white;border:1px dashed #9fb4dd;color:#47608a;font-size:12px}
+.receipt-detail .tag.pending{border:1px dashed #a86f00;background:#fff0c9;color:#432b00}
+.receipt-detail .tag.matched{border:1px solid #9fd4c6;background:#dff4ef;color:#125948}
+.receipt-detail .tag:hover{background:#285dc3;border-color:#285dc3;color:white}
+.tag svg{width:16px;height:16px;flex:0 0 16px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.receipt-detail textarea{min-height:76px;resize:vertical;margin-top:6px}
+.receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
+.choices{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.choices li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid #e1e9fa;border-radius:8px;padding:10px;font-size:14px}
+.choices li.taken{background:#fff8ea;border-color:#efd9a8}
+.choices small{display:block}
+.choices strong,.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
+.choices .warn{color:#80500c}
+.choices .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.choices button,.unlink,.open-receipt,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.choices button:hover,.unlink:hover,.open-receipt:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+#match-dialog{width:min(520px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#match-dialog::backdrop{background:#102849bb}
+#match-dialog p{margin:10px 0}
+.subject>span:first-child{font-weight:650}
 .receipt-detail .row{padding:10px 0;border-bottom:1px solid #e1e9fa;font-size:14px}
 .receipt-detail h2,.receipt-detail p{margin:12px 0}
+.receipt-detail h2:not(.title-line):not(.file){margin:18px 0 0}
 #receipt-back{background:#e1eaff;color:#164796;margin-bottom:14px}
-@media(max-width:680px){
- #receipt-list th,#receipt-list td{padding:9px 7px;font-size:12px}
- #receipt-list tr>*:first-child{position:sticky;left:0;background:#f3f7ff}
- #receipt-list caption{position:sticky;left:0;width:210px}
- .receipt-detail{grid-template-columns:minmax(0,1fr)}
+@media(max-width:680px){.receipt-detail{grid-template-columns:minmax(0,1fr)}}
+.receipt-detail.stacked{grid-template-columns:minmax(0,1fr);gap:16px;padding:0;background:transparent}
+.receipt-detail.stacked>*,.receipt-detail.stacked>.picture:hover{background:white;border-radius:9px;padding:18px}
+.lines{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin-top:8px;font-variant-numeric:tabular-nums}
+.lines th,.lines td{padding:6px 10px 6px 0;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
+.lines th{font-size:12px;color:#536988}
+.lines .amount{text-align:right;white-space:nowrap;padding-right:0}
+.lines th.note{width:42%}
+.lines th.line-item{width:28%}
+.lines .del{width:36px;padding-right:0;text-align:right}
+.lines .amount input{width:100%;min-width:76px;text-align:right}
+.receipt-detail .lines input{font:400 14px/1.45 system-ui,sans-serif;width:100%;min-width:0;min-height:38px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 8px}
+.receipt-detail .lines [aria-invalid]{border-color:#b3261e;background:#fdecea}
+.lines small{display:block;font-weight:400}
+.receipt-detail .lines .remove{justify-content:center;min-width:32px;min-height:38px;margin:0;padding:4px;font-size:18px;color:#47608a}
+.receipt-detail .lines .remove[data-sure]{font-size:11px;background:#fdecea;color:#8c1d17;white-space:normal}
+.receipt-detail .add-line{display:flex;margin:10px 0 0 auto;background:#e1eaff;color:#164796;border-radius:6px;min-height:38px}
+.receipt-detail .remove:hover,.receipt-detail .add-line:hover{background:#285dc3;color:white}
+.values{display:grid;grid-template-columns:2fr 1fr 1fr 80px;gap:0 12px}
+.receipt-detail.stacked .values label{min-width:0;font-size:13px;font-weight:550;letter-spacing:normal;margin:6px 0 0}
+.receipt-detail .values input{display:block;font:400 14px/1.45 system-ui,sans-serif;width:100%;min-width:0;min-height:38px;margin-top:5px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
+.receipt-detail .values [aria-invalid]{border-color:#b3261e;background:#fdecea}
+@media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child{grid-column:1/-1}}
+.line-error{color:#9e2929}
+.line-error:empty{display:none}
+.tags a{align-self:center;color:#174eae;font-size:13px;text-underline-offset:3px}
+.choose{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;text-align:left;font-variant-numeric:tabular-nums}
+.choose th,.choose td{padding:6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
+.choose th{font-size:12px;color:#536988}
+.choose .amount{text-align:right;white-space:nowrap;font-weight:600}
+.choose tbody tr:not(.confirm){cursor:pointer}
+.choose tbody tr:not(.confirm):hover{background:#edf4ff}
+.choose tr.current{background:#dff4ef}
+.choose small{display:block}
+.choose .warn{color:#80500c}
+.choose td button{min-height:40px;padding:6px 8px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+.choose .actions{display:flex;flex-wrap:wrap;gap:8px}
+#match-dialog .unlink{min-height:40px}
+.receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
+.lines tfoot td{font-weight:600}
+@media(max-width:600px){
+ .receipt-detail{padding:12px}
+ .receipt-detail.stacked{padding:0}
+ .receipt-detail.stacked>*,.receipt-detail.stacked>.picture:hover{padding:12px}
+ .lines,.lines thead,.lines tbody,.lines tfoot{display:block}
+ .lines tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid #e1e9fa;padding:6px 0}
+ .lines td,.lines th{border:0;padding:2px 0}
+ .lines .amount{grid-column:2;grid-row:1}
+ .lines .note{grid-column:1/-1;grid-row:2}
+ .lines tr{grid-template-columns:minmax(0,1fr) 84px 32px;column-gap:4px}
+ .lines .line-item{grid-column:1;grid-row:1}
+ .lines .del{grid-column:3;grid-row:1;width:auto}
+ .lines thead .del,.lines tfoot .del{display:block}
+ .lines th.note,.lines tfoot .note{display:none}
 }
-@media(max-width:465px){.scroll-hint{display:block;margin:10px 0}}
 #settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
 #settings{max-width:640px}
 #settings label{display:block;font-weight:600;margin-top:22px}
@@ -165,10 +302,13 @@ aside.open span{display:inline}
 #inbox li:has(:checked){background:#e4eeff;border-color:#1556c7}
 #inbox img{display:block;width:100%;height:auto;object-fit:contain}
 #inbox input{width:20px;height:20px;accent-color:#2159b6}
-#inbox label{cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
+#inbox label{position:relative;z-index:1;width:max-content;max-width:100%;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
+#inbox .reading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:8px 2px 2px}
+#inbox .meta{display:block;padding:2px 2px 8px}
+#inbox .date-group>h2{margin-top:16px}
+#inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
 #collect:disabled{background:#dce4f2;color:#435879;cursor:default}
-#receipt-list .multi{color:#174eae;font-weight:650}
-#inbox .preview-photo{padding:0;cursor:pointer;background:transparent;width:100%;border-radius:4px}
+#inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
 #inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
 #inbox .rank:empty{display:none}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
@@ -187,8 +327,25 @@ aside.open span{display:inline}
 #receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
 #receipt-tabs button:last-child{flex-grow:1.7;gap:6px}
 #image-count{flex-shrink:0;min-width:22px;padding:2px 6px;border-radius:20px;background:#2159b6;color:white;font:600 12px/18px system-ui}
-#count-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#count-status,.busy-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #inbox-empty{padding:18px;border-radius:9px;background:white}
+/* Changing which pictures a receipt has. */
+.picture-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.picture-actions button,#picture-dialog button{min-height:36px;padding:5px 11px;margin:0;border-radius:6px;background:#e4eeff;color:#174eae;font-size:12px;justify-content:center}
+.picture-actions button:hover{background:#285dc3;color:white}
+.receipt-detail .picture-tools{margin-top:16px;justify-content:center}
+.picture-actions button.danger,#picture-dialog button.danger{background:#fdecea;color:#8c1d17}
+.picture-actions button.danger:hover{background:#8c1d17;color:white}
+#picture-dialog{width:min(460px,92vw);padding:22px;border:0;border-radius:12px;color:#142c52}
+#picture-dialog::backdrop{background:#102849bb}
+#picture-dialog .row{margin-top:20px;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#picture-dialog button{min-height:44px;font-size:14px}
+#picture-dialog button.primary{background:#2159b6;color:white}
+#picture-dialog button:disabled{background:#dce4f2;color:#435879;cursor:default}
+#picture-dialog ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:50vh;overflow:auto}
+#picture-dialog li img{display:block;width:100%;height:auto}
+#picture-dialog li label{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+.receipt-detail .approve{margin-top:14px;background:#2159b6;color:white;border-radius:6px;min-height:40px;padding-inline:18px}
 </style>
 <aside>
 <button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
@@ -205,7 +362,7 @@ aside.open span{display:inline}
 </aside>
 <main>
 <div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Alex</h1></div><small id="city">København</small>
-<button id="sync" hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
+<button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
 <section>
 <article>
 <div class="row"><h2>Dagens aftaler</h2><button>Kalender ↗</button></div>
@@ -248,10 +405,15 @@ aside.open span{display:inline}
   <small id="notice" role="status"></small>
   <button id="group-button" type="button">Gruppér</button>
   <button id="cancel-groups" type="button" hidden>Annuller</button>
-  <button id="save-groups" type="submit" form="group-editor" hidden>Gem</button>
+  <button id="save-groups" data-op type="submit" form="group-editor" hidden>Gem</button>
  </div>
- <div class="ledger" hidden>
-  <div class="row"><h2>Seneste posteringer</h2><small>kr.</small></div>
+ <div class="ledger" id="filter-box" hidden>
+  <div class="filter-head">
+   <h2><button type="button" id="filter-toggle" class="filter-toggle" aria-expanded="false" aria-controls="filter-body">Søg og filtrér</button></h2>
+   <small id="filter-summary" class="filter-summary" role="status" hidden></small>
+  </div>
+  <p id="errors" role="alert"></p>
+  <div id="filter-body" class="filter-body" hidden>
   <div class="filters">
    <input id="query" type="search" aria-label="Søg i posteringer" placeholder="Søg på navn eller kategori">
    <select id="flow" aria-label="Betalingsretning"><option value="">Alle posteringer</option><option value="1">Indbetalinger</option><option value="-1">Udbetalinger</option></select>
@@ -264,7 +426,10 @@ aside.open span{display:inline}
   </div>
   <small id="filter-note">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>
   <button id="reset">Nulstil filtre</button>
-  <p id="errors" role="alert"></p>
+  </div>
+ </div>
+ <div class="ledger listbox" id="list-box" hidden>
+  <h2>Posteringer</h2>
   <div id="entries" aria-live="polite"></div>
  </div>
  <button id="home" onclick="show(0)">← Tilbage til i dag</button>
@@ -279,6 +444,13 @@ aside.open span{display:inline}
  <span id="count-status" aria-live="polite" aria-atomic="true"></span>
  <div role="tabpanel" id="records" aria-labelledby="records-tab">
  <div id="receipt-filters">
+  <div class="filter-head">
+   <h2><button type="button" id="receipt-toggle" class="filter-toggle" aria-expanded="false" aria-controls="receipt-filter-body">Søg og filtrér</button></h2>
+   <small id="receipt-summary" class="filter-summary" role="status" hidden></small>
+  </div>
+  <p id="receipt-error" role="alert"></p>
+  <small id="receipt-result" role="status"></small>
+  <div id="receipt-filter-body" class="filter-body" hidden>
   <input id="receipt-term" type="search" aria-label="Søg på filnavn eller butik" placeholder="Søg på filnavn eller butik">
   <div class="ranges">
    <label>Fra og med<input id="receipt-fromDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
@@ -287,23 +459,21 @@ aside.open span{display:inline}
    <label>Maks. beløb (kr.)<input id="receipt-maximum" inputmode="decimal" placeholder="1.000,00"></label>
   </div>
   <button id="receipt-reset">Nulstil filtre</button>
-  <p id="receipt-error" role="alert"></p>
-  <small id="receipt-result" role="status"></small>
+  </div>
  </div>
- <small class="scroll-hint">Rul til højre for at se alle kolonner →</small>
- <div id="receipt-list" role="region" aria-label="Kvitteringer fra Google Drive" tabindex="0">
+ <div id="receipt-list" class="ledger listbox" role="region" aria-label="Kvitteringer fra Google Drive">
   <table>
-   <caption>— betyder, at feltet ikke er udlæst eller skal kontrolleres.</caption>
-   <thead><tr><th scope="col">Filnavn</th><th scope="col">Billeder</th><th scope="col">Status</th><th scope="col">Dato</th><th scope="col">Butiksnavn</th><th scope="col">Totalbeløb</th></tr></thead>
+   <thead><tr><th scope="col">Dato</th><th scope="col">Butiksnavn</th><th scope="col">Bank og billeder</th><th scope="col">Status</th><th scope="col">Totalbeløb</th></tr></thead>
    <tbody></tbody>
   </table>
  </div>
+ <small class="list-note">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>
  </div>
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
  <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
   <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
-  <ul role="list" aria-label="Uidentificerede billeder"></ul>
+  <div id="inbox-list"></div>
   <button id="collect" disabled>Opret kvittering (0)</button>
  </div>
  </div>
@@ -326,16 +496,50 @@ aside.open span{display:inline}
 </div>
 <dialog id="creation" aria-labelledby="create-question">
  <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
- <div class="row"><button autofocus>Annuller</button><button id="submit-receipt">Opret kvittering</button></div>
+ <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
+</dialog>
+<dialog id="match-dialog" aria-labelledby="match-title"></dialog>
+<dialog id="picture-dialog" aria-labelledby="picture-title"></dialog>
+<dialog id="unsaved" aria-labelledby="unsaved-title">
+ <h2 id="unsaved-title">Du har ændringer, der ikke er gemt</h2>
+ <div class="row"><button type="button" autofocus>Bliv her</button><button type="button">Kassér</button><button type="button" data-op>Gem og fortsæt</button></div>
 </dialog>
 <dialog id="viewer" aria-labelledby="viewer-name">
  <div class="row"><h2 id="viewer-name"></h2><button autofocus>Luk</button></div>
  <div class="canvas" tabindex="0"><img alt=""></div>
 </dialog>
-<footer>Designudkast 13 · Fiktive data · Illustrativ rute</footer>
+<footer>Designudkast 29 · Fiktive data · Illustrativ rute</footer>
 </main>
 <script>
 document.getElementById('owner-path').hidden = !/^https?:$/.test(location.protocol)
+// Buttons that perform an operation carry data-op. A click shows a spinner in the button's place while the
+// operation is simulated, then runs it. All other clicks wait meanwhile, so nothing runs twice or overtakes it.
+const delay=700;
+let running=false;
+document.addEventListener('click',e=>{
+ const button=e.target.closest?.('button[data-op]');
+ if(running){e.preventDefault();e.stopImmediatePropagation();return}
+ if(!button||button.disabled||button.dataset.run)return;
+ e.preventDefault();
+ e.stopImmediatePropagation();
+ running=true;
+ button.setAttribute('aria-busy','true');
+ button.setAttribute('aria-disabled','true');
+ const note=document.createElement('span');
+ note.className='busy-note';
+ note.setAttribute('role','status');
+ (button.closest('dialog')||document.body).append(note);
+ note.textContent='Arbejder …';
+ setTimeout(()=>{
+  running=false;
+  button.removeAttribute('aria-busy');
+  button.removeAttribute('aria-disabled');
+  note.remove();
+  button.dataset.run='1';
+  try{button.click()}finally{delete button.dataset.run}
+ },delay);
+},true);
+document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
 const tabs=[...document.querySelectorAll('aside nav button')], cards=[...document.querySelectorAll('article')];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;
@@ -374,7 +578,7 @@ function show(n){
  document.querySelector('section').hidden=n===2||n>=5;
  document.querySelector('#receipts').hidden=n!==5;
  document.querySelector('#settings').hidden=n!==6;
- if(n===5)showReceipts();
+ if(n===5){receiptBox.open(false);showReceipts()}
  document.querySelector('#bank').hidden=n!==2;
  document.title='Alfred · '+tabs[n].textContent;
  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===n)));
@@ -386,7 +590,7 @@ function show(n){
  document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Alex';
  window.scrollTo(0,0);
 }
-tabs.forEach((tab,i)=>tab.onclick=()=>show(i));
+tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>show(i)));
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
 const accounts=['','Budget','Løn','Opsparing','Opsparing (ferie)','Opsparing (bil)','Udlejning','Mad & husholdning','Diverse','Anskaffelser','Periodiske udg.','Lån til Dan'];
 const balances=[18432.50,12160,42000,12650,5670,9320,4250,1450,3800,2900,7500];
@@ -404,20 +608,35 @@ const icons=[
  'M15 7A4 4 0 1 1 7 7A4 4 0 1 1 15 7M3 21Q3 14 11 14M13 18H22M18 14L22 18 18 22'
 ];
 const transactions=[
- [19,'Netto','Dagligvarer',-215,7,'Kortbetaling'],
- [18,'Ørsted','El',-530,1,'Betalingsservice'],
- [18,'DSB','Transport',-84,2,'Kortbetaling'],
- [17,'SAS','Flybilletter',-1425,4,'Kortbetaling'],
- [17,'Dan','Afdrag',500,11,'Overførsel'],
- [16,'Til opsparing','Overførsel',-2500,2,'Intern overførsel'],
- [16,'Fra lønkonto','Overførsel',2500,3,'Intern overførsel'],
- [15,'Fra lønkonto','Opsparing',750,5,'Overførsel'],
- [14,'Magasin','Indkøb',-295,8,'Kortbetaling'],
- [13,'IKEA','Møbler',-799,9,'Kortbetaling'],
- [12,'Forsikring','Indbo',-650,10,'Betalingsservice'],
- [10,'Husleje','Lejeindtægt',5200,6,'Overførsel'],
- [1,'Bolig','Husleje',-5000,1,'Betalingsservice']
-];
+ [19,'Netto','Dagligvarer',-215,7],
+ [19,'Føtex','Dagligvarer',-86.45,7],
+ [18,'Føtex','Dagligvarer',-86.45,7],
+ [18,'Ørsted','El',-530,1],
+ [18,'DSB','Transport',-84,2],
+ [17,'SAS','Flybilletter',-1425,4],
+ [17,'Dan','Afdrag',500,11],
+ [17,'Magasin','Retur',295,7],
+ [16,'REMA 1000','Dagligvarer',-105.45,7],
+ [16,'Til opsparing','Overførsel',-2500,2],
+ [16,'Fra lønkonto','Overførsel',2500,3],
+ [15,'Bageren','Dagligvarer',-61,7],
+ [15,'Fra lønkonto','Opsparing',750,5],
+ [14,'Bageren','Dagligvarer',-61,7],
+ [17,'Matas','Dagligvarer',-119.9,7],
+ [14,'Magasin','Indkøb',-295,8],
+ [13,'Kvickly','Dagligvarer',-223.5,7],
+ [13,'IKEA','Møbler',-799,9],
+ [12,'Forsikring','Indbo',-650,10],
+ [10,'Husleje','Lejeindtægt',5200,6],
+ [1,'Bolig','Husleje',-5000,1]
+].map(([day,name,category,value,account],id)=>({id,day,name,category,value,account}));
+// Synthetic numbers: registration number 0000 belongs to no bank.
+const numbers=['','0000 1000247301','0000 1000583914','0000 2000419276','0000 2000637485','0000 2000852019',
+ '0000 3000174628','0000 1000736452','0000 1000918273','0000 1000364519','0000 1000451827','0000 4000726150'];
+const signed=value=>(value>0?'+':value<0?'−':'')+format(Math.abs(value));
+const amountText=value=>(value<0?'−':'')+format(Math.abs(value));
+const unit=receipt=>(receipt.currency||'DKK')==='DKK'?'kr.':receipt.currency;
+const money=(receipt,value)=>amountText(value)+' '+unit(receipt);
 const format=value=>value.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
 const query=document.querySelector('#query'), flow=document.querySelector('#flow');
 const entries=document.querySelector('#entries');
@@ -464,7 +683,7 @@ function drawAccounts(){
  for(const id of ids){
   const i=id-1, name=accounts[id];
   const button=document.createElement('button');
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+escapeHtml(name)+'<span>'+format(balances[i])+' kr.</span>';
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg><i class="account-name">'+escapeHtml(name)+'<small>'+numbers[id]+'</small></i><span>'+format(balances[i])+' kr.</span>';
   button.onclick=()=>openAccount(i+1);
   group.append(button);
  }
@@ -616,7 +835,7 @@ function drawEditor(){
     editor.querySelector('select[data-id="'+id+'"]').focus();
    };
    const row=make('div',{className:'edit-row'},account,choice,make('output',{textContent:format(balances[id-1])+' kr.'}),
-    make('small',{},'Bankens navn: '+bankNames[id]));
+    make('small',{},'Bankens navn: '+bankNames[id]+' · Kontonr. '+numbers[id]));
    row.dataset.id=id;
    if(group.ids.length>1)row.prepend(moveHandle(row,'.edit-row','Flyt '+bankNames[id]+' med pil op eller ned',
     step=>move(section,pos,pos+step),to=>move(section,pos,to)));
@@ -660,12 +879,13 @@ editor.onsubmit=e=>{
  layout=draft.layout.map((group,i)=>({...group,name:names[i]}));
  draft.names.forEach((name,id)=>{if(id)accounts[id]=name.trim()||bankNames[id]});
  drawAccounts();
- let message='Grupper, navne og rækkefølge er gemt.';
+ let message='';
  // The saved order is read back per original group, wherever that group stands now.
  const saved=groups.map((_,i)=>layout.find(group=>group.origin===i)?.ids);
  try{localStorage.setItem(orderKey,JSON.stringify(saved))}
- catch{message+=' Rækkefølgen kan kun gemmes i denne visning.'}
+ catch{message='Rækkefølgen kan kun gemmes i denne visning.'}
  closeGrouping(message);
+ if(!message)announce('Gemt');
 };
 back.onclick=()=>openAccount(0);
 function openAccount(index){
@@ -675,20 +895,49 @@ function openAccount(index){
  list.hidden=!!index;
  back.hidden=!index;
  document.querySelector('#sync').hidden=!!index;
- document.querySelector('.ledger').hidden=!index;
+ document.querySelectorAll('.ledger').forEach(box=>box.hidden=!index);
  const total=document.querySelector('#total');
  total.hidden=!index;
- total.innerHTML=index?escapeHtml(accounts[index])+'<strong>'+format(balances[index-1])+' kr.</strong>':'';
+ total.innerHTML=index?'<div>'+escapeHtml(accounts[index])+'<small class="number">'+numbers[index]+'</small></div><strong>kr. '+format(balances[index-1])+'</strong>':'';
  document.querySelector('h1').textContent='Konti';
  clearFilters();
+ postingFilters.open(false);
  if(index)renderTransactions();
  window.scrollTo(0,0);
 }
 const [fromDate,toDate,minimum,maximum]=document.querySelectorAll('.ranges input');
 const errors=document.querySelector('#errors');
+// A search box that starts collapsed and, collapsed, still says what narrows the list.
+function filterBox(prefix,body,[term,flow,from,to,minimum,maximum]){
+ const toggle=document.querySelector('#'+prefix+'-toggle'), summary=document.querySelector('#'+prefix+'-summary');
+ const box={
+  isOpen:()=>toggle.getAttribute('aria-expanded')==='true',
+  open(open){
+   toggle.setAttribute('aria-expanded',String(open));
+   document.querySelector(body).hidden=!open;
+   box.summarise();
+  },
+  summarise(){
+   const active=[
+    term.value.trim()&&'”'+term.value.trim()+'”',
+    flow?.value&&flow.selectedOptions[0].textContent,
+    from.value.trim()&&'fra '+from.value.trim(),
+    to.value.trim()&&'til '+to.value.trim(),
+    minimum.value.trim()&&'min. '+minimum.value.trim()+' kr.',
+    maximum.value.trim()&&'maks. '+maximum.value.trim()+' kr.'
+   ].filter(Boolean);
+   summary.hidden=!active.length||box.isOpen();
+   summary.textContent=active.length?'Filtre aktive: '+active.join(' · '):'';
+  }
+ };
+ toggle.onclick=()=>box.open(!box.isOpen());
+ return box;
+}
+const postingFilters=filterBox('filter','#filter-body',[query,flow,...document.querySelectorAll('#filter-box .ranges input')]);
 function clearFilters(){
  for(const control of [query,flow,fromDate,toDate,minimum,maximum])control.value='';
  errors.textContent=entries.textContent='';
+ postingFilters.summarise();
 }
 function amountBound(field,fallback){
  const raw=field.value.trim();
@@ -716,21 +965,31 @@ function readRange([fromDate,toDate,minimum,maximum],errors){
  return {min,max,start,end};
 }
 function renderTransactions(){
+ postingFilters.summarise();
  const {min,max,start,end}=readRange([fromDate,toDate,minimum,maximum],errors);
  if(errors.textContent){entries.textContent='';return}
  const term=query.value.trim().toLowerCase();
- entries.innerHTML=transactions.filter(([day,name,category,value,account])=>
+ const shown=transactions.filter(({day,name,category,value,account})=>
   (!fromDate.value||Date.UTC(2026,11,day)>=start)&&(!toDate.value||Date.UTC(2026,11,day)<=end)&&
   Math.abs(value)>=min&&Math.abs(value)<=max&&
   selected===account&&(!flow.value||Math.sign(value)===Number(flow.value))&&
   (name+' '+category).toLowerCase().includes(term)
- ).map(([day,name,category,value,account,method])=>
-  `<details class="${value>0?'credit':''}">
-   <summary><span>${name}<small>${day}. dec. · ${escapeHtml(accounts[account])} · ${category}</small></span>
-   <div class="amount">${value>0?'+':''}${format(value)}</div></summary>
-   <p>${escapeHtml(accounts[account])} · ${method} · Bogført ${day}. dec. 2026</p>
-  </details>`
- ).join('')||'Ingen matchende posteringer. Prøv en anden konto eller et andet filter.';
+ );
+ if(!shown.length){entries.textContent='Ingen matchende posteringer. Prøv en anden konto eller et andet filter.';return}
+ const rows=make('ul');
+ for(const tx of [...shown].sort((a,b)=>b.day-a.day)){
+  const receipt=receiptFor(tx);
+  const button=make('button',{type:'button',className:receipt?'state matched':'state none',textContent:receipt?'✓ Kvittering':'+ Kvittering'});
+  button.dataset.tx=tx.id;
+  button.setAttribute('aria-label',(receipt?'Matchet med kvittering '+receipt.file+': ':'Tilknyt kvittering til ')+txText(tx));
+  button.onclick=()=>openMatch(tx);
+  // The colour changes at every second line, whatever the dates are.
+  const cell=make('span',{className:'status'},button);
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'date',textContent:tx.day+'. dec.'}),
+   make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),cell,
+   make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
+ }
+ entries.replaceChildren(rows);
 }
 for(const field of [query,fromDate,toDate,minimum,maximum])field.oninput=renderTransactions;
 flow.onchange=renderTransactions;
@@ -744,7 +1003,10 @@ const receipts=[
  ['IMG_0399.jpg',14,'Bageren','Aflæst',[['Surdejsbrød',42],['Kanelsnegl',19]],'#f4dcc7'],
  ['BOLIG_31.jpg',18,'IKEA','Aflæst',[['Pude',89],['Tæppe',199]],'#cbdff6','home'],
  ['BOLIG_29.jpg',15,'JYSK','Aflæst',[['Lagen',129.50]],'#e6d9f8','home'],
- ['REJSE_22.png',13,'DSB','Aflæst',[['Billet',245],['Plads',30]],'#cce7e5','trip']
+ ['REJSE_22.png',13,'DSB','Aflæst',[['Billet',245],['Plads',30]],'#cce7e5','trip'],
+ ['IMG_0405.jpg',16,'Magasin','Aflæst',[['Retur: skjorte',-295]],'#f4dcc7'],
+ ['IMG_0401.jpg',15,'Bageren','Aflæst',[['Surdejsbrød',42],['Kanelsnegl',19]],'#fbeaa7'],
+ ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]]
 ];
 const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
 const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
@@ -765,11 +1027,21 @@ folder.onchange=()=>{
  catch{status.textContent='Mappevalget gælder kun, indtil siden genindlæses.'}
  resetReceipts();
 };
+const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,null,...receiptFields]);
 function resetReceipts(){
  for(const field of [receiptTerm,...receiptFields])field.value='';
  filterReceipts();
 }
+// Rows of one date share a colour, which changes at every new date among the rows shown.
+function band(){
+ let previous, colored=false;
+ for(const row of receiptList.querySelectorAll('tbody tr:not([hidden])')){
+  if(row.dataset.day!==previous){colored=!colored;previous=row.dataset.day}
+  row.classList.toggle('band',colored);
+ }
+}
 function filterReceipts(){
+ receiptBox.summarise();
  const term=receiptTerm.value.trim().toLowerCase();
  const {min,max,start,end}=readRange(receiptFields,receiptError);
  const byAmount=receiptFields.slice(2).some(input=>input.value.trim());
@@ -777,9 +1049,10 @@ function filterReceipts(){
  let count=0;
  for(const {row,source,text,date,amount} of receiptRows){
   row.hidden=source!==folder.value||!!receiptError.textContent||!text.includes(term)||
-   (byDate&&!(date>=start&&date<=end))||(byAmount&&!(amount>=min&&amount<=max));
+   (byDate&&!(date>=start&&date<=end))||(byAmount&&!(Math.abs(amount)>=min&&Math.abs(amount)<=max));
   if(!row.hidden)count++;
  }
+ band();
  receiptList.hidden=!count;
  document.querySelector('#receipt-result').textContent=receiptError.textContent?'':count?
   count+(count===1?' kvittering':' kvitteringer'):'Ingen matchende kvitteringer.';
@@ -812,66 +1085,647 @@ function showReceipts(){
  receiptView.hidden=true;
  filterReceipts();
 }
-receipts.forEach(([file,day,store,status,items,color,source="main"])=>{
+const dayName=day=>{
+ if(day==null)return 'Uden dato';
+ const text=new Date(Date.UTC(2026,11,day)).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+ return text[0].toUpperCase()+text.slice(1);
+};
+// One section per purchase date, newest first; receipts without a date come last.
+function dateSection(container,day){
+ const key=day??0;
+ let section=[...container.children].find(child=>Number(child.dataset.day)===key);
+ if(!section){
+  section=make('section',{className:'date-group'},make('h2',{textContent:dayName(day)}),make('ul',{className:'cards'}));
+  section.dataset.day=key;
+   container.insertBefore(section,[...container.children].find(child=>Number(child.dataset.day)<key)||null);
+ }
+ return section.querySelector('ul');
+}
+const txText=tx=>tx.name+' '+tx.day+'. dec. '+signed(tx.value)+' kr.';
+const txAccount=tx=>accounts[tx.account]+' · '+numbers[tx.account];
+const receiptFor=tx=>receipts.find(receipt=>receipt.tx===tx.id);
+const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
+const receiptText=receipt=>(receipt.day==null?receipt.file:(receipt.store||'Ukendt butik')+' '+shortDate(receipt.day)+' '+(receipt.total==null?'':format(receipt.total)+' kr. ')+'('+receipt.file+')');
+// A purchase is a withdrawal of exactly the total; money back is a deposit. Booked on the purchase day or up to 7 days after.
+const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
+// One transaction has exactly one receipt and one receipt has one transaction.
+function link(receipt,tx){
+ const other=receiptFor(tx);
+ if(other)other.tx=null;
+ receipt.tx=tx.id;
+ for(const item of [other,receipt])if(item)drawCard(item);
+}
+function unlink(receipt){receipt.tx=null;drawCard(receipt)}
+// The candidate list of both directions. A taken candidate says so and asks before the match is moved.
+function choiceList(candidates,done){
+ const box=make('ul',{className:'choices'});
+ for(const {title,detail,taken,consequence,label,apply} of candidates){
+  const info=make('div',{},make('strong',{textContent:title}),make('small',{textContent:detail}));
+  const actions=make('div',{className:'actions'});
+  const item=make('li',{className:taken?'taken':''},info,actions);
+  const button=make('button',{type:'button',textContent:taken?'Flyt hertil':'Match'});
+  button.setAttribute('aria-label',(taken?'Flyt matchet til ':'Match med ')+label);
+  actions.append(button);
+  if(!taken)button.dataset.op='';
+  if(taken)info.append(make('small',{className:'warn',textContent:taken}));
+  button.onclick=()=>{
+   if(!taken){apply();done('Matchet er gemt.');return}
+   const warning=make('small',{className:'warn',textContent:consequence});
+   warning.setAttribute('role','alert');
+   info.append(warning);
+   const confirm=make('button',{type:'button',textContent:'Bekræft flytning'});
+   confirm.dataset.op='';
+   const cancel=make('button',{type:'button',textContent:'Annuller'});
+   actions.replaceChildren(confirm,cancel);
+   confirm.onclick=()=>{apply();done('Matchet er flyttet. Det gamle match bliver ikke lavet automatisk igen.')};
+   cancel.onclick=()=>{warning.remove();actions.replaceChildren(button);button.focus()};
+   confirm.focus();
+  };
+  box.append(item);
+ }
+ return box;
+}
+const matchDialog=document.querySelector('#match-dialog');
+function openMatch(tx){
+ matchDialog.returnFocus=()=>entries.querySelector('button[data-tx="'+tx.id+'"]');
+ const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
+ close.onclick=()=>matchDialog.close();
+ matchDialog.replaceChildren(
+  make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Kvittering til posteringen'}),close),
+  make('p',{className:'subject'},make('span',{textContent:tx.name}),' · '+tx.day+'. dec. 2026 · ',make('span',{className:tx.value>0?'pos':'neg',textContent:signed(tx.value)+' kr.'}),
+   make('small',{className:'number',textContent:txAccount(tx)})));
+ const changed=text=>{renderTransactions();openMatch(tx);announce(text)};
+ const receipt=receiptFor(tx);
+ if(receipt){
+  const open=make('button',{type:'button',className:'open-receipt',textContent:'Åbn kvittering'});
+  open.onclick=()=>{matchDialog.close();openFromAccount(receipt,tx)};
+  const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
+  remove.dataset.op='';
+  remove.onclick=()=>{unlink(receipt);changed('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
+  matchDialog.append(make('p',{textContent:'Matchet med '+receiptText(receipt)}),make('div',{className:'row'},open,remove));
+ }else{
+  const candidates=receipts.filter(item=>fits(item,tx)).sort((a,b)=>(a.tx!=null)-(b.tx!=null)).map(item=>{
+   const other=linkedTx(item);
+   return {title:(item.store||'Ukendt butik')+' · '+format(item.total)+' kr.',detail:fullDate(item.day)+' · '+item.file,label:item.file,
+    taken:other&&'Allerede matchet med '+txText(other),
+    consequence:other&&'Posteringen '+txText(other)+' mister sin kvittering og bliver ikke matchet automatisk igen.',apply:()=>link(item,tx)};
+  });
+  matchDialog.append(make('p',{textContent:candidates.length?'Kvitteringer med præcis samme beløb, købt samme dag eller højst 7 dage før bogføringen:':
+   'Ingen kvitteringer passer. Beløbet skal være præcis det samme, købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total.'}),choiceList(candidates,changed));
+ }
+ if(!matchDialog.open)matchDialog.showModal();
+ else close.focus();
+}
+matchDialog.onclose=()=>matchDialog.returnFocus?.()?.focus();
+// The account page is left and reopened with the same filters.
+function openFromAccount(receipt,tx){
+ const account=selected, expanded=postingFilters.isOpen(), kept=[query,flow,fromDate,toDate,minimum,maximum].map(field=>field.value);
+ show(5);
+ openReceipt(receipt,'← Tilbage til kontoen',()=>{
+  show(2);
+  openAccount(account);
+  [query,flow,fromDate,toDate,minimum,maximum].forEach((field,i)=>field.value=kept[i]);
+  postingFilters.open(expanded);
+  renderTransactions();
+  entries.querySelector('button[data-tx="'+tx.id+'"]')?.focus();
+ });
+}
+function showDetail(backLabel,goBack,...content){
+ tables.hidden=true;
+ receiptView.hidden=false;
+ const back=make('button',{type:'button',id:'receipt-back',textContent:backLabel});
+ back.onclick=()=>leave(goBack);
+ receiptView.replaceChildren(back,...content);
+ window.scrollTo(0,0);
+ back.focus({preventScroll:true});
+}
+// Comments, lines and the match of the open receipt are drafts until Gem saves them all.
+let drafts=[];
+const unsaved=()=>drafts.some(draft=>draft.changed());
+// Nothing is saved while any draft is invalid; that draft shows why.
+function saveDrafts(){
+ if(drafts.some(draft=>draft.valid&&!draft.valid()))return false;
+ drafts.forEach(draft=>draft.save());
+ return true;
+}
+// Read aloud only: the screen already shows the result.
+function announce(text){
+ const note=document.createElement('span');
+ note.className='busy-note';
+ note.setAttribute('role','status');
+ (document.querySelector('dialog[open]')||document.body).append(note);
+ setTimeout(()=>note.textContent=text,50);
+ setTimeout(()=>note.remove(),3000);
+}
+function draftField(input,saved,store){
+ input.value=saved();
+ drafts.push({changed:()=>input.value.trim()!==saved(),save:()=>{input.value=input.value.trim();store(input.value)}});
+ return input;
+}
+function commentField(receipt){
+ const area=make('textarea',{placeholder:'Fx: Jeg handlede ind til gæster på lørdag'});
+ draftField(area,()=>receipt.comment,text=>receipt.comment=text);
+ return make('label',{},'Kommentar til kvitteringen',area);
+}
+function saveRow(saved){
+ const button=make('button',{type:'button',className:'save',textContent:'Gem'});
+ button.dataset.op='';
+ button.onclick=()=>{if(saveDrafts()){saved();announce('Gemt')}};
+ return make('div',{className:'save-row'},button);
+}
+// Every way out of a receipt asks before typed comments are lost.
+const unsavedDialog=document.querySelector('#unsaved');
+function leave(go){
+ const done=()=>{drafts=[];go()};
+ if(!unsaved()){done();return}
+ const [stay,discard,save]=unsavedDialog.querySelectorAll('button');
+ stay.onclick=()=>unsavedDialog.close();
+ discard.onclick=()=>{unsavedDialog.close();done()};
+ save.onclick=()=>{const saved=saveDrafts();unsavedDialog.close();if(saved)done()};
+ unsavedDialog.showModal();
+}
+window.addEventListener('beforeunload',e=>{if(unsaved())e.preventDefault()});
+// Danish amounts, negative allowed: 1.250,50 or -10.
+function parseAmount(raw){
+ const text=raw.trim().replace('−','-');
+ return /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(text)?Number(text.replaceAll('.','').replace(',','.')):NaN;
+}
+const adds=(items,total)=>Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
+// A date as dd-MM-yyyy; returns the receipt's day number, or NaN.
+function parseDay(raw){
+ const parts=raw.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+ if(!parts)return NaN;
+ const [,day,month,year]=parts.map(Number), date=new Date(Date.UTC(year,month-1,day));
+ return date.getUTCDate()===day&&date.getUTCMonth()===month-1&&year>=1900?(date-Date.UTC(2026,11,1))/86400000+1:NaN;
+}
+// Store, date and total as read, correctable. A field may be emptied.
+function valueFields(receipt){
+ const field=(label,value,mode)=>{
+  const input=make('input',{value,inputMode:mode});
+  return {input,label:make('label',{},label,input)};
+ };
+ const shown=()=>[receipt.shownStore,receipt.shownDay==null?'':fullDate(receipt.shownDay),receipt.printed==null?'':format(receipt.printed),receipt.currency??'DKK'];
+ const [store,date,total,currency]=shown();
+ const fields=[field('Butik',store,'text'),field('Dato',date,'text'),field('Total',total,'text'),field('Valuta',currency,'text')];
+ fields[3].input.maxLength=3;
+ fields[1].input.placeholder='dd-mm-åååå';
+ const error=make('p',{className:'line-error'});
+ error.setAttribute('role','alert');
+ const values=()=>fields.map(f=>f.input.value.trim());
+ const bad=()=>{const [,d,t,c]=values();return [false,!!d&&Number.isNaN(parseDay(d)),!!t&&Number.isNaN(parseAmount(t)),!!c&&!/^[a-z]{3}$/i.test(c)]};
+ const normal=([s,d,t,c])=>JSON.stringify([s,d,t&&!Number.isNaN(parseAmount(t))?format(parseAmount(t)):t,c.toUpperCase()]);
+ const box=make('div',{},make('div',{className:'values'},...fields.map(f=>f.label)),error);
+ box.addEventListener('input',()=>{error.textContent='';fields.forEach(f=>f.input.removeAttribute('aria-invalid'))});
+ return {box,total:fields[2].input,draft:{
+  changed:()=>normal(values())!==normal(shown()),
+  valid:()=>{
+   const wrong=bad();
+   fields.forEach((f,i)=>wrong[i]&&f.input.setAttribute('aria-invalid','true'));
+   error.textContent=[wrong[1]&&'Skriv datoen som dd-mm-åååå, fx 17-12-2026.',wrong[2]&&'Skriv totalen som et beløb, fx 119,90 eller -10,00.',wrong[3]&&'Skriv valutaen som tre bogstaver, fx DKK eller EUR.'].filter(Boolean).join(' ');
+   fields[wrong.indexOf(true)]?.input.focus();
+   return !wrong.includes(true);
+  },
+  save:()=>{
+   if(normal(values())===normal(shown()))return;
+   const [store,date,total,currency]=values(), printed=total?parseAmount(total):null;
+   receipt.currency=currency.toUpperCase();
+   // A total the owner typed counts, also when the lines do not add up to it.
+   if(printed!==receipt.printed)receipt.printed=receipt.total=receipt.shownTotal=printed;
+   receipt.store=receipt.shownStore=store;
+   receipt.day=receipt.shownDay=date?parseDay(date):null;
+  }
+ }};
+}
+// After the values and lines are saved: status, list row, order and filters follow them.
+function settleDraft(receipt){
+ const state=()=>JSON.stringify([receipt.shownStore,receipt.shownDay,receipt.printed,receipt.items,receipt.currency]);
+ const before=state();
+ return {changed:()=>false,save:()=>{
+  if(state()===before)return;
+  const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
+  receipt.status=balanced?'Aflæst':'Tjek beløb';
+  if(balanced)receipt.total=receipt.shownTotal=receipt.printed;
+  drawCard(receipt);
+  place(receipt);
+  Object.assign(receiptRows.find(entry=>entry.row===receipt.row),{text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),
+   date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
+ }};
+}
+// Every column of every line can be corrected, and lines added and removed. Gem saves them.
+function lineTable(receipt,totalField){
+ let rows=[];
+ const body=make('tbody'), sum=make('td',{className:'amount'});
+ const error=make('p',{className:'line-error'});
+ error.setAttribute('role','alert');
+ const values=row=>[row.name.value.trim(),row.note.value.trim(),row.amount.value.trim()];
+ const filled=()=>rows.filter(row=>values(row).some(Boolean));
+ const shape=list=>JSON.stringify(list.map(([name,note,amount])=>[name,note,Number.isNaN(parseAmount(amount))?amount:format(parseAmount(amount))]));
+ const saved=()=>shape(receipt.items.map(([name,amount],i)=>[name,receipt.notes[i]||'',format(amount)]));
+ const total=()=>{
+  const value=rows.reduce((all,row)=>all+(parseAmount(row.amount.value)||0),0);
+  sum.replaceChildren(format(value)+' '+unit(receipt));
+  const stated=parseAmount(totalField.value);
+  if(Math.abs(value-stated)>=0.005)sum.append(make('small',{textContent:'Kvitteringen: '+format(stated)+' '+unit(receipt)}));
+ };
+ function addRow(name='',note='',amount=''){
+  const row={name:make('input',{value:name}),note:make('textarea',{rows:1,value:note,placeholder:'Kommentar'}),
+   amount:make('input',{value:amount,className:'money'})};
+  const remove=make('button',{type:'button',className:'remove',textContent:'×'});
+  const label=()=>{
+   const item=row.name.value.trim()||'ny linje';
+   row.name.setAttribute('aria-label','Vare: '+item);
+   row.note.setAttribute('aria-label','Kommentar til '+item);
+   row.amount.setAttribute('aria-label','Beløb for '+item);
+   remove.setAttribute('aria-label',remove.dataset.sure?'Fjern linjen '+item+' og dens kommentar':'Fjern linjen '+item);
+  };
+  const tr=make('tr',{},make('td',{className:'line-item'},row.name),make('td',{className:'note'},row.note),
+   make('td',{className:'amount'},row.amount),make('td',{className:'del'},remove));
+  tr.addEventListener('input',()=>{label();total();error.textContent='';tr.querySelectorAll('[aria-invalid]').forEach(field=>field.removeAttribute('aria-invalid'))});
+  // A line with a comment takes a second click.
+  remove.onclick=()=>{
+   if(row.note.value.trim()&&!remove.dataset.sure){remove.dataset.sure='1';remove.textContent='Fjern med kommentar?';label();return}
+   const at=rows.indexOf(row);
+   rows.splice(at,1);
+   tr.remove();
+   total();
+   (rows[at]?.name||add).focus();
+  };
+  remove.onblur=()=>{delete remove.dataset.sure;remove.textContent='×';label()};
+  label();
+  rows.push(row);
+  body.append(tr);
+  return row;
+ }
+ receipt.items.forEach(([name,amount],i)=>addRow(name,receipt.notes[i]||'',format(amount)));
+ total();
+ totalField.addEventListener('input',total);
+ const add=make('button',{type:'button',className:'add-line',textContent:'+ Tilføj linje'});
+ add.onclick=()=>addRow().name.focus();
+ drafts.push({
+  changed:()=>shape(filled().map(values))!==saved(),
+  valid:()=>{
+   let first=null;
+   for(const row of filled())for(const [field,bad] of [[row.name,!row.name.value.trim()],[row.amount,Number.isNaN(parseAmount(row.amount.value))]])
+    if(bad){field.setAttribute('aria-invalid','true');first??=field}
+   error.textContent=first?'Udfyld vare og beløb, fx 24,50 eller -10,00.':'';
+   first?.focus();
+   return !first;
+  },
+  save:()=>{
+   if(shape(filled().map(values))===saved())return;
+   const lines=filled().map(values);
+   receipt.items=lines.map(([name,,amount])=>[name,parseAmount(amount)]);
+   receipt.notes=Object.fromEntries(lines.flatMap(([,note],i)=>note?[[i,note]]:[]));
+  }
+ });
+ const head=make('tr',{},...['Vare','Kommentar','Beløb',''].map((text,i)=>make(text?'th':'td',{textContent:text,className:['line-item','note','amount','del'][i]})));
+ return make('div',{},make('table',{className:'lines'},make('thead',{},head),body,
+  make('tfoot',{},make('tr',{},make('td',{className:'line-item',textContent:'I alt'}),make('td',{className:'note'}),sum,make('td',{className:'del'})))),add,error);
+}
+// A receipt's day counts from 1 December 2026; other months and years fall outside 1-31.
+const dayDate=day=>new Date(Date.UTC(2026,11,day));
+const two=value=>String(value).padStart(2,'0');
+const fullDate=day=>two(dayDate(day).getUTCDate())+'-'+two(dayDate(day).getUTCMonth()+1)+'-'+dayDate(day).getUTCFullYear();
+const shortDate=day=>dayDate(day).toLocaleDateString('da-DK',{day:'numeric',month:'short',timeZone:'UTC',...(dayDate(day).getUTCFullYear()===2026?{}:{year:'numeric'})});
+// Store and purchase date head the information box.
+const receiptTitle=(store,day)=>(store||'Ukendt butik')+' '+(day==null?'uden dato':fullDate(day));
+// The match as chosen on the open receipt. Other receipts and lists see only what Gem has saved.
+function matchDraft(receipt){
+ const draft={tx:receipt.tx,
+  changed:()=>draft.tx!==receipt.tx,
+  save:()=>{
+   if(!draft.changed())return;
+   draft.tx==null?unlink(receipt):link(receipt,transactions.find(tx=>tx.id===draft.tx));
+  }};
+ drafts.push(draft);
+ return draft;
+}
+function matchArea(receipt,draft){
+ const tx=transactions.find(item=>item.id===draft.tx), pending=draft.changed();
+ const tag=make('button',{type:'button',className:'tag'+(pending?' pending':tx?' matched':'')});
+ tag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H11L21 13 13 21 3 11Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+ tag.append((tx?accounts[tx.account]:pending?'Match fjernes':'+ Match')+(pending?' · ikke gemt':''));
+ tag.setAttribute('aria-label',(tx?'Match med en postering på '+accounts[tx.account]+'. Skift eller fjern':
+  pending?'Matchet fjernes':'Tilføj match med en bankpostering')+(pending?'. Ikke gemt':''));
+ tag.setAttribute('aria-haspopup','dialog');
+ const area=make('div',{className:'tags'},tag);
+ tag.onclick=()=>openBank(receipt,draft,area);
+ if(tx&&!pending){
+  const go=make('a',{href:'#',textContent:'Gå til posteringen'});
+  go.onclick=e=>{e.preventDefault();leave(()=>openTransaction(tx))};
+  area.append(go);
+ }
+ return area;
+}
+// The receipt's side chooses from a table; Gem on the page saves.
+function openBank(receipt,draft,area){
+ const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
+ close.onclick=()=>matchDialog.close();
+ let shown=area;
+ matchDialog.returnFocus=()=>shown.querySelector('button');
+ const choose=id=>{
+  draft.tx=id;
+  const next=matchArea(receipt,draft);
+  shown.replaceWith(next);
+  shown=next;
+  matchDialog.close();
+ };
+ const found=transactions.filter(item=>item.id===draft.tx||fits(receipt,item))
+  .sort((a,b)=>a.day-b.day||accounts[a.account].localeCompare(accounts[b.account],'da'));
+ const body=make('tbody');
+ for(const item of found){
+  const current=item.id===draft.tx, holder=receiptFor(item), other=!current&&holder!==receipt?holder:null;
+  const pick=make('button',{type:'button',textContent:item.day+'. dec.'});
+  pick.setAttribute('aria-label',(current?'Valgt: ':'Vælg ')+item.day+'. dec., '+accounts[item.account]+', '+signed(item.value)+' kr.'+
+   (other?'. Matchet med '+other.file:''));
+  const account=make('td',{textContent:accounts[item.account]});
+  if(current)account.append(make('small',{textContent:'✓ Valgt'}));
+  if(other)account.append(make('small',{className:'warn',textContent:'Matchet med '+other.file}));
+  const row=make('tr',{className:current?'current':other?'taken':''},make('td',{},pick),account,
+   make('td',{className:'amount '+(item.value>0?'pos':'neg'),textContent:signed(item.value)}));
+  if(current)row.setAttribute('aria-current','true');
+  if(!current&&!other)pick.dataset.op='';
+  pick.onclick=()=>{
+   if(!other){current?matchDialog.close():choose(item.id);return}
+   body.querySelector('.confirm')?.remove();
+   const confirm=make('button',{type:'button',textContent:'Bekræft flytning'});
+   confirm.dataset.op='';
+   confirm.onclick=()=>choose(item.id);
+   const cancel=make('button',{type:'button',textContent:'Annuller'});
+   const warning=make('p',{className:'warn',textContent:'Når du trykker Gem, mister kvitteringen '+other.file+' sit match og bliver ikke matchet automatisk igen.'});
+   warning.setAttribute('role','alert');
+   const question=make('tr',{className:'confirm'},make('td',{colSpan:3},warning,make('div',{className:'actions'},confirm,cancel)));
+   cancel.onclick=()=>{question.remove();pick.focus()};
+   row.after(question);
+   confirm.focus();
+  };
+  row.onclick=e=>{if(!e.target.closest('button'))pick.click()};
+  body.append(row);
+ }
+ matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
+ if(found.length)matchDialog.append(make('table',{className:'choose'},
+  make('thead',{},make('tr',{},...['Dato','Konto','Beløb'].map(text=>make('th',{scope:'col',textContent:text,className:text==='Beløb'?'amount':''})))),body));
+ else matchDialog.append(make('p',{textContent:receipt.total==null||receipt.day==null?
+  'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.':'Ingen posteringer passer.'}));
+ if(draft.tx!=null){
+  const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
+  remove.dataset.op='';
+  remove.onclick=()=>choose(null);
+  matchDialog.append(make('p',{},remove));
+ }
+ matchDialog.showModal();
+}
+function openTransaction(tx){
+ show(2);
+ openAccount(tx.account);
+ entries.querySelector('button[data-tx="'+tx.id+'"]').focus();
+}
+function pictureBox(file,...content){
+ return make('div',{className:'photo'},make('h2',{className:'file',textContent:file}),...content);
+}
+// A receipt without a reading result has no details yet. One that needs checking has.
+const processing=receipt=>receipt.status==='Afventer'?['wait','Ikke påbegyndt',false]:
+ receipt.status==='Tjek beløb'?['review','Tjek beløb',true]:['done','Behandlet',true];
+const statusBadge=([kind,text])=>make('span',{className:'state '+kind,textContent:text});
+function openReceipt(receipt,backLabel,goBack){
+ // Gem redraws the page, so status, totals and tag all show what was saved.
+ const redraw=()=>{
+  const y=scrollY;
+  openReceipt(receipt,backLabel,goBack);
+  scrollTo(0,y);
+  receiptView.querySelector('.save').focus({preventScroll:true});
+ };
+ const [,,read]=processing(receipt);
+ const boxes=[receiptPictures(receipt)];
+ drafts=[];
+ if(read){
+  const draft=matchDraft(receipt);
+  const column=make('div',{},make('h2',{className:'title-line',textContent:receiptTitle(receipt.shownStore,receipt.shownDay)}),
+   );
+  const values=valueFields(receipt);
+  drafts.push(values.draft);
+  column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
+  drafts.push(settleDraft(receipt));
+  if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
+  column.append(matchArea(receipt,draft),saveRow(redraw));
+  boxes.push(column);
+ }
+ showDetail(backLabel,goBack,make('div',{className:'receipt-detail stacked'},...boxes));
+}
+// Changes to the pictures take effect at once and redraw only the pictures, so unsaved edits stay.
+// What is written on the receipt, its comments and its match are never read again because of them.
+const pictureDialog=document.querySelector('#picture-dialog');
+const actionButton=(text,label,run,className='')=>{
+ const button=make('button',{type:'button',textContent:text,className});
+ button.setAttribute('aria-label',label);
+ button.dataset.op='';
+ button.onclick=run;
+ return button;
+};
+function receiptPictures(receipt){
+ const {pictures}=receipt, many=pictures.length>1;
+ let box;
+ const redraw=(focus,said)=>{
+  const next=receiptPictures(receipt);
+  box.replaceWith(next);
+  (next.querySelector('[data-focus="'+focus+'"]')||next.querySelector('.add-picture')).focus({preventScroll:true});
+  announce(said);
+ };
+ const setPictures=list=>{
+  Object.assign(receipt,{pictures:list,images:list.length,file:list[0].name,files:list.map(shot=>shot.name).join(' '),image:list[0].src,alt:list[0].alt});
+  drawCard(receipt);
+  receiptRows.find(item=>item.row===receipt.row).text=(receipt.files+' '+receipt.shownStore).toLowerCase();
+ };
+ const shots=pictures.map((shot,i)=>{
+  const view=make('button',{type:'button',className:'picture'},make('img',{src:shot.src,alt:shot.alt}));
+  view.setAttribute('aria-label','Vis '+shot.name+' stort');
+  view.onclick=()=>openViewer(shot);
+  if(!many)return view;
+  const actions=make('div',{className:'picture-actions'});
+  for(const [step,text] of [[-1,'Flyt tidligere'],[1,'Flyt senere']]){
+   if(!pictures[i+step])continue;
+   const move=actionButton(text,text+': '+shot.name,()=>{
+    const list=[...pictures];
+    [list[i],list[i+step]]=[list[i+step],list[i]];
+    setPictures(list);
+    redraw(shot.name+step,'Rækkefølgen er ændret.');
+   });
+   move.dataset.focus=shot.name+step;
+   actions.append(move);
+  }
+  const take=actionButton('Tag ud','Tag ud: '+shot.name,null,'danger');
+  delete take.dataset.op;
+  take.onclick=()=>confirmAction('Tag '+shot.name+' ud af kvitteringen?',
+   'Billedet lægges tilbage under Uidentificerede billeder. Oplysninger, kommentarer og match på kvitteringen ændres ikke.','Tag ud',()=>{
+    available.push({...shot,source:receipt.source});
+    setPictures(pictures.filter(item=>item!==shot));
+    renderInbox();
+    redraw('add','Billedet er taget ud.');
+   });
+  actions.append(take);
+  return make('figure',{},view,make('figcaption',{textContent:(i+1)+'. '+shot.name}),actions);
+ });
+ const add=make('button',{type:'button',className:'add-picture',textContent:'+ Tilføj billede'});
+ add.dataset.focus='add';
+ add.onclick=()=>choosePictures(receipt,chosen=>{
+  available=available.filter(photo=>!chosen.includes(photo));
+  setPictures([...pictures,...chosen]);
+  renderInbox();
+  redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
+ });
+ const dissolve=make('button',{type:'button',className:'danger',textContent:'Opløs kvitteringen'});
+ dissolve.onclick=()=>confirmAction('Opløs kvitteringen?',
+  'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.','Opløs kvitteringen',()=>dissolveReceipt(receipt));
+ box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],
+  make('p',{className:'processed'},statusBadge(processing(receipt))),make('div',{className:'picture-actions picture-tools'},add,dissolve));
+ return box;
+}
+function confirmAction(title,text,label,run){
+ const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
+ cancel.onclick=()=>pictureDialog.close();
+ const go=make('button',{type:'button',className:'danger',textContent:label});
+ go.dataset.op='';
+ go.onclick=()=>{pictureDialog.close();run()};
+ pictureDialog.replaceChildren(make('h2',{id:'picture-title',textContent:title}),make('p',{textContent:text}),make('div',{className:'row'},cancel,go));
+ pictureDialog.showModal();
+}
+// The order of selection is the order the pictures are added in.
+function choosePictures(receipt,run){
+ let picked=[];
+ const found=available.filter(photo=>(photo.source||'main')===receipt.source);
+ const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
+ cancel.onclick=()=>pictureDialog.close();
+ const go=make('button',{type:'button',className:'primary',textContent:'Tilføj (0)',disabled:true});
+ go.dataset.op='';
+ go.onclick=()=>{pictureDialog.close();run(picked)};
+ const tiles=found.map(photo=>{
+  const tick=make('input',{type:'checkbox'});
+  tick.onchange=()=>{
+   picked=tick.checked?[...picked,photo]:picked.filter(item=>item!==photo);
+   go.disabled=!picked.length;
+   go.textContent='Tilføj ('+picked.length+')';
+  };
+  return make('li',{},make('img',{src:photo.src,alt:photo.alt}),make('label',{},tick,photo.name));
+ });
+ pictureDialog.replaceChildren(make('h2',{id:'picture-title',textContent:'Tilføj billeder til kvitteringen'}),
+  make('p',{textContent:found.length?'Markér billederne i læserækkefølge. Oplysningerne på kvitteringen ændres ikke.':'Der er ingen uidentificerede billeder i mappen.'}),
+  make('ul',{},...tiles),make('div',{className:'row'},cancel,...(found.length?[go]:[])));
+ pictureDialog.showModal();
+}
+// Nothing of a dissolved receipt is kept: only its pictures go back.
+function dissolveReceipt(receipt){
+ drafts=[];
+ receipts.splice(receipts.indexOf(receipt),1);
+ receiptRows.splice(receiptRows.findIndex(item=>item.row===receipt.row),1);
+ receipt.row.remove();
+ available.push(...receipt.pictures.map(shot=>({...shot,source:receipt.source,reread:true})));
+ showReceipts();
+ selectReceiptTab(1);
+ document.querySelector('#images-tab').focus();
+ announce('Kvitteringen er opløst.');
+}
+function createReceipt(group,values){
+ const receipt={file:group[0].name,files:group.map(photo=>photo.name).join(' '),images:group.length,pictures:group,image:group[0].src,alt:group[0].alt,newest:true,
+  source:group[0].source||'main',...values};
+ receipts.push(receipt);
+ addReceipt(receipt);
+ return receipt;
+}
+// A single read picture can be approved as a receipt of its own.
+function approvePhoto(photo){
+ const items=photo.lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
+  .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
+ const total=photo.total??null, ok=total!=null&&Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
+ available=available.filter(item=>item!==photo);
+ const day=photo.day??null;
+ // A picture from a dissolved receipt is read again, like any new picture.
+ const receipt=createReceipt([photo],photo.reread?{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null}:
+  {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
+ renderInbox();
+ resetReceipts();
+ openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+ announce('Kvitteringen er oprettet.');
+}
+function backToList(receipt){
+ showReceipts();
+ receipt.row.querySelector('.open').focus();
+}
+function drawCard(receipt){
+ const {row,file,images,shownDay}=receipt;
+ const store=receipt.shownStore||'—', sum=receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal);
+ const date=shownDay==null?'Uden dato':shortDate(shownDay);
+ const open=make('button',{type:'button',className:'open',textContent:store});
+ open.setAttribute('aria-label','Åbn kvittering '+file+', '+date+', '+store+', '+sum);
+ const [kind,label]=processing(receipt);
+ const cell=(className,...content)=>make('td',{className},...content);
+ const meta=(receipt.tx!=null?'✓ Bank · ':'')+images+(images===1?' billede':' billeder');
+ row.replaceChildren(cell('date',date),cell('name',open),cell('meta',meta),cell('status',statusBadge([kind,label])),cell('amount',sum));
+ row.onclick=()=>receipt.open();
+}
+// Newest date first, rows without a date last; a new receipt leads its date.
+function place(receipt){
+ const day=receipt.shownDay??-1e6, body=receiptList.querySelector('tbody');
+ receipt.row.remove();
+ receipt.row.dataset.day=day;
+ body.insertBefore(receipt.row,[...body.children].find(row=>receipt.newest?Number(row.dataset.day)<=day:Number(row.dataset.day)<day)||null);
+ band();
+}
+function addReceipt(receipt){
+ Object.assign(receipt,{row:make('tr',{className:'listrow'}),comment:'',notes:{},tx:null});
+ receipt.open??=()=>openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+ drawCard(receipt);
+ place(receipt);
+ receiptRows.push({row:receipt.row,source:receipt.source,text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),
+  date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
+}
+receipts.forEach(([file,day,store,status,items,color,source="main",second],index)=>{
  const date=day+'-12-2026',pending=status==='Afventer', review=status==='Tjek beløb';
- const total=format(items.reduce((sum,[,amount])=>sum+amount,0));
- const lines=items.map(([name,amount],i)=>`<text x="27" y="${103+i*20}">${name}</text><text x="213" y="${103+i*20}" text-anchor="end">${format(amount)}</text>`).join('');
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="264" font-family="monospace" font-size="13" fill="#192c42">
+ const sum=Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100, total=format(sum);
+ // A long receipt is two pictures: the second name and the line it starts at.
+ const picture=(name,rows,last)=>{
+  const lines=rows.map(([name,amount],i)=>`<text x="27" y="${103+i*20}">${name}</text><text x="213" y="${103+i*20}" text-anchor="end">${format(amount)}</text>`).join('');
+  const end=last?`<g font-size="19" font-weight="bold"><text x="27" y="202">I ALT</text><text x="213" y="202" text-anchor="end">${total}</text></g>
+ <text x="120" y="233" text-anchor="middle">DEMO · KORTBETALING</text>`:'<text x="120" y="215" text-anchor="middle">fortsættes</text>';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="264" font-family="monospace" font-size="13" fill="#192c42">
  <rect width="240" height="264" fill="${color}"/><path fill="white" d="M14 10H226V253H14Z"/>
  <text x="120" y="46" font-family="sans-serif" font-size="28" font-weight="bold" text-anchor="middle">${store}</text>
  <text x="120" y="68" text-anchor="middle">${date}</text>
- <path d="M25 79H215M25 175H215" stroke="#71839a" stroke-dasharray="4 3"/>${lines}
- <g font-size="19" font-weight="bold"><text x="27" y="202">I ALT</text><text x="213" y="202" text-anchor="end">${total}</text></g>
- <text x="120" y="233" text-anchor="middle">DEMO · KORTBETALING</text></svg>`;
- const image='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
- const state=`<span class="state ${pending?'wait':review?'review':''}">${status}</span>`;
- const row=document.createElement('tr');
- const processing=pending?'<span class="state wait">Ikke påbegyndt</span>':review?'<span class="state review">Behandles</span>':'<span class="state">Behandlet</span>';
- row.innerHTML=`<td><button aria-label="Åbn kvittering ${file}">${file}</button></td><td>1 billede</td><td>${processing}</td><td>${pending?'—':date}</td><td>${pending?'—':store}</td><td>${pending||review?'—':total+' kr.'}</td>`;
- row.onclick=()=>{
-  tables.hidden=true;
-  receiptFilters.hidden=true;
-  receiptList.hidden=true;
-  receiptView.hidden=false;
-  receiptView.innerHTML=`<button id="receipt-back">← Alle kvitteringer</button>
-   <div class="receipt-detail"><img src="${image}" alt="Eksempel på bon fra ${store}, ${date}">
-   <div>${state}<h2>${file}</h2><small>${date}</small>
-   ${pending?'<p>Afventer aflæsning. Der er endnu ingen varelinjer.</p>':
-    `<h2>${store} · Varelinjer</h2><small>Eksempel på data til forbrugsstatistik</small>
-    ${items.map(([name,amount])=>'<div class="row"><span>'+name+'</span><span>'+format(amount)+' kr.</span></div>').join('')}
-    <div class="row"><span>I alt</span><span>${total} kr.</span></div>
-    ${review?'<p>Kontrollér summen på billedet, før beløbet bruges i statistik.</p>':''}`}
-   </div></div>`;
-  const backButton=receiptView.querySelector('button');
-  backButton.onclick=()=>{showReceipts();row.querySelector('button').focus()};
-  backButton.focus();
+ <path d="M25 79H215M25 175H215" stroke="#71839a" stroke-dasharray="4 3"/>${lines}${end}</svg>`;
+  return {name,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),alt:'Eksempel på bon fra '+store+', '+date,
+   shop:pending?'Ukendt butik':store,date:pending?'Uden dato':date,day:pending?null:day,
+   lines:pending?[]:rows.map(([name,amount])=>name+'  '+format(amount)),total:pending||!last?null:sum};
  };
- receiptRows.push({row,source,text:(file+' '+(pending?'':store)).toLowerCase(),
-  date:pending?NaN:Date.UTC(2026,11,day),
-  amount:pending||review?NaN:Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100});
- receiptList.querySelector('tbody').append(row);
+ const pictures=second?[picture(file,items.slice(0,second[1]),false),picture(second[0],items.slice(second[1]),true)]:[picture(file,items,true)];
+ // The demo reading of the receipt that needs checking has one amount wrong; the picture is right.
+ const read=review?items.map(([name,amount],i)=>[name,i===items.length-1?19.95:amount]):items;
+ const receipt={file,files:second?.[0]??'',store,status,items:read,printed:sum,source,images:pictures.length,pictures,image:pictures[0].src,alt:pictures[0].alt,
+  day:pending?null:day,total:pending||review?null:sum,shownDay:pending?null:day,shownStore:pending?'':store,shownTotal:pending||review?null:sum};
+ receipts[index]=receipt;
+ addReceipt(receipt);
 });
+for(const [file,name,day] of [['IMG_0416.jpg','Føtex',18],['IMG_0408.jpg','REMA 1000',16],['IMG_0401.jpg','Bageren',15]])
+ link(receipts.find(receipt=>receipt.file===file),transactions.find(tx=>tx.name===name&&tx.day===day));
 const collect=document.querySelector('#collect');
 // Independent demo photos. Only the owner's selection determines membership and order.
 let available=[
  ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
  ['SCAN_03.jpg','Torvehallen','19-12-2026',['Smør      22,00','Kaffe     49,00','I ALT    118,00']],
  ['IMG_8143.jpg','Min Købmand','17-12-2026',['Kaffe     39,00','Ris       18,50','I ALT     57,50']]
-].map(([name,shop,date,lines])=>{
+].map(([name,shop,date,lines],i)=>{
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="16" fill="#162844">
  <rect width="216" height="172" fill="#dae6f8"/><rect x="11" y="6" width="194" height="160" fill="white"/>
  <text x="108" y="34" text-anchor="middle" font-weight="bold">${shop}</text><text x="108" y="55" text-anchor="middle" font-size="13">${date}</text>
  <path d="M25 67H191" stroke="#90a6c1" stroke-dasharray="4"/>
  ${lines.map((line,i)=>'<text xml:space="preserve" x="30" y="'+(93+i*25)+'">'+line+'</text>').join('')}</svg>`;
- return {name,alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+ return {name,shop,date,lines,day:Number(date.slice(0,2)),total:[null,118,57.5][i],alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
 });
 const tables=document.querySelector('#receipt-tables'), inbox=document.querySelector('#inbox');
 let chosen=[];
 function renderInbox(){
  chosen=[];
- const body=inbox.querySelector('ul');
+ const body=inbox.querySelector('#inbox-list');
  body.replaceChildren();
- const count=folder.value==='main'?available.length:0;
+ const shown=available.filter(photo=>(photo.source||'main')===folder.value), count=shown.length;
  const badge=document.querySelector('#image-count');
  if(badge.textContent!==String(count)){
   badge.textContent=count;
@@ -881,24 +1735,44 @@ function renderInbox(){
  document.querySelector('#inbox-empty').hidden=!inbox.hidden;
  updateSelection();
  if(inbox.hidden)return;
- for(const photo of available){
+ for(const photo of shown){
   const row=document.createElement('li');
-  row.innerHTML=`<button class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button>
-   <span class="rank" aria-hidden="true"></span><label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
-  body.append(row);
-  row.querySelector('button').onclick=e=>{
+  const sum=photo.total==null?'—':format(photo.total)+' kr.';
+  row.dataset.name=photo.name;
+  row.innerHTML=`<button type="button" class="preview-photo" aria-label="Vis ${photo.name}"><img src="${photo.src}" alt="${photo.alt}"></button>
+   <span class="rank" aria-hidden="true"></span><div class="reading"><button type="button" class="open store" aria-label="Detaljer for ${photo.name}, ${photo.shop}, ${sum}">${photo.shop}</button><span class="sum">${sum}</span></div>
+   <small class="meta">Ikke bekræftet</small><label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
+  const list=dateSection(body,photo.day);
+  list.setAttribute('aria-label','Uidentificerede billeder, '+dayName(photo.day));
+  list.append(row);
+  row.querySelector('.preview-photo').onclick=e=>{
    e.currentTarget.focus();
    openViewer(photo);
   };
+  row.querySelector('.open').onclick=()=>openPhoto(photo,row);
   row.querySelector('input').onchange=e=>{
    chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
    updateSelection();
   };
  }
 }
+// Returning keeps the selection: the grid is hidden, not rebuilt.
+function openPhoto(photo,row){
+ const picture=make('button',{type:'button',className:'picture'},make('img',{src:photo.src,alt:photo.alt}));
+ picture.setAttribute('aria-label','Vis '+photo.name+' stort');
+ picture.onclick=()=>openViewer(photo);
+ const approve=actionButton('Godkend som kvittering','Godkend '+photo.name+' som kvittering',()=>approvePhoto(photo),'approve');
+ showDetail('← Uidentificerede billeder',()=>{
+  tables.hidden=false;
+  receiptView.hidden=true;
+  row.querySelector('.open').focus();
+ },make('div',{className:'receipt-detail'},picture,make('div',{},make('span',{className:'state review',textContent:'Ikke bekræftet'}),
+  make('h2',{textContent:photo.shop+' · '+photo.name}),make('small',{textContent:photo.date}),
+  ...photo.lines.map(line=>make('p',{textContent:line.replace(/\s+/g,' ')})),...(photo.lines.length?[approve]:[]))));
+}
 function updateSelection(){
- inbox.querySelectorAll('li').forEach((tile,index)=>{
-  const rank=chosen.indexOf(available[index])+1;
+ inbox.querySelectorAll('li').forEach(tile=>{
+  const rank=chosen.findIndex(photo=>photo.name===tile.dataset.name)+1;
   tile.querySelector('.rank').textContent=rank||'';
   tile.querySelector('input').setAttribute('aria-description',rank?'Billede nummer '+rank:'Ikke valgt');
  });
@@ -927,25 +1801,12 @@ document.querySelector('#submit-receipt').onclick=()=>{
  if(!chosen.length)return;
  const group=[...chosen];
  available=available.filter(photo=>!group.includes(photo));
- const row=document.createElement('tr');
- row.innerHTML=`<td><button>${group[0].name}</button></td><td class="${group.length>1?'multi':''}">${group.length} ${group.length===1?'billede':'billeder'}</td><td><span class="state wait">Ikke påbegyndt</span></td><td>—</td><td>—</td><td>—</td>`;
- row.onclick=()=>{
-  tables.hidden=receiptList.hidden=receiptFilters.hidden=true;
-  receiptView.hidden=false;
-  receiptView.innerHTML=`<button id="receipt-back">← Alle kvitteringer</button><h2>Én kvittering · ${group.length} ${group.length===1?'billede':'billeder'}</h2>
-   <p>Rækkefølge bekræftet. Bankmatch er blokeret, indtil varelinjer og total er kontrolleret.</p>
-   <div class="group-images">${group.map((photo,i)=>`<div><img src="${photo.src}" alt="${photo.alt}">${i+1}. ${photo.name}</div>`).join('')}</div>`;
-  const back=receiptView.querySelector('button');
-  back.onclick=()=>{showReceipts();row.querySelector('button').focus()};
-  back.focus();
- };
- receiptRows.unshift({row,source:'main',text:group.map(p=>p.name.toLowerCase()).join(' '),date:NaN,amount:NaN});
- receiptList.querySelector('tbody').prepend(row);
+ const receipt=createReceipt(group,{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null});
  const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
  resetReceipts();
  showReceipts();
  if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
- row.querySelector('button').focus();
+ receipt.row.querySelector('.open').focus();
 };
 </script>
 </html>

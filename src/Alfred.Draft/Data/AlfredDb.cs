@@ -72,6 +72,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.HasKey(x => x.AccountId);
             e.Property(x => x.ExternalAccountId).HasMaxLength(200);
             e.Property(x => x.CustomName).HasMaxLength(100);
+            e.Property(x => x.Number).HasMaxLength(40);
             e.Property(x => x.Currency).HasColumnType("char(3)");
             e.Property(x => x.BalanceType).HasMaxLength(10);
             e.Property(x => x.Version).IsRowVersion();
@@ -117,6 +118,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.Property(x => x.ReceiptId).UseSequence("ReceiptSequence");
             e.Property(x => x.GroupingState).HasMaxLength(20);
             e.Property(x => x.MatchState).HasMaxLength(20);
+            e.Property(x => x.Comment).HasMaxLength(2000);
             // One bank transaction holds one physical receipt.
             e.HasIndex(x => x.PostingId).IsUnique().HasFilter("[PostingId] IS NOT NULL");
             e.Property(x => x.Evidence).HasColumnType("nvarchar(max)");
@@ -169,6 +171,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.ToTable("ReceiptLine");
             e.HasKey(x => x.ReceiptLineId);
             e.Property(x => x.OriginalText).HasMaxLength(1000);
+            e.Property(x => x.Comment).HasMaxLength(1000);
             e.Property(x => x.SourceReferences).HasColumnType("nvarchar(max)");
             e.HasIndex(x => new { x.ExtractionId, x.Position }).IsUnique();
             e.HasOne<ReceiptExtraction>().WithMany().HasForeignKey(x => x.ExtractionId);

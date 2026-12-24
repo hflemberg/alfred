@@ -43,41 +43,26 @@ select:disabled{opacity:1}
 
 #receipt-tabs a{display:flex;align-items:center;text-decoration:none;font-weight:550;font-size:13px}
 #receipt-tabs a[aria-selected=true]:hover{background:white}
-#receipt-list a{display:inline-block;padding:4px 0;color:#174eae;text-decoration:underline;text-underline-offset:3px}
-#receipt-list a:hover{color:#174eae}
 #inbox a.preview-photo{display:block;color:inherit;text-decoration:none}
 /* A picture not fetched yet holds its place, so lazy loading fetches only those near the view. */
 #inbox img{aspect-ratio:auto 3/4}
 #inbox .document{display:grid;place-items:center;height:172px;background:#dae6f8;font-weight:600}
-#inbox .meta{padding:0 0 8px;font-size:13px;overflow-wrap:anywhere}
-#inbox .meta small{display:block;margin-top:4px}
-#inbox>button{background:#2159b6;color:white;border-radius:6px;min-height:40px;margin-bottom:12px}
-#inbox>button:disabled{background:#dce4f2;color:#435879}
 
-.group-images{list-style:none;padding:0;margin:0 0 12px;align-content:start}
-.group-images li{border:2px solid #e6edf9;border-radius:8px;padding:8px;overflow-wrap:anywhere;font-size:14px}
-.group-images img{max-height:70vh;object-fit:contain}
-.group-images .document,.receipt-detail .document{display:grid;place-items:center;min-height:160px;background:#dae6f8;font-weight:600}
-.receipt-detail>div{min-width:0;overflow-wrap:anywhere}
-.receipt-detail .state{display:inline-block;margin:0 6px 6px 0}
-.receipt-detail .row{gap:14px}
-.receipt-detail .row span:last-child{white-space:nowrap}
-.receipt-detail form{display:inline}
-.receipt-detail button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px;margin:4px 4px 0 0}
-.receipt-detail button:hover{background:#285dc3;color:white}
-.receipt-detail .choices{list-style:none;padding:0}
-.receipt-detail .choices li{margin-bottom:8px}
-.receipt-detail label{display:block;font-size:13px;font-weight:550;margin-bottom:8px}
-.receipt-detail input:not([type=checkbox]){font:inherit;font-size:14px;width:100%;display:block;margin-top:5px;padding:10px;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;color:inherit}
-.receipt-detail label.check{display:flex;gap:8px;align-items:start;font-weight:400}
-.receipt-detail a{color:#174eae}
-.receipt-detail .class-total{font-weight:600}
-#viewer a{color:#174eae}
 .document-link{display:inline-block;padding:10px 0}
-/* The mockup frames every div among the pictures. The buttons under a picture are not a tile of their own. */
-.group-images li>div{border:0;padding:0;cursor:auto}
-#inbox .meta a{color:#174eae}
-
 /* The Gruppér button keeps its place without accounts. Long group names wrap under their heading. */
 #tools button:disabled,#tools button:disabled:hover{background:#e1eaff;color:#164796;cursor:default}
 #accounts h2{overflow-wrap:anywhere}
+
+/* Where the app uses a link, a form or a list for one of the mockup's controls, it looks like that control. */
+#inbox a.open{display:flex;align-items:center;font-weight:550;text-decoration:none}
+#receipts #receipt-list a.open{display:flex;align-items:center;text-decoration:none}
+a.picture{display:flex;align-items:center}
+.receipt-detail a{color:#174eae}
+.receipt-detail form .tags{margin-top:18px}
+.receipt-detail label.check{display:flex;gap:8px;align-items:start;font-weight:400;margin-bottom:8px}
+.document,.receipt-detail .picture .document{display:grid;place-items:center;min-height:160px;width:100%;background:#dae6f8;font-weight:600}
+.receipt-detail form>button,.shots form{display:flex}
+.picture-actions form{display:contents}
+#match-dialog .subject .number{display:block}
+/* The names under the pictures of the Drive folder, which the mockup does not show. */
+#inbox div.meta{padding:0 0 8px;font-size:13px;overflow-wrap:anywhere}

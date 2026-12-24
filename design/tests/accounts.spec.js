@@ -59,7 +59,8 @@ test('groups and names are edited in place and saved by Gem',async({page})=>{
  await button(page,'Slet gruppen Opsparing').click()
  await expect(page.locator('#notice')).toContainText('Kontiene er flyttet til Konti.')
  await names(page).filter({visible:true}).first().press('Enter')
- await expect(page.locator('#notice')).toHaveText('Grupper, navne og rækkefølge er gemt.')
+ // The save is only read aloud; nothing is written on the page.
+ await expect(page.getByText('Gemt',{exact:true})).toBeAttached()
  await expect(button(page,'Gruppér')).toBeFocused()
  await expect(headings(page)).toHaveText(['Nemkonto','Hverdagsforbrug','Konti','Ferie'])
  await expect(page.getByRole('button',{name:/^Faste udgifter/})).toBeVisible()

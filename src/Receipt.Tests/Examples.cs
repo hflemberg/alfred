@@ -8,7 +8,7 @@ static class Examples
     static readonly ReceiptSummary Summary = new(7, 2, "Syntetisk <02>.png", 2, "Read", "Testkøbmanden", new(2026, 1, 2), 100m, "DKK", false, false);
     static readonly ReceiptView View = new(Summary, 4, [Read with { Accepted = true, ReceiptId = 7, Hold = null },
         new(3, "Bon.pdf", "Read", null, null, null, null, Document: true, Pages: 5, ReceiptId: 7, Accepted: true)],
-        [new("Kage", 1, 100m)], null, [new(9, new(2026, 1, 3), -100m, "DKK", "Kort <køb>", "Lønkonto")]);
+        [new("Kage", 1, 100m)], null, [new(9, new(2026, 1, 3), -100m, "DKK", "Kort <køb>", "Lønkonto")], Read: true);
 
     public static string Page(string state) => state switch
     {
@@ -23,8 +23,8 @@ static class Examples
         "unidentified" => Tabs([], [Read, Waiting], false),
         "folder" => Shell.Render(Area.Settings, Sections.Folder("Testmappen", ReceiptPages.FolderFunctions(On))),
         "folder-off" => Shell.Render(Area.Settings, Sections.Folder("", ReceiptPages.FolderFunctions(Off))),
-        "receipt" => ReceiptPages.Receipt(View, null),
-        "linked" => ReceiptPages.Receipt(View with { Linked = View.Choices[0], Choices = [] }, null),
+        "receipt" => ReceiptPages.Receipt(View, [Waiting], null),
+        "linked" => ReceiptPages.Receipt(View with { Linked = View.Choices[0] }, [], null),
         "disabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: false, null),
         "enabled" => ReceiptPages.Detail(new(Waiting, []), analysisEnabled: true, null),
         "read" => ReceiptPages.Detail(new(Read, [new("Kage", 1, 40m), new("Ulæselig vare", null, null)]), analysisEnabled: true, null),

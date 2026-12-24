@@ -76,6 +76,8 @@ sealed class FakeBank : HttpMessageHandler
             "aspsps" => new { aspsps = new[] { new { name = "Testbank", country = "DK", maximum_consent_validity = 15552000 } } },
             "balances" => new { balances = new[] { new { balance_type = "CLBD", balance_amount = Money(Accounts.Single(a => a.Uid == uid).Balance) } } },
             "transactions" => new { transactions = Postings(uid) },
+            // Synthetic numbers: registration number 0000 belongs to no bank.
+            "details" => new { account_id = new { iban = "DK000000" + (1000000001 + Array.FindIndex(Accounts, a => a.Uid == uid)) } },
             _ when parts[0] == "sessions" => new { status = "AUTHORIZED" },
             _ => throw new InvalidOperationException("Not part of the local bank")
         };

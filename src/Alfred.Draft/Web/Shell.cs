@@ -32,7 +32,19 @@ public static class Shell
     public static string Money(decimal value, string? currency) =>
         Number(value) + (currency == "DKK" ? " kr." : currency == null ? "" : " " + WebUtility.HtmlEncode(currency));
 
-    public const string Refresh = "<button id=\"sync\" disabled aria-label=\"Opdater konti fra banken (ikke tilgængelig endnu)\" title=\"Banksynkronisering er ikke tilgængelig endnu\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8\"/></svg></button>";
+    // As the mockup's lists write amounts: a true minus sign, and "kr." for Danish kroner.
+    public static string Amount(decimal value) => (value < 0 ? "−" : "") + Number(Math.Abs(value));
+    public static string Signed(decimal value) => (value > 0 ? "+" : "") + Amount(value);
+    public static string Unit(string? currency) => currency?.Trim() is null or "" or "DKK" ? "kr." : currency.Trim();
+    // The year is only written when it is not this one.
+    public static string Short(DateOnly date) => date.ToString(date.Year == Now.Year ? "d. MMM" : "d. MMM yyyy", Danish);
+    public static string Full(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    // Said to a screen reader only: the page itself already shows the result.
+    public static string Announce(string text) => $"<p class=sr-only role=status>{WebUtility.HtmlEncode(text)}</p>";
+    public const string Viewer = "<dialog id=\"viewer\" aria-labelledby=\"viewer-name\"><div class=\"row\"><h2 id=\"viewer-name\"></h2><button type=\"button\" autofocus>Luk</button></div>"
+        + "<div class=\"canvas\" tabindex=\"0\"><img alt=\"\"></div></dialog>";
+
+    public const string Refresh = "<button id=\"sync\" data-op disabled aria-label=\"Opdater konti fra banken (ikke tilgængelig endnu)\" title=\"Banksynkronisering er ikke tilgængelig endnu\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8\"/></svg></button>";
 
     // The body is markup. The tool is the control some headings carry.
     public static string Render(Area area, string body, string tool = "", string? heading = null)

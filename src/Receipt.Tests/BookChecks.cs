@@ -108,6 +108,8 @@ static class BookChecks
         Require(await pipeline.View(id, default) == null);
         var combined = await Post("/kvitteringer/combine", ("image", top), ("image", bottom));
         Require(combined.StatusCode == HttpStatusCode.OK);
+        // The dissolved file's reading is gone, so it is read again before the receipt is complete and matched.
+        await pipeline.RunAutomatic(default);
         receipt = await Of("top");
         Require(receipt is { GroupingState: "Manual" } && receipt.PostingId == long_ && (await Of("bottom")).ReceiptId == receipt.ReceiptId);
         Require((await Post("/kvitteringer/combine", ("image", top), ("image", bottom))).StatusCode == HttpStatusCode.Conflict);
@@ -126,18 +128,34 @@ static class BookChecks
         Require(await pipeline.Move(id, view.Revision, bottom, 1, default) == EditOutcome.Done);
         Require((await Of("top")) is { PostingId: null, MatchState: "Rejected" });
         view = (await pipeline.View(id, default))!;
-        Require(await pipeline.Link(id, view.Revision, coffee, default) == EditOutcome.Taken);
+        // Only the same amount can be chosen, and a posting another receipt has is not taken without saying so.
+        Require(await pipeline.Link(id, view.Revision, coffee, default) == EditOutcome.Invalid);
         Require(await pipeline.Link(id, view.Revision, long_, default) == EditOutcome.Done);
         Require((await Of("top")) is { MatchState: "Manual" });
 
-        // Corrected values make a new version and keep the lines and the owner's link.
+        // Saved values make a new version and keep the lines and the owner's link.
         var later = await Posting(-70m, 6);
         view = (await pipeline.View(id, default))!;
-        Require((await Post($"/kvitteringer/r/{id}/correct", ("revision", view.Revision), ("merchant", "Testmarkedet"), ("date", "05-01-2026"),
-            ("total", "70,00"), ("currency", "dkk"))).StatusCode == HttpStatusCode.OK);
+        Task<HttpResponseMessage> Save(ReceiptView shown, string total, params (string Key, object Value)[] more) => Post($"/kvitteringer/r/{id}/save",
+            [("revision", shown.Revision), ("merchant", "Testmarkedet"), ("date", "05-01-2026"), ("total", total), ("currency", "dkk"),
+                .. shown.Lines.SelectMany((l, i) => new (string, object)[]
+                    { ("line", i), ("text", l.Text), ("note", i == 0 ? "Til gæster" : ""), ("amount", Shell.Number(l.Amount!.Value)) }), .. more]);
+        Require((await Save(view, "70,00", ("comment", "Weekend"))).StatusCode == HttpStatusCode.OK);
         view = (await pipeline.View(id, default))!;
-        Require(view.Summary.Total == 70m && view.Lines.Count == 4 && view.Linked?.Id == long_ && later != long_);
-        Require((await Post($"/kvitteringer/r/{id}/correct", ("revision", view.Revision), ("total", "1.000,00"))).StatusCode == HttpStatusCode.BadRequest);
+        Require(view.Summary is { Total: 70m, Review: false } && view.Lines.Count == 4 && view.Linked?.Id == long_ && later != long_);
+        Require(view is { Comment: "Weekend", Edited: true } && view.Lines[0].Comment == "Til gæster");
+        // A refusal is plain text and changes nothing: an unusable total, or a total that is not the posting's amount.
+        var refused = await Save(view, "1.000,0x");
+        Require(refused.StatusCode == HttpStatusCode.BadRequest && refused.Content.Headers.ContentType?.MediaType == "text/plain");
+        Require((await Save(view, "70,00", ("match", coffee), ("saved-match", long_))).StatusCode == HttpStatusCode.BadRequest);
+        Require((await pipeline.View(id, default))!.Revision == view.Revision);
+        // The match and the values are saved together. The posting that was left is not matched again by itself.
+        Require((await Save(view, "70,00", ("match", later), ("saved-match", long_), ("comment", "Weekend"))).StatusCode == HttpStatusCode.OK);
+        await pipeline.RunAutomatic(default);
+        view = (await pipeline.View(id, default))!;
+        Require(view.Linked?.Id == later);
+        await using (var db = Db())
+            Require((await db.Postings.SingleAsync(p => p.PostingId == long_)).BlockedReceiptId == id);
         await using (var db = Db())
             Require(await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == id && e.MergeVersion == "owner-1" && e.ReviewState == "Confirmed")
                 && await db.ReceiptExtractions.CountAsync(e => e.ReceiptId == id) >= 2);
@@ -149,11 +167,19 @@ static class BookChecks
         await pipeline.RunAutomatic(default);
         Require((await Of("refund")).PostingId == deposit);
 
-        // A replaced file suspends its receipt and link until the owner has looked again.
+        // A replaced file suspends an untouched receipt and its link until the owner has looked again.
+        var untouched = (await Of("refund")).ReceiptId;
+        drive.Files[^1] = FakeDrive.Image("refund", "Retur.png", "2");
+        await pipeline.Import(default);
+        await using (var db = Db())
+            Require((await db.Receipts.SingleAsync(r => r.ReceiptId == untouched)) is { GroupingState: "Pending", PostingId: null });
+        // One the owner has written on keeps what they wrote, its pictures and its match.
+        var kept = await Of("top");
         drive.Files[2] = FakeDrive.Image("top", "Lang bon 1.png", "2");
         await pipeline.RunAutomatic(default);
-        Require((await Of("bottom")) is { GroupingState: "Pending", PostingId: null });
-        Require((await pipeline.Unidentified(default)).Any(r => r.Hold == ReceiptPipeline.Replaced));
+        Require((await Of("top")) is { GroupingState: "Manual" } next && next.ReceiptId == kept.ReceiptId && next.PostingId == kept.PostingId);
+        view = (await pipeline.View(kept.ReceiptId, default))!;
+        Require(view.Summary.Total == 70m && view.Comment == "Weekend" && view.Lines[0].Comment == "Til gæster" && view.Files.Count == 2);
 
         // The monthly limit counts pages, so a two-page PDF does not fit in the last one.
         await reset(); options.Enabled = true; options.MonthlyLimit = 1;

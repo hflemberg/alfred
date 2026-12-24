@@ -144,6 +144,8 @@ try
         var account = await db.Accounts.SingleAsync();
         accountId = account.AccountId;
         Require(account is { Balance: 1000.20m, Currency: "DKK", BalanceType: "CLBD", Name: "Lønkonto ··0001" });
+        // The whole account number is kept: a Danish IBAN as registration and account number.
+        Require(account.Number == "0000 0000000001");
         // Two identical purchases without references stay distinct; the pending item is not imported.
         var rows = await db.Postings.OrderBy(p => p.PostingId).ToListAsync();
         Require(rows.Count == 4 && rows.Count(p => p.Description == "Kaffe") == 2);
@@ -156,6 +158,28 @@ try
         await db.SaveChangesAsync();
     }
     Require(bank.Requests.Any(r => r.Contains("strategy=longest")) && bank.Requests.Any(r => r.Contains("continuation_key=next")));
+
+    // An account saved before the number was kept asks for its details once. A refusal leaves the run as it was.
+    async Task<string?> Number() { await using var db = Db(); return (await db.Accounts.AsNoTracking().SingleAsync()).Number; }
+    async Task<bool> Synced()
+    {
+        await using (var db = Db()) await db.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.NextDueUtc, DateTime.UtcNow.AddMinutes(-1)));
+        return await store.Sync(id, default);
+    }
+    async Task Forget() { await using var db = Db(); await db.Accounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.Number, (string?)null)); }
+    await Forget();
+    bank.Details = false;
+    Require(await Synced() && (await store.Connections(default)).Single().Status == BankStore.Connected && await Number() == null);
+    bank.Details = true;
+    Require(await Synced() && await Number() == "1111 2222222222");
+    bank.Requests.Clear();
+    Require(await Synced() && !bank.Requests.Any(r => r.EndsWith("/details")));
+    // The bank's own number is used when the IBAN is not Danish, and the IBAN when there is nothing else.
+    string? Read(string json) => BankStore.AccountNumber(JsonNode.Parse(json)!);
+    Require(Read("""{"account_id":{"iban":"DK00 0000 0000 0000 02"}}""") == "0000 0000000002");
+    Require(Read("""{"account_id":{"iban":"SE0000000000000000000003"},"all_account_ids":[{"scheme_name":"BBAN","identification":"33334444444444"}]}""") == "3333 4444444444");
+    Require(Read("""{"account_id":{"iban":"SE0000000000000000000003"}}""") == "SE0000000000000000000003");
+    Require(Read("""{"account_id":{"other":{"scheme_name":"CPAN","identification":"0000"}}}""") == null);
 
     // Not due yet.
     Require(!await store.Sync(id, default));
@@ -605,6 +629,7 @@ sealed class Fake(Clock clock) : HttpMessageHandler
     public string? State, SessionsFail, Description;
     public string Hash = "secret-hash";
     public Func<Task>? BeforeTransactions;
+    public bool Details = true;
     string Uid => "secret-uid-" + Generation;
 
     public JsonNode Session()
@@ -635,6 +660,8 @@ sealed class Fake(Clock clock) : HttpMessageHandler
             ? Reply(new { error = SessionsFail, message = "synthetic-detail" }, HttpStatusCode.BadRequest) : Reply(Session());
         if (url == "/sessions/secret-session-" + Generation) return Reply(new { status = Status });
         if (url == $"/accounts/{Uid}/balances") return Reply(new { balances = new[] { new { balance_type = "CLBD", balance_amount = new { amount = "1000.20", currency = "DKK" } } } });
+        if (url == $"/accounts/{Uid}/details") return Details ? Reply(new { account_id = new { iban = "DK0011112222222222" } })
+            : Reply(new { error = "ASPSP_ERROR" }, HttpStatusCode.BadRequest);
         if (!url.StartsWith($"/accounts/{Uid}/transactions")) throw new Exception("Unexpected request");
         if (Fail != null) return Reply(new { error = Fail }, HttpStatusCode.BadRequest);
         var longest = url.Contains("strategy=longest");

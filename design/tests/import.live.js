@@ -15,7 +15,12 @@ const noIdentifiers=async page=>expect(await page.content()).not.toContain('secr
 const fits=page=>livePage(page,'Økonomi')
 const shot=(page,name)=>expect(page).toHaveScreenshot(name+'.png',{fullPage:true})
 const budget=page=>page.getByRole('link',{name:/Budget/})
-const posting=(page,text)=>page.locator('#entries summary').filter({hasText:text})
+const posting=(page,text)=>page.locator('#entries .listrow').filter({hasText:text})
+// The search box starts closed, as in the design, and stays open while a filter is set.
+async function openFilters(page){
+ const toggle=page.getByRole('button',{name:'Søg og filtrér'})
+ if(await toggle.getAttribute('aria-expanded')==='false') await toggle.click()
+}
 const notices=page=>page.locator('.notice')
 
 async function approve(page,click){
@@ -52,16 +57,14 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await page.goto(bank)
  await budget(page).click()
  await expect(page.getByRole('heading',{level:1,name:'Konti'})).toBeVisible()
- await expect(page.locator('#total')).toContainText('1.000,20 kr.')
+ await expect(page.locator('#total')).toContainText('kr. 1.000,20')
  await expect(posting(page,'Testbutik')).toHaveCount(1)
  await expect(posting(page,'Side to')).toHaveCount(1)
- await expect(posting(page,'Testbutik')).toContainText('-12,34')
+ await expect(posting(page,'Testbutik')).toContainText('−12,34')
  await fits(page)
  await shot(page,'saved-postings')
  await noIdentifiers(page)
- // A row opens with the keyboard.
- await posting(page,'Testbutik').press('Enter')
- await expect(page.getByText('Bogført 2. jan. 2026')).toBeVisible()
+ await openFilters(page)
  // The list follows the fields while they are typed.
  await page.getByLabel('Fra og med').fill('03-01-2026')
  await expect(posting(page,'Testbutik')).toHaveCount(0)
@@ -69,7 +72,7 @@ test('persistent consent, daily replay and filtered bookings',async({page})=>{
  await expect(page).toHaveURL(/from=03-01-2026/)
  await page.getByLabel('Fra og med').fill('32-01-2026')
  await expect(page.locator('#errors')).toContainText('gyldig dato')
- await expect(page.locator('#entries details')).toHaveCount(0)
+ await expect(page.locator('#entries .listrow')).toHaveCount(0)
  await page.getByRole('link',{name:'Nulstil filtre'}).click()
  await expect(posting(page,'Testbutik')).toHaveCount(1)
  await page.getByLabel('Maks. beløb (kr.)').fill('12,34')
@@ -93,8 +96,9 @@ const editedOrder=page=>groupNames(page).evaluateAll(all=>all.map(input=>input.v
 const group=page=>button(page,'Gruppér').click()
 async function save(page){
  await button(page,'Gem').click()
- await expect(notice(page)).toHaveText('Grupper, navne og rækkefølge er gemt.')
+ // The save is only read aloud; nothing is written on the page.
  await expect(button(page,'Gruppér')).toBeFocused()
+ await expect(notice(page)).toHaveText('')
 }
 // Two accounts without own names, in the default group, Budget first or second as the other viewport left them.
 async function plain(page,request){
@@ -153,6 +157,7 @@ test('expired consent asks for renewal and keeps saved postings',async({page,req
  await page.goto(bank)
  await budget(page).click()
  await expect(posting(page,'Testbutik')).toHaveCount(1)
+ await openFilters(page)
  await page.getByLabel('Søg i posteringer').fill('findes ikke')
  await expect(page.getByText('Ingen matchende posteringer')).toBeVisible()
  await page.goto(bank)
@@ -180,6 +185,7 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await noIdentifiers(page)
  await post(request,'/test/partial/false')
  // Renewal must also work from a filtered or paged address.
+ await openFilters(page)
  await page.getByLabel('Søg i posteringer').fill('Test')
  await expect(page).toHaveURL(/q=Test/)
  await renew(page)
@@ -219,9 +225,8 @@ test('the owner groups and renames accounts in place',async({page,request})=>{
  await shot(page,'saved-organise')
  // Enter in a field saves, from the keyboard alone.
  await named(page,'Opsparing (ferie)').press('Enter')
- await expect(notice(page)).toHaveText('Grupper, navne og rækkefølge er gemt.')
  await expect(headings(page)).toHaveText(['Hverdagsforbrug','Opsparing'])
- await expect(rows(page)).toHaveText([/^Budget\s*1\.000,20 kr\.$/,/^Ferie\s*2\.500,00 kr\.$/])
+ await expect(rows(page)).toHaveText([/^Budget\s*0000 0000000001\s*1\.000,20 kr\.$/,/^Ferie\s*0000 0000000002\s*2\.500,00 kr\.$/])
  await fixTimes(page)
  await expect(headings(page)).toHaveText(['Hverdagsforbrug','Opsparing'])
  await fits(page)
@@ -230,7 +235,6 @@ test('the owner groups and renames accounts in place',async({page,request})=>{
  await budget(page).click()
  await expect(page.locator('#total')).toContainText('Budget')
  await expect(page.locator('#total')).not.toContainText('<Test>')
- await expect(posting(page,'Testbutik')).toContainText('Budget')
 
  // Groups move by button, arrow keys and dragging, the empty default group too.
  await page.goto(bank)

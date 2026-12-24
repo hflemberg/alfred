@@ -23,7 +23,7 @@ public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Uns
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "");
-public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount);
+public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount, string? Comment = null);
 public sealed record ReceiptDetail(ReceiptRow Row, List<ReceiptLineRow> Lines);
 
 // Imports Drive references, reads files, groups them into receipts and links those to bank postings.
@@ -79,55 +79,73 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
         {
             var files = await drive.Images(ct);
             var folder = drive.Folder!;
-            await using var db = await factory.CreateDbContextAsync(ct);
-            var connection = await db.SourceConnections.SingleOrDefaultAsync(c => c.Provider == Provider, ct);
-            if (connection == null)
+            return await Write(async db =>
             {
-                db.Add(connection = new SourceConnection { Provider = Provider, ExternalId = "receipts", Name = "Google Drev", Status = "Connected" });
+                var connection = await db.SourceConnections.SingleOrDefaultAsync(c => c.Provider == Provider, ct);
+                if (connection == null)
+                {
+                    db.Add(connection = new SourceConnection { Provider = Provider, ExternalId = "receipts", Name = "Google Drev", Status = "Connected" });
+                    await db.SaveChangesAsync(ct);
+                }
+                var setting = await db.ReceiptSettings.SingleOrDefaultAsync(ct);
+                if (setting == null) db.Add(setting = new ReceiptSetting { ConnectionId = connection.ConnectionId });
+                setting.FolderId = folder;
+                var known = (await db.ReceiptImages.Where(i => i.ConnectionId == connection.ConnectionId).ToListAsync(ct))
+                    .GroupBy(i => i.FileId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+                int added = 0, replaced = 0;
+                var affected = new HashSet<long>();
+                var changes = new List<(ReceiptImage Old, ReceiptImage New)>();
+                foreach (var file in files.DistinctBy(f => f.Id))
+                {
+                    var revisions = known.GetValueOrDefault(file.Id) ?? [];
+                    var image = revisions.SingleOrDefault(i => i.Revision == file.Revision);
+                    var outdated = revisions.Where(i => i != image && i.IsCurrent).ToList();
+                    foreach (var old in outdated)
+                    {
+                        old.IsCurrent = false;
+                        replaced++;
+                        if (old.ReceiptId is { } id) affected.Add(id);
+                    }
+                    if (image == null)
+                    {
+                        db.Add(image = new ReceiptImage { ConnectionId = connection.ConnectionId, FileId = file.Id, Revision = file.Revision });
+                        added++;
+                    }
+                    else if (!image.IsCurrent && image.ReceiptId is { } id) affected.Add(id);
+                    changes.AddRange(outdated.Select(old => (old, image)));
+                    image.IsCurrent = true;
+                    image.FolderId = folder;
+                    image.FileName = file.Name;
+                    image.MimeType = file.MimeType;
+                    image.ContentHash = file.Md5;
+                }
                 await db.SaveChangesAsync(ct);
-            }
-            var setting = await db.ReceiptSettings.SingleOrDefaultAsync(ct);
-            if (setting == null) db.Add(setting = new ReceiptSetting { ConnectionId = connection.ConnectionId });
-            setting.FolderId = folder;
-            var known = (await db.ReceiptImages.Where(i => i.ConnectionId == connection.ConnectionId).ToListAsync(ct))
-                .GroupBy(i => i.FileId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-            int added = 0, replaced = 0;
-            var affected = new HashSet<long>();
-            foreach (var file in files.DistinctBy(f => f.Id))
-            {
-                var revisions = known.GetValueOrDefault(file.Id) ?? [];
-                var image = revisions.SingleOrDefault(i => i.Revision == file.Revision);
-                foreach (var old in revisions.Where(i => i != image && i.IsCurrent))
+                // What the owner wrote follows the new content of the file. Without that, a replaced photo suspends the
+                // reading and any bank link until the owner has checked it again.
+                foreach (var receipt in await db.Receipts.Where(r => affected.Contains(r.ReceiptId)).ToListAsync(ct))
                 {
-                    old.IsCurrent = false;
-                    replaced++;
-                    if (old.ReceiptId is { } id) affected.Add(id);
+                    receipt.GroupingRevision++;
+                    if (Accepted(receipt.GroupingState) && await Edited(db, receipt, ct))
+                    {
+                        foreach (var (old, image) in changes.Where(c => c.Old.ReceiptId == receipt.ReceiptId
+                            && (c.New.ReceiptId == null || c.New.ReceiptId == receipt.ReceiptId)))
+                        {
+                            var position = old.Position;
+                            old.Position = null;
+                            await db.SaveChangesAsync(ct);
+                            (image.ReceiptId, image.Position) = (receipt.ReceiptId, position ?? image.Position);
+                        }
+                        continue;
+                    }
+                    receipt.GroupingState = "Pending";
+                    receipt.CurrentExtractionId = null;
+                    receipt.PostingId = null;
+                    Forget(receipt);
+                    receipt.Evidence = Note(Replaced);
                 }
-                if (image == null)
-                {
-                    db.Add(image = new ReceiptImage { ConnectionId = connection.ConnectionId, FileId = file.Id, Revision = file.Revision });
-                    added++;
-                }
-                else if (!image.IsCurrent && image.ReceiptId is { } id) affected.Add(id);
-                image.IsCurrent = true;
-                image.FolderId = folder;
-                image.FileName = file.Name;
-                image.MimeType = file.MimeType;
-                image.ContentHash = file.Md5;
-            }
-            // A replaced photo suspends the reading and any bank link until the owner has checked it again.
-            foreach (var receipt in await db.Receipts.Where(r => affected.Contains(r.ReceiptId)).ToListAsync(ct))
-            {
-                receipt.GroupingState = "Pending";
-                receipt.GroupingRevision++;
-                receipt.CurrentExtractionId = null;
-                receipt.PostingId = null;
-                Forget(receipt);
-                receipt.Evidence = Note(Replaced);
-            }
-            connection.LastSuccessUtc = connection.LastAttemptUtc = DateTime.UtcNow;
-            await db.SaveChangesAsync(ct);
-            return new(added, replaced);
+                connection.LastSuccessUtc = connection.LastAttemptUtc = DateTime.UtcNow;
+                return new ImportResult(added, replaced);
+            }, ct);
         }
         finally { editing.Release(); }
     }
@@ -163,7 +181,7 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                 .Select(i => new
                 {
                     Id = i.ReceiptImageId,
-                    Answered = db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId && s.Result != null),
+                    Answered = db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId && s.Result == "Rejected"),
                     Lost = db.ReceiptSubmissions.Count(s => s.ReceiptImageId == i.ReceiptImageId && s.Result == null),
                     Last = db.ReceiptSubmissions.Where(s => s.ReceiptImageId == i.ReceiptImageId).Max(s => (DateTime?)s.SubmittedUtc)
                 }).ToListAsync(ct))

@@ -45,7 +45,7 @@ if (saved)
         await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
         var first = await context.Accounts.OrderBy(a => a.Position).FirstAsync(ct);
         if (!await context.Accounts.AnyAsync(a => a.ExternalAccountId == "extra", ct))
-            context.Add(new Account { ConnectionId = first.ConnectionId, ExternalAccountId = "extra", Name = "Opsparing (ferie)",
+            context.Add(new Account { ConnectionId = first.ConnectionId, ExternalAccountId = "extra", Name = "Opsparing (ferie)", Number = "0000 0000000002",
                 Balance = 2500, BalanceType = "CLBD", Position = 1 });
         await context.SaveChangesAsync(ct);
         return Results.Ok();
