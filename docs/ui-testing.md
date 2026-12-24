@@ -130,3 +130,16 @@ Plan written before implementation. Baseline 3e7bff1 passed `src/DataChecks`, `s
 | Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
 
 `src/Receipt.Tests` covers the matching, editing, keeping and deleting rules, `src/DataChecks` the account numbers and migrations, `receipt-pages.test.js` the markup, `pipeline.live.js` and `import.live.js` the journeys and looks, `grouping.test.js`, `grouping.spec.js` and `accounts.spec.js` the mockup. Screenshots that change are replaced on purpose and are not accepted by the owner.
+
+## Typing while something is saved
+
+Plan written before the fix. A save on the receipt page answers with a new page, which replaced what the owner had typed meanwhile. The requests are held back in the tests, so typing happens while they run.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Gem on a receipt | Store, comment, a line's text, note and amount, and a new line typed while the save runs stay on the page, keep focus and caret, and are saved before the spinner stops. The match cannot be changed meanwhile. |
+| A half-typed value | What cannot be saved yet stays on the page and is marked with the usual text. Leaving asks. |
+| Moving a picture | What is typed while it runs stays as an unsaved change, as what was typed before it does. |
+| Gruppér | The names cannot be edited while the save runs, so nothing typed can be lost. |
+
+`pipeline.live.js` covers the receipt page and `import.live.js` the Gruppér mode.

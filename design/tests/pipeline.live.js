@@ -278,3 +278,95 @@ test('a picture that cannot be fetched says why on the page, once',async({page})
  await page.reload()
  await expect(page.getByRole('alert').filter({hasText:reason})).toHaveCount(1)
 })
+
+// Holds the next request to an address until it is let through, so the owner can type while it runs.
+const hold=async(page,address)=>{
+ let arrived,release
+ const waiting=new Promise(done=>arrived=done),gate=new Promise(done=>release=done)
+ await page.route(address,async route=>{ arrived(); await gate; await route.continue() },{times:1})
+ return {waiting,release}
+}
+const receipt=async(page,request)=>{
+ await post(request,'/test/overlap')
+ await post(request,'/test/analysis/true')
+ await post(request,'/test/posting/-65/6')
+ await post(request,'/test/round')
+ await page.reload()
+ await page.locator('#receipt-list tbody tr').filter({hasText:'2 billeder'}).getByRole('link').click()
+ await expect(page.locator('table.lines tbody tr')).toHaveCount(4)
+}
+
+test('what is typed while a receipt is saved is kept and saved',async({page,request})=>{
+ await receipt(page,request)
+ const gem=page.getByRole('button',{name:'Gem',exact:true}),comment=page.getByLabel('Kommentar til kvitteringen')
+ await page.getByLabel('Butik').fill('Første butik')
+ await page.getByRole('button',{name:'+ Tilføj linje'}).click()
+ const held=await hold(page,'**/save')
+ await gem.click()
+ await held.waiting
+ await page.getByLabel('Butik').fill('Anden butik')
+ await page.getByLabel('Kommentar til Banan').fill('Skrevet imens')
+ const added=page.locator('table.lines tbody tr').last()
+ await added.locator('[name=text]').fill('Pose')
+ await added.locator('[name=amount]').fill('2,00')
+ await comment.fill('Til gæster')
+ // The match waits with everything else.
+ await page.locator('.tag').click({force:true})
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await comment.focus()
+ await comment.evaluate(field=>field.setSelectionRange(3,3))
+ held.release()
+ await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+ await expect(comment).toBeFocused()
+ await page.keyboard.type('mine ')
+ await expect(comment).toHaveValue('Tilmine  gæster')
+ await comment.fill('Til gæster')
+ await gem.click()
+ await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+ await page.reload()
+ await expect(page.getByLabel('Butik')).toHaveValue('Anden butik')
+ await expect(comment).toHaveValue('Til gæster')
+ await expect(page.getByLabel('Kommentar til Banan')).toHaveValue('Skrevet imens')
+ await expect(page.getByLabel('Vare: Pose')).toHaveValue('Pose')
+ await expect(page.locator('table.lines tbody tr')).toHaveCount(5)
+
+ // Saved without another press of Gem.
+ const again=await hold(page,'**/save')
+ await comment.fill('Før')
+ await gem.click()
+ await again.waiting
+ await comment.fill('Efter')
+ again.release()
+ await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+ await page.reload()
+ await expect(comment).toHaveValue('Efter')
+
+ // Half a line cannot be saved yet. It stays, says why, and leaving asks.
+ const half=await hold(page,'**/save')
+ await page.getByRole('button',{name:'+ Tilføj linje'}).click()
+ await comment.fill('Med halv linje')
+ await gem.click()
+ await half.waiting
+ await page.locator('table.lines tbody tr').last().locator('[name=text]').fill('Halv')
+ half.release()
+ await expect(page.getByText('Udfyld vare og beløb, fx 24,50 eller -10,00.')).toBeVisible()
+ await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+ await expect(page.locator('table.lines tbody tr').last().locator('[name=text]')).toHaveValue('Halv')
+ await page.getByRole('link',{name:'← Alle kvitteringer'}).click()
+ await expect(page.getByRole('dialog')).toContainText('ikke er gemt')
+})
+
+test('what is typed while a picture is moved stays on the page',async({page,request})=>{
+ await receipt(page,request)
+ const held=await hold(page,'**/move')
+ await page.getByRole('button',{name:'Flyt senere: Lang bon 1.png'}).click()
+ await held.waiting
+ await page.getByLabel('Butik').fill('Skrevet imens')
+ await page.getByLabel('Kommentar til Banan').fill('Også imens')
+ held.release()
+ await expect(page.getByText('Rækkefølgen er ændret.')).toBeAttached()
+ await expect(page.getByLabel('Butik')).toHaveValue('Skrevet imens')
+ await expect(page.getByLabel('Kommentar til Banan')).toHaveValue('Også imens')
+ await page.getByRole('link',{name:'← Alle kvitteringer'}).click()
+ await expect(page.getByRole('dialog')).toContainText('ikke er gemt')
+})

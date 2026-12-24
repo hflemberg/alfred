@@ -722,7 +722,7 @@ if ($('#receipt-view[data-receipt]')) {
  matchDialog.addEventListener('close', () => $('.tag', view())?.focus());
 
  // Every value that cannot be used is marked, says why and has focus. Nothing is saved while one is wrong.
- const valid = () => {
+ const valid = (focus = true) => {
   const [values, lines] = $$('.line-error', form());
   $$('[aria-invalid]', form()).forEach(field => field.removeAttribute('aria-invalid'));
   const {date, total, currency} = form().elements;
@@ -742,54 +742,111 @@ if ($('#receipt-view[data-receipt]')) {
   for (const field of badLines) field.setAttribute('aria-invalid', 'true');
   lines.textContent = badLines.length ? 'Udfyld vare og beløb, fx 24,50 eller -10,00.' : '';
   const first = $('[aria-invalid]', form());
-  first?.focus();
+  if (focus) first?.focus();
   return !first;
  };
 
+ // What the page holds now, and where the owner is typing. An answer replaces the page, so both are carried over.
+ const typedNow = () => ({
+  fields: Object.fromEntries(names.map(name => [name, form().elements[name].value])),
+  rows: rows().map(row => ({row, values: lineValues(row)}))
+ });
+ const typing = () => {
+  const field = document.activeElement;
+  return field?.name && form()?.contains(field) ? {name: field.name, row: field.closest('table.lines tbody tr'),
+   at: $$('[name="' + field.name + '"]', form()).indexOf(field), from: field.selectionStart, to: field.selectionEnd} : null;
+ };
+ const resume = (was, field) => {
+  if (!field) return false;
+  field.focus({preventScroll: true});
+  field.setSelectionRange(was.from, was.to);
+  return true;
+ };
+ // After a save: what differs from what was sent was typed since. The lines sent come back in the same order; a line
+ // that was still empty was not sent, so it is moved over as it is.
+ const carry = (sent, now, was) => {
+  for (const name of names) if (now.fields[name] !== sent.fields[name]) form().elements[name].value = now.fields[name];
+  const fresh = rows(), places = new Map();
+  let next = 0;
+  for (const [i, {row, values}] of sent.rows.entries()) {
+   const latest = now.rows[i].values;
+   if (values.slice(1).some(value => value.trim())) {
+    const place = fresh[next++];
+    for (const [at, name] of ['line', 'text', 'note', 'amount'].entries())
+     if (latest[at] !== values[at]) $('[name="' + name + '"]', place).value = latest[at];
+    label(place);
+    places.set(row, place);
+   } else if (latest.slice(1).some(value => value.trim()) || was?.row === row) {
+    $('table.lines tbody', form()).append(row);
+    places.set(row, row);
+   }
+  }
+  tag();
+  if (!was) return;
+  const place = places.get(was.row);
+  resume(was, was.row ? place && $('[name="' + was.name + '"]', place) : form().elements[was.name]);
+ };
+
  // The page the server answers with replaces this one. Back stays where it led.
- const redraw = page => {
+ const redraw = (page, sent) => {
   const next = $('#receipt-view', page);
   if (!next) { location.assign('/kvitteringer'); return false; }
   // The script reads the result aloud itself, so the server's copy is left empty.
   $$('p.sr-only[role=status]', next).forEach(note => note.textContent = '');
-  const back = $('#receipt-back'), y = scrollY;
+  const back = $('#receipt-back'), y = scrollY, now = sent && typedNow(), was = sent && typing();
   $('#receipt-back', next).replaceWith(back.cloneNode(true));
   view().replaceWith(next);
   saved = snapshot();
-  prepare();
   scrollTo(0, y);
+  if (sent) carry(sent, now, was);
+  prepare();
   return true;
  };
+ // The spinner stays until everything on the page is saved, also what is typed while it spins.
  const save = async control => {
-  if (!valid()) return false;
-  const answer = await work(control, () => send(home + '/save', new URLSearchParams(new FormData(form()))));
-  if (!answer) return false;
-  if (!answer.ok) {
-   $$('.line-error', form())[0].textContent = answer.text || failure;
-   return false;
-  }
-  saved = snapshot();
-  if (!redraw(answer.page)) return false;
-  $('.save', view())?.focus({preventScroll: true});
+  if (running || !valid()) return false;
+  let done = busy(control);
+  try {
+   do {
+    const sent = typedNow();
+    const answer = await send(home + '/save', new URLSearchParams(new FormData(form())));
+    if (!answer.ok) {
+     $$('.line-error', form())[0].textContent = answer.text || failure;
+     return false;
+    }
+    if (!redraw(answer.page, sent)) return false;
+    // The new page has its own Gem button.
+    if (!control.isConnected) {
+     done();
+     control = $('.save', view());
+     done = busy(control);
+    }
+    // What cannot be saved yet is marked and stays, without taking the owner away from the field.
+    if (changed() && !valid(false)) return false;
+   } while (changed());
+  } finally { done(); }
+  if (!typing()) $('.save', view())?.focus({preventScroll: true});
   announce('Gemt');
   return true;
  };
  // A change to the pictures keeps what is typed and not yet saved; the rest follows the server.
  const pictures = async (control, action, body, focus, said) => {
-  const draft = changed() ? snapshot() : null, old = draft && saved;
-  const lines = draft && draft.lines !== old.lines ? $('table.lines tbody', form()) : null;
   const answer = await work(control, () => send(action, body));
   if (!answer) return;
   pictureDialog.close();
   if (!answer.page) { location.reload(); return; }
+  // Read after the answer, so what was typed while it was on its way is kept too.
+  const old = saved, draft = changed() ? typedNow() : null, was = typing();
+  const lines = draft && snapshot().lines !== old.lines ? $('table.lines tbody', form()) : null;
   if (!redraw(answer.page)) return;
   if (draft && form()) {
-   for (const name of names) if (draft.fields[name] !== old.fields[name]) form().elements[name].value = draft.fields[name];
+   for (const name of names) if (draft.fields[name].trim() !== old.fields[name]) form().elements[name].value = draft.fields[name];
    if (lines) $('table.lines tbody', form()).replaceWith(lines);
    total();
    tag();
   }
-  ($('[data-focus="' + focus + '"]', view()) || $('.add-picture', view()))?.focus({preventScroll: true});
+  if (!(was && form() && resume(was, $$('[name="' + was.name + '"]', form())[was.at])))
+   ($('[data-focus="' + focus + '"]', view()) || $('.add-picture', view()))?.focus({preventScroll: true});
   if (answer.ok) announce(said);
  };
  const confirmPictures = (title, text, label, run) => {
@@ -856,7 +913,7 @@ if ($('#receipt-view[data-receipt]')) {
   if (!valid()) { unsaved.close(); valid(); return; }
   const done = await save(keep);
   unsaved.close();
-  if (done) { leaving = true; location.assign(target); }
+  if (done && !changed()) { leaving = true; location.assign(target); }
  };
  document.addEventListener('click', e => {
   const link = e.target.closest('a[href]');

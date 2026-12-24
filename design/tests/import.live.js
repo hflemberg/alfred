@@ -313,3 +313,15 @@ test('the editor has the looks of the design',async({page,request})=>{
  await group(page)
  expect(app).toEqual(await looks())
 })
+
+test('nothing can be typed while the groups are saved',async({page,request})=>{
+ await plain(page,request)
+ await group(page)
+ let release
+ const gate=new Promise(done=>release=done)
+ await page.route('**/konti/grupper',async route=>{ await gate; await route.continue() })
+ await button(page,'Gem').click()
+ await expect(page.locator('#group-editor')).toHaveAttribute('inert','')
+ release()
+ await expect(button(page,'Gruppér')).toBeFocused()
+})
