@@ -1,6 +1,6 @@
 # Alfred data model proposal
 
-Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. The schema is deployed to the test environment as the first EF Core migration. Accounts, balances and transactions are imported. Sign-in mapping, grants and categories have tables but no application behavior yet. Receipts support [import, background reading, grouping and bank matching](../src/Alfred.Draft/Receipts/README.md#imported-receipts); line classification is not built.
+Alfred holds one owner's dataset per environment. Viewers can read selected sections of that dataset. They have no separate workspaces. This proposal supersedes the earlier multi-owner model. The schema is deployed to the test environment as the first EF Core migration. Accounts, balances and transactions are imported. Sign-in mapping and grants have tables but no application behavior yet. Categories and category rules drive the [Analyse tab](#analysis-of-spending). Receipts support [import, background reading, grouping and bank matching](../src/Alfred.Draft/Receipts/README.md#imported-receipts); line classification is not built.
 
 Use SQL Server LocalDB for development and a paid Azure SQL Database Basic database in each hosted environment. Each environment has its own database. Use singular table names in one `dbo` schema. The schema simplifies migrations and foreign keys. Enforce access through the API on every request.
 
@@ -53,6 +53,18 @@ Matching rules chosen in implementation, and how edits, dissolving and replaced 
 
 - Added 2026-12-25: lines that do not add up are read again from the stored words, and accepted only when they add up. Cash rounding of at most 0.25 kr. is allowed. Popups offer only unmatched items. A receipt in another currency is matched to a posting in kroner by the owner only. See [how receipts are read and matched](receipts.md).
 - Dissolving a receipt permanently discards its values, lines, comments, match and the readings of its photos. As built, the photos are read again but wait for the owner to combine them; see [deleting and dissolving](receipts.md#deleting-and-dissolving).
+
+## Analysis of spending
+
+The Analyse tab beside the account list shows spending per group, category and expense, as in the [design mockup](../design/index.html). The code is in [`src/Alfred.Draft/Analysis`](../src/Alfred.Draft/Analysis).
+
+- **Categories.** The mockup's eight groups by purpose, each with its categories, are seeded by the `Analysis` migration. Two further categories, transfers and savings, and income, mark postings that are not spending.
+- **Rules.** `CategoryRule.Source` is `Builtin` (public chain and company names and everyday words, in the repository), `Private` (patterns added to one database outside the app, for the owner's own shops and people; never committed) or `Owner` (made on the Analyse tab, matching one merchant). Owner rules win over private rules when their priority is higher, and private over built-in. Rules of equal priority that disagree leave the posting uncategorised. The merchant is the posting text without card words and shop numbers.
+- **When rules run.** After a bank synchronization, when the analysis is opened, after a rule change and when the local copy starts. A posting with a choice of the owner's is never changed by rules. Making a rule for a merchant is the one owner action that replaces earlier single choices for that merchant. Removing a rule switches it off.
+- **What counts.** Booked kroner postings. Refunds are netted in their category. Left out: transfer and income categories, money in without a category, and equal opposite amounts on two own accounts at most 2 days apart where neither has a spending category. Mortgage is counted in its own category, and fast food is in Café & restaurant.
+- **Receipt lines.** A matched receipt in kroner whose lines add up to the posting is shown line by line. A line has the posting's category until the owner gives it one (`LineClassification`, source `Owner`), which is found again by text and amount when the receipt gets new lines. There is no automatic line classification.
+- **Account names.** A group names the account it is paid from only when exactly one account has the mockup's name for it: Mad & husholdning, Budget, Opsparing (bil), Anskaffelser, Periodiske udg., Opsparing (ferie) or Diverse.
+- **Periods.** Calendar days, Monday to Sunday weeks, months and years of the Europe/Copenhagen date, each compared with the previous one. A running period is compared with the same part of the previous one, and chosen dates with the same number of days before.
 
 ## Receipt workflow
 

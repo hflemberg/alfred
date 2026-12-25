@@ -18,4 +18,6 @@ Open http://127.0.0.1:5187 and stop with Ctrl+C. Local mode accepts only loopbac
 
 App Service must require single-tenant Microsoft Entra sign-in via Easy Auth for every route, with ALFRED_OWNER_ID set to the permitted user object ID. Only the App Service authentication layer may supply identity headers. Never set WEBSITE_SITE_NAME on another host. The test suite simulates these headers and does not prove a live sign-in. See [App Service identity headers](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-user-identities).
 
+`dotnet run --project src/Analysis.Tests` checks categorisation and the figures of the [Analyse tab](../docs/data-model.md#analysis-of-spending).
+
 Run the [design regression suite](../design/tests/README.md) separately. The host test checks the owner guard, the content security policy and the redirects.

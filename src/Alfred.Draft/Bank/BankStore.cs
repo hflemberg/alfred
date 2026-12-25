@@ -195,6 +195,13 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                     .SetProperty(c => c.NextDueUtc, due).SetProperty(c => c.LeaseId, (Guid?)null)
                     .SetProperty(c => c.LeaseUntilUtc, (DateTime?)null), ct);
         }
+        // New postings get their category by the rules. A failure here leaves the synchronization as it was.
+        try
+        {
+            await using var db = await factory.CreateDbContextAsync(ct);
+            await Categorizer.Apply(db, ct);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested) { log.LogWarning("Categorisation failed {Type}", e.GetType().Name); }
         log.LogInformation("Bank synchronization finished with status {Status}", status);
         return true;
     }

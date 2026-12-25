@@ -768,6 +768,24 @@ public sealed partial class ReceiptPipeline
             .ToDictionary(r => r.Receipt.PostingId!.Value, r => r.Summary);
     }
 
+    // The item lines of the receipt on each posting, when they add up to what the receipt says in kroner.
+    public async Task<Dictionary<long, (long ReceiptId, List<(long Id, string Text, decimal Amount)> Lines)>> MatchedLines(CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var matched = (await Accepted(db, ct)).Where(r => r.Receipt.PostingId != null && !r.Summary.Review
+            && (r.Summary.Currency ?? "DKK") == "DKK").ToList();
+        var receipts = matched.Select(r => r.Receipt.ReceiptId).ToList();
+        var versions = await db.ReceiptExtractions.AsNoTracking().Where(e => receipts.Contains(e.ReceiptId))
+            .GroupBy(e => e.ReceiptId).Select(g => new { Receipt = g.Key, Version = g.Max(e => e.ExtractionId) })
+            .ToDictionaryAsync(v => v.Receipt, v => v.Version, ct);
+        var ids = versions.Values.ToList();
+        var lines = (await db.ReceiptLines.AsNoTracking().Where(l => ids.Contains(l.ExtractionId)).OrderBy(l => l.Position).ToListAsync(ct))
+            .ToLookup(l => l.ExtractionId);
+        return matched.Where(r => versions.TryGetValue(r.Receipt.ReceiptId, out var v) && lines[v].Any() && lines[v].All(l => l.Amount != null))
+            .ToDictionary(r => r.Receipt.PostingId!.Value, r => (r.Receipt.ReceiptId,
+                lines[versions[r.Receipt.ReceiptId]].Select(l => (l.ReceiptLineId, l.OriginalText, l.Amount!.Value)).ToList()));
+    }
+
     // Every posting that has a receipt, for the list's receipt filters.
     public async Task<List<long>> MatchedPostings(CancellationToken ct)
     {

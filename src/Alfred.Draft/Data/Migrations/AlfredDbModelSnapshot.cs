@@ -183,6 +183,299 @@ namespace Alfred.Draft.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Category_Parent", "[ParentCategoryId] IS NULL OR [ParentCategoryId] <> [CategoryId]");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryId = 1L,
+                            IsRetired = false,
+                            Name = "Mad & husholdning"
+                        },
+                        new
+                        {
+                            CategoryId = 101L,
+                            IsRetired = false,
+                            Name = "Madvarer",
+                            ParentCategoryId = 1L
+                        },
+                        new
+                        {
+                            CategoryId = 102L,
+                            IsRetired = false,
+                            Name = "Rengøringsartikler",
+                            ParentCategoryId = 1L
+                        },
+                        new
+                        {
+                            CategoryId = 103L,
+                            IsRetired = false,
+                            Name = "Husholdning & personlig pleje",
+                            ParentCategoryId = 1L
+                        },
+                        new
+                        {
+                            CategoryId = 104L,
+                            IsRetired = false,
+                            Name = "Café & restaurant",
+                            ParentCategoryId = 1L
+                        },
+                        new
+                        {
+                            CategoryId = 2L,
+                            IsRetired = false,
+                            Name = "Bolig & faste udgifter"
+                        },
+                        new
+                        {
+                            CategoryId = 201L,
+                            IsRetired = false,
+                            Name = "Realkredit & lån",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 202L,
+                            IsRetired = false,
+                            Name = "Ejerforening & husleje",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 203L,
+                            IsRetired = false,
+                            Name = "El, vand & varme",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 204L,
+                            IsRetired = false,
+                            Name = "Internet & telefon",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 205L,
+                            IsRetired = false,
+                            Name = "Rengøringshjælp & service",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 206L,
+                            IsRetired = false,
+                            Name = "Kommune & afgifter",
+                            ParentCategoryId = 2L
+                        },
+                        new
+                        {
+                            CategoryId = 3L,
+                            IsRetired = false,
+                            Name = "Bil & transport"
+                        },
+                        new
+                        {
+                            CategoryId = 301L,
+                            IsRetired = false,
+                            Name = "Brændstof & opladning",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 302L,
+                            IsRetired = false,
+                            Name = "Parkering",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 303L,
+                            IsRetired = false,
+                            Name = "Broer & færger",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 304L,
+                            IsRetired = false,
+                            Name = "Offentlig transport & taxi",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 305L,
+                            IsRetired = false,
+                            Name = "Bil: forsikring, afgift & værksted",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 306L,
+                            IsRetired = false,
+                            Name = "Cykel & løbehjul",
+                            ParentCategoryId = 3L
+                        },
+                        new
+                        {
+                            CategoryId = 4L,
+                            IsRetired = false,
+                            Name = "Anskaffelser"
+                        },
+                        new
+                        {
+                            CategoryId = 401L,
+                            IsRetired = false,
+                            Name = "Møbler, indbo & byggemarked",
+                            ParentCategoryId = 4L
+                        },
+                        new
+                        {
+                            CategoryId = 402L,
+                            IsRetired = false,
+                            Name = "Elektronik",
+                            ParentCategoryId = 4L
+                        },
+                        new
+                        {
+                            CategoryId = 403L,
+                            IsRetired = false,
+                            Name = "Tøj, sko & udstyr",
+                            ParentCategoryId = 4L
+                        },
+                        new
+                        {
+                            CategoryId = 404L,
+                            IsRetired = false,
+                            Name = "Børn, legetøj & gaver",
+                            ParentCategoryId = 4L
+                        },
+                        new
+                        {
+                            CategoryId = 5L,
+                            IsRetired = false,
+                            Name = "Fritid & abonnementer"
+                        },
+                        new
+                        {
+                            CategoryId = 501L,
+                            IsRetired = false,
+                            Name = "Streaming & medier",
+                            ParentCategoryId = 5L
+                        },
+                        new
+                        {
+                            CategoryId = 502L,
+                            IsRetired = false,
+                            Name = "Software & onlinetjenester",
+                            ParentCategoryId = 5L
+                        },
+                        new
+                        {
+                            CategoryId = 503L,
+                            IsRetired = false,
+                            Name = "Sport & motion",
+                            ParentCategoryId = 5L
+                        },
+                        new
+                        {
+                            CategoryId = 504L,
+                            IsRetired = false,
+                            Name = "Oplevelser",
+                            ParentCategoryId = 5L
+                        },
+                        new
+                        {
+                            CategoryId = 505L,
+                            IsRetired = false,
+                            Name = "Bøger & kreativitet",
+                            ParentCategoryId = 5L
+                        },
+                        new
+                        {
+                            CategoryId = 6L,
+                            IsRetired = false,
+                            Name = "Sundhed & forsikring"
+                        },
+                        new
+                        {
+                            CategoryId = 601L,
+                            IsRetired = false,
+                            Name = "Apotek",
+                            ParentCategoryId = 6L
+                        },
+                        new
+                        {
+                            CategoryId = 602L,
+                            IsRetired = false,
+                            Name = "Læge, tandlæge & behandling",
+                            ParentCategoryId = 6L
+                        },
+                        new
+                        {
+                            CategoryId = 603L,
+                            IsRetired = false,
+                            Name = "Forsikringer",
+                            ParentCategoryId = 6L
+                        },
+                        new
+                        {
+                            CategoryId = 7L,
+                            IsRetired = false,
+                            Name = "Ferie & rejser"
+                        },
+                        new
+                        {
+                            CategoryId = 701L,
+                            IsRetired = false,
+                            Name = "Fly & overnatning",
+                            ParentCategoryId = 7L
+                        },
+                        new
+                        {
+                            CategoryId = 702L,
+                            IsRetired = false,
+                            Name = "Udgifter på rejsen",
+                            ParentCategoryId = 7L
+                        },
+                        new
+                        {
+                            CategoryId = 8L,
+                            IsRetired = false,
+                            Name = "Diverse"
+                        },
+                        new
+                        {
+                            CategoryId = 801L,
+                            IsRetired = false,
+                            Name = "Gebyrer & bøder",
+                            ParentCategoryId = 8L
+                        },
+                        new
+                        {
+                            CategoryId = 802L,
+                            IsRetired = false,
+                            Name = "Medlemskaber & velgørenhed",
+                            ParentCategoryId = 8L
+                        },
+                        new
+                        {
+                            CategoryId = 803L,
+                            IsRetired = false,
+                            Name = "Andet",
+                            ParentCategoryId = 8L
+                        },
+                        new
+                        {
+                            CategoryId = 901L,
+                            IsRetired = false,
+                            Name = "Overførsler og opsparing"
+                        },
+                        new
+                        {
+                            CategoryId = 902L,
+                            IsRetired = false,
+                            Name = "Indkomst"
+                        });
                 });
 
             modelBuilder.Entity("CategoryRule", b =>
@@ -193,7 +486,7 @@ namespace Alfred.Draft.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("CategoryRuleId"));
 
-                    b.Property<long>("CategoryId")
+                    b.Property<long?>("CategoryId")
                         .HasColumnType("bigint");
 
                     b.Property<bool>("IsActive")
@@ -201,8 +494,8 @@ namespace Alfred.Draft.Data.Migrations
 
                     b.Property<string>("Pattern")
                         .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("nvarchar(400)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<int>("Priority")
                         .HasColumnType("int");
@@ -210,11 +503,338 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<int>("Revision")
                         .HasColumnType("int");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.HasKey("CategoryRuleId");
 
                     b.HasIndex("CategoryId");
 
                     b.ToTable("CategoryRule", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryRuleId = 1L,
+                            CategoryId = 901L,
+                            IsActive = true,
+                            Pattern = "^(til|fra) (budget|opsparing|mad|anskaffelser|periodiske|diverse|bil|ferie|løn|lån)\\b|^lån til\\b|^overførsel$|lønoverførsel|børneopsparing",
+                            Priority = 3000,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 2L,
+                            CategoryId = 902L,
+                            IsActive = true,
+                            Pattern = "\\bløn\\b|feriepenge|^rente|overskydende skat",
+                            Priority = 2000,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 3L,
+                            CategoryId = 104L,
+                            IsActive = true,
+                            Pattern = "mcd(onald)?|burger ?king|\\bburger|max bur|sunset boulevard|espresso ?house|starbucks|emmerys|lagkagehuset|joe ?& ?the ?juice|domino|pizz|sushi|restaurant|\\bcaf(e|é)|\\bbistro|\\bgrill|kebab|wolt|just ?eat",
+                            Priority = 998,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 4L,
+                            CategoryId = 101L,
+                            IsActive = true,
+                            Pattern = "\\b(netto|f(oe|ø|@)tex|rema ?(1000)?|bilka|meny|lidl|aldi|salling|spar|eurospar|coop|superbrugsen|brugsen|kvickly|daglib)|7-eleven|\\bbageri|bageren|slagter|supermarked",
+                            Priority = 997,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 5L,
+                            CategoryId = 103L,
+                            IsActive = true,
+                            Pattern = "\\bmatas\\b|\\bnormal\\b|rituals|søstrene|s(oe)?strene|imerco|kop ?& ?kande|kop og kande|\\btedi\\b|\\bnille\\b|renseri",
+                            Priority = 996,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 6L,
+                            CategoryId = 301L,
+                            IsActive = true,
+                            Pattern = "circle ?k|\\bshell\\b|uno-?x|^ok |\\bok (amba|benzin)|\\bq8\\b|\\bingo\\b|clever|ionity|spirii|e\\.on drive|\\beon\\.dk|tankstation",
+                            Priority = 995,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 7L,
+                            CategoryId = 302L,
+                            IsActive = true,
+                            Pattern = "easy ?park|q-?park|apcoa|parkering|parking",
+                            Priority = 994,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 8L,
+                            CategoryId = 303L,
+                            IsActive = true,
+                            Pattern = "brobizz|st(o|ø)e?rebae?lt|storebælt|oe?resund|øresund|molslinj|f(ae|æ)rge",
+                            Priority = 993,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 9L,
+                            CategoryId = 304L,
+                            IsActive = true,
+                            Pattern = "rejsekort|\\bdsb\\b|\\bmetro\\b|\\btaxa\\b|\\btaxi\\b|\\bbolt\\.eu",
+                            Priority = 992,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 10L,
+                            CategoryId = 305L,
+                            IsActive = true,
+                            Pattern = "bilforsikring|ejerafgift|motorstyrelsen|\\bthansen\\b|værksted|autoværksted",
+                            Priority = 991,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 11L,
+                            CategoryId = 306L,
+                            IsActive = true,
+                            Pattern = "cykel|bikeshop|\\blime\\*",
+                            Priority = 990,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 12L,
+                            CategoryId = 201L,
+                            IsActive = true,
+                            Pattern = "totalkredit|realkredit|nykredit",
+                            Priority = 989,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 13L,
+                            CategoryId = 202L,
+                            IsActive = true,
+                            Pattern = "^e/f\\b|ejerforening|husleje",
+                            Priority = 988,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 14L,
+                            CategoryId = 203L,
+                            IsActive = true,
+                            Pattern = "\\børsted\\b|andel energi|\\bnorlys\\b|vandforsyning|fjernvarme|el aconto",
+                            Priority = 987,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 15L,
+                            CategoryId = 204L,
+                            IsActive = true,
+                            Pattern = "yousee|telmore|\\boister\\b|\\bhiper\\b|one\\.com|\\btelia\\b|\\btelenor\\b",
+                            Priority = 986,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 16L,
+                            CategoryId = 205L,
+                            IsActive = true,
+                            Pattern = "rengøring|\\bcleaning\\b",
+                            Priority = 985,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 17L,
+                            CategoryId = 206L,
+                            IsActive = true,
+                            Pattern = "kommune|skatteforvaltningen|gældsstyrelsen|skattestyrelsen",
+                            Priority = 984,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 18L,
+                            CategoryId = 401L,
+                            IsActive = true,
+                            Pattern = "\\bikea\\b|\\bjysk\\b|bauhaus|silvan|jem ?& ?fix|harald nyborg|biltema|flügger|flugger|plantorama",
+                            Priority = 983,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 19L,
+                            CategoryId = 402L,
+                            IsActive = true,
+                            Pattern = "elgiganten|proshop|\\bpower\\b",
+                            Priority = 982,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 20L,
+                            CategoryId = 403L,
+                            IsActive = true,
+                            Pattern = "magasin|\\bsport24\\b|intersport|\\bhm\\b|h&m|zalando|boozt|uniqlo|tk ?maxx",
+                            Priority = 981,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 21L,
+                            CategoryId = 404L,
+                            IsActive = true,
+                            Pattern = "\\bbr\\b|br\\.dk|legekæden|legetøj|legetoej",
+                            Priority = 980,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 22L,
+                            CategoryId = 501L,
+                            IsActive = true,
+                            Pattern = "netflix|viaplay|disney|\\bhbo\\b|spotify|youtube|podimo|\\btv ?2\\b|apple\\.com|politiken|prime video",
+                            Priority = 979,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 23L,
+                            CategoryId = 502L,
+                            IsActive = true,
+                            Pattern = "openai|chatgpt|anthropic|claude|google|microsoft",
+                            Priority = 978,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 24L,
+                            CategoryId = 503L,
+                            IsActive = true,
+                            Pattern = "puregym|\\bsats\\b|fitness|\\bpadel\\b",
+                            Priority = 977,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 25L,
+                            CategoryId = 504L,
+                            IsActive = true,
+                            Pattern = "nordisk film|biograf|cinemaxx|tivoli|lalandia|legoland|billetnet|ticketmaster",
+                            Priority = 976,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 26L,
+                            CategoryId = 505L,
+                            IsActive = true,
+                            Pattern = "bog ?& ?id|boghandel|bibliotek",
+                            Priority = 975,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 27L,
+                            CategoryId = 601L,
+                            IsActive = true,
+                            Pattern = "apote(k|q)",
+                            Priority = 974,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 28L,
+                            CategoryId = 602L,
+                            IsActive = true,
+                            Pattern = "tandlæge|tandl(ae|æ)ge|psykolog|\\bklinik",
+                            Priority = 973,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 29L,
+                            CategoryId = 603L,
+                            IsActive = true,
+                            Pattern = "forsikring|sygeforsikring|\\bfalck\\b|topdanmark|\\btryg\\b|codan",
+                            Priority = 972,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 30L,
+                            CategoryId = 701L,
+                            IsActive = true,
+                            Pattern = "ryanair|norwegian|\\bsas\\b|booking\\.com|airbnb|\\bhotel\\b|camping",
+                            Priority = 971,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 31L,
+                            CategoryId = 801L,
+                            IsActive = true,
+                            Pattern = "gebyr|provision|overtræk",
+                            Priority = 970,
+                            Revision = 1,
+                            Source = "Builtin"
+                        },
+                        new
+                        {
+                            CategoryRuleId = 32L,
+                            CategoryId = 802L,
+                            IsActive = true,
+                            Pattern = "kræftens bekæmpelse|dansk røde kors|fagforening",
+                            Priority = 969,
+                            Revision = 1,
+                            Source = "Builtin"
+                        });
                 });
 
             modelBuilder.Entity("ChargePoint", b =>
@@ -966,8 +1586,7 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasOne("Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ExternalIdentity", b =>

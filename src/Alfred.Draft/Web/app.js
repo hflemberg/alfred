@@ -274,6 +274,7 @@ if (editor?.dataset.state) {
   editor.hidden = !active;
   list.hidden = active;
   groupButton.hidden = active;
+  if ($('#econ-tabs')) $('#econ-tabs').hidden = active;
   cancelGroups.hidden = saveGroups.hidden = !active;
   notice.textContent = active ? 'Træk i håndtaget, eller brug pilene til at flytte en gruppe eller en konto i gruppen. Ændringerne gemmes først, når du vælger Gem.' : '';
   draw();

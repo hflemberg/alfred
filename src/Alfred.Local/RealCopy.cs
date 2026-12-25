@@ -48,6 +48,45 @@ public static class RealCopy
         DROP TABLE #Group, #Account;
         """;
 
+    // Categories and the choices made about them. A receipt line's choice follows the same line, by its text and amount.
+    const string KeepCategories = """
+        SELECT CategoryId, ParentCategoryId, Name, IsRetired INTO #Category FROM Category;
+        SELECT CategoryRuleId, CategoryId, Pattern, Priority, Revision, IsActive, Source INTO #Rule FROM CategoryRule;
+        SELECT a.ExternalAccountId, p.ExternalPostingId, p.CategoryId INTO #Choice
+            FROM Posting p JOIN Account a ON a.AccountId = p.AccountId WHERE p.ManualCategory = 1;
+        SELECT c.ReceiptLineId, l.OriginalText, l.Amount, c.CategoryId, c.Source, c.CreatedUtc, c.IsActive INTO #Line
+            FROM LineClassification c JOIN ReceiptLine l ON l.ReceiptLineId = c.ReceiptLineId;
+        """;
+    const string CategorisedHere = """
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM CategoryRule WHERE Source <> N'Builtin')
+            OR EXISTS (SELECT 1 FROM Posting WHERE ManualCategory = 1) OR EXISTS (SELECT 1 FROM LineClassification) THEN 1 ELSE 0 END
+        """;
+    // The local categories and rules replace the source's when choices were made here, or when the source has none.
+    static string PutCategoriesBack(bool local) => $"""
+        IF {(local ? "1 = 1" : "NOT EXISTS (SELECT 1 FROM Category)")}
+        BEGIN
+            UPDATE Posting SET CategoryId = NULL, CategoryRuleId = NULL, RuleRevision = NULL, ManualCategory = 0;
+            DELETE FROM LineClassification;
+            DELETE FROM CategoryRule;
+            DELETE FROM Category;
+            SET IDENTITY_INSERT Category ON;
+            INSERT INTO Category (CategoryId, ParentCategoryId, Name, IsRetired) SELECT CategoryId, ParentCategoryId, Name, IsRetired FROM #Category;
+            SET IDENTITY_INSERT Category OFF;
+            SET IDENTITY_INSERT CategoryRule ON;
+            INSERT INTO CategoryRule (CategoryRuleId, CategoryId, Pattern, Priority, Revision, IsActive, Source)
+                SELECT CategoryRuleId, CategoryId, Pattern, Priority, Revision, IsActive, Source FROM #Rule;
+            SET IDENTITY_INSERT CategoryRule OFF;
+            UPDATE p SET CategoryId = k.CategoryId, ManualCategory = 1 FROM Posting p
+                JOIN Account a ON a.AccountId = p.AccountId
+                JOIN #Choice k ON k.ExternalAccountId = a.ExternalAccountId AND k.ExternalPostingId = p.ExternalPostingId;
+            INSERT INTO LineClassification (ReceiptLineId, CategoryId, Source, CreatedUtc, IsActive)
+                SELECT k.ReceiptLineId, k.CategoryId, k.Source, k.CreatedUtc, k.IsActive FROM #Line k
+                JOIN ReceiptLine l ON l.ReceiptLineId = k.ReceiptLineId AND l.OriginalText = k.OriginalText
+                    AND ISNULL(l.Amount, 0) = ISNULL(k.Amount, 0);
+        END
+        DROP TABLE #Category, #Rule, #Choice, #Line;
+        """;
+
     // Returns the number of rows copied into each table.
     public static async Task<List<(string Table, int Rows)>> Run(string sourceConnection, string? token, string database,
         CancellationToken ct = default)
@@ -79,6 +118,10 @@ public static class RealCopy
         await using (var command = new SqlCommand($"SELECT COUNT(*) FROM sys.extended_properties WHERE class = 0 AND name = N'{Organised}'", copy, write))
             keep = (int)(await command.ExecuteScalarAsync(ct))! > 0;
         if (keep) await Execute(Keep);
+        bool categorised;
+        await using (var command = new SqlCommand(CategorisedHere, copy, write))
+            categorised = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+        await Execute(KeepCategories);
 
         var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
@@ -113,6 +156,7 @@ public static class RealCopy
         }
 
         if (keep) await Execute(PutBack);
+        await Execute(PutCategoriesBack(categorised));
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] WITH CHECK CHECK CONSTRAINT ALL");
         // Receipts made locally must not collide with copied ones.
         await Execute("""

@@ -282,3 +282,23 @@ Plan for the mockup only. No app code exists. All merchants, people and amounts 
 | Widths | No sideways scroll at 360 and 1024 pixels. |
 
 `analyse.spec.js` covers this. There are no image comparisons.
+
+## The Analyse tab in the app
+
+Plan written before implementation. Baseline 80dbb67 (the merged mockup, Analyse-udkast 1). The owner asked for the tab as it is in the mockup, without the mockup's "dags dato" field and draft label. All data in tests is synthetic, with a fixed Copenhagen clock.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Tabs | Økonomi has Konti and Analyse. Arrow, Home and End keys. `/konti#analyse` opens Analyse. No tabs inside an account or while grouping. The refresh button belongs to Konti only. | `analyse.live.js` |
+| Periods | Weeks run Monday to Sunday, months and years are calendar periods, the dates are shown, and a running period is compared with the same part of the previous one. "Today" is the Copenhagen date. | `analyse.live.js`, `Analysis.Tests` |
+| Custom dates | Compared with the same number of days before. Missing, invalid and reversed dates say why. | `analyse.live.js` |
+| Drill down | Group, category and single expenses. Group amounts add up to the total. A matched receipt whose lines add up shows its lines. | `analyse.live.js`, `Analysis.Tests` |
+| Left out | Transfers between own accounts, savings and income are not counted. Refunds are netted. Mortgage and fast food have their categories. | `Analysis.Tests` |
+| Categorising | One expense, one receipt line, or a rule for the merchant. Kept after a reload. A manual choice is never overwritten by rules. A rule can be removed. A failed save keeps the dialog and says so. | `analyse.live.js`, `Analysis.Tests` |
+| New postings | Categorised by the rules after a bank synchronization. | `Analysis.Tests` |
+| Account pairing | A group names its account only when an account has exactly the mockup's name. | `Analysis.Tests` |
+| Local copy | Category choices and private rules survive a new copy. | `Local.Tests` |
+| Loading and failure | A failed load says so and can be tried again. | `analyse.live.js` |
+| Widths | No sideways scroll at 360 and 1024 pixels. | `analyse.live.js` |
+
+`npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser`. New screenshot: `analyse`. The screenshots of `/konti` change on purpose because of the tabs; the earlier images are in revision 80dbb67. None is accepted by the owner.

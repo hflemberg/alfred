@@ -103,10 +103,14 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
                 "[ParentCategoryId] IS NULL OR [ParentCategoryId] <> [CategoryId]"));
             e.HasKey(x => x.CategoryId);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.ParentCategoryId);
+            e.HasData(SpendingCategories.Seed());
         });
         model.Entity<CategoryRule>(e => {
             e.ToTable("CategoryRule");
             e.HasKey(x => x.CategoryRuleId);
+            e.Property(x => x.Source).HasMaxLength(10);
+            e.Property(x => x.Pattern).HasMaxLength(2000);
+            e.HasData(SpendingCategories.BuiltinRules());
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
         });
         model.Entity<ReceiptSetting>(e => {

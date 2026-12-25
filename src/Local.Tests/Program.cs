@@ -189,6 +189,41 @@ try
         Require((await db.Accounts.SingleAsync(a => a.ExternalAccountId == "later")).AccountGroupId == 1);
     }
 
+    // Category choices and rules made in the copy survive a refresh.
+    long line;
+    await using (var db = Copy())
+    {
+        line = (await db.ReceiptLines.OrderBy(l => l.ReceiptLineId).FirstAsync()).ReceiptLineId;
+        db.Add(new CategoryRule { Source = CategoryRule.Private, CategoryId = 101, Pattern = "testkøb", Priority = 10000 });
+        db.Add(new LineClassification { ReceiptLineId = line, CategoryId = 102, Source = CategoryRule.Owner });
+        await db.SaveChangesAsync();
+        await db.Postings.Where(p => p.ExternalPostingId == "p1").ExecuteUpdateAsync(u => u
+            .SetProperty(p => p.CategoryId, 103L).SetProperty(p => p.ManualCategory, true));
+    }
+    for (var run = 0; run < 2; run++)
+    {
+        await RealCopy.Run(sourceConnection, null, copyName);
+        await using var db = Copy();
+        Require(await db.CategoryRules.AnyAsync(r => r.Source == CategoryRule.Private && r.Pattern == "testkøb"));
+        Require(await db.Postings.AnyAsync(p => p.ExternalPostingId == "p1" && p.ManualCategory && p.CategoryId == 103));
+        Require(await db.LineClassifications.AnyAsync(c => c.ReceiptLineId == line && c.CategoryId == 102));
+    }
+    // A source without categories, an older version, leaves the app's own in the copy.
+    await using (var db = Copy())
+    {
+        await db.LineClassifications.ExecuteDeleteAsync();
+        await db.CategoryRules.Where(r => r.Source != CategoryRule.Builtin).ExecuteDeleteAsync();
+        await db.Postings.ExecuteUpdateAsync(u => u.SetProperty(p => p.ManualCategory, false).SetProperty(p => p.CategoryId, (long?)null));
+    }
+    await using (var db = Source())
+    {
+        await db.CategoryRules.ExecuteDeleteAsync();
+        await db.Categories.Where(c => c.ParentCategoryId != null).ExecuteDeleteAsync();
+        await db.Categories.ExecuteDeleteAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy()) Require(await db.Categories.CountAsync() > 30 && await db.CategoryRules.AnyAsync());
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

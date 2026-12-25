@@ -21,6 +21,8 @@ public static class BankRoutes
     static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, "<div id=\"bank\">"+body+"</div>", status, tool);
+    // The account list shares its page with the analysis, each under a tab.
+    static IResult Overview(string body) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel, tool: Shell.Refresh);
 
     public static BankViews MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
     {
@@ -58,7 +60,7 @@ public static class BankRoutes
             // Without a configured bank the accounts keep their layout and have nothing to show.
             // The list without accounts keeps the design's frame.
             if(store==null) return HttpMethods.IsGet(ctx.HttpContext.Request.Method) && ctx.HttpContext.Request.Path==Home
-                ? Page(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink),tool:Shell.Refresh)
+                ? Overview(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink))
                 : Page("<p class=notice>Banken er ikke tilsluttet. Konfigurér Enable Banking for at hente dine konti.</p><a class=button href='/konti'>← Alle konti</a>",404);
             try { return await next(ctx); }
             catch(Exception e) {
@@ -76,7 +78,7 @@ public static class BankRoutes
         const string retry="<p class=notice role=alert>Forbindelsen er udløbet eller annulleret.</p>"+Again+"<p>"+SavedBankPages.ConnectAnchor+"</p>";
         // The return type is stated, or the result would be taken for a plain request delegate and dropped.
         routes.MapGet(Home,async Task<IResult> (HttpContext c) =>
-            Page(await SavedBankPages.Accounts(factory,await store!.Connections(c.RequestAborted),c.RequestAborted),tool:Shell.Refresh));
+            Overview(await SavedBankPages.Accounts(factory,await store!.Connections(c.RequestAborted),c.RequestAborted)));
         const string Organise="/konti/grupper";
         routes.MapPost(Organise,async (HttpContext c) => {
             var form=c.Request.HasFormContentType ? await c.Request.ReadFormAsync(c.RequestAborted) : FormCollection.Empty;
