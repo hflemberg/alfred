@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Security.Cryptography;
+using Alfred.Calendar;
 using Microsoft.EntityFrameworkCore;
 
 // The app on the owner's own PC: the pages and logic of Alfred.Draft, a LocalDB database with synthetic data, and
@@ -36,7 +37,7 @@ if (args.Contains("--real"))
 {
     var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alfred", "Local", "drive.json");
     using var folder = CopiedData.LocalDrive(settings);
-    await using var real = await CopiedData.Build(Copy, folder, Address);
+    await using var real = await CopiedData.Build(Copy, folder, Address, calendar: args.Contains("--calendar"));
     Console.WriteLine($"Alfred runs on {Address} with a local copy of real data.");
     await real.RunAsync();
     return 0;
@@ -59,6 +60,7 @@ drive.Folders = [("folder", "Syntetisk mappe", null), ("trip", "Rejser", "folder
 var analyzer = new FakeAnalyzer();
 drive.Files = SyntheticFiles();
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+if (args.Contains("--calendar")) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
 SyntheticBank.Add(builder.Services, builder.Configuration);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(new ReceiptOptions { Enabled = true });

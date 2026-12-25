@@ -1,0 +1,96 @@
+main:has(#kalender:not([hidden])){max-width:none;padding-inline:clamp(12px,3vw,36px)}
+main:has(#kalender:not([hidden]))>.title small{display:none}
+#kalender{--cal-line:#dce5f2;--cal-accent:#285dc3;--cal-muted:#536988;--cal-today:#edf4ff;--cal-hour:38px;min-width:0}
+#kalender .cal-toolbar,#kalender .cal-controls,#kalender .cal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#kalender .cal-toolbar{justify-content:space-between;margin:9px 0 14px;gap:12px}
+#kalender .cal-toolbar h2{font-size:clamp(17px,2.4vw,27px);text-transform:capitalize}
+#kalender .cal-controls button,#kalender .cal-actions button{background:#e2ebfb;border-radius:8px;min-height:40px}
+#kalender .cal-controls button:hover,#kalender .cal-actions button:hover{background:#173978;color:white}
+#kalender button.cal-primary{background:var(--cal-accent);color:white}
+#kalender button.cal-danger{color:#a12722}
+#kalender button.cal-danger:hover{background:#a12722;color:white}
+#kalender :focus-visible{outline:2px solid var(--cal-accent);outline-offset:-2px}
+#kalender .cal-surface{background:white;border:1px solid var(--cal-line);border-radius:11px;overflow:hidden}
+#kalender .cal-layout{display:grid;grid-template-columns:212px minmax(0,1fr);align-items:start;gap:12px}
+#kalender .cal-list{padding:10px 12px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list summary{font-weight:600;line-height:30px}
+#kalender .cal-list-group{display:grid;gap:4px;padding-block:6px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list-title{font-size:12px;font-weight:650;color:var(--cal-muted)}
+#kalender .cal-list-row{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:4px 6px}
+#kalender .cal-list-row label{min-height:32px;overflow-wrap:anywhere}
+#kalender .cal-list-row input{accent-color:var(--calendar-ink);flex:none}
+#kalender .cal-list-row select{min-height:32px;padding:3px 2px;font-size:11px;border-left:4px solid var(--calendar-ink);background:var(--calendar-fill)}
+#kalender .cal-list-row small{grid-column:1/-1;color:var(--cal-muted);font-size:11px;margin:-5px 0 2px 6px}
+#kalender .cal-time-scroll{max-height:max(510px,calc(100dvh - 235px));overflow:auto}
+#kalender .cal-time-grid{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr))}
+#kalender .cal-days-1{grid-template-columns:52px minmax(0,1fr)}
+#kalender .cal-days-5{grid-template-columns:52px repeat(5,minmax(0,1fr))}
+#kalender .cal-time-head{display:grid;grid-template-columns:subgrid;grid-column:1/-1;position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-time-head>*{min-width:0;padding:7px;border-right:1px solid var(--cal-line)}
+#kalender .cal-day-name{text-align:center}
+#kalender .cal-day-name button{margin:auto;min-height:38px}
+#kalender .cal-hours,#kalender .cal-track{height:calc(var(--cal-hour) * 24)}
+#kalender .cal-hours{display:grid;grid-template-rows:repeat(24,var(--cal-hour));text-align:center}
+#kalender .cal-track{position:relative;border-left:1px solid var(--cal-line);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--cal-hour) - 1px),var(--cal-line) calc(var(--cal-hour) - 1px) var(--cal-hour))}
+#kalender .cal-today{background-color:var(--cal-today)}
+#kalender .cal-event{display:block;width:100%;margin:2px 0;text-align:left;padding:4px 6px;border-radius:5px;border-left:3px solid var(--event-ink,#285dc3);background:var(--event-fill,#e2edff);color:#142c52;font-size:12px;line-height:1.28;overflow-wrap:anywhere}
+#kalender .cal-event:hover{background:#173978;color:white}
+#kalender .cal-track .cal-event{position:absolute;overflow:auto;margin:0}
+#kalender .cal-event span{display:block;font-weight:450}
+#kalender .cal-mobile{display:none}
+#kalender .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#kalender .cal-weekday{padding:9px 3px;text-align:center;color:var(--cal-muted);font-size:12px;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-cell{min-width:0;min-height:100px;border-right:1px solid var(--cal-line);border-bottom:1px solid var(--cal-line);padding:4px}
+#kalender .cal-cell>button:first-child{min-height:34px;padding:4px 8px;border-radius:6px}
+#kalender .cal-outside{background:#f7f9fd;color:var(--cal-muted)}
+#kalender .cal-dot{display:none}
+#kalender .cal-agenda{border-top:1px solid var(--cal-line);padding:10px 12px}
+#kalender .cal-agenda h3,#kalender .cal-year h3{margin:0;font-size:15px}
+#kalender .cal-agenda .cal-event{min-height:40px}
+#kalender .cal-year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px}
+#kalender .cal-year-month{border:1px solid var(--cal-line);padding:6px;border-radius:8px;min-width:0}
+#kalender .cal-year-month h3 button{padding:6px;text-transform:capitalize}
+#kalender .cal-mini-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;font-size:11px}
+#kalender .cal-mini-month button{justify-content:center;min-height:27px;padding:0;border-radius:4px;font-size:11px}
+#kalender .cal-marked{font-weight:750;color:#164796;text-decoration:underline;text-underline-offset:2px}
+#kalender dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;background:white;border:1px solid var(--cal-line);border-radius:13px;padding:0}
+#kalender dialog::backdrop{background:#11294e88}
+#kalender .cal-dialog-body{padding:16px;display:grid;gap:12px}
+#kalender .cal-dialog-head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+#kalender .cal-dialog-head h2,#kalender dd{overflow-wrap:anywhere}
+#kalender form,#kalender .cal-fields{display:grid;gap:10px}
+#kalender .cal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#kalender label{display:grid;gap:4px;font-size:13px;font-weight:600;min-width:0}
+#kalender .cal-check{display:flex;align-items:center;gap:8px;min-height:30px}
+#kalender input:not([type=checkbox]),#kalender select,#kalender textarea{width:100%;min-width:0;min-height:40px;padding:6px 8px;border:1px solid #c8d6ea;border-radius:6px;background:#f5f8fe;color:#142c52;font:inherit}
+#kalender .cal-controls select{width:auto;font-size:13px}
+#kalender textarea{resize:vertical}
+#kalender details{margin:0}
+#kalender summary{line-height:32px}
+#kalender dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:14px}
+#kalender dt{color:var(--cal-muted)}
+#kalender dd{margin:0;white-space:pre-wrap}
+#kalender [role=alert]{color:#a12722}
+#kalender [hidden]{display:none}
+@media(max-width:850px){#kalender .cal-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:870px){#kalender .cal-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:670px){
+ #kalender .cal-time-scroll{display:none}
+ #kalender .cal-mobile{display:block}
+ #kalender .cal-month .cal-event{display:none}
+ #kalender .cal-cell{min-height:54px;padding:1px}
+ #kalender .cal-cell>button:first-child{width:100%;justify-content:center;padding:0}
+ #kalender .cal-dot{display:block;width:5px;height:5px;margin:2px auto;border-radius:50%;background:var(--cal-accent)}
+ #kalender .cal-year{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:5px}
+ #kalender dialog{inset-inline-start:66px;width:calc(100vw - 90px)}
+}
+@media(max-width:390px){#kalender .cal-fields{grid-template-columns:1fr}}
+#kalender .cal-color-blue{--calendar-ink:#285dc3;--calendar-fill:#e2edff;--event-ink:#285dc3;--event-fill:#e2edff}
+#kalender .cal-color-green{--calendar-ink:#1f755a;--calendar-fill:#dcf2e7;--event-ink:#1f755a;--event-fill:#dcf2e7}
+#kalender .cal-color-purple{--calendar-ink:#6d4ba1;--calendar-fill:#eee5fb;--event-ink:#6d4ba1;--event-fill:#eee5fb}
+#kalender .cal-color-orange{--calendar-ink:#a45720;--calendar-fill:#fbeadc;--event-ink:#a45720;--event-fill:#fbeadc}
+#kalender .cal-color-teal{--calendar-ink:#167a86;--calendar-fill:#ddf3f5;--event-ink:#167a86;--event-fill:#ddf3f5}
+#kalender .cal-color-rose{--calendar-ink:#a94262;--calendar-fill:#f9e3ea;--event-ink:#a94262;--event-fill:#f9e3ea}
+#kalender [disabled]{cursor:default;opacity:.65}
+#kalender .cal-list summary[aria-disabled=true]{cursor:default}
+#kalender .cal-controls{min-width:0}

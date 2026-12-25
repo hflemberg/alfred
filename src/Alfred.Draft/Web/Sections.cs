@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Primitives;
+using Alfred.Calendar;
 
 // The mockup's sections without a feature behind them yet, the settings page and the addresses that moved.
 public static class Sections
@@ -10,13 +11,14 @@ public static class Sections
         app.MapAssets();
         app.MapGet("/", async (CancellationToken ct) =>
             Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen"));
-        app.MapGet("/kalender", () => Shell.Page(Area.Calendar, Cards(0)));
+        app.MapCalendar();
         app.MapGet("/traening", () => Shell.Page(Area.Training, Cards(2)));
         app.MapGet("/bil", () => Shell.Page(Area.Car, Cards(3)));
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
             var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);
-            return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context)));
+            return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context))
+                + await CalendarRoutes.Settings(context));
         });
         MapMoved(app);
     }

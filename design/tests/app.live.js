@@ -124,9 +124,9 @@ test('old addresses move and writes from elsewhere are refused',async({request})
   expect((await request.post(app+'/konti/connect',{headers:{Origin:origin},form:{bank:'Testbank'}})).status()).toBe(403)
 })
 
-test('every section as it looks without data',async({page})=>{
- for(const [,path,,name] of sections){
+for(const [,path,,name] of sections){
+ test(name+' as it looks without data',async({page})=>{
   await page.goto(app+path)
   await expect(page).toHaveScreenshot(name+'.png',{fullPage:true})
- }
-})
+ })
+}

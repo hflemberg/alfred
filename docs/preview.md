@@ -29,6 +29,8 @@ The host takes the menu, styles and behaviour from the mockup. The mockup file i
 
 Open <https://localhost:7443>. This needs the .NET 10 SDK and SQL Server LocalDB, and no Azure, bank or Google account. The first start may ask you to trust the development certificate.
 
+To authorize Google Kalender explicitly, configure a Google web OAuth client and add `-Calendar` to the start command. Kalender then reads and writes directly through Google. [Google Kalender setup](google-calendar.md)
+
 - The data is synthetic and lives in the LocalDB database `AlfredLocal`, with accounts grouped as in the mockup. Changes are kept between starts. `-Reset` starts over and `-Stop` stops the app. A database made before the groups existed shows them after `-Reset`.
 - The bank, Google Drive and Document Intelligence are stand-ins inside the process. Nothing is sent from the PC and nothing costs money, although the receipt pages still say a picture is sent to Azure.
 - Connecting a bank goes straight back to the accounts.

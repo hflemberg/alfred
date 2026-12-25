@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Alfred.Calendar;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,7 @@ public static class CopiedData
 {
     const string Disabled = "Slået fra: her vises en lokal kopi af dine data. Intet blev sendt til banken.";
 
-    public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address)
+    public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address, bool calendar = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.AddFilter(AlfredLogging.Allows);
@@ -23,6 +24,7 @@ public static class CopiedData
         builder.Configuration["Bank:RedirectUri"] = "https://localhost:7443/live/bank/callback";
 
         builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+        if (calendar) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
         builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, new Offline()));
         builder.Services.AddSingleton<BankStore>();
         builder.Services.AddSingleton(drive);
