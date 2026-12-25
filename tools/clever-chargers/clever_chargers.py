@@ -6,7 +6,7 @@ Run:  python clever_chargers.py [--output PATH]
 Strategy, terms and limitations: docs/charge-points.md
 Python 3.8+, standard library only. About a dozen requests, one per second.
 """
-import argparse, collections, csv, gzip, json, pathlib, time, urllib.request
+import argparse, collections, csv, gzip, json, pathlib, re, time, urllib.request
 
 API = "https://clever.dk/api/v2/chargers/"
 # The partner networks selected in the map URL. Clever itself is always shown.
@@ -16,7 +16,7 @@ SPEEDS = ["Standard", "Fast", "Rapid"]
 PLUGS = ["CCS", "CHAdeMO", "Type2"]
 
 
-def get(path):
+def fetch(path):
     # Ask for gzip: without it the large location list has come back corrupted
     # from the site's CDN (and the download is ten times the size).
     request = urllib.request.Request(API + path, headers={
@@ -26,7 +26,29 @@ def get(path):
         if response.headers.get("Content-Encoding") == "gzip":
             body = gzip.decompress(body)
     time.sleep(1)
-    return json.loads(body)
+    return body
+
+
+def get(path):
+    return json.loads(fetch(path))
+
+
+def clever_locations(body):
+    """The large list, and whether it was damaged. It is over 8 MB, where the site's CDN stops compressing
+    and fetches it in pieces, sometimes from two versions, which breaks the record on the boundary."""
+    try:
+        records = list(json.loads(body).values())
+    except json.JSONDecodeError:
+        text, decoder, found = body.decode("utf-8", "replace"), json.JSONDecoder(), {}
+        for member in re.finditer(r'"([^"\\]{1,200})":(?=\{")', text):
+            try:
+                value, _ = decoder.raw_decode(text, member.end())
+            except json.JSONDecodeError:
+                continue
+            if value.get("locationId") == member[1]:
+                found[member[1]] = value
+        return [r for r in found.values() if "evses" in r], True
+    return [r for r in records if "evses" in r], any("evses" not in r for r in records)
 
 
 def geohash3(lat, lng):
@@ -94,7 +116,8 @@ def main():
     rows = []
 
     # Clever's own locations: one request, with addresses and power.
-    for loc in get("locations").values():
+    own, damaged = clever_locations(fetch("locations"))
+    for loc in own:
         connectors = [c for e in loc["evses"].values() for c in e["connectors"].values()]
         rows.append(make_row(
             loc, "CLE", "Clever", "Clever", loc.get("address") or {},
@@ -113,11 +136,20 @@ def main():
             if cluster["clusterType"] == "Partner" and part.get("operator") in wanted:
                 expected[part["operator"].upper()] += part["count"]
                 tiles.add(cluster["geohash"][:3])
-    partners = {}
+    partners, lost = {}, {}
+    listed = {loc["locationId"] for loc in own}
     for tile in sorted(tiles):
         for loc in get("locations-by-area/" + tile):
             if loc.get("origin") != "Clever" and loc.get("operator") in OPERATORS:
                 partners[loc["locationId"]] = loc
+            # A tile lists Clever's own too, without address and power. Used only for what a damaged list lost.
+            elif damaged and loc.get("origin") == "Clever" and loc["locationId"] not in listed:
+                lost[loc["locationId"]] = loc
+    for loc in lost.values():
+        rows.append(make_row(loc, "CLE", "Clever", "Clever", {},
+                             [(p["speed"], p["plugType"], p["count"]) for p in loc["evseBreakdown"]], None))
+    if damaged:
+        print(f"The large list arrived damaged. {len(lost)} locations taken from map tiles, without address.")
     found = collections.Counter()
     for loc in partners.values():
         code = loc["operator"]

@@ -217,3 +217,20 @@ Plan written before implementation. Baseline 39a5b54 passed every suite (see the
 | "Kun uden kvittering" and "Kun med kvittering" filter on the server, clear each other, show as active filters and are reset | `pipeline.live.js` |
 | Both popups list in the same table with weekday dates and no intro text; a row is chosen as a whole; a matched posting offers only "Fjern match" | `pipeline.live.js`, `receipt-pages.test.js` |
 | Compact rows and the same hover on "Søg og filtrér" on both pages | screenshot baselines |
+
+## The Bil page in the app
+
+Plan written before implementation. Baseline 2de70c6. The owner asked for the Bil page of `design/index.html` with real data. The mockup's draft mark is not built, and its empty Kørebog tab stays empty. All data in tests is synthetic, and no test loads a tile from OpenStreetMap or contacts clever.dk.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Map | Fills the width beside the menu and the height of the window at 360 and 1024 pixels, without sideways scroll. OpenStreetMap is credited. Only the app and the tile server are contacted, tiles carry the site as `Referer`, and the content security policy blocks nothing. | `car.live.js`, `Car.Tests` |
+| Datasets | The button in the upper right lists Clever ladepunkter, off to begin with, clustered when on, remembered. Escape closes it and returns focus. | `car.live.js` |
+| Pin | Click or Enter shows address or "Adresse ikke oplyst", provider, charger types, plugs and maximum power, inside the map also on a narrow screen. | `car.live.js` |
+| Points not available | The mockup's "Kortet kunne ikke hentes" notice; switching the dataset on again tries again. | `car.live.js` |
+| Tabs | Lokationer first. Kørebog is an empty placeholder. Arrow, Home and End keys. | `car.live.js` |
+| First run and schedule | An empty database is filled at start. Later runs come after three days, also across restarts. | `Car.Tests` |
+| Bad run | A failure, a much smaller answer or a failed write keeps the old rows. A damaged large list is read record by record. | `Car.Tests` |
+
+Screenshots `car-locations` and `car-popup` are new. `car` in `app.live.js` is replaced on purpose: the card with dashes gives way to the map. None is accepted by the owner.
+

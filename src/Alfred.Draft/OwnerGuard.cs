@@ -24,7 +24,9 @@ public static class OwnerGuard
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
             context.Response.Headers["X-Frame-Options"] = "DENY";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; "
-                + "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+                // Only the Bil page shows a map, so only it may load OpenStreetMap's tiles.
+                + "img-src 'self' data:" + (context.Request.Path.StartsWithSegments("/bil") ? " https://tile.openstreetmap.org" : "")
+                + "; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
             if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
             {
                 var origin = (azure ? "https" : context.Request.Scheme) + "://" + context.Request.Host.Value;

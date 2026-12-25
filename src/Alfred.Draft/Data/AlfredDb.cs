@@ -24,6 +24,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<ReceiptLine> ReceiptLines => Set<ReceiptLine>();
     public DbSet<LineClassification> LineClassifications => Set<LineClassification>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    public DbSet<ChargePoint> ChargePoints => Set<ChargePoint>();
+    public DbSet<ChargePointImport> ChargePointImports => Set<ChargePointImport>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -182,6 +184,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.HasOne<ReceiptLine>().WithMany().HasForeignKey(x => x.ReceiptLineId);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
         });
+        ChargePoint.Configure(model);
         model.Entity<DataProtectionKey>(e => { e.ToTable("DataProtectionKey"); e.Property(x => x.Xml).HasColumnType("nvarchar(max)"); });
         foreach (var key in model.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             key.DeleteBehavior = DeleteBehavior.Restrict;

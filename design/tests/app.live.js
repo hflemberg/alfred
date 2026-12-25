@@ -2,6 +2,7 @@ const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
 const {livePage}=require('./live-layout')
+const {tiles,mapReady}=require('./tiles')
 const app='http://127.0.0.1:53217'
 const mockup=pathToFileURL(resolve('../index.html')).href
 const sections=[['I dag','/','Godmorgen','today'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
@@ -9,6 +10,9 @@ const sections=[['I dag','/','Godmorgen','today'],['Kalender','/kalender','Kalen
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.
 const demo=/Alex|Sofie|Torvehall|Familiemiddag|Styrketræning|Østerbro|Lyngby|København|Frederiksberg|8\.460|15\.000|6\.540|72,5|14,2|112,6|Netto|Matas|REMA|Eksempeldata|Fiktive|Demo/
+
+// The Bil page has a map. Its tiles are answered locally.
+test.beforeEach(async({page})=>{await tiles(page)})
 
 const menu=page=>page.locator('aside nav > *').evaluateAll(all=>all.map(e=>[e.getAttribute('aria-label'),e.querySelector('svg').innerHTML.replace(/\s*\/?>(<\/\w+>)?/g,'>')]))
 // The heading and date line are as wide as their text, which differs, so only their left edge counts.
@@ -127,6 +131,7 @@ test('old addresses move and writes from elsewhere are refused',async({request})
 test('every section as it looks without data',async({page})=>{
  for(const [,path,,name] of sections){
   await page.goto(app+path)
+  if(path==='/bil')await mapReady(page)
   await expect(page).toHaveScreenshot(name+'.png',{fullPage:true})
  }
 })

@@ -8,13 +8,14 @@ exports.assets=async page=>{
 }
 // What every page shares with the design: the menu, only the app's own style sheet and script,
 // and no sideways scroll of the page itself.
+// Leaflet positions its map with style properties set by script, which the policy allows. Markup with them is not.
 exports.livePage=async(page,current)=>{
  const rail=page.getByRole('navigation',{name:'Hovedmenu'})
  await expect(rail).toBeVisible()
  await expect(rail.getByRole('link')).toHaveCount(7)
  await expect(rail.getByRole('link',{name:current,exact:true})).toHaveAttribute('aria-current','page')
  expect(await page.evaluate(()=>({
-  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""])').length,
+  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""],#car-map,#car-map *)').length,
   wide:document.documentElement.scrollWidth>innerWidth,
   // Only true when the style sheet was allowed to apply.
   rail:getComputedStyle(document.body).paddingLeft

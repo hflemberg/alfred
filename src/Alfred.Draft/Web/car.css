@@ -1,0 +1,35 @@
+/* The Bil page, as in design/index.html. */
+#car{margin-bottom:12px}
+#car-tabs{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:#dfeafa;border-radius:9px;max-width:420px}
+#car-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#car-tabs button:hover{background:#edf4ff}
+#car-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+/* The map page uses the whole width beside the menu and the rest of the window's height. */
+main:has(>#car){max-width:none;padding-inline:0}
+main:has(>#car)>.title{margin:14px 16px 10px}
+#car-tabs{margin-inline:16px}
+main:has(>#car)>footer,main:has(>#car) #city{display:none}
+#car-map-box{position:relative;isolation:isolate}
+#car-map{height:420px;background:#e1e9fa}
+#car-menu{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 20px)}
+#car-menu button{width:44px;height:44px;justify-content:center;background:white;color:#142c52;font-size:21px;border-radius:8px;box-shadow:0 1px 6px #0004}
+#car-menu button:hover,#car-menu button[aria-expanded=true]{background:#285dc3;color:white}
+#car-sets{background:white;border-radius:9px;padding:14px;box-shadow:0 2px 12px #0004;width:260px;max-width:100%;border:0;margin:0}
+#car-sets legend{float:left;width:100%;font-weight:600;padding:0 0 6px}
+#car-sets label{display:flex;clear:both;align-items:center;gap:10px;min-height:44px}
+#car-sets ul{list-style:none;margin:4px 0 0;padding:0;font-size:13px;color:#536988}
+#car-sets li::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:#285dc3}
+#car-sets li.partner::before{background:#b45309}
+#car-status{position:absolute;left:10px;bottom:24px;z-index:999;background:white;border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 20px)}
+#car-status:empty{display:none}
+.car-pin{background:none;border:0}
+/* No margin, unlike the design's other drawings, so the tip of the pin stands on its position. */
+.car-pin svg{display:block;width:28px;height:40px;margin:0;fill:#285dc3;stroke:white;stroke-width:1.5}
+.car-pin.partner svg{fill:#b45309}
+.car-cluster{background:#285dc3d9;color:white;border:3px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 1px 6px #0005}
+.car-popup h2{margin:0 0 6px;font-size:16px}
+.car-popup dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.car-popup dt{color:#536988}
+.car-popup dd{margin:0}
+.car-popup .missing{color:#536988;font-style:italic}
+#car-later{margin-inline:16px;background:white;border-radius:9px;padding:18px}

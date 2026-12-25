@@ -217,6 +217,78 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("CategoryRule", (string)null);
                 });
 
+            modelBuilder.Entity("ChargePoint", b =>
+                {
+                    b.Property<string>("LocationId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int>("FastConnectors")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("MaxPowerKw")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Plugs")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("RapidConnectors")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StandardConnectors")
+                        .HasColumnType("int");
+
+                    b.HasKey("LocationId");
+
+                    b.ToTable("ChargePoint", (string)null);
+                });
+
+            modelBuilder.Entity("ChargePointImport", b =>
+                {
+                    b.Property<int>("ImportId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AttemptedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SucceededUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ImportId");
+
+                    b.ToTable("ChargePointImport", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChargePointImport_Singleton", "[ImportId] = 1");
+                        });
+                });
+
             modelBuilder.Entity("ExternalIdentity", b =>
                 {
                     b.Property<long>("IdentityId")
