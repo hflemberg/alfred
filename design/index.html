@@ -2171,6 +2171,7 @@ body.car-page footer,body.car-page #demo{display:none}
 #car-sets li.partner::before{background:#b45309}
 #car-status{position:absolute;left:10px;bottom:24px;z-index:999;background:white;border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 20px)}
 #car-status:empty{display:none}
+#car-status a{color:#174eae}
 .car-pin{background:none;border:0}
 .car-pin svg{display:block;width:28px;height:40px;fill:#285dc3;stroke:white;stroke-width:1.5}
 .car-pin.partner svg{fill:#b45309}
@@ -2186,8 +2187,8 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 <template id="car-template">
 <div id="car" hidden>
  <div id="car-tabs" role="tablist" aria-label="Bil">
-  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Kort</button>
-  <button id="car-later-tab" type="button" role="tab" aria-controls="car-later-panel" aria-selected="false" tabindex="-1">Fane 2</button>
+  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Lokationer</button>
+  <button id="car-later-tab" type="button" role="tab" aria-controls="car-later-panel" aria-selected="false" tabindex="-1">Kørebog</button>
  </div>
  <div id="car-map-panel" role="tabpanel" aria-labelledby="car-map-tab">
   <div id="car-map-box">
@@ -2215,7 +2216,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:'Bil-udkast 1 · Fiktive ladepunkter',hidden:true});
+const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:'Bil-udkast 2 · Fiktive ladepunkter',hidden:true});
 heading.append(draftMark);
 
 // Synthetic charge points, the same on every visit. No real export is used.
@@ -2277,9 +2278,12 @@ const load=([tag,url,integrity])=>new Promise((done,fail)=>{
 });
 let map, layer, loading;
 const points=syntheticPoints();
-function say(text){status.textContent=text}
+// OpenStreetMap blocks requests without a Referer, and a page opened as a file sends none. So no tiles are asked for.
+const fromFile=location.protocol==='file:', served='http://localhost:8765/';
+function say(...text){status.replaceChildren(...text)}
 function hint(){
- say(clever.checked?'':'Vælg et datasæt i menuen ☰.');
+ if(fromFile)say('Kortet kan ikke vises, når siden åbnes som en fil. ',Object.assign(document.createElement('a'),{href:served,textContent:'Åbn '+served}));
+ else say(clever.checked?'':'Vælg et datasæt i menuen ☰.');
 }
 function fit(){
  if(car.hidden||document.querySelector('#car-map-panel').hidden)return;
@@ -2293,7 +2297,7 @@ function start(){
   for(const library of libraries)await load(library);
   map=L.map(box,{center:[56.1,11.2],zoom:7,maxZoom:19});
   window.carMap=map;
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+  if(!fromFile)L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   fit();
   showSet(clever.checked);
@@ -2320,7 +2324,14 @@ const openSets=open=>{sets.hidden=!open;burger.setAttribute('aria-expanded',Stri
 burger.onclick=()=>openSets(sets.hidden);
 document.addEventListener('pointerdown',e=>{if(!document.querySelector('#car-menu').contains(e.target))openSets(false)});
 car.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!sets.hidden){openSets(false);burger.focus()}else map?.closePopup()});
-clever.onchange=()=>{showSet(clever.checked);document.querySelector('#car-count').textContent=clever.checked?points.length.toLocaleString('da-DK')+' ladepunkter':'';hint()};
+// The datasets that are switched on are remembered in the browser.
+const count=()=>{document.querySelector('#car-count').textContent=clever.checked?points.length.toLocaleString('da-DK')+' ladepunkter':''};
+try{clever.checked=localStorage.getItem('alfred.car.clever')==='yes'}catch{}
+count();
+clever.onchange=()=>{
+ try{localStorage.setItem('alfred.car.clever',clever.checked?'yes':'no')}catch{}
+ showSet(clever.checked);count();hint();
+};
 
 const tabs=[...car.querySelectorAll('[role=tab]')];
 function choose(index){
