@@ -250,3 +250,17 @@ Plan written before implementation. Baseline 2de70c6. The owner asked for the Bi
 
 Screenshots `car-locations` and `car-popup` are new. `car` in `app.live.js` is replaced on purpose: the card with dashes gives way to the map. None is accepted by the owner.
 
+## Mockup of the Analyse tab (Analyse-udkast 1)
+
+Plan for the mockup only. No app code exists. All merchants, people and amounts are synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Tabs | Økonomi has Konti and Analyse. Arrow keys move between them. The tabs are hidden inside an account and while grouping. |
+| Periods | Weeks run Monday to Sunday, months and years are calendar periods, and the resolved dates are shown. A running period is compared with the same part of the previous one. Checked for a Wednesday, 1 January and a shorter previous month. |
+| Custom dates | Compared with the same number of days just before. Missing, invalid and reversed dates say why. |
+| Drill down | Group, category and single expenses. Group amounts add up to the total. |
+| Categorising | One expense or a rule for the merchant, and the rule can be removed. |
+| Widths | No sideways scroll at 360 and 1024 pixels. |
+
+`analyse.spec.js` covers this. There are no image comparisons.
