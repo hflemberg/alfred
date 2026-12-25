@@ -177,8 +177,13 @@ public class Category
 }
 public class CategoryRule
 {
+    // Builtin rules come with the app, Private rules are added to one database outside the app, Owner rules are
+    // made on the Analyse tab. Builtin and Private patterns are regular expressions, an Owner pattern is a merchant.
+    public const string Builtin = "Builtin", Private = "Private", Owner = "Owner";
     public long CategoryRuleId {get;set;}
-    public long CategoryId {get;set;}
+    // None: the owner wants this merchant left uncategorised.
+    public long? CategoryId {get;set;}
+    public string Source {get;set;} = Owner;
     public string Pattern {get;set;} = "";
     public int Priority {get;set;}
     public int Revision {get;set;} = 1;

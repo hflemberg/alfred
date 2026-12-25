@@ -9,6 +9,7 @@ public static class Sections
         Func<CancellationToken, Task<string>>? drive = null, Func<HttpContext, Task<string>>? bank = null)
     {
         app.MapAssets();
+        app.MapAnalysis();
         app.MapGet("/", async (CancellationToken ct) =>
             Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen"));
         app.MapCalendar();

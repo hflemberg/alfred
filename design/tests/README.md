@@ -141,3 +141,7 @@ The preview without a database is gone, and `bank.config.js`, `bank.live.js` and
 ## Bil page
 
 `npx playwright test --config car.config.js` starts `src/Car.Tests -- --browser` with synthetic charge points. Map tiles are answered by the tests (`tiles.js`), also in `app.live.js`. The plan is in [UI testing](../../docs/ui-testing.md#the-bil-page-in-the-app).
+
+## Analyse tab
+
+`npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser` with synthetic spending. The plan is in [UI testing](../../docs/ui-testing.md#the-analyse-tab-in-the-app).

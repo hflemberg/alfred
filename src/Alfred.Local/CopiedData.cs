@@ -43,6 +43,7 @@ public static class CopiedData
                 throw new InvalidOperationException("The copy is missing. Run .\\Copy-RealData.ps1 first.");
             // The copy is this PC's own database, so a newer app brings it up to date without a new copy.
             await db.Database.MigrateAsync();
+            await Categorizer.Apply(db, default);
         }
 
         app.UseOwnerGuard(azure: false, local: true, owner: null);

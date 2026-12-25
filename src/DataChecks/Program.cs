@@ -419,7 +419,7 @@ try
     await Renew();
     await using (var db = Db())
     {
-        var category = await db.Categories.SingleAsync();
+        var category = await db.Categories.SingleAsync(c => c.Name == "Dagligvarer");
         foreach (var row in await db.Postings.Where(p => p.Description == "Kaffe").ToListAsync())
         { row.CategoryId = category.CategoryId; row.ManualCategory = true; }
         await db.SaveChangesAsync();
