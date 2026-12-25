@@ -73,6 +73,11 @@ await using (var db = await app.Services.GetRequiredService<IDbContextFactory<Al
     if (reset) await db.Database.EnsureDeletedAsync();
     await db.Database.MigrateAsync();
     if (!await db.SourceConnections.AnyAsync()) await Seed();
+    if (!await db.ChargePoints.AnyAsync())
+    {
+        db.ChargePoints.AddRange(SyntheticChargePoints.Make());
+        await db.SaveChangesAsync();
+    }
 }
 
 // Only this PC, and writes must come from these pages: the guard the deployed app uses in its local mode.

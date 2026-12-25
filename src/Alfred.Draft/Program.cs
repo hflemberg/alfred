@@ -15,6 +15,7 @@ if (builder.Configuration.GetValue<bool>("migrate"))
 }
 builder.Services.AddAlfredData(builder.Configuration, azure);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
+builder.Services.AddChargePoints(builder.Configuration);
 if (new EnableBanking(builder.Configuration).Configured)
 {
     builder.Services.AddSingleton<EnableBanking>(_ => new EnableBanking(builder.Configuration));

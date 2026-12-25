@@ -30,6 +30,7 @@ The host takes the menu, styles and behaviour from the mockup. The mockup file i
 Open <https://localhost:7443>. This needs the .NET 10 SDK and SQL Server LocalDB, and no Azure, bank or Google account. The first start may ask you to trust the development certificate.
 
 - The data is synthetic and lives in the LocalDB database `AlfredLocal`, with accounts grouped as in the mockup. Changes are kept between starts. `-Reset` starts over and `-Stop` stops the app. A database made before the groups existed shows them after `-Reset`.
+- The charge points on the Bil map are made up. To see real ones, run the app itself with `--local-draft true` as described [above](#one-app); it fetches them when it starts. The map tiles come from OpenStreetMap in both cases.
 - The bank, Google Drive and Document Intelligence are stand-ins inside the process. Nothing is sent from the PC and nothing costs money, although the receipt pages still say a picture is sent to Azure.
 - Connecting a bank goes straight back to the accounts.
 - Nobody signs in: the app answers only this PC. It is a separate project, `src/Alfred.Local`, that is not published for Azure and refuses to start in App Service. `src/host.test.mjs` checks both.

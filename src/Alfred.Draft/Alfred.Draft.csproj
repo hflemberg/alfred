@@ -12,6 +12,7 @@
     <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.2" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <EmbeddedResource Include="Web/mockup.css;Web/app.css;Web/app.js" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/car.css;Web/car.js;Web/vendor/*.js;Web/vendor/*.css" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
     <!-- Authoring migrations only. Debug is what dotnet-ef builds; Release stays lean. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" Condition="'$(Configuration)' == 'Debug'">

@@ -1,6 +1,6 @@
 # Charge point locations
 
-Alfred's Bil page is meant to show charge points on a map. The data comes from the map on <https://clever.dk/ladekort/>. [The export script](../tools/clever-chargers/clever_chargers.py) writes it to CSV. This page records how it was found and built, and what to know before Alfred relies on it.
+Alfred's Bil page shows charge points on a map. The data comes from the map on <https://clever.dk/ladekort/>. Alfred fetches it itself ([in Alfred](#in-alfred)), and [the export script](../tools/clever-chargers/clever_chargers.py) writes the same selection to CSV. This page records how the source was found and what to know about it.
 
 ```powershell
 python tools/clever-chargers/clever_chargers.py --output C:/temp/clever_chargers.csv
@@ -34,20 +34,37 @@ The output follows the map as it was set up for the export. The partner networks
 
 ## Request rate
 
-A run makes about a dozen requests, one at a time with a second's pause, and asks for gzip.
+A run makes a dozen or two requests, one at a time with a second's pause, and asks for gzip.
 
 ## Terms
 
 `robots.txt` allows all. The pages read had no clause on scraping. The linked PDF documents and the privacy and cookie policies were not read. A missing clause is not permission. Ask Clever before republishing the data or using it commercially.
+
+## A large list that arrives damaged
+
+Seen on 2026-12-25: `locations` had grown past 8 MB, to 9.6 MB. The delivery network in front of it (Azure Front Door) does not compress objects that large, whatever the request asks, and fetches them in pieces of 8 MiB. The pieces can come from two versions of the answer, so the record on the boundary is broken or has parts missing and the whole answer is no longer JSON. Asking again, also with a new address, gave the same.
+
+Both Alfred and the script then read the list record by record and take any Clever location that is lost from the map tiles, which list Clever's own too. Such a location has no address and no maximum power until a later run reads it whole. On that day one of 3,684 was affected.
 
 ## Limitations
 
 - Partner rows have no address, country or maximum power. Only name and position say where they are.
 - Partner connector counts are often higher than the map overview shows.
 - The endpoints are undocumented and may change or disappear without notice.
-- The large location list has arrived corrupted when fetched uncompressed. Keep asking for gzip.
 - The export holds no free or occupied status.
 
-## Planned use in Alfred
+## In Alfred
 
-Not built yet. A background job is to fetch the locations about every three days and keep a database table up to date, and the Bil page is to read that table. A failed or implausibly small run must leave the table as it was. The page is only a mockup so far, in [the design](../design/index.html).
+The app's background job (`src/Alfred.Draft/Car`) keeps the table `ChargePoint`, and the Bil page reads that table. It never asks clever.dk while a page is served.
+
+- It fetches when the app first runs against a database, and then three days after the last successful run. `ChargePointImport` holds the last attempt and success, so restarts and deployments do not fetch more often.
+- The rows are replaced in one transaction.
+- A run that fails, or has fewer than 80% of the Clever or of the partner locations already stored, or none of either, changes nothing. It is tried again after six hours, or after one hour while there is nothing to show. A warning is logged with counts and the type of error only. If the source really shrinks that much, delete the rows in `ChargePoint` and `ChargePointImport` and restart the app.
+- A run cut off by a shutdown is not counted and starts again at the next start.
+- The setting `ChargePoints__Refresh=false` turns the job off. Test hosts use it or do not register the job. The local app with synthetic data has made-up points and never contacts clever.dk.
+
+`dotnet run --project src/Car.Tests` covers the job against LocalDB with a stand-in for clever.dk.
+
+## The map
+
+Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 are served by the app from `src/Alfred.Draft/Web/vendor`, with their licences (BSD-2 and MIT). Tiles come from `tile.openstreetmap.org` under the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/): the map credits OpenStreetMap, only the tiles in view are asked for, the browser caches them as the server says, and they carry the site's address as `Referer`. The content security policy allows that host for images on `/bil` only. The browser therefore tells OpenStreetMap which parts of the map the owner looks at, and Alfred's address. Automated tests answer tile requests themselves.

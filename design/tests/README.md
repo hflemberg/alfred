@@ -137,3 +137,7 @@ Defined before the change, in `src/Receipt.Tests/ResilienceChecks.cs`, and seen 
 ## Database required
 
 The preview without a database is gone, and `bank.config.js`, `bank.live.js` and their images with it. Earlier plans above that mention them are history. The current plan is in [UI testing](../../docs/ui-testing.md#mockup-drafts-30-to-34-existing-functions-the-drive-folder-and-a-required-database). Configs to run besides `npm test`: `app`, `import` and `pipeline`.
+
+## Bil page
+
+`npx playwright test --config car.config.js` starts `src/Car.Tests -- --browser` with synthetic charge points. Map tiles are answered by the tests (`tiles.js`), also in `app.live.js`. The plan is in [UI testing](../../docs/ui-testing.md#the-bil-page-in-the-app).

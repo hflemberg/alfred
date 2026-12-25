@@ -19,7 +19,8 @@ async function launch(t, site, allowed, local = false) {
     // No local provider keys, so a test run never reaches the bank or Drive.
     // Nothing is encrypted in these tests, so the Key Vault address App Service requires is never called.
     env:{...process.env, WEBSITE_SITE_NAME:site, ALFRED_OWNER_ID:allowed, LOCALAPPDATA:'artifacts/no-local-keys',
-      Alfred__Database:database,
+      // A test run must not reach clever.dk.
+      Alfred__Database:database, ChargePoints__Refresh:'false',
       Alfred__DataProtectionKey:site ? 'https://synthetic.vault.azure.net/keys/unused' : ''},
     stdio:['ignore','pipe','inherit']
   });
@@ -89,7 +90,7 @@ test('App Service trusts only the designated Entra identity', async t => {
 
 test('the app does not start without a database', async () => {
   const child = spawn('dotnet', [dll, '--local-draft', 'true', '--urls', 'http://127.0.0.1:0'],
-    {env:{...process.env, WEBSITE_SITE_NAME:'', Alfred__Database:'', LOCALAPPDATA:'artifacts/no-local-keys'},
+    {env:{...process.env, WEBSITE_SITE_NAME:'', Alfred__Database:'', ChargePoints__Refresh:'false', LOCALAPPDATA:'artifacts/no-local-keys'},
       stdio:['ignore','pipe','pipe']});
   let output = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => output += data);

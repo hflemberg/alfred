@@ -12,7 +12,7 @@ public static class Sections
             Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen"));
         app.MapGet("/kalender", () => Shell.Page(Area.Calendar, Cards(0)));
         app.MapGet("/traening", () => Shell.Page(Area.Training, Cards(2)));
-        app.MapGet("/bil", () => Shell.Page(Area.Car, Cards(3)));
+        app.MapCar();
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
             var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);

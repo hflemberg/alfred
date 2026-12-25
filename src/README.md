@@ -12,6 +12,8 @@ dotnet artifacts/host/Alfred.Draft.dll --migrate true
 dotnet artifacts/host/Alfred.Draft.dll --local-draft true --urls http://127.0.0.1:5187
 ```
 
+The app fetches charge points from clever.dk when it starts and they are due; set `ChargePoints__Refresh=false` to stop that. `dotnet run --project src/Car.Tests` checks that job.
+
 Open http://127.0.0.1:5187 and stop with Ctrl+C. Local mode accepts only loopback connections. Never expose it via a proxy or tunnel. For development, run the same arguments after `dotnet run --project src/Alfred.Draft --`.
 
 App Service must require single-tenant Microsoft Entra sign-in via Easy Auth for every route, with ALFRED_OWNER_ID set to the permitted user object ID. Only the App Service authentication layer may supply identity headers. Never set WEBSITE_SITE_NAME on another host. The test suite simulates these headers and does not prove a live sign-in. See [App Service identity headers](https://learn.microsoft.com/en-us/azure/app-service/configure-authentication-user-identities).
