@@ -1,8 +1,10 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 // Links a receipt to a booked posting only when exactly one of each fits the other.
 public sealed record MatchReceipt(long Id, DateOnly? Date, decimal? Total, string? Currency, bool DirectionUncertain, bool Eligible);
-public sealed record MatchPosting(long Id, DateOnly Booked, decimal Amount, string Currency);
+public sealed record MatchPosting(long Id, DateOnly Booked, decimal Amount, string Currency, string Text = "");
 
 public static class ReceiptMatching
 {
@@ -21,6 +23,59 @@ public static class ReceiptMatching
         receipt is { Date: { } date, Total: { } total } && total != 0 && posting.Amount == -total
         && (receipt.Currency ?? "DKK") == posting.Currency
         && posting.Booked >= date && posting.Booked <= date.AddDays(days);
+
+    // Words that many shops share, so they say nothing about which shop it is.
+    static readonly HashSet<string> General = ["aps", "den", "det", "the", "and", "butik", "butikken", "cafe", "kiosk", "restaurant",
+        "super", "supermarked", "market", "marked", "center", "shop", "store", "city", "bageri", "bageren", "slagter", "slagteren",
+        "apotek", "pizza", "hotel", "bar", "grill", "torvet"];
+    // Card terminals, payment providers and card wording that stand in bank texts beside the shop, or instead of it.
+    static readonly HashSet<string> Payment = ["nets", "sumup", "izettle", "zettle", "stripe", "paypal", "mobilepay", "flatpay",
+        "worldline", "bambora", "clearhaus", "shift4", "adyen", "swedbank", "pay", "vipps", "viva", "vivawallet", "square", "sq",
+        "verifone", "revolut", "epay", "quickpay", "reepay", "frisbii", "onpay", "pensopay", "nexi", "wallee", "mypos", "payex",
+        "freepay", "scanpay", "dibs", "softpay", "pp", "iz", "dankort", "visa", "mastercard", "kort", "kortkoeb", "kortkob", "koeb",
+        "kob", "nota", "betaling", "terminal", "dk", "dkk", "danmark", "kl", "nr", "www", "com"];
+
+    // The words of a text with Danish letters written out, and again with the plain letters some systems use instead.
+    static string[][] Spellings(string? text) => new[] { ("ae", "oe", "aa"), ("a", "o", "a") }.Select(letters =>
+    {
+        var plain = (text ?? "").ToLowerInvariant().Replace("æ", letters.Item1).Replace("ø", letters.Item2).Replace("å", letters.Item3)
+            .Normalize(NormalizationForm.FormD);
+        return Regex.Split(new string(plain.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()),
+            "[^a-z0-9]+").Where(word => word.Any(char.IsLetter)).ToArray();
+    }).ToArray();
+
+    // Whether a posting text names this shop. Null when it names none, only a terminal or payment provider.
+    // Tolerant, since banks cut names off: only the first distinctive word of the shop name has to be found, whole or
+    // at least four letters of it, also written together with the word after it. Towns and second words do not count
+    // on their own, only beside a shortened shop name.
+    public static bool? NamesShop(string? merchant, string text)
+    {
+        var found = false;
+        foreach (var bank in Spellings(text))
+        {
+            var words = bank.Where(word => !Payment.Contains(word)).ToArray();
+            if (words.Length == 0) continue;
+            found = true;
+            foreach (var shop in Spellings(merchant))
+            {
+                var distinct = shop.Where(word => word.Length >= 2 && !General.Contains(word) && !Payment.Contains(word)).ToArray();
+                // A name made of general words only has to be found word for word.
+                if (distinct.Length == 0 ? shop.Any(words.Contains) : words.Any(word => Alike(distinct[0], word))
+                    || Alike(string.Concat(shop), string.Concat(words)) || Shortened(distinct, words)) return true;
+            }
+        }
+        return found ? false : null;
+    }
+
+    // Chains shorten their name and add the branch, as "XYZTESTBY" for a receipt headed "Xyzzy Testby". Three letters
+    // of the name say too little alone, so another word of the receipt's name must follow or stand as its own word.
+    static bool Shortened(string[] shop, string[] words) => shop.Length > 1 && shop[0].Length > 3
+        && words.Any(word => word.Length >= 3 && word.StartsWith(shop[0][..3], StringComparison.Ordinal)
+            && shop.Skip(1).Where(branch => branch.Length >= 4).Any(branch => words.Contains(branch)
+                || Enumerable.Range(3, Math.Max(0, word.Length - 6)).Any(cut => Alike(branch, word[cut..]))));
+
+    static bool Alike(string a, string b) => a == b && (a.Length >= 3 || a.Any(char.IsDigit))
+        || Math.Min(a.Length, b.Length) >= 4 && (a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal));
 
     // All unlinked receipts take part, so one that is not yet accepted still makes a posting ambiguous.
     public static Dictionary<long, long> Match(IReadOnlyList<MatchReceipt> receipts, IReadOnlyList<MatchPosting> postings)

@@ -163,3 +163,16 @@ Plan written before implementation. Baseline 17fb9ff passed all local suites aga
 | Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
 
 `src/Receipt.Tests` covers the folder rules, `src/host.test.mjs` startup with and without a database, `app.live.js` the app with an empty database, `import.live.js` the bank connection and postings, `pipeline.live.js` reading, matching and the folder. `bank.live.js` and its images tested only the removed preview and go with it.
+
+## The bank confirms a total the lines do not add up to
+
+Plan written before implementation. Baseline b735578 passed all local suites. The owner asked that bad item lines must not block the match. All data in tests is synthetic. No new mockup components are used: the receipt shows its total with the existing "Tjek beløb" mark and note. The mockup only shows that mark without a total.
+
+| Behaviour | Test |
+| --- | --- |
+| A picture held only because its lines do not add up becomes a matched receipt when exactly one posting has the amount, 0 to 4 days after the purchase, and its text does not name another shop. It shows the total, keeps "Tjek beløb" and is not read again. | `ConfirmChecks`, `pipeline.live.js` |
+| It stays held when the posting names another shop, when two postings fit, when the posting is 5 days later, or when two receipts claim the posting. | `ConfirmChecks` |
+| A posting that arrives later confirms it on the next round. | `ConfirmChecks` |
+| A removed match is never made again. The total stays, and the owner can match by hand. A second equal posting removes the automatic link but keeps the total. | `ConfirmChecks` |
+| Saving lines that add up removes "Tjek beløb". A dissolved receipt is not accepted again by itself. | `ConfirmChecks` |
+| Shop names are compared tolerantly: the first distinctive word of the shop name may be cut off (four letters or more), written together with the next word, shortened to three letters beside another word of the name (a chain and its branch), spelled with or without Danish letters, and stand beside a terminal or payment provider. A posting text with only a provider neither confirms nor contradicts. A clearly different name blocks. General words and places do not count on their own. | `ConfirmChecks` |

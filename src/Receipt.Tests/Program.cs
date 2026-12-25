@@ -53,6 +53,18 @@ if (browser)
         drive.Files.Add(FakeDrive.Image("b", "Rejsebilag.png", "trip") with { Id = "secret-file-trip", Folder = "trip" });
         return Results.Ok();
     });
+    // A posting that names the shop of picture "b", whose lines do not add up.
+    app.MapPost("/test/shop-posting/{amount:int}/{day:int}", async (int amount, int day) =>
+    {
+        await using var db = Db();
+        var account = await db.Accounts.FirstOrDefaultAsync();
+        if (account == null) db.Add(account = new Account { Name = "Syntetisk konto" });
+        await db.SaveChangesAsync();
+        db.Add(new Posting
+        { AccountId = account.AccountId, Amount = amount, BookingDate = new(2026, 1, day), Description = "PROEVEBAGEREN TESTBY" });
+        await db.SaveChangesAsync();
+        return Results.Ok();
+    });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
     // A long receipt in two overlapping halves beside a complete one.
     app.MapPost("/test/overlap", () =>
@@ -86,6 +98,7 @@ if (browser)
 try
 {
     GroupingChecks.Run();
+    ConfirmChecks.Names();
     PhotoChecks.Run();
     await MigrationCheck.Run();
     await Reset();
@@ -99,6 +112,7 @@ try
     await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
+    await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

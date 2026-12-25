@@ -55,7 +55,8 @@ Matching rules chosen in implementation:
 - Exactly one posting fits the receipt and exactly one unlinked receipt fits the posting, counting receipts that are not yet accepted.
 - A match the owner removed or moved is not made again automatically, for the receipt or for the posting it left (Posting.BlockedReceiptId).
 - The owner can set a match on the same amount and sign, booked from the purchase date up to **7 days** after, from the receipt or from the posting. Moving a posting from another receipt is confirmed first.
-- A receipt whose lines do not add up, and whose total the owner has not typed, has no total for matching.
+- A receipt whose lines do not add up, and whose total the owner has not typed, has no total for matching, with one exception: the bank confirms it.
+- The bank confirms a single photo held only for its lines (or a line without an amount) when the read total and date fit exactly one free posting under the automatic rule, no other receipt claims that posting, and the posting text does not name another shop. It becomes a receipt showing its total, keeps "Tjek beløb" until the lines are saved and add up, and is not read again. The name comparison is tolerant: see ReceiptMatching.NamesShop.
 - Automatic links are judged again whenever matching runs and are withdrawn when they become ambiguous.
 - Values the owner typed win over later readings, including fields the owner emptied.
 - A link the owner made survives reordering, correction and removal of a photo.
