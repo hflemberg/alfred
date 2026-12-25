@@ -11,6 +11,93 @@
 .filters>input,.filters>select,.ranges input{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px}
 .filters input{flex:1;min-width:0}
 #bank{font-variant-numeric:tabular-nums}
+/* Kalender-udkast 2 */
+main:has(#kalender:not([hidden])){max-width:none;padding-inline:clamp(12px,3vw,36px)}
+main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))>#demo{display:none}
+#kalender{--cal-line:#dce5f2;--cal-accent:#285dc3;--cal-muted:#536988;--cal-today:#edf4ff;--cal-hour:38px;min-width:0}
+#kalender .cal-toolbar,#kalender .cal-controls,#kalender .cal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#kalender .cal-toolbar{justify-content:space-between;margin:9px 0 14px;gap:12px}
+#kalender .cal-toolbar h2{font-size:clamp(17px,2.4vw,27px);text-transform:capitalize}
+#kalender .cal-controls button,#kalender .cal-actions button{background:#e2ebfb;border-radius:8px;min-height:40px}
+#kalender .cal-controls button:hover,#kalender .cal-actions button:hover{background:#173978;color:white}
+#kalender button.cal-primary{background:var(--cal-accent);color:white}
+#kalender button.cal-danger{color:#a12722}
+#kalender button.cal-danger:hover{background:#a12722;color:white}
+#kalender :focus-visible{outline:2px solid var(--cal-accent);outline-offset:-2px}
+#kalender .cal-surface{background:white;border:1px solid var(--cal-line);border-radius:11px;overflow:hidden}
+#kalender .cal-layout{display:grid;grid-template-columns:212px minmax(0,1fr);align-items:start;gap:12px}
+#kalender .cal-list{padding:10px 12px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list summary{font-weight:600;line-height:30px}
+#kalender .cal-list-group{display:grid;gap:4px;padding-block:6px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list-title{font-size:12px;font-weight:650;color:var(--cal-muted)}
+#kalender .cal-list-row{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:4px 6px}
+#kalender .cal-list-row label{min-height:32px;overflow-wrap:anywhere}
+#kalender .cal-list-row input{accent-color:var(--calendar-ink);flex:none}
+#kalender .cal-list-row select{min-height:32px;padding:3px 2px;font-size:11px;border-left:4px solid var(--calendar-ink);background:var(--calendar-fill)}
+#kalender .cal-list-row small{grid-column:1/-1;color:var(--cal-muted);font-size:11px;margin:-5px 0 2px 6px}
+#kalender .cal-time-scroll{max-height:max(510px,calc(100dvh - 235px));overflow:auto}
+#kalender .cal-time-grid{display:grid;grid-template-columns:52px repeat(var(--cal-days),minmax(0,1fr))}
+#kalender .cal-time-head{display:grid;grid-template-columns:subgrid;grid-column:1/-1;position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-time-head>*{min-width:0;padding:7px;border-right:1px solid var(--cal-line)}
+#kalender .cal-day-name{text-align:center}
+#kalender .cal-day-name button{margin:auto;min-height:38px}
+#kalender .cal-hours,#kalender .cal-track{height:calc(var(--cal-hour) * 24)}
+#kalender .cal-hours{display:grid;grid-template-rows:repeat(24,var(--cal-hour));text-align:center}
+#kalender .cal-track{position:relative;border-left:1px solid var(--cal-line);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--cal-hour) - 1px),var(--cal-line) calc(var(--cal-hour) - 1px) var(--cal-hour))}
+#kalender .cal-today{background-color:var(--cal-today)}
+#kalender .cal-event{display:block;width:100%;margin:2px 0;text-align:left;padding:4px 6px;border-radius:5px;border-left:3px solid var(--event-ink,#285dc3);background:var(--event-fill,#e2edff);color:#142c52;font-size:12px;line-height:1.28;overflow-wrap:anywhere}
+#kalender .cal-event:hover{background:#173978;color:white}
+#kalender .cal-track .cal-event{position:absolute;overflow:auto;margin:0}
+#kalender .cal-event span{display:block;font-weight:450}
+#kalender .cal-mobile{display:none}
+#kalender .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#kalender .cal-weekday{padding:9px 3px;text-align:center;color:var(--cal-muted);font-size:12px;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-cell{min-width:0;min-height:100px;border-right:1px solid var(--cal-line);border-bottom:1px solid var(--cal-line);padding:4px}
+#kalender .cal-cell>button:first-child{min-height:34px;padding:4px 8px;border-radius:6px}
+#kalender .cal-outside{background:#f7f9fd;color:var(--cal-muted)}
+#kalender .cal-dot{display:none}
+#kalender .cal-agenda{border-top:1px solid var(--cal-line);padding:10px 12px}
+#kalender .cal-agenda h3,#kalender .cal-year h3{margin:0;font-size:15px}
+#kalender .cal-agenda .cal-event{min-height:40px}
+#kalender .cal-year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px}
+#kalender .cal-year-month{border:1px solid var(--cal-line);padding:6px;border-radius:8px;min-width:0}
+#kalender .cal-year-month h3 button{padding:6px;text-transform:capitalize}
+#kalender .cal-mini-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;font-size:11px}
+#kalender .cal-mini-month button{justify-content:center;min-height:27px;padding:0;border-radius:4px;font-size:11px}
+#kalender .cal-marked{font-weight:750;color:#164796;text-decoration:underline;text-underline-offset:2px}
+#kalender dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;background:white;border:1px solid var(--cal-line);border-radius:13px;padding:0}
+#kalender dialog::backdrop{background:#11294e88}
+#kalender .cal-dialog-body{padding:16px;display:grid;gap:12px}
+#kalender .cal-dialog-head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+#kalender .cal-dialog-head h2,#kalender dd{overflow-wrap:anywhere}
+#kalender form,#kalender .cal-fields{display:grid;gap:10px}
+#kalender .cal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#kalender label{display:grid;gap:4px;font-size:13px;font-weight:600;min-width:0}
+#kalender .cal-check{display:flex;align-items:center;gap:8px;min-height:30px}
+#kalender input:not([type=checkbox]),#kalender select,#kalender textarea{width:100%;min-width:0;min-height:40px;padding:6px 8px;border:1px solid #c8d6ea;border-radius:6px;background:#f5f8fe;color:#142c52;font:inherit}
+#kalender .cal-controls select{width:auto;font-size:13px}
+#kalender textarea{resize:vertical}
+#kalender details{margin:0}
+#kalender summary{line-height:32px}
+#kalender dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:14px}
+#kalender dt{color:var(--cal-muted)}
+#kalender dd{margin:0;white-space:pre-wrap}
+#kalender [role=alert]{color:#a12722}
+#kalender [hidden]{display:none}
+@media(max-width:850px){#kalender .cal-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:870px){#kalender .cal-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:670px){
+ #kalender .cal-time-scroll{display:none}
+ #kalender .cal-mobile{display:block}
+ #kalender .cal-month .cal-event{display:none}
+ #kalender .cal-cell{min-height:54px;padding:1px}
+ #kalender .cal-cell>button:first-child{width:100%;justify-content:center;padding:0}
+ #kalender .cal-dot{display:block;width:5px;height:5px;margin:2px auto;border-radius:50%;background:var(--cal-accent)}
+ #kalender .cal-year{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:5px}
+ #kalender dialog{inset-inline-start:66px;width:calc(100vw - 90px)}
+}
+@media(max-width:390px){#kalender .cal-fields{grid-template-columns:1fr}}
+/* Slut Kalender-udkast 2 */
 .ledger h2{margin:0}
 #filter-box,#receipts #receipt-filters{padding-block:8px}
 .filter-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
@@ -418,6 +505,33 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <main>
 <div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Alex</h1></div><small id="city">København</small>
 <button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
+<!-- Kalender-udkast 2 -->
+<div id="kalender" hidden aria-label="Kalender">
+ <small>Kalender-udkast 2 · Fiktive aftaler</small>
+ <div class="cal-toolbar">
+  <h2 id="cal-period" aria-live="polite"></h2>
+  <div class="cal-controls">
+   <button type="button" aria-label="Forrige periode" id="cal-prev">‹</button>
+   <button type="button" aria-label="Næste periode" id="cal-next">›</button>
+   <button type="button" id="cal-today">I dag</button>
+   <select aria-label="Visning" id="cal-view">
+    <option value="day">Dag</option><option value="work">Arbejdsuge</option>
+    <option value="week" selected>Uge</option><option value="month">Måned</option><option value="year">År</option>
+   </select>
+   <button type="button" class="cal-primary" id="cal-add">Ny aftale</button>
+  </div>
+ </div>
+ <div class="cal-layout">
+  <details id="cal-list" class="cal-surface cal-list">
+   <summary>Kalenderliste</summary>
+   <div id="cal-calendars" role="group" aria-label="Kalenderliste"></div>
+  </details>
+  <div id="cal-board" class="cal-surface"></div>
+ </div>
+ <p id="cal-status" role="status"></p>
+ <dialog id="cal-dialog" aria-labelledby="cal-dialog-title"></dialog>
+</div>
+<!-- Slut Kalender-udkast 2 -->
 <section>
 <article>
 <div class="row"><h2>Dagens aftaler</h2><button>Kalender ↗</button></div>
@@ -655,7 +769,9 @@ function show(n){
  document.querySelector('#city').hidden=n===2||n>=5;
  document.querySelector('#sync').hidden=n!==2;
  if(n===2)openAccount(0);
- document.querySelector('section').hidden=n===2||n>=5;
+ document.querySelector('section').hidden=n===1||n===2||n>=5;
+ document.querySelector('#kalender').hidden=n!==1;
+ if(n===1)document.querySelector('#kalender').dispatchEvent(new Event('kalender:show'));
  document.querySelector('#receipts').hidden=n!==5;
  document.querySelector('#settings').hidden=n!==6;
  if(n===5){receiptBox.open(false);showReceipts()}
@@ -2371,4 +2487,619 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 })();
 </script>
 <!-- Bil: end -->
+<!-- Kalender-udkast 2 -->
+<script>
+(() => {
+ const root = document.querySelector('#kalender')
+ const find = id => root.querySelector('#cal-' + id)
+ const [view, period, board, dialog, status] = ['view','period','board','dialog','status'].map(find)
+ const format = (day, options) => new Intl.DateTimeFormat('da-DK', {timeZone:'UTC', ...options}).format(day)
+ const fullDate = day => format(day, {dateStyle:'full'})
+ const monthName = day => format(day, {month:'long',year:'numeric'})
+ const dayNumber = day => day.getUTCDate()
+ const date = (year, month, day = 1) => new Date(Date.UTC(year, month, day))
+ const parse = key => new Date(key + 'T00:00:00Z')
+ const key = day => day.toISOString().slice(0,10)
+ const shift = (day, days) => date(day.getUTCFullYear(), day.getUTCMonth(), dayNumber(day) + days)
+ const difference = (first, last) => Math.round((last - first) / 86400000)
+ const weekday = day => (day.getUTCDay() + 6) % 7
+ const monday = day => shift(day, -weekday(day))
+ const weekNumber = start => {
+  const thursday = shift(start, 3)
+  return Math.floor(difference(monday(date(thursday.getUTCFullYear(),0,4)), start) / 7) + 1
+ }
+ const today = () => parse(new Intl.DateTimeFormat('sv-SE', {
+  dateStyle:'short',timeZone:'Europe/Copenhagen'
+ }).format(new Date()))
+ const daysFrom = (start, count) => Array.from({length:count}, (_, index) => shift(start,index))
+ const weekdays = ['Man','Tir','Ons','Tor','Fre','Lør','Søn']
+ const options = {
+  repeat:{none:'Gentages ikke',daily:'Dagligt',weekdays:'På hverdage',weekly:'Ugentligt',monthly:'Månedligt',yearly:'Årligt'},
+  color:{blue:'Blå',green:'Grøn',purple:'Lilla',orange:'Orange',teal:'Turkis',rose:'Rosa'},
+  availability:{busy:'Optaget',free:'Ledig'},
+  visibility:{default:'Standard',public:'Offentlig',private:'Privat'},
+  notify:{default:'Kalenderens standard',popup:'Notifikation',email:'E-mail',none:'Ingen'},
+  eventStatus:{confirmed:'Bekræftet',tentative:'Foreløbig'},
+  scope:{one:'Denne aftale',following:'Denne og de følgende',all:'Alle aftaler i serien'}
+ }
+ const colors = {
+  blue:['#285dc3','#e2edff'],green:['#1f755a','#dcf2e7'],
+  purple:['#6d4ba1','#eee5fb'],orange:['#a45720','#fbeadc'],
+  teal:['#167a86','#ddf3f5'],rose:['#a94262','#f9e3ea']
+ }
+ const calendarGroups = {
+  Egne:{personal:{name:'Privat',color:'blue',writable:true},work:{name:'Arbejde',color:'purple',writable:true}},
+  Delte:{shared:{name:'Fælles',color:'green',writable:true},club:{name:'Forening',color:'teal',writable:false}},
+  Abonnementer:{culture:{name:'Kulturprogram',color:'rose',writable:false}},
+  Helligdage:{holidays:{name:'Danske helligdage',color:'orange',writable:false}}
+ }
+ const calendars = Object.assign({},...Object.values(calendarGroups))
+ const writableCalendars = Object.fromEntries(Object.entries(calendars)
+  .filter(([,calendar]) => calendar.writable).map(([id,calendar]) => [id,calendar.name]))
+ const hiddenCalendars = new Set()
+ const defaults = {
+  title:'',allDay:false,startTime:'09:00',endTime:'10:00',zone:'Europe/Copenhagen',
+  repeat:'none',until:'',calendar:'personal',color:'',availability:'busy',visibility:'default',
+  notify:'default',minutes:10,eventStatus:'confirmed',guests:'',optional:'',location:'',
+  description:'',guestInvite:true,guestList:true,guestEdit:false
+ }
+ let selected = today()
+ let returnFocus
+ const series = []
+ const addSeries = (event, cutoff = '', exceptions = new Map()) => {
+  series.push({event,cutoff,exceptions})
+ }
+ const demoMonday = monday(selected)
+ function seed(offset, title, startTime, endTime, fields = {}) {
+  const day = key(shift(demoMonday,offset))
+  addSeries({...defaults,start:day,end:day,title,startTime,endTime,...fields})
+ }
+ seed(0,'Planlægning af ugen','09:00','10:00',{repeat:'weekly',calendar:'work',location:'Møderum Nord'})
+ seed(1,'Designgennemgang','13:00','14:30',{calendar:'work',color:'purple',guests:'demo@example.test'})
+ seed(2,'Frokost i parken','12:00','13:00',{calendar:'shared'})
+ seed(3,'Bibliotek','16:00','17:00',{color:'purple'})
+ seed(4,'Fri','09:00','10:00',{allDay:true,color:'orange',availability:'free'})
+ seed(5,'Brætspil','11:30','13:00',{calendar:'club'})
+ seed(7,'Aflever materialer','10:00','11:00',{color:'orange'})
+ seed(6,'Filmklub','17:30','19:00',{calendar:'culture'})
+ seed(4,'Eksempel på helligdag','09:00','10:00',{calendar:'holidays',allDay:true,availability:'free'})
+
+ function matches(event, day) {
+  const start = parse(event.start)
+  const elapsed = difference(start,day)
+  if (elapsed < 0 || (event.until && key(day) > event.until)) return false
+  switch (event.repeat) {
+   case 'daily': return true
+   case 'weekdays': return elapsed === 0 || weekday(day) < 5
+   case 'weekly': return elapsed % 7 === 0
+   case 'monthly': return dayNumber(day) === dayNumber(start)
+   case 'yearly': return dayNumber(day) === dayNumber(start) && day.getUTCMonth() === start.getUTCMonth()
+   default: return elapsed === 0
+  }
+ }
+ function occurrences(start, count) {
+  const last = shift(start,count - 1)
+  const result = []
+  for (const group of series) {
+   const base = group.event
+   const duration = difference(parse(base.start),parse(base.end))
+   for (let day = shift(start,-duration); day <= last; day = shift(day,1)) {
+    const original = key(day)
+    if ((group.cutoff && original >= group.cutoff) || group.exceptions.has(original) || !matches(base,day)) continue
+    result.push({group,original,event:{...base,start:original,end:key(shift(day,duration))}})
+   }
+   for (const [original,event] of group.exceptions) {
+    if (event && (!group.cutoff || original < group.cutoff) && event.end >= key(start) && event.start <= key(last)) {
+     result.push({group,original,event})
+    }
+   }
+  }
+  return result.filter(({event}) => !hiddenCalendars.has(event.calendar)).sort((a,b) => Number(b.event.allDay) - Number(a.event.allDay) ||
+   a.event.start.localeCompare(b.event.start) || a.event.startTime.localeCompare(b.event.startTime))
+ }
+ function onDay(items, day) {
+  const value = key(day)
+  return items.filter(({event}) => event.start <= value && (value < event.end ||
+   (value === event.end && (event.allDay || event.endTime !== '00:00'))))
+ }
+
+ function node(tag, className = '', value = '') {
+  const element = document.createElement(tag)
+  element.className = className
+  element.textContent = value
+  return element
+ }
+ function button(label, run, className = '', accessibleName) {
+  const control = node('button',className,label)
+  control.type = 'button'
+  if (accessibleName) control.setAttribute('aria-label',accessibleName)
+  control.onclick = run
+  return control
+ }
+ function renderCalendarList() {
+  for (const [heading,group] of Object.entries(calendarGroups)) {
+   const section = node('div','cal-list-group')
+   section.append(node('p','cal-list-title',heading))
+   for (const [id,calendar] of Object.entries(group)) {
+    const row = node('div','cal-list-row')
+    const toggle = field(calendar.name,id,'checkbox',{[id]:true})
+    toggle.firstChild.onchange = () => {
+     if (toggle.firstChild.checked) hiddenCalendars.delete(id)
+     else hiddenCalendars.add(id)
+     render()
+    }
+    const colorField = field('Farve for ' + calendar.name,'color','select',calendar,options.color)
+    const color = colorField.querySelector('select')
+    const applyColor = () => {
+     const [ink,fill] = colors[calendar.color]
+     row.style.setProperty('--calendar-ink',ink)
+     row.style.setProperty('--calendar-fill',fill)
+    }
+    color.onchange = () => {
+     calendar.color = color.value
+     applyColor()
+     render()
+    }
+    applyColor()
+    row.append(toggle,color)
+    if (!calendar.writable) row.append(node('small','','Skrivebeskyttet'))
+    section.append(row)
+   }
+   find('calendars').append(section)
+  }
+ }
+ function openDay(day, mode = 'day') {
+  selected = day
+  view.value = mode
+  render()
+ }
+ function markToday(element, day) {
+  if (key(day) === key(today())) element.classList.add('cal-today')
+ }
+ function timeLabel(event, day) {
+  if (event.allDay) return 'Hele dagen'
+  return (key(day) === event.start ? event.startTime : '00:00') + '–' +
+   (key(day) === event.end ? event.endTime : '24:00')
+ }
+ function eventButton(item, day) {
+  const {event} = item
+  const time = timeLabel(event,day)
+  const control = button('', () => readEvent(item,control), 'cal-event',time + ' · ' + event.title)
+  const [ink,fill] = colors[event.color || calendars[event.calendar].color]
+  control.style.setProperty('--event-ink',ink)
+  control.style.setProperty('--event-fill',fill)
+  control.title = time + ' · ' + event.title
+  if (!event.allDay) control.append(node('span','',time))
+  control.append(event.title)
+  return control
+ }
+ function agenda(day, items, month = false) {
+  const panel = node('div','cal-agenda')
+  markToday(panel,day)
+  panel.append(node('h3','',fullDate(day)))
+  if (!items.length) panel.append(node('small','','Ingen aftaler'))
+  for (const item of items) panel.append(eventButton(item,day))
+  if (month) panel.append(button('Vis valgt dag', () => openDay(day)))
+  return panel
+ }
+ function timeBoard(days, items) {
+  const scroll = node('div','cal-time-scroll')
+  scroll.tabIndex = 0
+  scroll.setAttribute('role','region')
+  scroll.setAttribute('aria-label','Tidsplan')
+  const grid = node('div','cal-time-grid')
+  grid.style.setProperty('--cal-days',days.length)
+  const head = node('div','cal-time-head')
+  head.append(node('small','','Hele dagen'))
+  const ruler = node('div','cal-hours')
+  for (let hour = 0; hour < 24; hour++) ruler.append(node('small','',String(hour).padStart(2,'0') + ':00'))
+  grid.append(head,ruler)
+  const mobile = node('div','cal-mobile')
+  const minutes = value => Number(value.slice(0,2)) * 60 + Number(value.slice(3))
+  for (const day of days) {
+   const daily = onDay(items,day)
+   const name = node('div','cal-day-name')
+   markToday(name,day)
+   name.append(button(format(day,{weekday:'short',day:'numeric'}), () => openDay(day), '',fullDate(day)))
+   for (const item of daily.filter(({event}) => event.allDay)) name.append(eventButton(item,day))
+   head.append(name)
+   const track = node('div','cal-track')
+   markToday(track,day)
+   const lanes = []
+   const blocks = []
+   for (const item of daily.filter(({event}) => !event.allDay)) {
+    const [from,to] = timeLabel(item.event,day).split('–').map(minutes)
+    blocks.push({item,from,to:Math.min(1440,Math.max(to,from+50))})
+   }
+   blocks.sort((a,b) => a.from - b.from)
+   const finishCluster = cluster => {
+    for (const {item, from, to, lane} of cluster) {
+     const chip = eventButton(item,day)
+     chip.style.top = (from / 14.4) + '%'
+     chip.style.height = ((to - from) / 14.4) + '%'
+     chip.style.left = (100 * lane / lanes.length) + '%'
+     chip.style.width = (100 / lanes.length) + '%'
+     track.append(chip)
+    }
+   }
+   let cluster = [], clusterEnd = 0
+   for (const block of blocks) {
+    if (block.from >= clusterEnd && cluster.length) {
+     finishCluster(cluster)
+     cluster = []
+     lanes.length = 0
+    }
+    const free = lanes.findIndex(end => end <= block.from)
+    block.lane = free < 0 ? lanes.length : free
+    lanes[block.lane] = block.to
+    clusterEnd = Math.max(clusterEnd,block.to)
+    cluster.push(block)
+   }
+   if (cluster.length) finishCluster(cluster)
+   grid.append(track)
+   mobile.append(agenda(day,daily))
+  }
+  scroll.append(grid)
+  board.replaceChildren(scroll,mobile)
+  scroll.scrollTop = 8 * 38
+ }
+ function renderMonth(year, month) {
+  const first = date(year,month)
+  const start = monday(first)
+  const count = Math.ceil((weekday(first) + dayNumber(date(year,month+1,0))) / 7) * 7
+  const items = occurrences(start,count)
+  const grid = node('div','cal-month')
+  weekdays.forEach(name => grid.append(node('small','cal-weekday',name)))
+  for (const day of daysFrom(start,count)) {
+   const cell = node('div','cal-cell')
+   if (day.getUTCMonth() !== month) cell.classList.add('cal-outside')
+   markToday(cell,day)
+   const pick = button(String(dayNumber(day)), () => {
+    openDay(day,'month')
+    board.querySelector('button[aria-pressed=true]')?.focus()
+   },'',fullDate(day))
+   pick.setAttribute('aria-pressed',String(key(day) === key(selected)))
+   cell.append(pick)
+   const actual = onDay(items,day)
+   if (actual.length) {
+    const dot = node('span','cal-dot')
+    dot.setAttribute('aria-hidden','true')
+    cell.append(dot)
+    pick.setAttribute('aria-description',actual.length + ' aftaler')
+    actual.slice(0,2).forEach(item => cell.append(eventButton(item,day)))
+    if (actual.length > 2) cell.append(node('small','','+' + (actual.length - 2)))
+   }
+   grid.append(cell)
+  }
+  board.replaceChildren(grid,agenda(selected,onDay(items,selected),true))
+ }
+ function renderYear(year) {
+  const items = occurrences(date(year,0),difference(date(year,0),date(year+1,0)))
+  const grid = node('div','cal-year')
+  for (let month = 0; month < 12; month++) {
+   const first = date(year,month)
+   const card = node('div','cal-year-month')
+   const title = node('h3')
+   title.append(button(monthName(first), () => openDay(date(year,month), 'month')))
+   const mini = node('div','cal-mini-month')
+   weekdays.forEach(name => mini.append(node('span','',name[0])))
+   for (let pad = 0; pad < weekday(first); pad++) mini.append(node('span'))
+   for (const day of daysFrom(first,dayNumber(date(year,month+1,0)))) {
+    const count = onDay(items,day).length
+    const control = button(String(dayNumber(day)), () => openDay(day), count ? 'cal-marked' : '', fullDate(day))
+    markToday(control,day)
+    if (count) control.setAttribute('aria-description',count + ' aftaler')
+    mini.append(control)
+   }
+   card.append(title,mini)
+   grid.append(card)
+  }
+  board.replaceChildren(grid)
+ }
+ function render() {
+  const year = selected.getUTCFullYear(), month = selected.getUTCMonth()
+  if (view.value === 'year') {
+   period.textContent = year
+   renderYear(year)
+  } else if (view.value === 'month') {
+   period.textContent = monthName(selected)
+   renderMonth(year,month)
+  } else {
+   const dayMode = view.value === 'day'
+   const start = dayMode ? selected : monday(selected)
+   const count = dayMode ? 1 : view.value === 'work' ? 5 : 7
+   const end = shift(start,count - 1)
+   const short = day => format(day,{day:'numeric',month:'short'})
+   period.textContent = dayMode ? fullDate(selected) : 'Uge ' + weekNumber(start) + ' · ' + short(start) + ' – ' + short(end) + ' ' + end.getUTCFullYear()
+   timeBoard(daysFrom(start,count),occurrences(start,count))
+  }
+ }
+ function navigate(step) {
+  if (view.value === 'month') selected = date(selected.getUTCFullYear(),selected.getUTCMonth()+step)
+  else if (view.value === 'year') selected = date(selected.getUTCFullYear()+step,selected.getUTCMonth())
+  else selected = shift(selected,step * (view.value === 'day' ? 1 : 7))
+  render()
+ }
+
+ function shell(title, close = () => dialog.close()) {
+  const body = node('div','cal-dialog-body')
+  const head = node('div','cal-dialog-head')
+  const heading = node('h2','',title)
+  heading.id = 'cal-dialog-title'
+  head.append(heading,button('Luk',close))
+  body.append(head)
+  dialog.replaceChildren(body)
+  if (!dialog.open) dialog.showModal()
+  return body
+ }
+ dialog.addEventListener('close', () => {
+  const target = returnFocus?.isConnected ? returnFocus : find('add')
+  target.focus()
+ })
+ function scopeField(values) {
+  return field('Omfang','scope','select',values,options.scope)
+ }
+ function field(label, name, type, values, choices) {
+  const tag = node('label',type === 'checkbox' ? 'cal-check' : '')
+  const control = node(type === 'textarea' || type === 'select' ? type : 'input')
+  control.name = name
+  if (type === 'select') {
+   control.setAttribute('aria-label',label)
+   for (const [value,text] of Object.entries(choices)) {
+    const option = node('option','',text)
+    option.value = value
+    control.append(option)
+   }
+  } else if (type !== 'textarea') control.type = type
+  if (type === 'checkbox') {
+   control.checked = values[name]
+   tag.append(control,label)
+  } else {
+   control.value = values[name] ?? ''
+   tag.append(label,control)
+  }
+  return tag
+ }
+ function readEvent(item, opener) {
+  if (opener) returnFocus = opener
+  const {event, group} = item
+  const calendar = calendars[event.calendar]
+  const body = shell(event.title)
+  const labels = (name) => options[name][event[name]]
+  const timing = prefix => fullDate(parse(event[prefix])) + (event.allDay ? '' : ' · ' + event[prefix + 'Time'])
+  const fields = [
+   ['Start',timing('start')],['Slut',timing('end')],['Tid',event.allDay ? 'Hele dagen' : event.zone],
+   ['Gentagelse',options.repeat[group.event.repeat] + (group.event.until ? ' · til ' + fullDate(parse(group.event.until)) : '')],
+   ['Kalender',calendar.name],['Farve',options.color[event.color || calendar.color]],['Vis som',labels('availability')],
+   ['Synlighed',labels('visibility')],['Status',labels('eventStatus')],['Sted',event.location],
+   ['Gæster',event.guests],['Valgfrie gæster',event.optional],
+   ['Påmindelse',labels('notify') + (['popup','email'].includes(event.notify) ? ' · ' + event.minutes + ' min. før' : '')],
+   ['Beskrivelse',event.description]
+  ]
+  if (event.guests || event.optional) {
+   const rights = [event.guestEdit && 'redigere aftalen',event.guestInvite && 'invitere andre',event.guestList && 'se gæstelisten'].filter(Boolean)
+   fields.push(['Gæster må',rights.length ? rights.join(', ') : 'Ingen gæsterettigheder'])
+  }
+  const details = node('dl')
+  for (const [label,value] of fields) {
+   if (value) details.append(node('dt','',label),node('dd','',value))
+  }
+  body.append(details)
+  if (calendar.writable) {
+   const actions = node('div','cal-actions')
+   const edit = button('Rediger', () => editor(item), 'cal-primary')
+   actions.append(edit,button('Slet',() => confirmDelete(item),'cal-danger'))
+   body.append(actions)
+   edit.focus()
+  } else {
+   body.append(node('p','','Skrivebeskyttet kalender'))
+   body.querySelector('button').focus()
+  }
+ }
+ const hasGuests = event => Boolean(event?.guests || event?.optional)
+ function affectedGuests(item, scope) {
+  if (hasGuests(item?.event)) return true
+  if (!item || !['all','following'].includes(scope)) return false
+  const {group,original} = item
+  return hasGuests(group.event) || [...group.exceptions].some(([day,event]) =>
+   (!group.cutoff || day < group.cutoff) && (scope === 'all' || day >= original) && hasGuests(event))
+ }
+ function confirmDelete(item) {
+  if (!calendars[item.event.calendar].writable) return
+  const body = shell('Slet aftale?')
+  const form = node('form')
+  form.append(node('p','',item.event.title))
+  if (item.group.event.repeat !== 'none') form.append(scopeField({scope:'one'}))
+  const question = node('p','','Vil du sende aflysningen til gæsterne?')
+  const scope = () => form.elements.namedItem('scope')?.value
+  const remove = (notice = '') => {
+   changeSeries(item,null,scope())
+   complete('Aftalen er slettet.' + notice)
+  }
+  const actions = node('div','cal-actions')
+  const confirm = button('Bekræft sletning',() => remove(),'cal-danger')
+  const send = button('Slet og send',() => remove(' Aflysningen ville blive sendt.'),'cal-danger')
+  const skip = button('Slet uden at sende',() => remove(' Aflysningen ville ikke blive sendt.'))
+  const cancel = button('Annuller',() => readEvent(item))
+  actions.append(confirm,send,skip,cancel)
+  form.append(question,actions)
+  function updatePrompt() {
+   const guests = affectedGuests(item,scope())
+   question.hidden = send.hidden = skip.hidden = !guests
+   confirm.hidden = guests
+  }
+  form.onchange = updatePrompt
+  updatePrompt()
+  body.append(form)
+  cancel.focus()
+ }
+ function confirmSave(body, saveButton, editing, save) {
+  const label = editing ? 'Opdateringen' : 'Invitationer'
+  function cancel() {
+   dialog.oncancel = null
+   dialog.replaceChildren(body)
+   saveButton.focus()
+  }
+  function proceed(send) {
+   dialog.oncancel = null
+   save(' ' + label + (send ? ' ville blive sendt.' : ' ville ikke blive sendt.'))
+  }
+  const prompt = shell(editing ? 'Send opdatering?' : 'Send invitationer?',cancel)
+  dialog.oncancel = event => {
+   event.preventDefault()
+   cancel()
+  }
+  const actions = node('div','cal-actions')
+  const back = button('Annuller',cancel)
+  actions.append(button('Send',() => proceed(true),'cal-primary'),button('Send ikke',() => proceed(false)),back)
+  prompt.append(node('p','',editing ? 'Vil du sende opdateringen til gæsterne?' : 'Vil du sende invitationer til gæsterne?'),actions)
+  back.focus()
+ }
+ function editor(item) {
+  if (item && !calendars[item.event.calendar].writable) return
+  const day = view.value === 'work' && weekday(selected) > 4 ? monday(selected) : selected
+  const values = item ? {...item.event,scope:'one'} : {...defaults,start:key(day),end:key(day)}
+  const body = shell(item ? 'Rediger aftale' : 'Ny aftale')
+  const form = node('form')
+  const control = name => form.elements.namedItem(name)
+  const add = (label,name,type = 'text') => field(label,name,type,values,options[name])
+  const group = (...fields) => {
+   const row = node('div','cal-fields')
+   row.append(...fields)
+   return row
+  }
+  const temporal = group(add('Startdato','start','date'),add('Slutdato','end','date'),
+   add('Starttid','startTime','time'),add('Sluttid','endTime','time'))
+  const zone = add('Tidszone','zone')
+  const until = add('Gentag til og med','until','date')
+  const repeat = add('Gentagelse','repeat','select')
+  const recurring = item && item.group.event.repeat !== 'none'
+  form.append(add('Titel','title'),add('Hele dagen','allDay','checkbox'),temporal,zone)
+  if (recurring) form.append(scopeField(values))
+  form.append(group(repeat,until),group(field('Kalender','calendar','select',values,writableCalendars),
+   field('Farve','color','select',values,{'':'Kalenderens farve',...options.color})),
+   add('Sted','location'),add('Beskrivelse','description','textarea'))
+  const more = node('details')
+  const minutes = add('Minutter før','minutes','number')
+  more.append(node('summary','','Gæster og flere indstillinger'),
+   add('Gæster','guests'),add('Valgfrie gæster','optional'),
+   group(add('Påmindelse','notify','select'),minutes),
+   group(add('Vis som','availability','select'),add('Synlighed','visibility','select'),
+    add('Status','eventStatus','select')),
+   add('Gæster må invitere andre','guestInvite','checkbox'),
+   add('Gæster må se gæstelisten','guestList','checkbox'),
+   add('Gæster må redigere aftalen','guestEdit','checkbox'))
+  const error = node('p')
+  error.setAttribute('role','alert')
+  const actions = node('div','cal-actions')
+  const saveButton = node('button','cal-primary','Gem')
+  actions.append(saveButton,button('Annuller',() => item ? readEvent(item) : dialog.close()))
+  form.append(more,error,actions)
+  body.append(form)
+  for (const name of ['title','start','end']) control(name).required = true
+  control('minutes').min = 0
+  control('minutes').max = 40320
+  control('guests').placeholder = 'Adskil e-mailadresser med komma'
+  control('optional').placeholder = 'Adskil e-mailadresser med komma'
+  control('start').onchange = () => {
+   if (control('end').value < control('start').value) control('end').value = control('start').value
+  }
+  function updateFields() {
+   const timed = !control('allDay').checked
+   for (const name of ['startTime','endTime','zone']) {
+    control(name).closest('label').hidden = !timed
+    control(name).required = timed
+   }
+   const seriesEdit = !recurring || control('scope').value !== 'one'
+   repeat.hidden = !seriesEdit
+   until.hidden = !seriesEdit || control('repeat').value === 'none'
+   minutes.hidden = !['popup','email'].includes(control('notify').value)
+   control('minutes').required = !minutes.hidden
+  }
+  form.addEventListener('change',updateFields)
+  updateFields()
+  form.onsubmit = submission => {
+   submission.preventDefault()
+   const fields = Object.fromEntries(new FormData(form))
+   const {scope,...event} = fields
+   for (const name of ['allDay','guestInvite','guestList','guestEdit']) event[name] = control(name).checked
+   for (const name of ['title','zone','guests','optional','location','description']) event[name] = event[name].trim()
+   if (event.repeat === 'none') event.until = ''
+   if (!event.title || (!event.allDay && !event.zone)) {
+    error.textContent = 'Udfyld titel og tidszone.'
+    return
+   }
+   if (event.end < event.start || (!event.allDay && event.end === event.start && event.endTime <= event.startTime)) {
+    error.textContent = 'Slut skal ligge efter start.'
+    return
+   }
+   if ((!recurring || scope !== 'one') && event.until && event.until < event.start) {
+    error.textContent = 'Gentagelsen kan ikke slutte før startdatoen.'
+    return
+   }
+   if ([event.guests,event.optional].flatMap(list => list.split(',')).some(email => email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+    more.open = true
+    error.textContent = 'Angiv gyldige e-mailadresser adskilt af komma.'
+    return
+   }
+   function save(notice = '') {
+    if (item) changeSeries(item,event,scope)
+    else addSeries(event)
+    selected = parse(event.start)
+    const message = item ? 'Ændringerne er gemt.' : 'Aftalen er oprettet.'
+    complete(message + (hiddenCalendars.has(event.calendar) ? ' Kalenderen er skjult.' : '') + notice)
+   }
+   if (hasGuests(event) || affectedGuests(item,scope)) confirmSave(body,saveButton,Boolean(item),save)
+   else save()
+  }
+  control('title').focus()
+ }
+ function changeSeries(item, replacement, scope) {
+  const {group,original} = item
+  if (group.event.repeat === 'none') {
+   if (replacement) group.event = replacement
+   else series.splice(series.indexOf(group),1)
+  } else if (scope === 'one') {
+   group.exceptions.set(original,replacement)
+  } else if (scope === 'following') {
+   const cutoff = group.cutoff
+   const following = new Map([...group.exceptions].filter(([day]) => day > original))
+   group.cutoff = original
+   if (replacement) {
+    const samePattern = group.event.repeat === replacement.repeat && replacement.start === original
+    addSeries(replacement,cutoff,samePattern ? following : new Map())
+   }
+  } else if (replacement) {
+   const offset = difference(parse(original),parse(replacement.start))
+   const start = shift(parse(group.event.start),offset)
+   const duration = difference(parse(replacement.start),parse(replacement.end))
+   if (offset || group.event.repeat !== replacement.repeat) group.exceptions.clear()
+   if (offset && group.cutoff) group.cutoff = key(shift(parse(group.cutoff),offset))
+   group.event = {...replacement,start:key(start),end:key(shift(start,duration))}
+   if (replacement.repeat === 'none') group.exceptions.clear()
+  } else {
+   series.splice(series.indexOf(group),1)
+  }
+ }
+ function complete(message) {
+  render()
+  dialog.close()
+  status.textContent = message
+ }
+ root.addEventListener('kalender:show',render)
+ renderCalendarList()
+ const wideLayout = matchMedia('(min-width:871px)')
+ find('list').open = wideLayout.matches
+ wideLayout.addEventListener('change',() => { find('list').open = wideLayout.matches })
+ view.onchange = render
+ find('prev').onclick = () => navigate(-1)
+ find('next').onclick = () => navigate(1)
+ find('today').onclick = () => openDay(today(),view.value)
+ find('add').onclick = () => {
+  returnFocus = find('add')
+  editor()
+ }
+})()
+</script>
+<!-- Slut Kalender-udkast 2 -->
 </html>
