@@ -30,6 +30,19 @@ Failures, unexplained differences and missing required tests block merge and pro
 
 These recovery permissions apply only to test. Follow the [manual production process](delivery.md#from-idea-to-deployment) for live releases. Report any production incident to the owner for a manual rollback decision.
 
+## Mockup of the Bil page (Bil-udkast 1)
+
+Plan written for the mockup only. No app code exists. All charge points are synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Map | Fills the width beside the menu and the height of the window, without sideways scroll, at 360 and 1024 pixels. OpenStreetMap is credited. |
+| Datasets | A button in the map's upper right corner lists them. Clever ladepunkter is off to begin with, clusters when on and can be switched off. Escape closes the list and returns focus. |
+| Pin | Click or Enter shows address, provider and charger types. A partner point says that the address is not given. No free or occupied status. |
+| Tabs | The second tab is an empty placeholder. Arrow keys move between the tabs. The other pages are unchanged. |
+
+`car.spec.js` covers this. It answers map tile requests itself, so automated runs never load the OpenStreetMap tile servers. Leaflet is loaded from unpkg. There are no image comparisons.
+
 ## Receipt pictures that cannot be fetched
 
 | Component or state | Observable outcome |
