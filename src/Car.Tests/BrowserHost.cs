@@ -10,6 +10,7 @@ static class BrowserHost
         Shell.Clock = new FixedClock();
         builder.Configuration["Alfred:Database"] = connection;
         builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+        builder.Services.AddSingleton(new PlaceSearch(new HttpClient(new FakePhoton()), new Uri("https://photon.example/api/")));
         var app = builder.Build();
         app.UseOwnerGuard(azure: false, local: true, owner: null);
         await using (var db = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync())
@@ -17,6 +18,7 @@ static class BrowserHost
             await db.Database.EnsureDeletedAsync();
             await db.Database.MigrateAsync();
             db.ChargePoints.AddRange(SyntheticChargePoints.Make());
+            db.Restaurants.AddRange(SyntheticRestaurants.Make());
             await db.SaveChangesAsync();
         }
         app.MapSections();

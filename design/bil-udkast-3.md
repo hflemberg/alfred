@@ -1,6 +1,6 @@
 # Bil-udkast 3: søgning og McDonald's
 
-Kun mockup. Intet er bygget i appen, før ejeren har godkendt udkastet.
+Godkendt af ejeren og bygget i appen. Dette er udkastets beskrivelse.
 
 ## Søgefeltet
 
@@ -32,8 +32,7 @@ Til mere end lejlighedsvis brug bør man selv hoste Photon.
 Det sendes til Photon: den indtastede tekst (også under indtastning), kortets midte og zoom,
 kortudsnittet ved områdesøgning, samt det browseren altid sender (IP-adresse og afsenderside).
 
-I appen kræver det enten `connect-src https://photon.komoot.io` i CSP eller en proxy på serveren.
-En proxy skjuler brugerens IP-adresse. Det vælger ejeren.
+I appen går søgningen gennem Alfreds server, så tjenesten ikke ser brugerens IP-adresse. Se [docs/place-search.md](../docs/place-search.md).
 
 ## Forskelle fra Google Maps
 
@@ -46,19 +45,6 @@ En proxy skjuler brugerens IP-adresse. Det vælger ejeren.
 - Ingen åbningstider, telefon, anmeldelser, billeder eller ruter i træffene.
 - Dækningen afhænger af OpenStreetMap. Kategoriord virker kun for den faste liste.
 
-## McDonald's: plan for rigtige data
+## McDonald's
 
-Mockuppen har opdigtede restauranter. Ejerens script og dets data er ikke lagt i repoet.
-
-- Et baggrundsjob i C# efter samme mønster som ladepunkterne: egen tabel, udskiftning i én transaktion,
-  rimelighedstjek og opdatering cirka en gang om ugen.
-- Restaurantlisten fra Fødevarestyrelsens smileydata (`pub.fvst.dk/publikationer/Smileydata.xml`).
-- Koordinater, åbningstider og service fra OpenStreetMap via Overpass (`brand:wikidata=Q38076`).
-- Umatchede restauranter geokodes sjældent og caches. Scriptet bruger Nominatim; det kræver ejerens
-  bevidste valg efter Nominatims regler. Alternativet er Photon.
-- OpenStreetMaps format for åbningstider oversættes til dansk.
-- Kreditering: "© OpenStreetMap contributors (ODbL)" og Fødevarestyrelsen.
-- McDonald's eget websted bruges ikke, da det blokerer automatiseret adgang.
-
-Dækning i scriptets udtræk 25. december 2026: 123 restauranter, alle med adresse og koordinater,
-75 med åbningstider og 19 med telefon. Resten vises som "Ikke oplyst".
+Mockuppen har opdigtede restauranter. Appens rigtige data er beskrevet i [docs/restaurants.md](../docs/restaurants.md).

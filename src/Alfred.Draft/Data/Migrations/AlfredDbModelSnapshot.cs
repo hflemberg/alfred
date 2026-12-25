@@ -800,6 +800,70 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("ReceiptSubmission", (string)null);
                 });
 
+            modelBuilder.Entity("Restaurant", b =>
+                {
+                    b.Property<string>("SmileyId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("OpeningHours")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PositionSource")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Services")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("SmileyId");
+
+                    b.ToTable("Restaurant", (string)null);
+                });
+
+            modelBuilder.Entity("RestaurantImport", b =>
+                {
+                    b.Property<int>("ImportId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AttemptedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SucceededUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ImportId");
+
+                    b.ToTable("RestaurantImport", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RestaurantImport_Singleton", "[ImportId] = 1");
+                        });
+                });
+
             modelBuilder.Entity("SectionGrant", b =>
                 {
                     b.Property<long>("ViewerId")

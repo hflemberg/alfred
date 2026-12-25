@@ -12,7 +12,7 @@ The diagrams show selected fields. Arrows run from parent to child. Labels count
 | --- | --- |
 | Identity and access | AppUser, ExternalIdentity, SectionGrant |
 | Integrations | SourceConnection |
-| Car | ChargePoint, ChargePointImport (public data, replaced by the background job; see [charge points](charge-points.md)) |
+| Car | ChargePoint, ChargePointImport, Restaurant, RestaurantImport (public data, replaced by background jobs; see [charge points](charge-points.md) and [restaurants](restaurants.md)) |
 | Finance | AccountGroup, Account, Posting, Category, CategoryRule |
 | Receipts | ReceiptSetting, Receipt, ReceiptImage, ReceiptSubmission, ImageExtraction, ReceiptExtraction, ExtractionInput, ReceiptLine, LineClassification |
 

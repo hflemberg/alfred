@@ -130,6 +130,7 @@ try
     await Store().RefreshDue(default);
     Require(clever.Requests.Count > 0);
 
+    await RestaurantChecks.Run(factory, clock, provider.GetRequiredService<ILogger<RestaurantStore>>());
     await RouteChecks.Run(connection, clever);
     Console.WriteLine("Car checks passed.");
 }
