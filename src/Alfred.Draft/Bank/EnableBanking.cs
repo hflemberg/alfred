@@ -1,0 +1,67 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.WebUtilities;
+
+public sealed class BankApiException(int status, string? code) : HttpRequestException("Provider request failed")
+{
+    public int Status => status;
+    public string? Code => code;
+    public bool NeedsConsent => code is "EXPIRED_SESSION" or "CLOSED_SESSION" or "REVOKED_SESSION"
+        or "SESSION_DOES_NOT_EXIST" or "WRONG_SESSION_STATUS";
+}
+
+// Read-only account information calls, signed with the application's private key.
+public sealed class EnableBanking : IDisposable
+{
+    readonly IConfigurationSection config;
+    readonly HttpClient api;
+
+    public EnableBanking(IConfiguration configuration, HttpMessageHandler? handler = null)
+    {
+        config = configuration.GetSection("Bank");
+        api = new HttpClient(handler ?? new HttpClientHandler {AllowAutoRedirect=false, UseCookies=false})
+        {
+            BaseAddress = new Uri("https://api.enablebanking.com/"), Timeout = TimeSpan.FromMinutes(5)
+        };
+    }
+
+    public string RedirectUri => config["RedirectUri"] ?? "";
+
+    public bool Configured => Guid.TryParse(config["ApplicationId"], out _)
+        && (!string.IsNullOrWhiteSpace(config["PrivateKey"]) || File.Exists(config["PrivateKeyPath"]))
+        && Uri.TryCreate(config["RedirectUri"], UriKind.Absolute, out var callback)
+        && callback.AbsolutePath == "/live/bank/callback" && (callback.Scheme=="https" ||
+            (callback.Scheme=="http" && callback.IsLoopback && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))));
+
+    public async Task<JsonNode> Call(string path, CancellationToken ct, object? data = null, TimeSpan? timeout = null)
+    {
+        // Long history pages may take longer than the other calls.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
+        ct = limit.Token;
+        static string Encode(object part) => WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(part));
+        long iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var unsigned = Encode(new {typ="JWT",alg="RS256",kid=Guid.Parse(config["ApplicationId"]!)})+"."+
+            Encode(new {iss="enablebanking.com",aud="api.enablebanking.com",iat, exp=iat+300});
+        using var rsa = RSA.Create();
+        rsa.ImportFromPem(config["PrivateKey"] ?? await File.ReadAllTextAsync(config["PrivateKeyPath"]!,ct));
+        var sig = rsa.SignData(Encoding.ASCII.GetBytes(unsigned),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
+        using var req = new HttpRequestMessage(data==null ? HttpMethod.Get : HttpMethod.Post,path);
+        req.Headers.Authorization = new("Bearer",unsigned+"."+WebEncoders.Base64UrlEncode(sig));
+        if(data!=null) req.Content=JsonContent.Create(data);
+        using var res=await api.SendAsync(req,ct);
+        if(!res.IsSuccessStatusCode)
+        {
+            // Keep only the machine-readable error code. Bodies can contain account data.
+            string? code = null;
+            try { code = (await res.Content.ReadFromJsonAsync<JsonNode>(ct))?["error"]?.ToString(); }
+            catch(Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException) { }
+            throw new BankApiException((int)res.StatusCode, code);
+        }
+        return (await res.Content.ReadFromJsonAsync<JsonNode>(ct))!;
+    }
+
+    public void Dispose() => api.Dispose();
+}

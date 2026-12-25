@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfred · Proposed logical architecture</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#162b44);font:15px/1.4 var(--font-sans,system-ui)}
+main{max-width:920px;margin:auto;text-align:center}
+.row{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+section,article,footer{padding:16px;border:1px solid var(--border,#bfcad7);border-radius:var(--radius,12px)}
+strong{display:block;font-size:16px}
+small{display:block;font-size:13px;color:var(--muted-foreground,#526175)}
+.later{border-style:dashed}
+.flow{font-size:13px;line-height:36px;font-weight:600}
+article{--ink:var(--chart-1,#2360aa);border-color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+header{font-weight:700;letter-spacing:1.4px;font-size:12px;text-transform:uppercase;margin-bottom:14px}
+section,footer{background:var(--card,#fff)}
+.modules{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+.modules b{font-size:14px;padding:6px 12px;border-radius:6px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+footer{border-color:var(--chart-2,#138577)}
+@media(max-width:500px){.row{grid-template-columns:1fr 1fr;gap:6px}section,article,footer{padding:12px}strong{font-size:14px}small,.flow{font-size:12px}.modules b{padding:5px}}
+</style>
+</head>
+<body>
+<main aria-label="Alfred logical architecture proposal">
+<div class="row">
+<section><strong>Web app</strong><small>React and TypeScript</small></section>
+<section class="later"><strong>iPhone app</strong><small>Future client</small></section>
+</div>
+<div class="flow">↓ &nbsp; Shared HTTPS API · JSON</div>
+<article>
+<header>Alfred · One ASP.NET Core application</header>
+<section><strong>Sign-in and access checks</strong><small>Microsoft Entra External ID · OpenID Connect · No self-signup</small><small>One owner provisions viewers directly in Entra. Viewers require explicit read grants per section.</small></section>
+<div class="flow">↓ &nbsp; Authorized requests</div>
+<div class="row">
+<section><strong>Daily overview</strong><small>Combines permitted summaries</small></section>
+<section><strong>Section API</strong><small>Granted reads · Owner-only changes</small></section>
+</div>
+<div class="row">
+<div class="flow">↓ &nbsp; Summary queries</div>
+<div class="flow">↓ &nbsp; Module requests</div>
+</div>
+<section>
+<strong>Business modules</strong>
+<div class="modules"><b>Finance</b><b>Receipts</b><b>Calendar</b><b>Training</b><b>Trips</b></div>
+<small>Each module controls changes to its own records.</small>
+</section>
+<div class="row">
+<div class="flow">↕ &nbsp; EF Core</div>
+<div class="flow">↑ &nbsp; Owner’s imports</div>
+</div>
+<div class="row">
+<section><strong>Data access</strong><small>Check section grants and exclude raw provider JSON from viewer responses</small></section>
+<section class="later"><strong>Provider adapters</strong><small>Import records and reconcile overlapping receipt photos</small></section>
+</div>
+</article>
+<div class="row">
+<div class="flow">↕ &nbsp; Read and write</div>
+<div class="flow">↑ &nbsp; Consented data</div>
+</div>
+<div class="row">
+<footer><strong>SQL Server</strong><small>LocalDB locally · Azure SQL when hosted · Singular tables in dbo</small></footer>
+<footer class="later"><strong>External services</strong><small>Bank · Drive · Receipt extraction · Calendar · GPS</small></footer>
+</div>
+</main>
+</body>
+</html>

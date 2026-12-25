@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alfred · Receipt evidence and analysis</title>
+<style>
+body{margin:0;color:var(--foreground,#193254);font:14px/1.5 var(--font-sans,system-ui)}
+main{max-width:900px;margin:auto;overflow:auto}
+svg{display:block;width:100%;min-width:660px}
+rect{fill:var(--card,#fff);stroke:var(--border,#b1c2d4)}
+.head{fill:color-mix(in srgb,var(--chart-1,#2461b5) 10%,var(--card,#fff))}
+text{fill:currentColor;font-size:15px}
+.title{font-size:17px;font-weight:700}
+.key{font-weight:600;font-size:14px}
+.edge{fill:none;stroke:currentColor;stroke-width:1.5}
+.label{font-size:14px;text-anchor:middle;paint-order:stroke;stroke:var(--background,#fff);stroke-width:7px;stroke-linejoin:round}
+</style></head>
+<body><main>
+<svg viewBox="0 0 710 530" role="img" aria-label="Receipt evidence and analysis">
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="currentColor" d="M0 0L10 5 0 10Z"/></marker></defs>
+<g transform="translate(8 8)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">Receipt</text><text class="key" x="14" y="58">PK  ReceiptId</text><text x="14" y="83">PostingId? · ReviewState</text></g>
+<g transform="translate(432 8)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ReceiptImage</text><text class="key" x="14" y="58">PK  ImageId</text><text x="14" y="83">ReceiptId · Position · FileId</text></g>
+<g transform="translate(8 178)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ReceiptExtraction</text><text class="key" x="14" y="58">PK  ExtractionId</text><text x="14" y="83">ReceiptId · Version · JSON</text></g>
+<g transform="translate(432 178)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ImageExtraction</text><text class="key" x="14" y="58">PK  ImageExtractionId</text><text x="14" y="83">ImageId · Version · RawJson</text></g>
+<g transform="translate(8 348)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">ReceiptLine</text><text class="key" x="14" y="58">PK  LineId</text><text x="14" y="83">ExtractionId · OriginalText</text></g>
+<g transform="translate(432 348)"><rect width="270" height="99" rx="10"/><path class="head" d="M0 10Q0 0 10 0H260Q270 0 270 10V35H0Z"/><text class="title" x="14" y="24">LineClassification</text><text class="key" x="14" y="58">PK  ClassificationId</text><text x="14" y="83">LineId · Version · Source</text></g><path class="edge" d="M278 58H430" marker-end="url(#end)"/><text class="label" x="355" y="46">1..* images</text>
+<path class="edge" d="M143 107v69" marker-end="url(#end)"/><text class="label" x="143" y="148">0..* versions</text>
+<path class="edge" d="M567 107v69" marker-end="url(#end)"/><text class="label" x="567" y="148">0..* readings</text>
+<path class="edge" d="M432 228H280" marker-end="url(#end)"/><text class="label" x="355" y="216">Merge inputs</text>
+<path class="edge" d="M143 277v69" marker-end="url(#end)"/><text class="label" x="143" y="318">0..* lines</text>
+<path class="edge" d="M278 398H430" marker-end="url(#end)"/><text class="label" x="355" y="386">0..* decisions</text>
+<text x="8" y="485">Each merge records its exact image readings through ExtractionInput.</text>
+<text x="8" y="511">Keep repeated purchases. Remove only verified overlap between adjacent images.</text>
+</svg></main></body></html>

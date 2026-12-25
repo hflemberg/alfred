@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfred · Physical architecture proposal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#172e47)}
+main{max-width:980px;margin:auto;text-align:center}
+.pair,.regions,.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+section,article,.inside{border-radius:var(--radius,12px);padding:16px;border:1px solid var(--border,#c5cfdc);background:var(--card,#fff)}
+span,code{display:block;font-size:13px;margin-top:3px;color:var(--muted-foreground,#44566e)}
+.link{font-size:13px;margin:9px 0;font-weight:600}
+.test{--tone:var(--chart-1,#266bbb)}
+.prod{--tone:var(--chart-2,#117c6b)}
+article{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 6%,transparent)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+header b{font-size:17px}
+code{font:13px var(--font-mono,monospace)}
+.inside{margin-top:12px;background:color-mix(in srgb,var(--tone) 6%,transparent);border-color:var(--tone)}
+hr{border:0;border-top:1px solid var(--border,#c5cfdc);margin:10px 0}
+h1{font-size:16px;margin:0 0 14px}
+.regions{position:relative}
+aside{border-block:1px solid var(--border,#c5cfdc);padding-block:14px}
+.pair section{padding-inline:6px}
+@media(max-width:620px){
+.regions{grid-template-columns:1fr}
+.inputs{grid-template-columns:1fr 1fr}
+.inputs section:last-child{grid-column:1/-1}
+.inputs section{padding:10px 6px}
+header{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<main aria-label="Alfred proposed physical architecture">
+<div class="inputs">
+<section><b>PC browser</b><span>Optional mobile PWA</span></section>
+<section><b>Entra External ID</b><span>OpenID Connect sign-in</span></section>
+<section><b>GitHub Actions</b><span>OIDC · Bicep deployment</span></section>
+</div>
+<div class="link">↓ &nbsp; HTTPS to the selected app &nbsp; · &nbsp; Deploy per environment &nbsp; ↓</div>
+<aside>
+<h1>One Azure subscription · West Europe</h1>
+<div class="regions">
+<article class="test">
+<header><b>Test</b><code>rg-alfred-test</code></header>
+<section class="app">
+<strong>Linux App Service plan · B1</strong>
+<div class="inside"><b>App Service · Always On</b>
+<span>React + ASP.NET Core API<br>One HTTPS origin</span>
+<hr>Hosted worker · Daily sync</div>
+</section>
+<div class="link">↓ &nbsp; App managed identity</div>
+<div class="pair">
+<section><b>Azure SQL</b><span>Basic · dbo</span></section>
+<section><b>Key Vault</b><span>Secrets</span></section>
+</div>
+<div class="link">↓ &nbsp; Limited telemetry</div>
+<section><b>Azure Monitor</b><span>Metrics and redacted errors</span></section>
+</article>
+<article class="prod">
+<header><b>Production</b><code>rg-alfred-prod</code></header>
+<section class="app">
+<strong>Linux App Service plan · B1</strong>
+<div class="inside"><b>App Service · Always On</b>
+<span>React + ASP.NET Core API<br>One HTTPS origin</span>
+<hr>Hosted worker · Daily sync</div>
+</section>
+<div class="link">↓ &nbsp; App managed identity</div>
+<div class="pair">
+<section><b>Azure SQL</b><span>Basic · dbo</span></section>
+<section><b>Key Vault</b><span>Secrets</span></section>
+</div>
+<div class="link">↓ &nbsp; Limited telemetry</div>
+<section><b>Azure Monitor</b><span>Metrics and redacted errors</span></section>
+</article>
+</div>
+</aside>
+<div class="link">↕ &nbsp; Outbound HTTPS from each app</div>
+<div class="inputs">
+<section><b>Open Banking</b><span>Read-only imports</span></section>
+<section><b>Google Drive</b><span>Receipt images</span></section>
+<section><b>Web Push</b><span>Notifications</span></section>
+</div>
+</main>
+</body>
+</html>
