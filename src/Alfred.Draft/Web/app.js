@@ -343,7 +343,7 @@ if (editor?.dataset.state) {
 
 // A search box that starts closed and, closed, still says what narrows the list.
 function filterBox(prefix, body, fields) {
- const [term, flow, from, to, minimum, maximum] = fields;
+ const [term, flow, from, to, minimum, maximum, ...ticks] = fields;
  const toggle = $('#' + prefix + '-toggle'), summary = $('#' + prefix + '-summary');
  const box = {
   isOpen: () => toggle.getAttribute('aria-expanded') === 'true',
@@ -359,7 +359,8 @@ function filterBox(prefix, body, fields) {
     from.value.trim() && 'fra ' + from.value.trim(),
     to.value.trim() && 'til ' + to.value.trim(),
     minimum.value.trim() && 'min. ' + minimum.value.trim() + ' kr.',
-    maximum.value.trim() && 'maks. ' + maximum.value.trim() + ' kr.'
+    maximum.value.trim() && 'maks. ' + maximum.value.trim() + ' kr.',
+    ...ticks.map(tick => tick.checked && tick.parentElement.textContent.trim())
    ].filter(Boolean);
    summary.hidden = !active.length || box.isOpen();
    summary.textContent = active.length ? 'Filtre aktive: ' + active.join(' · ') : '';
@@ -454,28 +455,9 @@ if (filters) {
    location.assign('/kvitteringer/r/' + control.dataset.receipt + '?from=' + encodeURIComponent(from));
    return;
   }
-  const {receipt, revision, consequence} = control.dataset;
+  const {receipt, revision} = control.dataset;
   if (control.classList.contains('unlink')) {
    change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
-  } else if (control.dataset.move) {
-   change(control, 'match', {receipt, revision, move: 'yes'}, 'Matchet er flyttet. Det gamle match bliver ikke lavet automatisk igen.');
-  } else if (consequence) {
-   // A taken receipt says what happens and asks before the match is moved.
-   const actions = control.parentElement, info = actions.previousElementSibling;
-   const warning = make('small', {className: 'warn', textContent: consequence});
-   warning.setAttribute('role', 'alert');
-   info.append(warning);
-   const confirm = make('button', {type: 'button', textContent: 'Bekræft flytning'});
-   Object.assign(confirm.dataset, {receipt, revision, move: 'yes', op: ''});
-   const cancel = make('button', {type: 'button', textContent: 'Annuller'});
-   cancel.onclick = event => {
-    event.stopPropagation();
-    warning.remove();
-    actions.replaceChildren(control);
-    control.focus();
-   };
-   actions.replaceChildren(confirm, cancel);
-   confirm.focus();
   } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
  });
 }
@@ -550,7 +532,8 @@ if (receiptFilters) {
  const rows = $$('#receipt-list tbody tr');
  const fields = $$('.ranges input', receiptFilters);
  const term = $('#receipt-term'), error = $('#receipt-error');
- const box = filterBox('receipt', '#receipt-filter-body', [term, null, ...fields]);
+ const ticks = $$('.ticks input', receiptFilters);
+ const box = filterBox('receipt', '#receipt-filter-body', [term, null, ...fields, ...ticks]);
  // Rows of one date share a colour, which changes at every new date among the rows shown.
  const band = () => {
   let previous, colored = false;
@@ -570,11 +553,13 @@ if (receiptFilters) {
    min > max ? 'Minimumsbeløbet må ikke overstige maksimumsbeløbet.' : '';
   const byDate = from.value.trim() || to.value.trim(), byAmount = minimum.value.trim() || maximum.value.trim();
   const needle = term.value.trim().toLowerCase();
+  const [unmatched, unprocessed] = ticks.map(tick => tick.checked);
   let count = 0;
   for (const row of rows) {
    const date = row.dataset.date ? Date.parse(row.dataset.date) : NaN;
    const amount = row.dataset.amount ? Math.abs(Number(row.dataset.amount)) : NaN;
    row.hidden = !!error.textContent || !row.dataset.text.toLowerCase().includes(needle) ||
+    (unmatched && 'matched' in row.dataset) || (unprocessed && 'done' in row.dataset) ||
     (byDate && !(date >= start && date <= end)) || (byAmount && !(amount >= min && amount <= max));
    if (!row.hidden) count++;
   }
@@ -586,6 +571,7 @@ if (receiptFilters) {
  receiptFilters.oninput = filter;
  $('#receipt-reset').onclick = () => {
   for (const field of [term, ...fields]) field.value = '';
+  for (const tick of ticks) tick.checked = false;
   filter();
  };
  for (const row of rows) row.onclick = e => { if (!e.target.closest('a')) $('a', row).click(); };
@@ -657,7 +643,7 @@ if ($('#receipt-view[data-receipt]')) {
  const home = '/kvitteringer/r/' + id;
  if (location.pathname !== home) history.replaceState(null, '', home + location.search);
  const matchDialog = $('#match-dialog'), pictureDialog = $('#picture-dialog'), unsaved = $('#unsaved');
- const names = ['merchant', 'date', 'total', 'currency', 'comment', 'match', 'move'];
+ const names = ['merchant', 'date', 'total', 'currency', 'comment', 'match'];
  const rows = () => $$('tbody tr', $('table.lines', form()));
  const lineValues = row => ['line', 'text', 'note', 'amount'].map(name => $('[name="' + name + '"]', row).value);
  const filled = () => rows().filter(row => lineValues(row).slice(1).some(value => value.trim()));
@@ -699,11 +685,12 @@ if ($('#receipt-view[data-receipt]')) {
   button.setAttribute('aria-label', (chosen ? 'Match med en postering på ' + account + '. Skift eller fjern' :
    pending ? 'Matchet fjernes' : 'Tilføj match med en bankpostering') + (pending ? '. Ikke gemt' : ''));
   $('a', area)?.remove();
+  $('.booked', area)?.remove();
+  if (row?.dataset?.booked) area.append(make('span', {className: 'booked', textContent: 'Bogført ' + row.dataset.booked}));
   if (chosen && !pending) area.append(make('a', {href: '/konti/postings/' + chosen, textContent: 'Gå til posteringen'}));
  };
- const choose = (posting, move) => {
+ const choose = posting => {
   form().elements.match.value = posting;
-  form().elements.move.value = move ? 'yes' : '';
   tag();
   matchDialog.close();
  };
@@ -714,38 +701,27 @@ if ($('#receipt-view[data-receipt]')) {
   close.onclick = () => matchDialog.close();
   matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close));
   const table = template.content.querySelector('table')?.cloneNode(true);
-  if (!table) matchDialog.append(make('p', {textContent: template.dataset.ready === 'yes' ? 'Ingen posteringer passer.'
+  if (template.dataset.note) matchDialog.append(make('p', {textContent: template.dataset.note}));
+  if (!table) matchDialog.append(make('p', {textContent: template.dataset.ready === 'yes' ? 'Ingen ledige posteringer passer.'
    : 'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.'}));
   else {
    matchDialog.append(table);
-   const body = $('tbody', table);
-   for (const row of $$('tr', body)) {
-    const {posting, holder} = row.dataset;
-    const chosen = posting === current, other = chosen ? '' : holder;
-    const pick = $('button', row), account = row.children[1];
-    row.className = chosen ? 'current' : other ? 'taken' : '';
-    if (chosen) { row.setAttribute('aria-current', 'true'); account.append(make('small', {textContent: '✓ Valgt'})); }
-    if (other) account.append(make('small', {className: 'warn', textContent: 'Matchet med ' + other}));
-    pick.setAttribute('aria-label', (chosen ? 'Valgt: ' : 'Vælg ') + row.dataset.label + (other ? '. Matchet med ' + other : ''));
-    pick.onclick = () => {
-     if (!other) { if (chosen) matchDialog.close(); else choose(posting, false); return; }
-     $('.confirm', body)?.remove();
-     const confirm = make('button', {type: 'button', textContent: 'Bekræft flytning'});
-     confirm.onclick = () => choose(posting, true);
-     const cancel = make('button', {type: 'button', textContent: 'Annuller'});
-     const warning = make('p', {className: 'warn', textContent: 'Når du trykker Gem, mister kvitteringen ' + other + ' sit match og bliver ikke matchet automatisk igen.'});
-     warning.setAttribute('role', 'alert');
-     const question = make('tr', {className: 'confirm'}, make('td', {colSpan: 3}, warning, make('div', {className: 'actions'}, confirm, cancel)));
-     cancel.onclick = () => { question.remove(); pick.focus(); };
-     row.after(question);
-     confirm.focus();
-    };
+   for (const row of $$('tbody tr', table)) {
+    const {posting} = row.dataset;
+    const chosen = posting === current, pick = $('button', row);
+    if (chosen) {
+     row.className = 'current';
+     row.setAttribute('aria-current', 'true');
+     $('.account', row).append(make('small', {textContent: '✓ Valgt'}));
+    }
+    pick.setAttribute('aria-label', (chosen ? 'Valgt: ' : 'Vælg ') + row.dataset.label);
+    pick.onclick = () => chosen ? matchDialog.close() : choose(posting);
     row.onclick = e => { if (!e.target.closest('button')) pick.click(); };
    }
   }
   if (current) {
    const remove = make('button', {type: 'button', className: 'unlink', textContent: 'Fjern match'});
-   remove.onclick = () => choose('', false);
+   remove.onclick = () => choose('');
    matchDialog.append(make('p', {}, remove));
   }
   matchDialog.showModal();

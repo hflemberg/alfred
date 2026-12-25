@@ -67,6 +67,8 @@ if (browser)
     });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
     // A long receipt in two overlapping halves beside a complete one.
+    // A receipt in another currency.
+    app.MapPost("/test/foreign", () => { drive.Files = [FakeDrive.Image("foreign", "Rejse.png")]; return Results.Ok(); });
     app.MapPost("/test/overlap", () =>
     {
         drive.Files = [FakeDrive.Image("a", "Syntetisk 01.png"), FakeDrive.Image("top", "Lang bon 1.png"),
@@ -99,6 +101,7 @@ try
 {
     GroupingChecks.Run();
     ConfirmChecks.Names();
+    SecondPassChecks.Pure();
     PhotoChecks.Run();
     await MigrationCheck.Run();
     await Reset();
@@ -113,6 +116,7 @@ try
     await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
+    await SecondPassChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

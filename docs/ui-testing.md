@@ -176,3 +176,17 @@ Plan written before implementation. Baseline b735578 passed all local suites. Th
 | A removed match is never made again. The total stays, and the owner can match by hand. A second equal posting removes the automatic link but keeps the total. | `ConfirmChecks` |
 | Saving lines that add up removes "Tjek beløb". A dissolved receipt is not accepted again by itself. | `ConfirmChecks` |
 | Shop names are compared tolerantly: the first distinctive word of the shop name may be cut off (four letters or more), written together with the next word, shortened to three letters beside another word of the name (a chain and its branch), spelled with or without Danish letters, and stand beside a terminal or payment provider. A posting text with only a provider neither confirms nor contradicts. A clearly different name blocks. General words and places do not count on their own. | `ConfirmChecks` |
+
+## Second reading pass, rival claimants and mockup drafts 35 to 37
+
+Plan written before implementation. Baseline 71792aa passed all local suites against the committed draft 34. `design/index.html` draft 37 is the approved specification. All data in tests is synthetic.
+
+| Behaviour | Test |
+| --- | --- |
+| When Azure's lines do not add up, the stored words are read again: only the right-hand amount column above the total counts. The result is used only when it adds up; no line is picked away to force it. | `SecondPassChecks` |
+| In kroner, a total in whole 50 øre may differ by up to 0.25 from the lines, and the bank may show either the total or the line sum. | `SecondPassChecks` |
+| A held picture becomes a receipt from the stored reading, without another send. Other held reasons, accepted receipts, comments, edits and matches stay. | `SecondPassChecks` |
+| A held picture whose lines do not add up, and which fits amount, date and name, stops a new automatic match of another receipt. Existing matches stay. | `SecondPassChecks` |
+| Both match popups list only free items, the own match shown as chosen, with the empty texts of the mockup. The receipt's popup shows date, bank text, account and amount. | `pipeline.live.js` |
+| A receipt in foreign currency is matched only by the owner, to a kroner posting of the same sign 0 to 7 days after, any amount. The booked amount is shown. | `SecondPassChecks`, `pipeline.live.js` |
+| The receipt list filters on "Kun uden match" and "Kun ikke behandlede": everything without the green "Behandlet". | `pipeline.live.js`, `receipts.spec.js` |

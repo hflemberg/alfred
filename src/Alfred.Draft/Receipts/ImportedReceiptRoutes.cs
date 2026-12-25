@@ -180,7 +180,7 @@ public static class ImportedReceiptRoutes
         postings.MapPost("/match", async (HttpContext context, long id, CancellationToken ct) =>
         {
             var form = await Form(context);
-            return Answer(await pipeline.Link(Number(form, "receipt"), (int)Number(form, "revision"), id, ct, form["move"] == "yes"));
+            return Answer(await pipeline.Link(Number(form, "receipt"), (int)Number(form, "revision"), id, ct));
         });
         postings.MapPost("/unmatch", async (HttpContext context, long id, CancellationToken ct) =>
         {
@@ -226,6 +226,6 @@ public static class ImportedReceiptRoutes
         }
         var changed = form["match"] != form["saved-match"];
         long? posting = long.TryParse(form["match"], out var chosen) ? chosen : null;
-        return new(Value("merchant"), date, total, Value("currency"), form["comment"].ToString(), lines, changed, posting, form["move"] == "yes");
+        return new(Value("merchant"), date, total, Value("currency"), form["comment"].ToString(), lines, changed, posting);
     }
 }

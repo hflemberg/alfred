@@ -140,7 +140,8 @@ public static class SavedBankPages
 
     // "Store 17. dec. 120,00 kr. (file)", or the file alone for a receipt without a date.
     static string ReceiptText(ReceiptChoice r) => r.Date is not { } date ? r.FileName
-        : $"{r.Merchant ?? "Ukendt butik"} {Shell.Short(date)} {(r.Total is { } total ? Shell.Amount(total) + " kr. " : "")}({r.FileName})";
+        : $"{r.Merchant ?? "Ukendt butik"} {Shell.Short(date)} {(r.Total is { } total ? Money(total, r.Currency) + " " : "")}({r.FileName})";
+    static string Money(decimal? total, string? currency) => (total is { } t ? Shell.Amount(t) : "—") + " " + Shell.Unit(currency);
     static string Text(PostingChoice p) => $"{p.Description} {Shell.Short(p.Date)} {Shell.Signed(p.Amount)} {Shell.Unit(p.Currency)}";
 
     // The design's dialog for one posting: its receipt, or the receipts that fit it.
@@ -151,20 +152,18 @@ public static class SavedBankPages
             .Append($"<p class=\"subject\"><span>{H(p.Description)}</span> · {p.Date.ToString("d. MMM yyyy", Shell.Danish)} · <span class=\"{(p.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(p.Amount)} {H(Shell.Unit(p.Currency))}</span>")
             .Append($"<small class=\"number\">{H(p.Account)}{(p.Number == null ? "" : " · " + H(p.Number))}</small></p>");
         if (match.Linked is { } linked)
-            return html.Append($"<p>Matchet med {H(ReceiptText(linked))}</p><div class=\"row\"><button type=\"button\" class=\"open-receipt\" data-receipt=\"{linked.Id}\">Åbn kvittering</button>")
+            return html.Append($"<p>✓ Valgt: {H(ReceiptText(linked))}</p><div class=\"row\"><button type=\"button\" class=\"open-receipt\" data-receipt=\"{linked.Id}\">Åbn kvittering</button>")
                 .Append($"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></div>").ToString();
-        html.Append(match.Choices.Count > 0 ? "<p>Kvitteringer med præcis samme beløb, købt samme dag eller højst 7 dage før bogføringen:</p>"
-            : "<p>Ingen kvitteringer passer. Beløbet skal være præcis det samme, købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total.</p>")
+        html.Append(match.Choices.Count > 0 ? "<p>Ledige kvitteringer, købt samme dag eller højst 7 dage før bogføringen. I kroner skal beløbet være præcis det samme:</p>"
+            : "<p>Ingen ledige kvitteringer passer. Købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total. I kroner skal beløbet være præcis det samme.</p>")
             .Append("<ul class=\"choices\">");
         foreach (var c in match.Choices)
         {
-            var taken = c.Holds;
-            html.Append($"<li{(taken == null ? "" : " class=\"taken\"")}><div><strong>{H(c.Merchant ?? "Ukendt butik")} · {(c.Total is { } total ? Shell.Amount(total) : "—")} kr.</strong>")
-                .Append($"<small>{(c.Date is { } date ? Shell.Full(date) : "Uden dato")} · {H(c.FileName)}</small>")
-                .Append(taken == null ? "" : $"<small class=\"warn\">Allerede matchet med {H(Text(taken))}</small>")
-                .Append($"</div><div class=\"actions\"><button type=\"button\" data-receipt=\"{c.Id}\" data-revision=\"{c.Revision}\"")
-                .Append(taken == null ? " data-op" : $" data-consequence=\"{H($"Posteringen {Text(taken)} mister sin kvittering og bliver ikke matchet automatisk igen.")}\"")
-                .Append($" aria-label=\"{(taken == null ? "Match med " : "Flyt matchet til ")}{H(c.FileName)}\">{(taken == null ? "Match" : "Flyt hertil")}</button></div></li>");
+            var foreign = (c.Currency ?? "DKK") != "DKK";
+            html.Append($"<li><div><strong>{H(c.Merchant ?? "Ukendt butik")} · {H(Money(c.Total, c.Currency))}</strong>")
+                .Append($"<small>{(c.Date is { } date ? Shell.Full(date) : "Uden dato")} · {H(c.FileName)}{(foreign ? " · Fremmed valuta, vælg selv" : "")}</small>")
+                .Append($"</div><div class=\"actions\"><button type=\"button\" data-receipt=\"{c.Id}\" data-revision=\"{c.Revision}\" data-op")
+                .Append($" aria-label=\"Match med {H(c.FileName)}\">Match</button></div></li>");
         }
         return html.Append("</ul>").ToString();
     }

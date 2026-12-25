@@ -30,7 +30,7 @@ public sealed class FakeDrive : HttpMessageHandler
         (key is "a" or "b" or "top" or "bottom" ? key : "c") + ".png"));
 
     // What a synthetic image shows is written in its pixel density, which survives the metadata removal before sending.
-    static readonly string[] Keys = ["a", "b", "c", "top", "bottom", "refund"];
+    static readonly string[] Keys = ["a", "b", "c", "top", "bottom", "refund", "columns", "rounded", "rival", "foreign"];
     public static FakeFile Image(string key, string name, string revision = "1", string mime = "image/png")
     {
         using var image = new ImageMagick.MagickImage(Png(key));
@@ -128,9 +128,34 @@ public sealed class FakeAnalyzer : HttpMessageHandler
     string shown = "";
 
     public int Submitted => Requests.Count(r => r.StartsWith("POST"));
-    public void Reset() { Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = TokenFails = SubmitThrows = false; SubmitStatus = PollStatus = null; Unreadable = null; Odd.Clear(); RunningPolls = 0; FailedFile = null; DeleteStatus = HttpStatusCode.NoContent; }
+    public void Reset() { Confidence = null; Requests.Clear(); Sent.Clear(); FailNext = ThrottleNext = ThrottlePoll = 0; Documents = 1; ForeignOperation = DeleteThrows = TokenFails = SubmitThrows = false; SubmitStatus = PollStatus = null; Unreadable = null; Odd.Clear(); RunningPolls = 0; FailedFile = null; DeleteStatus = HttpStatusCode.NoContent; }
 
-    static object Money(decimal amount) => new { valueCurrency = new { amount, currencyCode = "DKK" }, confidence = 0.95 };
+    // A printed receipt: each row is cells of text and where the text ends.
+    public static object[] Pages(double slope, params (string Text, int Right)[][] rows) => [new { words = rows
+        .SelectMany((row, i) => row.SelectMany(cell =>
+        {
+            var parts = cell.Text.Split(' ');
+            var start = cell.Right - cell.Text.Length * 10;
+            return parts.Select((part, p) =>
+            {
+                double left = start + parts.Take(p).Sum(x => (x.Length + 1) * 10), right = left + part.Length * 10, top = 100 + i * 40;
+                return new { content = part, polygon = new[] { left, top + slope * left, right, top + slope * right,
+                    right, top + 20 + slope * right, left, top + 20 + slope * left } };
+            });
+        })).ToArray() }];
+
+    public static readonly (string, int)[][] TwoColumns =
+    [
+        [("Juice", 150), ("30,00", 300)],
+        [("RABAT", 150), ("5,00-", 300), ("25,00", 420)],
+        [("Bolle", 150), ("30,00", 420)],
+        [("AT BETALE", 150), ("55,00", 420)],
+        [("Kort", 150), ("55,00", 420)]
+    ];
+
+    // Overrides the confidence of the store name.
+    public double? Confidence;
+    static object Money(decimal amount, string currency = "DKK") => new { valueCurrency = new { amount, currencyCode = currency }, confidence = 0.95 };
     static object Line(string text, decimal? total, decimal quantity = 1) => new { content = text, valueObject = total is { } t
         ? (object)new { Description = new { valueString = text }, Quantity = new { valueNumber = quantity }, TotalPrice = Money(t) }
         : new { Description = new { valueString = text } } };
@@ -152,6 +177,20 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         "refund" => new { MerchantName = new { valueString = "Testmarkedet", confidence = 0.96 },
             TransactionDate = new { valueDate = "2026-01-07", confidence = 0.95 }, Total = Money(-25m),
             Items = new { valueArray = new[] { Line("Retur vare", -25m) } } },
+        // Two price columns, which the service's lines do not get right.
+        "columns" => new { MerchantName = new { valueString = "Prøvebageren", confidence = Confidence ?? 0.95 },
+            TransactionDate = new { valueDate = "2026-01-09", confidence = 0.95 }, Total = Money(55m),
+            Items = new { valueArray = new[] { Line("Juice", 30m), Line("Bolle", 30m) } } },
+        "rounded" => new { MerchantName = new { valueString = "Prøvebageren", confidence = 0.95 },
+            TransactionDate = new { valueDate = "2026-01-09", confidence = 0.95 }, Total = Money(125.50m),
+            Items = new { valueArray = new[] { Line("Vitamin", 125.40m) } } },
+        // Same shop, date and total as "a", with lines that do not add up.
+        "rival" => new { MerchantName = new { valueString = "Testkøbmanden", confidence = 0.96 },
+            TransactionDate = new { valueDate = "2026-01-02", confidence = 0.95 }, Total = Money(37.50m),
+            Items = new { valueArray = new[] { Line("Sløret vare", 3m) } } },
+        "foreign" => new { MerchantName = new { valueString = "Café Udland", confidence = 0.95 },
+            TransactionDate = new { valueDate = "2026-01-09", confidence = 0.95 }, Total = Money(10m, "EUR"),
+            Items = new { valueArray = new[] { Line("Kaffee", 10m) } } },
         "pdf" => new { MerchantName = new { valueString = "Testforsikring", confidence = 0.96 },
             TransactionDate = new { valueDate = "2026-01-08", confidence = 0.95 }, Total = Money(200m),
             Items = new { valueArray = new[] { Line("Præmie", 200m) } } },
@@ -208,6 +247,7 @@ public sealed class FakeAnalyzer : HttpMessageHandler
         var documents = Enumerable.Range(0, Documents).Select(_ => new { fields = Fields() }).ToArray();
         // The service uses these exact field names, so no naming policy is applied.
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(options: new System.Text.Json.JsonSerializerOptions(), inputValue: new { status = "succeeded",
-            analyzeResult = new { modelId = "prebuilt-receipt", apiVersion = "2024-11-30", documents } }) };
+            analyzeResult = new { modelId = "prebuilt-receipt", apiVersion = "2024-11-30", documents,
+                pages = shown == "columns" ? Pages(0, TwoColumns) : [] } }) };
     }
 }

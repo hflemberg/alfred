@@ -26,11 +26,11 @@ test('receipt navigation',async({page})=>{
  for(const name of ['Behandlet','Tjek beløb','Ikke påbegyndt']){
   await expect(page.locator('#receipt-list td').getByText(name,{exact:true}).first()).toBeVisible()
  }
- await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(11)
+ await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(12)
  await page.getByRole('button',{name:/Åbn kvittering IMG_0416/}).click()
  await expect(page.locator('#receipt-view')).toContainText('86,45')
  await page.getByText('Alle kvitteringer',{exact:false}).first().click()
- await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(11)
+ await expect(page.locator('#receipt-list tbody tr:visible')).toHaveCount(12)
 })
 test('group manually',async({page})=>{
  const button=name=>page.getByRole('button',{name,exact:true})
@@ -52,7 +52,7 @@ test('group manually',async({page})=>{
   await checkCount(page,loose)
   await expect(page.locator('#inbox :checked')).toHaveCount(2)
   await expect(page.locator('#inbox .rank')).toHaveText(['2','1','','','','','',''])
-  await expect(rows(page)).toHaveCount(11)
+  await expect(rows(page)).toHaveCount(12)
  }
  await create.click()
  await expect(page).toHaveScreenshot('badge-confirmation.png')
@@ -62,7 +62,7 @@ test('group manually',async({page})=>{
  await expect(added(page)).toContainText('Ikke påbegyndt')
  await expect(photos).toHaveCount(loose-2)
  await checkCount(page,loose-2)
- await expect(rows(page)).toHaveCount(12)
+ await expect(rows(page)).toHaveCount(13)
  await openFilters(page)
  for(const name of ['IMG_8142.jpg','SCAN_03.jpg']){
   await page.locator('#receipt-term').fill(name)

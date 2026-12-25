@@ -1,6 +1,6 @@
 # How receipts are read and matched
 
-This describes what the code does, checked at commit 3242950. Code is in [`src/Alfred.Draft/Receipts`](../src/Alfred.Draft/Receipts): import and reading in `ReceiptPipeline.cs`, grouping in `ReceiptGrouping.cs`, matching in `ReceiptMatching.cs` and `ReceiptBook.cs`. Product decisions are in [the data model](data-model.md#owner-decisions-2026-12-23), and setup of Drive and Azure in [the receipts README](../src/Alfred.Draft/Receipts/README.md). The second reading pass [at the end](#proposal-a-second-reading-pass-not-built) is **not built**.
+This describes what the code does, checked at commit 3242950. Code is in [`src/Alfred.Draft/Receipts`](../src/Alfred.Draft/Receipts): import and reading in `ReceiptPipeline.cs`, grouping in `ReceiptGrouping.cs`, matching in `ReceiptMatching.cs` and `ReceiptBook.cs`. Product decisions are in [the data model](data-model.md#owner-decisions-2026-12-23), and setup of Drive and Azure in [the receipts README](../src/Alfred.Draft/Receipts/README.md).
 
 ## The flow
 
@@ -31,6 +31,28 @@ Reading is off unless the server setting `ALFRED_RECEIPT_ANALYSIS=enabled` is se
 
 The receipt's values are kept separately as versions (`ReceiptExtraction`, `ReceiptLine`, and `ExtractionInput` linking each version to the readings behind it).
 
+## The second reading pass
+
+Azure's item lines often miss on receipts with two price columns (old price and discount left, price paid right). When the lines of a picture do not add up to its total, the app reads the stored words and positions again (`SecondPass.cs`). Nothing is sent anywhere and no quota is used.
+
+1. Words are turned upright by the slope of the amounts and totals, and grouped into printed rows.
+2. The row that states the total is found ("total", "at betale", "i alt", "betalt" and similar). Without one, nothing is read.
+3. Above it, only amounts in the **right-hand amount column** count. Amounts further left are information. A trailing or leading minus is a discount. Whole numbers count only when the total is printed without decimals.
+4. It starts after column headings when that gives a sum that fits.
+5. The result is used only if it adds up to the total, including [cash rounding](#cash-rounding). No amount is ever left out to force the sum.
+
+It only ever replaces lines that did not add up, and only for a receipt of one picture. It applies to new readings and to pictures read earlier:
+
+- A picture held because of its lines becomes a receipt, unless another held reason applies.
+- A receipt accepted earlier because the bank confirmed its total gets the new lines and loses "Tjek beløb". Its match stays.
+- Receipts you have changed keep your values and lines.
+
+The receipt's version is marked `second-pass-1`.
+
+### Cash rounding
+
+Cash is rounded to 50 øre. The lines may differ from the total by at most 0.25 when the amounts are in kroner, the total is a whole 50 øre and every line has an amount. Such a receipt counts as adding up, and the bank amount may be the printed total or the sum of the lines.
+
 ## Grouping
 
 Only visible content of the files is used, never bank data. Only files that are read, alone on a waiting receipt and not held as `Owner` or `Replaced` take part.
@@ -45,7 +67,7 @@ A receipt, single or joined, is accepted only when nothing below applies. Checks
 | `Conflict` | Billederne har modstridende oplysninger. | Joined photos disagree on store, date, total or currency. |
 | `Incomplete` | Butik, dato eller total mangler. | One of the three was not read. |
 | `Uncertain` | Aflæsningen er usikker. | Confidence below 0.8 for store, date or total. |
-| `Sum` | Varelinjerne summer ikke til totalen. | No lines, a line without an amount, or the lines differ from the total by 0.01 or more. |
+| `Sum` | Varelinjerne summer ikke til totalen. | No lines, a line without an amount, or the lines differ from the total, in both reading passes, apart from [cash rounding](#cash-rounding). |
 | `Ambiguous` | Kan høre sammen med flere billeder. | More than one possible order, or joined photos without the required overlap. |
 | `Duplicate` | Muligt dublet af en anden kvittering. | Same store, date, total and lines as another receipt. |
 | `Owner` | Taget fra hinanden af dig. | You dissolved a receipt or took the file out. |
@@ -70,18 +92,19 @@ A receipt takes part when it is accepted and its match was not removed. Each rec
 
 - **Posting date:** the posting's booking date (`BookingDate`). If the bank gives none, the value date and then the transaction date are stored there. Only booked postings are imported.
 - **Window:** from the purchase date to **4 days** after.
-- **Amount:** exactly the total, with opposite sign (a purchase is money out). No rounding tolerance.
+- **Amount:** exactly the total, with opposite sign (a purchase is money out). The only exception is [cash rounding](#cash-rounding).
 - **Currency:** the account's. A reading without a currency counts as DKK.
 - **Ambiguity:** exactly one free posting fits the receipt, and only that receipt claims the posting. Otherwise neither is matched. There is no nearest-date or name tie-break.
 - A positive total on a reading that mentions a refund or credit note is left to you. A negative total matches a deposit.
-- A receipt whose lines do not add up, and whose total you have not typed, has no total in this rule and does not count as a claimant, unless the bank has confirmed it.
-- The shop name is not compared in this rule.
+- A receipt whose lines do not add up, and whose total you have not typed, is never matched by this rule, unless the bank has confirmed it.
+- A **held** file of that kind, fitting by date and amount and not naming another shop, still counts as a claimant: the posting is left unmatched rather than given to the other receipt. This stops new matches only. A match made before stays.
+- The shop name is otherwise not compared in this rule.
 
 Automatic matches are judged again every time. A later posting or receipt that makes one ambiguous removes it. Your matches are never changed by this.
 
 ### The bank confirms a total
 
-For one photo or PDF that is held **only** as `Sum` (or was accepted this way earlier), the read date and total are tried against the bank:
+For one photo or PDF that is held **only** as `Sum` after both reading passes (or was accepted this way earlier), the read date and total are tried against the bank:
 
 - The automatic rule above must give exactly one free posting.
 - No other unlinked receipt, held or not, may claim it.
@@ -91,7 +114,7 @@ If so, the file becomes a receipt that shows its total, is matched and keeps "Tj
 
 ### Comparing shop names
 
-Used only by the rule above (`ReceiptMatching.NamesShop`). The result is "agrees", "says nothing" or "differs"; only "differs" blocks.
+Used only by the rule above and for held claimants (`ReceiptMatching.NamesShop`). The result is "agrees", "says nothing" or "differs"; only "differs" blocks.
 
 - Both texts are split into words, with Danish letters written both ways (`ø` as `oe` and as `o`).
 - Terminal, payment-provider and card words are dropped from the posting text. If nothing is left, it says nothing.
@@ -101,10 +124,13 @@ Used only by the rule above (`ReceiptMatching.NamesShop`). The result is "agrees
 
 ### Matching and unmatching yourself
 
-- From the receipt or the posting: same amount, sign and currency, booked from the purchase date to **7 days** after. No ambiguity rule and no name comparison.
+- From the receipt or the posting. Only **free** postings and receipts are offered, and your own match is shown as chosen. To move a match, remove it first.
+- Booked from the purchase date to **7 days** after, with the same amount (or the sum before cash rounding), sign and currency. No ambiguity rule and no name comparison.
+- A receipt in another currency can be matched to a posting in kroner: same direction, same window, **any amount**. It is never matched like this automatically. The receipt then shows what the bank booked.
 - A receipt with "Tjek beløb" can be matched only if the bank confirmed its total. Otherwise type the total or fix the lines first.
-- Taking a posting from another receipt asks first. That receipt becomes `Rejected`.
-- A removed or moved match is never made again automatically: the receipt is `Rejected`, and the posting it left is closed to **all** automatic matching (`Posting.BlockedReceiptId`). You can still match either by hand. Dissolving the receipt that left it opens the posting again.
+- A removed match is never made again automatically: the receipt is `Rejected`, and the posting it left is closed to **all** automatic matching (`Posting.BlockedReceiptId`). You can still match either by hand. Dissolving the receipt that left it opens the posting again.
+
+The receipt list can be narrowed to "Kun uden match" and "Kun ikke behandlede" (everything without the green "Behandlet", including "Tjek beløb").
 
 ## Your edits, and reading again
 
@@ -126,29 +152,11 @@ The files are read again, which uses quota, but stay held as `Owner`: they are *
 
 ## Known limitations
 
-- A foreign-currency purchase booked in DKK does not match: currency and amount must both be equal. To match it, type the DKK total and currency. A foreign reading **without** a currency counts as DKK and could match a DKK posting of the same number.
-- Cash-rounded or tipped amounts that differ from the booking do not match.
+- A foreign-currency purchase booked in kroner is matched only by you. A foreign reading **without** a currency counts as DKK and could match a DKK posting of the same number.
+- Cash rounding is applied to kroner only. Tips and other differences from the booking do not match.
 - A purchase booked more than 4 days later needs a manual match, and more than 7 days cannot be matched.
 - Two equal purchases close together are ambiguous and neither is matched.
-- Lines are Azure's. Receipts printed in two columns (old price and discount left, price paid right) often give lines that do not add up.
+- The second reading pass needs a printed row with the total and one right-hand column of amounts. Its rules were tuned on one set of receipts, so expect it to help less on new shops. It does not read joined photos.
+- Pictures held for other reasons are not accepted by the second pass, also when its lines add up.
 - A photo accepted because the bank confirmed it is not joined with later photos by itself. A second identical photo makes the match ambiguous and removes it.
 - The name comparison can block a correct posting whose text uses the company's legal name or a name Azure misread.
-
-## Proposal: a second reading pass (NOT built)
-
-A local experiment read the stored words and positions again when Azure's lines did not add up. Nothing was sent anywhere, and no app code or data changed. The rules:
-
-1. Turn the words upright by the slope of the amounts and totals, and group them into printed rows.
-2. Find the row that states the total ("total", "at betale", "i alt", "betalt" and similar).
-3. Above it, count only amounts in the **right-hand amount column**. Amounts further left are information. A trailing or leading minus is a discount.
-4. Start after column headings when that gives a sum that fits.
-5. Accept only if the lines add up exactly, or within 0.25 when the total is a whole 50 øre (cash rounding). Never pick a subset to force the sum.
-
-Measured on one set of receipts, the same ones the rules were tuned on, so expect less on new shops:
-
-- Of receipts held because lines did not add up, about 90% added up.
-- Of receipts already accepted, about 85% gave identical amounts, one gave different amounts that also added up, and the rest did not add up. So it should be used **only** when Azure's lines fail.
-- It added almost no matches among receipts held for their lines, since the bank confirmation already matches most. Its value there is correct lines.
-- It also added up on most receipts held for other reasons, which would need separate rules before it could accept them.
-
-Building it needs a decision, synthetic tests for each rule and a way to mark which pass gave the lines.

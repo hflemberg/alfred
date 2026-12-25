@@ -105,6 +105,8 @@ aside.open span{display:inline}
 .ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ranges label{font-size:13px;font-weight:550}
 .ranges input{display:block;width:100%;min-width:0;margin-top:5px;font-weight:400}
+.ticks{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px}
 #filter-note{display:block;margin:10px 0}
 #reset{background:#e1eaff;color:#164796;margin:0 0 16px}
 #reset:hover{background:#285dc3;color:white}
@@ -203,14 +205,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
 .choices{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
 .choices li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid #e1e9fa;border-radius:8px;padding:10px;font-size:14px}
-.choices li.taken{background:#fff8ea;border-color:#efd9a8}
 .choices small{display:block}
 .choices strong,.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
-.choices .warn{color:#80500c}
 .choices .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .choices button,.unlink,.open-receipt,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 .choices button:hover,.unlink:hover,.open-receipt:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
-#match-dialog{width:min(520px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
 #match-dialog p{margin:10px 0}
 .subject>span:first-child{font-weight:650}
@@ -243,19 +243,30 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 @media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child{grid-column:1/-1}}
 .line-error{color:#9e2929}
 .line-error:empty{display:none}
+.tags .booked{align-self:center;font-size:13px}
 .tags a{align-self:center;color:#174eae;font-size:13px;text-underline-offset:3px}
 .choose{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;text-align:left;font-variant-numeric:tabular-nums}
 .choose th,.choose td{padding:6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
 .choose th{font-size:12px;color:#536988}
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
-.choose tbody tr:not(.confirm){cursor:pointer}
-.choose tbody tr:not(.confirm):hover{background:#edf4ff}
+.choose tbody tr{cursor:pointer}
+.choose tbody tr:hover{background:#edf4ff}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
-.choose .warn{color:#80500c}
 .choose td button{min-height:40px;padding:6px 8px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
-.choose .actions{display:flex;flex-wrap:wrap;gap:8px}
 #match-dialog .unlink{min-height:40px}
+.choose .bank-text{width:42%}
+/* Narrow: the bank text gets the width, with the account under it. */
+@media(max-width:600px){
+ .choose,.choose tbody{display:block}
+ .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:6px 0}
+ .choose tbody td{border:0;padding:1px 0}
+ .choose .date{grid-area:date}
+ .choose .bank-text{grid-area:text;width:auto}
+ .choose .account{grid-area:account;font-size:12px;color:#536988}
+ .choose tbody .amount{grid-area:amount}
+}
 .receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .lines tfoot td{font-weight:600}
 @media(max-width:600px){

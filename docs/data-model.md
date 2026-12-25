@@ -50,6 +50,7 @@ Only the owning module changes its tables. For example, receipts checks a postin
 
 Matching rules chosen in implementation, and how edits, dissolving and replaced files behave, are described in [how receipts are read and matched](receipts.md).
 
+- Added 2026-12-25: lines that do not add up are read again from the stored words, and accepted only when they add up. Cash rounding of at most 0.25 kr. is allowed. Popups offer only unmatched items. A receipt in another currency is matched to a posting in kroner by the owner only. See [how receipts are read and matched](receipts.md).
 - Dissolving a receipt permanently discards its values, lines, comments, match and the readings of its photos. As built, the photos are read again but wait for the owner to combine them; see [deleting and dissolving](receipts.md#deleting-and-dissolving).
 
 ## Receipt workflow

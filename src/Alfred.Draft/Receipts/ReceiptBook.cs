@@ -8,21 +8,22 @@ public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName,
     DateOnly? Date, decimal? Total, string? Currency, bool ByOwner, bool Matched, bool Review = false, string FileNames = "", bool Confirmed = false)
 {
     public decimal? ShownTotal => Review && !Confirmed ? null : Total;
+    // The line sum, when the total was rounded as cash is.
+    public decimal? Exact { get; init; }
 }
-// Holder is the other receipt that has the posting.
 public sealed record PostingChoice(long Id, DateOnly Date, decimal Amount, string Currency, string Description, string Account,
-    long AccountId = 0, string? Number = null, string? Holder = null);
+    long AccountId = 0, string? Number = null);
 public sealed record ReceiptView(ReceiptSummary Summary, int Revision, List<ReceiptRow> Files, List<ReceiptLineRow> Lines,
     PostingChoice? Linked, List<PostingChoice> Choices, string? Comment = null, bool Edited = false, bool Read = false);
-// One receipt that can be matched from a posting, with the posting it has now.
+// One receipt of a posting, or one that is free to be given it.
 public sealed record ReceiptChoice(long Id, int Revision, string FileName, string? Merchant, DateOnly? Date, decimal? Total,
-    PostingChoice? Holds);
+    string? Currency);
 public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices);
 // Index is the line's place before the edit, or -1 for an added line.
 public sealed record EditLine(int Index, string Text, string? Comment, decimal? Amount);
 // Posting is only read when MatchChanged. Lines null leaves the lines as they are.
 public sealed record ReceiptEdit(string? Merchant, DateOnly? Date, decimal? Total, string? Currency, string? Comment,
-    List<EditLine>? Lines, bool MatchChanged = false, long? Posting = null, bool Move = false);
+    List<EditLine>? Lines, bool MatchChanged = false, long? Posting = null);
 // Total is the one a posting confirmed, when Hold is "Bank".
 sealed record HoldNote(string Hold, string[]? With, decimal? Total = null);
 // Stored with a version: the fields the owner emptied, which a later reading must not fill again, whether the owner
@@ -35,7 +36,7 @@ public sealed partial class ReceiptPipeline
     public const string Waiting = "Pending", Automatic = "Auto", ByOwner = "Manual", Dissolved = "Dissolved";
     // Why a file waits for the owner, besides the reasons grouping gives.
     public const string Split = "Owner", Replaced = "Replaced";
-    const string Unlinked = "Rejected", OwnerMerge = "owner-1";
+    const string Unlinked = "Rejected", OwnerMerge = "owner-1", SecondMerge = "second-pass-1";
     // Kept on a receipt that was accepted because a posting confirmed its total, although its lines do not add up.
     const string Bank = "Bank";
 
@@ -48,7 +49,9 @@ public sealed partial class ReceiptPipeline
     static bool Typed(ReceiptExtraction? version) =>
         version != null && (Marks(version).TotalTyped ?? version.MergeVersion == OwnerMerge) && version.Total != null;
     static bool NeedsReview(ReceiptExtraction? version, IReadOnlyCollection<decimal?> lines) => version is { Total: { } total }
-        && lines.Count > 0 && !Typed(version) && (lines.Any(a => a == null) || Math.Abs(total - lines.Sum(a => a ?? 0)) >= 0.01m);
+        && lines.Count > 0 && !Typed(version) && !ReceiptMatching.AddsUp(lines, total, version.Currency);
+    static decimal? Exact(ReceiptExtraction? version, IReadOnlyCollection<decimal?> lines) =>
+        version == null || Typed(version) ? null : ReceiptMatching.Exact(lines, version.Total, version.Currency);
 
     // The confirmation holds only for the total it was given for.
     static bool Confirmed(Receipt receipt, ReceiptExtraction? version) =>
@@ -103,7 +106,9 @@ public sealed partial class ReceiptPipeline
     {
         var parsed = ReceiptReading.Parse(source.RawJson, IsDocument(image));
         return new(image.ReceiptImageId, parsed.Merchant, parsed.PurchaseDate, parsed.Total, parsed.Currency, parsed.Confidence,
-            parsed.Lines, IsDocument(image), image.PageCount > PhotoPreparer.PagesRead);
+            parsed.Lines, IsDocument(image), image.PageCount > PhotoPreparer.PagesRead,
+            ReceiptMatching.AddsUp(parsed.Lines.Select(l => l.Amount).ToList(), parsed.Total, parsed.Currency)
+                ? null : SecondPass.Read(source.RawJson, parsed.Total, parsed.Currency));
     }
 
     // Writes a new merged version from the receipt's files in order. Earlier versions stay as history.
@@ -121,6 +126,9 @@ public sealed partial class ReceiptPipeline
 
         var photos = read.Select(i => Reading(i, sources[i.ReceiptImageId])).ToList();
         var merged = ReceiptGrouping.Merge(photos);
+        // A picture on its own whose lines do not add up takes those of the second pass, never over lines the owner wrote.
+        var second = marks.Lines != true && photos is [{ Second: not null }];
+        if (second) merged = ReceiptGrouping.Merge([photos[0] with { Lines = photos[0].Second! }]);
         var merchant = owner?.Merchant ?? (cleared.Contains("merchant") ? null : merged.Merchant);
         var date = owner?.PurchaseDate ?? (cleared.Contains("date") ? null : merged.Date);
         var total = owner?.Total ?? (cleared.Contains("total") ? null : merged.Total);
@@ -128,7 +136,7 @@ public sealed partial class ReceiptPipeline
         var version = new ReceiptExtraction
         {
             ReceiptId = receipt.ReceiptId, GroupingRevision = receipt.GroupingRevision,
-            MergeVersion = read.Count == 1 ? SingleMerge : OverlapMerge,
+            MergeVersion = second ? SecondMerge : read.Count == 1 ? SingleMerge : OverlapMerge,
             MergedJson = JsonSerializer.Serialize(new { Merchant = merchant, Date = date, Total = total, Currency = currency, merged.LinesAddUp,
                 TotalTyped = Typed(owner) }),
             Merchant = merchant, PurchaseDate = date, Total = total, Currency = currency
@@ -213,6 +221,7 @@ public sealed partial class ReceiptPipeline
         var receipts = await db.Receipts.Where(r => r.GroupingState != Dissolved).ToDictionaryAsync(r => r.ReceiptId, ct);
         var attached = await db.ReceiptImages.Where(i => i.ReceiptId != null).ToListAsync(ct);
         var files = attached.GroupBy(i => i.ReceiptId!.Value).ToDictionary(g => g.Key, g => g.ToList());
+        await Reread(db, receipts, files, ct);
         // Only a file alone on a waiting receipt is grouped. The owner's splits and replaced files are left alone.
         var open = files.Where(f => receipts.TryGetValue(f.Key, out var r) && r.GroupingState == Waiting
                 && Held(r.Evidence)?.Hold is not (Split or Replaced) && f.Value is [{ IsCurrent: true, Status: Read }])
@@ -245,6 +254,9 @@ public sealed partial class ReceiptPipeline
             target.Evidence = null;
             if (members.Count == 1)
             {
+                // A version written before the second pass still has the lines that did not add up.
+                if (images[members[0].ReceiptImageId] is var only && Reading(only, sources[only.ReceiptImageId]).Second != null)
+                    await Rebuild(db, target, ct);
                 target.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == target.ReceiptId)
                     .MaxAsync(e => (long?)e.ExtractionId, ct);
                 continue;
@@ -255,6 +267,22 @@ public sealed partial class ReceiptPipeline
             await Rebuild(db, target, ct);
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    // A receipt the bank confirmed although its lines did not add up takes the second pass's lines when those do.
+    // Its values, comment and match stay, and one the owner has changed is left alone.
+    static async Task Reread(AlfredDb db, Dictionary<long, Receipt> receipts, Dictionary<long, List<ReceiptImage>> files,
+        CancellationToken ct)
+    {
+        foreach (var receipt in receipts.Values.Where(r => r.GroupingState == Automatic && Held(r.Evidence)?.Hold == Bank))
+        {
+            if (files.GetValueOrDefault(receipt.ReceiptId) is not [{ IsCurrent: true } file] || await Edited(db, receipt, ct)) continue;
+            var sources = await Readings(db, [file.ReceiptImageId], ct);
+            if (!sources.TryGetValue(file.ReceiptImageId, out var source) || Reading(file, source).Second == null) continue;
+            receipt.Evidence = null;
+            receipt.GroupingRevision++;
+            await Rebuild(db, receipt, ct);
+        }
     }
 
     async Task Match(AlfredDb db, CancellationToken ct)
@@ -284,13 +312,17 @@ public sealed partial class ReceiptPipeline
         bool Unproven(Receipt r) => Unheld(r) || Accepted(r.GroupingState) && latest.GetValueOrDefault(r.ReceiptId) is { } e
             && Confirmed(r, e) && Review(r, e, amounts[e.ExtractionId].ToList());
 
-        // Raw is the read total, whether or not the lines bear it out.
-        MatchReceipt Candidate(Receipt r, bool raw = false)
+        // Raw is the read total, whether or not the lines bear it out. A held picture whose lines do not is a rival.
+        MatchReceipt Candidate(Receipt r, bool raw = false, bool rivals = false)
         {
             var e = latest.GetValueOrDefault(r.ReceiptId);
-            var total = e == null || !raw && !Confirmed(r, e) && NeedsReview(e, amounts[e.ExtractionId].ToList()) ? null : e.Total;
+            var lines = e == null ? [] : amounts[e.ExtractionId].ToList();
+            var untrusted = e != null && !Confirmed(r, e) && NeedsReview(e, lines);
+            var rival = rivals && untrusted && r.GroupingState == Waiting;
+            var total = untrusted && !raw && !rival ? null : e?.Total;
             return new(r.ReceiptId, e?.PurchaseDate, total, e?.Currency, total > 0 && refunds.Contains(r.ReceiptId),
-                Accepted(r.GroupingState) && r.CurrentExtractionId != null && r.MatchState != Unlinked && !Unproven(r));
+                Accepted(r.GroupingState) && r.CurrentExtractionId != null && r.MatchState != Unlinked && !Unproven(r),
+                Exact(e, lines), rival, e?.Merchant);
         }
         var dates = latest.Values.Where(e => e.PurchaseDate != null).Select(e => e.PurchaseDate!.Value).ToList();
         var from = dates.DefaultIfEmpty(DateOnly.MaxValue).Min();
@@ -304,7 +336,11 @@ public sealed partial class ReceiptPipeline
         var taken = owned.Select(r => r.PostingId!.Value).ToHashSet();
         var open = receipts.Except(owned).ToList();
         var free = postings.Where(p => !taken.Contains(p.Id)).ToList();
-        var matches = ReceiptMatching.Match(open.Select(r => Candidate(r)).ToList(), free);
+        // Rivals stop new links only: a link made without them stays.
+        var matches = ReceiptMatching.Match(open.Select(r => Candidate(r, rivals: true)).ToList(), free);
+        var before = ReceiptMatching.Match(open.Select(r => Candidate(r)).ToList(), free);
+        foreach (var r in open.Where(r => r.PostingId != null))
+            if (before.GetValueOrDefault(r.ReceiptId) == r.PostingId) matches[r.ReceiptId] = r.PostingId!.Value;
         // The same rule for the unproven ones, and the posting must not name another shop. Every unlinked receipt that
         // could claim the posting counts against it.
         var claimed = open.Select(r => Candidate(r, raw: true)).ToList();
@@ -494,7 +530,7 @@ public sealed partial class ReceiptPipeline
         // The match was chosen against the saved values, so it is applied before they change.
         if (edit.MatchChanged)
         {
-            var matched = edit.Posting is { } posting ? await Choose(db, receipt, posting, edit.Move, ct) : await Refuse(db, receipt, ct);
+            var matched = edit.Posting is { } posting ? await Choose(db, receipt, posting, ct) : await Refuse(db, receipt, ct);
             if (matched != EditOutcome.Done) return matched;
         }
         return await Apply(db, receipt, edit, ct);
@@ -582,7 +618,7 @@ public sealed partial class ReceiptPipeline
 
     // Matches by the owner's rule. Moving a posting from another receipt, and leaving a posting, are never undone by
     // automatic matching.
-    static async Task<EditOutcome> Choose(AlfredDb db, Receipt receipt, long postingId, bool move, CancellationToken ct)
+    static async Task<EditOutcome> Choose(AlfredDb db, Receipt receipt, long postingId, CancellationToken ct)
     {
         var found = await (from p in db.Postings
             join a in db.Accounts on p.AccountId equals a.AccountId
@@ -592,16 +628,13 @@ public sealed partial class ReceiptPipeline
         if (receipt.PostingId == postingId) return EditOutcome.Done;
         var version = await db.ReceiptExtractions.AsNoTracking().Where(e => e.ReceiptId == receipt.ReceiptId)
             .OrderByDescending(e => e.ExtractionId).FirstOrDefaultAsync(ct);
-        if (version == null || NeedsReview(version, await Amounts(db, version.ExtractionId, ct)) && !Confirmed(receipt, version)
-            || !ReceiptMatching.Fits(new(receipt.ReceiptId, version.PurchaseDate, version.Total, version.Currency?.Trim(), false, true),
-                found with { Currency = found.Currency.Trim() }, ReceiptMatching.OwnerDaysAfter)) return EditOutcome.Invalid;
-        var holder = await db.Receipts.SingleOrDefaultAsync(r => r.PostingId == postingId && r.ReceiptId != receipt.ReceiptId, ct);
-        if (holder != null)
-        {
-            if (!move) return EditOutcome.Taken;
-            (holder.PostingId, holder.MatchState) = (null, Unlinked);
-            holder.GroupingRevision++;
-        }
+        if (version == null) return EditOutcome.Invalid;
+        var lines = await Amounts(db, version.ExtractionId, ct);
+        if (NeedsReview(version, lines) && !Confirmed(receipt, version)
+            || !ReceiptMatching.Choosable(new(receipt.ReceiptId, version.PurchaseDate, version.Total, version.Currency?.Trim(), false, true,
+                Exact(version, lines)), found with { Currency = found.Currency.Trim() })) return EditOutcome.Invalid;
+        // Only a free posting can be chosen. Its match has to be removed first.
+        if (await db.Receipts.AnyAsync(r => r.PostingId == postingId && r.ReceiptId != receipt.ReceiptId, ct)) return EditOutcome.Taken;
         if (receipt.PostingId is { } old)
             (await db.Postings.SingleAsync(p => p.PostingId == old, ct)).BlockedReceiptId = receipt.ReceiptId;
         receipt.PostingId = null;
@@ -621,8 +654,8 @@ public sealed partial class ReceiptPipeline
         return EditOutcome.Done;
     }
 
-    public Task<EditOutcome> Link(long receiptId, int revision, long postingId, CancellationToken ct, bool move = false) =>
-        Edit(receiptId, revision, (db, receipt, _) => Choose(db, receipt, postingId, move, ct), ct);
+    public Task<EditOutcome> Link(long receiptId, int revision, long postingId, CancellationToken ct) =>
+        Edit(receiptId, revision, (db, receipt, _) => Choose(db, receipt, postingId, ct), ct);
 
     public Task<EditOutcome> Unlink(long receiptId, int revision, CancellationToken ct) =>
         Edit(receiptId, revision, (db, receipt, _) => Refuse(db, receipt, ct), ct);
@@ -663,10 +696,12 @@ public sealed partial class ReceiptPipeline
         var first = files.OrderBy(f => f.Image.Position).First();
         var receipt = first.Receipt!;
         var status = new[] { Processing, Failed, Unsupported, Pending }.FirstOrDefault(s => files.Any(f => f.Status == s)) ?? Read;
+        var lines = first.Version == null ? [] : amounts[first.Version.ExtractionId].ToList();
         return new(receipt.ReceiptId, first.Image.ReceiptImageId, first.Image.FileName, files.Count, status, first.Version?.Merchant,
             first.Version?.PurchaseDate, first.Version?.Total, first.Version?.Currency?.Trim(), receipt.GroupingState == ByOwner,
-            receipt.PostingId != null, first.Version != null && Review(receipt, first.Version, amounts[first.Version.ExtractionId].ToList()),
-            string.Join(" ", files.OrderBy(f => f.Image.Position).Select(f => f.Image.FileName)), Confirmed(receipt, first.Version));
+            receipt.PostingId != null, first.Version != null && Review(receipt, first.Version, lines),
+            string.Join(" ", files.OrderBy(f => f.Image.Position).Select(f => f.Image.FileName)), Confirmed(receipt, first.Version))
+            { Exact = Exact(first.Version, lines) };
     }
 
     // Every accepted receipt, newest purchase first and those without a date last.
@@ -691,7 +726,7 @@ public sealed partial class ReceiptPipeline
         join a in db.Accounts on p.AccountId equals a.AccountId
         orderby p.BookingDate, a.CustomName ?? a.Name, p.PostingId
         select new PostingChoice(p.PostingId, p.BookingDate, p.Amount, a.Currency, p.Description, a.CustomName ?? a.Name,
-            a.AccountId, a.Number, null);
+            a.AccountId, a.Number);
 
     public async Task<ReceiptView?> View(long receiptId, CancellationToken ct)
     {
@@ -706,20 +741,19 @@ public sealed partial class ReceiptPipeline
             .Select(l => new ReceiptLineRow(l.OriginalText, l.Quantity, l.Amount, l.Comment)).ToListAsync(ct);
         var linked = receipt.PostingId is { } posting
             ? await Postings(db, db.Postings.Where(p => p.PostingId == posting)).SingleOrDefaultAsync(ct) : null;
-        // What the owner may choose: the same amount and sign, booked on the purchase day or up to a week after.
+        // What the owner may choose: a free posting of the same amount and sign, booked on the purchase day or up to a
+        // week after. A receipt in another currency may also take any kroner amount of the same sign.
+        var taken = all.Where(r => r.Receipt.PostingId != null && r.Summary.Id != receiptId).Select(r => r.Receipt.PostingId!.Value).ToHashSet();
         List<PostingChoice> choices = [];
         if (summary is { ShownTotal: { } total, Date: { } date } && total != 0)
         {
             var to = date.AddDays(ReceiptMatching.OwnerDaysAfter);
-            var currency = summary.Currency ?? "DKK";
-            choices = await Postings(db, db.Postings.Where(p => p.Amount == -total && p.BookingDate >= date && p.BookingDate <= to
-                && db.Accounts.Any(a => a.AccountId == p.AccountId && a.Currency == currency))).ToListAsync(ct);
+            var mine = new MatchReceipt(receiptId, date, total, summary.Currency, false, true, summary.Exact);
+            choices = (await Postings(db, db.Postings.Where(p => p.BookingDate >= date && p.BookingDate <= to)).ToListAsync(ct))
+                .Where(p => !taken.Contains(p.Id) && ReceiptMatching.Choosable(mine, new(p.Id, p.Date, p.Amount, p.Currency.Trim()))).ToList();
         }
         if (linked != null && choices.All(c => c.Id != linked.Id)) choices.Add(linked);
-        var holders = all.Where(r => r.Receipt.PostingId != null && r.Summary.Id != receiptId)
-            .ToDictionary(r => r.Receipt.PostingId!.Value, r => r.Summary.FileName);
-        choices = choices.OrderBy(c => c.Date).ThenBy(c => c.Account, StringComparer.Create(Shell.Danish, false))
-            .Select(c => c with { Holder = holders.GetValueOrDefault(c.Id) }).ToList();
+        choices = choices.OrderBy(c => c.Date).ThenBy(c => c.Account, StringComparer.Create(Shell.Danish, false)).ToList();
         var edited = receipt.Comment != null
             || await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == receiptId && e.MergeVersion == OwnerMerge, ct);
         return new(summary, receipt.GroupingRevision, files.Select(Row).ToList(), lines, linked, choices, receipt.Comment, edited,
@@ -734,22 +768,20 @@ public sealed partial class ReceiptPipeline
             .ToDictionary(r => r.Receipt.PostingId!.Value, r => r.Summary);
     }
 
-    // One posting with its receipt, or the receipts it can be given. Free ones come first.
+    // One posting with its receipt, or the free receipts it can be given. Those in another currency come last.
     public async Task<PostingMatch?> Match(long postingId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var posting = await Postings(db, db.Postings.Where(p => p.PostingId == postingId)).SingleOrDefaultAsync(ct);
         if (posting == null) return null;
         var all = await Accepted(db, ct);
-        var held = all.Where(r => r.Receipt.PostingId != null).Select(r => r.Receipt.PostingId!.Value).ToList();
-        var holds = (await Postings(db, db.Postings.Where(p => held.Contains(p.PostingId))).ToListAsync(ct)).ToDictionary(p => p.Id);
-        ReceiptChoice Choice((ReceiptSummary Summary, Receipt Receipt) r) => new(r.Summary.Id, r.Receipt.GroupingRevision, r.Summary.FileName,
-            r.Summary.Merchant, r.Summary.Date, r.Summary.ShownTotal, r.Receipt.PostingId is { } id ? holds.GetValueOrDefault(id) : null);
+        static ReceiptChoice Choice((ReceiptSummary Summary, Receipt Receipt) r) => new(r.Summary.Id, r.Receipt.GroupingRevision,
+            r.Summary.FileName, r.Summary.Merchant, r.Summary.Date, r.Summary.ShownTotal, r.Summary.Currency);
         var linked = all.Where(r => r.Receipt.PostingId == postingId).Select(Choice).FirstOrDefault();
-        var choices = linked != null ? [] : all.Where(r => ReceiptMatching.Fits(
-                new(r.Summary.Id, r.Summary.Date, r.Summary.ShownTotal, r.Summary.Currency, false, true),
-                new(posting.Id, posting.Date, posting.Amount, posting.Currency.Trim()), ReceiptMatching.OwnerDaysAfter))
-            .Select(Choice).OrderBy(c => c.Holds != null).ToList();
+        var choices = linked != null ? [] : all.Where(r => r.Receipt.PostingId == null && ReceiptMatching.Choosable(
+                new(r.Summary.Id, r.Summary.Date, r.Summary.ShownTotal, r.Summary.Currency, false, true, r.Summary.Exact),
+                new(posting.Id, posting.Date, posting.Amount, posting.Currency.Trim())))
+            .Select(Choice).OrderBy(c => (c.Currency ?? "DKK") != "DKK").ToList();
         return new(posting, linked, choices);
     }
 

@@ -223,7 +223,7 @@ static class SafetyChecks
         Require(await pipeline.Remove(id, (await View(id)).Revision, top, default) == EditOutcome.Done);
         Require(await pipeline.View(id, default) == null);
 
-        // A posting another receipt has is moved only on request, and the other receipt does not take one by itself.
+        // A posting another receipt has can be given only after its match is removed, and that receipt takes no other.
         await reset(); options.Enabled = true;
         drive.Files = [FakeDrive.Image("a", "Bon A.png"),
             FakeDrive.Image("a", "Bon A igen.png") with { Id = "secret-file-copy", Revision = "secret-rev-copy" }];
@@ -242,7 +242,8 @@ static class SafetyChecks
         Require(await pipeline.Link(other, (await View(other)).Revision, only, default) == EditOutcome.Taken);
         var offered = (await pipeline.Match(only, default))!;
         Require(offered.Linked?.Id == one && offered.Choices.Count == 0);
-        Require(await pipeline.Link(other, (await View(other)).Revision, only, default, move: true) == EditOutcome.Done);
+        Require(await pipeline.Unlink(one, (await View(one)).Revision, default) == EditOutcome.Done);
+        Require(await pipeline.Link(other, (await View(other)).Revision, only, default) == EditOutcome.Done);
         await pipeline.RunAutomatic(default);
         Require((await Of("copy")).PostingId == only && (await Of("a")) is { PostingId: null, MatchState: "Rejected" });
 

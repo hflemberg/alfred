@@ -111,6 +111,8 @@ aside.open span{display:inline}
 .ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ranges label{font-size:13px;font-weight:550}
 .ranges input{display:block;width:100%;min-width:0;margin-top:5px;font-weight:400}
+.ticks{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px}
 #filter-note{display:block;margin:10px 0}
 #reset{background:#e1eaff;color:#164796;margin:0 0 16px}
 #reset:hover{background:#285dc3;color:white}
@@ -209,14 +211,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
 .choices{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
 .choices li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid #e1e9fa;border-radius:8px;padding:10px;font-size:14px}
-.choices li.taken{background:#fff8ea;border-color:#efd9a8}
 .choices small{display:block}
 .choices strong,.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
-.choices .warn{color:#80500c}
 .choices .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .choices button,.unlink,.open-receipt,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 .choices button:hover,.unlink:hover,.open-receipt:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
-#match-dialog{width:min(520px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
 #match-dialog p{margin:10px 0}
 .subject>span:first-child{font-weight:650}
@@ -249,19 +249,30 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 @media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child{grid-column:1/-1}}
 .line-error{color:#9e2929}
 .line-error:empty{display:none}
+.tags .booked{align-self:center;font-size:13px}
 .tags a{align-self:center;color:#174eae;font-size:13px;text-underline-offset:3px}
 .choose{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;text-align:left;font-variant-numeric:tabular-nums}
 .choose th,.choose td{padding:6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
 .choose th{font-size:12px;color:#536988}
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
-.choose tbody tr:not(.confirm){cursor:pointer}
-.choose tbody tr:not(.confirm):hover{background:#edf4ff}
+.choose tbody tr{cursor:pointer}
+.choose tbody tr:hover{background:#edf4ff}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
-.choose .warn{color:#80500c}
 .choose td button{min-height:40px;padding:6px 8px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
-.choose .actions{display:flex;flex-wrap:wrap;gap:8px}
 #match-dialog .unlink{min-height:40px}
+.choose .bank-text{width:42%}
+/* Narrow: the bank text gets the width, with the account under it. */
+@media(max-width:600px){
+ .choose,.choose tbody{display:block}
+ .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:6px 0}
+ .choose tbody td{border:0;padding:1px 0}
+ .choose .date{grid-area:date}
+ .choose .bank-text{grid-area:text;width:auto}
+ .choose .account{grid-area:account;font-size:12px;color:#536988}
+ .choose tbody .amount{grid-area:amount}
+}
 .receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .lines tfoot td{font-weight:600}
 @media(max-width:600px){
@@ -497,6 +508,10 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
    <label>Min. beløb (kr.)<input id="receipt-minimum" inputmode="decimal" placeholder="0,00"></label>
    <label>Maks. beløb (kr.)<input id="receipt-maximum" inputmode="decimal" placeholder="1.000,00"></label>
   </div>
+  <div class="ticks">
+   <label><input type="checkbox" id="receipt-unmatched">Kun uden match</label>
+   <label><input type="checkbox" id="receipt-unprocessed">Kun ikke behandlede</label>
+  </div>
   <button id="receipt-reset">Nulstil filtre</button>
   </div>
  </div>
@@ -562,7 +577,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
  <label><input type="checkbox" id="demo-pages"> Vis sideskift på posteringer (mockuppen viser 5 pr. side, appen 50)</label>
 </details>
-<footer>Designudkast 34 · Fiktive data · Illustrativ rute</footer>
+<footer>Designudkast 37 · Fiktive data · Illustrativ rute</footer>
 </main>
 <script>
 document.getElementById('owner-path').hidden = !/^https?:$/.test(location.protocol)
@@ -682,8 +697,12 @@ const transactions=[
  [13,'IKEA','Møbler',-799,9],
  [12,'Forsikring','Indbo',-650,10],
  [10,'Husleje','Lejeindtægt',5200,6],
- [1,'Bolig','Husleje',-5000,1]
+ [1,'Bolig','Husleje',-5000,1],
+ [18,'Café Berlin','Restaurant',-78.62,7]
 ].map(([day,name,category,value,account],id)=>({id,day,name,category,value,account}));
+// The text as a bank sends it, before any tidying. Synthetic.
+const bankText=tx=>tx.name==='Føtex'?'DANKORT-KØB FØTEX FOOD FREDERIKSBERG CENTRET KØBENHAVN '+(4410+tx.id):
+ (tx.value<0?'DANKORT-KØB ':'OVERFØRSEL ')+tx.name.toUpperCase()+' '+(1234+tx.id*37);
 // Synthetic numbers: registration number 0000 belongs to no bank.
 const numbers=['','0000 1000247301','0000 1000583914','0000 2000419276','0000 2000637485','0000 2000852019',
  '0000 3000174628','0000 1000736452','0000 1000918273','0000 1000364519','0000 1000451827','0000 4000726150'];
@@ -966,7 +985,7 @@ function openAccount(index){
 const [fromDate,toDate,minimum,maximum]=document.querySelectorAll('.ranges input');
 const errors=document.querySelector('#errors');
 // A search box that starts collapsed and, collapsed, still says what narrows the list.
-function filterBox(prefix,body,[term,flow,from,to,minimum,maximum]){
+function filterBox(prefix,body,[term,flow,from,to,minimum,maximum],ticks=[]){
  const toggle=document.querySelector('#'+prefix+'-toggle'), summary=document.querySelector('#'+prefix+'-summary');
  const box={
   isOpen:()=>toggle.getAttribute('aria-expanded')==='true',
@@ -982,7 +1001,8 @@ function filterBox(prefix,body,[term,flow,from,to,minimum,maximum]){
     from.value.trim()&&'fra '+from.value.trim(),
     to.value.trim()&&'til '+to.value.trim(),
     minimum.value.trim()&&'min. '+minimum.value.trim()+' kr.',
-    maximum.value.trim()&&'maks. '+maximum.value.trim()+' kr.'
+    maximum.value.trim()&&'maks. '+maximum.value.trim()+' kr.',
+    ...ticks.map(tick=>tick.checked&&tick.parentElement.textContent.trim())
    ].filter(Boolean);
    summary.hidden=!active.length||box.isOpen();
    summary.textContent=active.length?'Filtre aktive: '+active.join(' · '):'';
@@ -1073,7 +1093,8 @@ const receipts=[
  ['REJSE_22.png',13,'DSB','Aflæst',[['Billet',245],['Plads',30]],'#cce7e5','trip'],
  ['IMG_0405.jpg',16,'Magasin','Aflæst',[['Retur: skjorte',-295]],'#f4dcc7'],
  ['IMG_0401.jpg',15,'Bageren','Aflæst',[['Surdejsbrød',42],['Kanelsnegl',19]],'#fbeaa7'],
- ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]]
+ ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]],
+ ['IMG_0440.jpg',17,'Café Berlin','Aflæst',[['Kaffee',4.50],['Kuchen',6]],'#f4dcc7']
 ];
 const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
 const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
@@ -1093,9 +1114,11 @@ folder.onchange=()=>{
  try{localStorage.setItem(folderKey,folder.value);status.textContent='Mappevalget er gemt i denne browser.'}
  catch{status.textContent='Mappevalget gælder kun, indtil siden genindlæses.'}
 };
-const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,null,...receiptFields]);
+const receiptTicks=[...receiptFilters.querySelectorAll('.ticks input')];
+const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,null,...receiptFields],receiptTicks);
 function resetReceipts(){
  for(const field of [receiptTerm,...receiptFields])field.value='';
+ for(const tick of receiptTicks)tick.checked=false;
  filterReceipts();
 }
 // Rows of one date share a colour, which changes at every new date among the rows shown.
@@ -1112,9 +1135,13 @@ function filterReceipts(){
  const {min,max,start,end}=readRange(receiptFields,receiptError);
  const byAmount=receiptFields.slice(2).some(input=>input.value.trim());
  const byDate=receiptFields.slice(0,2).some(input=>input.value.trim());
+ const [unmatched,unprocessed]=receiptTicks.map(tick=>tick.checked);
  let count=0;
  for(const {row,text,date,amount} of receiptRows){
+  // Processed means the green status; every other status is not.
+  const receipt=receipts.find(item=>item.row===row);
   row.hidden=!!receiptError.textContent||!text.includes(term)||
+   (unmatched&&receipt.tx!=null)||(unprocessed&&processing(receipt)[0]==='done')||
    (byDate&&!(date>=start&&date<=end))||(byAmount&&!(Math.abs(amount)>=min&&Math.abs(amount)<=max));
   if(!row.hidden)count++;
  }
@@ -1171,9 +1198,11 @@ const txText=tx=>tx.name+' '+tx.day+'. dec. '+signed(tx.value)+' kr.';
 const txAccount=tx=>accounts[tx.account]+' · '+numbers[tx.account];
 const receiptFor=tx=>receipts.find(receipt=>receipt.tx===tx.id);
 const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
-const receiptText=receipt=>(receipt.day==null?receipt.file:(receipt.store||'Ukendt butik')+' '+shortDate(receipt.day)+' '+(receipt.total==null?'':format(receipt.total)+' kr. ')+'('+receipt.file+')');
+const receiptText=receipt=>(receipt.day==null?receipt.file:(receipt.store||'Ukendt butik')+' '+shortDate(receipt.day)+' '+(receipt.total==null?'':money(receipt,receipt.total)+' ')+'('+receipt.file+')');
 // A purchase is a withdrawal of exactly the total; money back is a deposit. Booked on the purchase day or up to 7 days after.
 const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
+const foreign=receipt=>(receipt.currency||'DKK')!=='DKK';
+const choosable=(receipt,tx)=>foreign(receipt)?receipt.total!=null&&receipt.day!=null&&Math.sign(tx.value)===-Math.sign(receipt.total)&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7:fits(receipt,tx);
 // One transaction has exactly one receipt and one receipt has one transaction.
 function link(receipt,tx){
  const other=receiptFor(tx);
@@ -1182,32 +1211,15 @@ function link(receipt,tx){
  for(const item of [other,receipt])if(item)drawCard(item);
 }
 function unlink(receipt){receipt.tx=null;drawCard(receipt)}
-// The candidate list of both directions. A taken candidate says so and asks before the match is moved.
+// The receipts that are free for a posting.
 function choiceList(candidates,done){
  const box=make('ul',{className:'choices'});
- for(const {title,detail,taken,consequence,label,apply} of candidates){
-  const info=make('div',{},make('strong',{textContent:title}),make('small',{textContent:detail}));
-  const actions=make('div',{className:'actions'});
-  const item=make('li',{className:taken?'taken':''},info,actions);
-  const button=make('button',{type:'button',textContent:taken?'Flyt hertil':'Match'});
-  button.setAttribute('aria-label',(taken?'Flyt matchet til ':'Match med ')+label);
-  actions.append(button);
-  if(!taken)button.dataset.op='';
-  if(taken)info.append(make('small',{className:'warn',textContent:taken}));
-  button.onclick=()=>{
-   if(!taken){apply();done('Matchet er gemt.');return}
-   const warning=make('small',{className:'warn',textContent:consequence});
-   warning.setAttribute('role','alert');
-   info.append(warning);
-   const confirm=make('button',{type:'button',textContent:'Bekræft flytning'});
-   confirm.dataset.op='';
-   const cancel=make('button',{type:'button',textContent:'Annuller'});
-   actions.replaceChildren(confirm,cancel);
-   confirm.onclick=()=>{apply();done('Matchet er flyttet. Det gamle match bliver ikke lavet automatisk igen.')};
-   cancel.onclick=()=>{warning.remove();actions.replaceChildren(button);button.focus()};
-   confirm.focus();
-  };
-  box.append(item);
+ for(const {title,detail,label,apply} of candidates){
+  const button=make('button',{type:'button',textContent:'Match'});
+  button.setAttribute('aria-label','Match med '+label);
+  button.dataset.op='';
+  button.onclick=()=>{apply();done('Matchet er gemt.')};
+  box.append(make('li',{},make('div',{},make('strong',{textContent:title}),make('small',{textContent:detail})),make('div',{className:'actions'},button)));
  }
  return box;
 }
@@ -1228,16 +1240,13 @@ function openMatch(tx){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);changed('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
-  matchDialog.append(make('p',{textContent:'Matchet med '+receiptText(receipt)}),make('div',{className:'row'},open,remove));
+  matchDialog.append(make('p',{textContent:'✓ Valgt: '+receiptText(receipt)}),make('div',{className:'row'},open,remove));
  }else{
-  const candidates=receipts.filter(item=>fits(item,tx)).sort((a,b)=>(a.tx!=null)-(b.tx!=null)).map(item=>{
-   const other=linkedTx(item);
-   return {title:(item.store||'Ukendt butik')+' · '+format(item.total)+' kr.',detail:fullDate(item.day)+' · '+item.file,label:item.file,
-    taken:other&&'Allerede matchet med '+txText(other),
-    consequence:other&&'Posteringen '+txText(other)+' mister sin kvittering og bliver ikke matchet automatisk igen.',apply:()=>link(item,tx)};
-  });
-  matchDialog.append(make('p',{textContent:candidates.length?'Kvitteringer med præcis samme beløb, købt samme dag eller højst 7 dage før bogføringen:':
-   'Ingen kvitteringer passer. Beløbet skal være præcis det samme, købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total.'}),choiceList(candidates,changed));
+  const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b)).map(item=>({
+   title:(item.store||'Ukendt butik')+' · '+money(item,item.total),
+   detail:fullDate(item.day)+' · '+item.file+(foreign(item)?' · Fremmed valuta, vælg selv':''),label:item.file,apply:()=>link(item,tx)}));
+  matchDialog.append(make('p',{textContent:candidates.length?'Ledige kvitteringer, købt samme dag eller højst 7 dage før bogføringen. I kroner skal beløbet være præcis det samme:':
+   'Ingen ledige kvitteringer passer. Købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total. I kroner skal beløbet være præcis det samme.'}),choiceList(candidates,changed));
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -1476,6 +1485,7 @@ function matchArea(receipt,draft){
  tag.setAttribute('aria-haspopup','dialog');
  const area=make('div',{className:'tags'},tag);
  tag.onclick=()=>openBank(receipt,draft,area);
+ if(tx&&foreign(receipt))area.append(make('span',{className:'booked',textContent:'Bogført '+signed(tx.value)+' kr.'}));
  if(tx&&!pending){
   const go=make('a',{href:'#',textContent:'Gå til posteringen'});
   go.onclick=e=>{e.preventDefault();leave(()=>openTransaction(tx))};
@@ -1496,43 +1506,29 @@ function openBank(receipt,draft,area){
   shown=next;
   matchDialog.close();
  };
- const found=transactions.filter(item=>item.id===draft.tx||fits(receipt,item))
+ const found=transactions.filter(item=>item.id===draft.tx||choosable(receipt,item)&&[undefined,receipt].includes(receiptFor(item)))
   .sort((a,b)=>a.day-b.day||accounts[a.account].localeCompare(accounts[b.account],'da'));
  const body=make('tbody');
  for(const item of found){
-  const current=item.id===draft.tx, holder=receiptFor(item), other=!current&&holder!==receipt?holder:null;
+  const current=item.id===draft.tx;
   const pick=make('button',{type:'button',textContent:item.day+'. dec.'});
-  pick.setAttribute('aria-label',(current?'Valgt: ':'Vælg ')+item.day+'. dec., '+accounts[item.account]+', '+signed(item.value)+' kr.'+
-   (other?'. Matchet med '+other.file:''));
-  const account=make('td',{textContent:accounts[item.account]});
+  pick.setAttribute('aria-label',(current?'Valgt: ':'Vælg ')+item.day+'. dec., '+bankText(item)+', '+accounts[item.account]+', '+signed(item.value)+' kr.');
+  const account=make('td',{className:'account',textContent:accounts[item.account]});
   if(current)account.append(make('small',{textContent:'✓ Valgt'}));
-  if(other)account.append(make('small',{className:'warn',textContent:'Matchet med '+other.file}));
-  const row=make('tr',{className:current?'current':other?'taken':''},make('td',{},pick),account,
+  const row=make('tr',{className:current?'current':''},make('td',{className:'date'},pick),make('td',{className:'bank-text',textContent:bankText(item)}),account,
    make('td',{className:'amount '+(item.value>0?'pos':'neg'),textContent:signed(item.value)}));
   if(current)row.setAttribute('aria-current','true');
-  if(!current&&!other)pick.dataset.op='';
-  pick.onclick=()=>{
-   if(!other){current?matchDialog.close():choose(item.id);return}
-   body.querySelector('.confirm')?.remove();
-   const confirm=make('button',{type:'button',textContent:'Bekræft flytning'});
-   confirm.dataset.op='';
-   confirm.onclick=()=>choose(item.id);
-   const cancel=make('button',{type:'button',textContent:'Annuller'});
-   const warning=make('p',{className:'warn',textContent:'Når du trykker Gem, mister kvitteringen '+other.file+' sit match og bliver ikke matchet automatisk igen.'});
-   warning.setAttribute('role','alert');
-   const question=make('tr',{className:'confirm'},make('td',{colSpan:3},warning,make('div',{className:'actions'},confirm,cancel)));
-   cancel.onclick=()=>{question.remove();pick.focus()};
-   row.after(question);
-   confirm.focus();
-  };
+  else pick.dataset.op='';
+  pick.onclick=()=>current?matchDialog.close():choose(item.id);
   row.onclick=e=>{if(!e.target.closest('button'))pick.click()};
   body.append(row);
  }
  matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
+ if(found.length&&foreign(receipt))matchDialog.append(make('p',{textContent:'Kvitteringen er på '+money(receipt,receipt.total)+'. Vælg selv posteringen i kroner.'}));
  if(found.length)matchDialog.append(make('table',{className:'choose'},
-  make('thead',{},make('tr',{},...['Dato','Konto','Beløb'].map(text=>make('th',{scope:'col',textContent:text,className:text==='Beløb'?'amount':''})))),body));
+  make('thead',{},make('tr',{},...['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'].map(text=>make('th',{scope:'col',textContent:text,className:text==='Beløb'?'amount':''})))),body));
  else matchDialog.append(make('p',{textContent:receipt.total==null||receipt.day==null?
-  'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.':'Ingen posteringer passer.'}));
+  'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.':'Ingen ledige posteringer passer.'}));
  if(draft.tx!=null){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
@@ -1784,6 +1780,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
  const read=review?items.map(([name,amount],i)=>[name,i===items.length-1?19.95:amount]):items;
  const receipt={file,files:second?.[0]??'',store,status,items:read,printed:sum,source,images:pictures.length,pictures,image:pictures[0].src,alt:pictures[0].alt,
   day:pending?null:day,total:pending||review?null:sum,shownDay:pending?null:day,shownStore:pending?'':store,shownTotal:pending||review?null:sum};
+ if(store==='Café Berlin')receipt.currency='EUR';
  receipts[index]=receipt;
  addReceipt(receipt);
 });

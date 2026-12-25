@@ -98,7 +98,9 @@ public static class ReceiptPages
             .Append(Field("receipt-fromDate", "Fra og med", day)).Append(Field("receipt-toDate", "Til og med", day))
             .Append(Field("receipt-minimum", "Min. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"0,00\""))
             .Append(Field("receipt-maximum", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\""))
-            .Append("</div><button id=\"receipt-reset\" type=\"button\">Nulstil filtre</button></div></div>")
+            .Append("</div><div class=\"ticks\"><label><input type=\"checkbox\" id=\"receipt-unmatched\">Kun uden match</label>")
+            .Append("<label><input type=\"checkbox\" id=\"receipt-unprocessed\">Kun ikke behandlede</label></div>")
+            .Append("<button id=\"receipt-reset\" type=\"button\">Nulstil filtre</button></div></div>")
             .Append("<div id=\"receipt-list\" class=\"ledger listbox\" role=\"region\" aria-label=\"Kvitteringer fra Google Drive\"><table>")
             .Append("<thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butiksnavn</th><th scope=\"col\">Billeder og bank</th><th scope=\"col\">Status</th><th scope=\"col\">Totalbeløb</th></tr></thead><tbody>");
         foreach (var r in rows)
@@ -107,7 +109,9 @@ public static class ReceiptPages
             var store = r.Merchant ?? "—";
             var sum = Money(r.ShownTotal, r.Currency);
             var iso = r.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            html.Append($"<tr class=\"listrow\" data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\">")
+            // Processed means the green status; every other one is not.
+            var done = State(r.Status, r.Review).Kind == "done";
+            html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\">")
                 .Append($"<td class=\"date\">{date}</td><td class=\"name\"><a class=\"open\" href=\"/kvitteringer/r/{r.Id}\" aria-label=\"Åbn kvittering {H(r.FileName)}, {date}, {H(store)}, {sum}\">{H(store)}</a></td>")
                 .Append($"<td class=\"meta pictures\"><span>{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</span><span>{(r.Matched ? "✓ Bank" : "")}</span></td>")
                 .Append($"<td class=\"status\">{Badge(r.Status, r.Review)}</td><td class=\"amount\">{sum}</td></tr>");
@@ -260,7 +264,7 @@ public static class ReceiptPages
         html.Append($"<div><h2 class=\"title-line\">{H(s.Merchant ?? "Ukendt butik")} {(s.Date is { } day ? Shell.Full(day) : "uden dato")}</h2>")
             .Append($"<form id=\"receipt-form\" method=\"post\" action=\"/kvitteringer/r/{s.Id}/save\" novalidate>")
             .Append(Hidden("revision", view.Revision)).Append(Hidden("match", view.Linked?.Id.ToString(CultureInfo.InvariantCulture) ?? ""))
-            .Append(Hidden("saved-match", view.Linked?.Id.ToString(CultureInfo.InvariantCulture) ?? "")).Append(Hidden("move", ""))
+            .Append(Hidden("saved-match", view.Linked?.Id.ToString(CultureInfo.InvariantCulture) ?? ""))
             .Append("<div><div class=\"values\">")
             .Append(Field("Butik", "merchant", s.Merchant ?? ""))
             .Append(Field("Dato", "date", s.Date is { } date ? Shell.Full(date) : "", "placeholder=\"dd-mm-åååå\""))
@@ -279,19 +283,31 @@ public static class ReceiptPages
         if (s.Review) html.Append("<p>Kontrollér summen på billedet, før beløbet bruges i statistik.</p>");
 
         const string tag = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 3H11L21 13 13 21 3 11Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/></svg>";
+        // A receipt in another currency shows what the bank booked beside its match.
+        var foreign = (s.Currency ?? "DKK") != "DKK";
+        string Booked(PostingChoice p) => $"{Shell.Signed(p.Amount)} {Shell.Unit(p.Currency)}";
         html.Append("<div class=\"tags\">").Append(view.Linked is { } linked
-                ? $"<button type=\"button\" class=\"tag matched\" aria-haspopup=\"dialog\" aria-label=\"Match med en postering på {H(linked.Account)}. Skift eller fjern\">{tag}{H(linked.Account)}</button><a href=\"/konti/postings/{linked.Id}\">Gå til posteringen</a>"
+                ? $"<button type=\"button\" class=\"tag matched\" aria-haspopup=\"dialog\" aria-label=\"Match med en postering på {H(linked.Account)}. Skift eller fjern\">{tag}{H(linked.Account)}</button>"
+                    + (foreign && linked.Currency.Trim() != s.Currency ? $"<span class=\"booked\">Bogført {H(Booked(linked))}</span>" : "")
+                    + $"<a href=\"/konti/postings/{linked.Id}\">Gå til posteringen</a>"
                 : $"<button type=\"button\" class=\"tag\" aria-haspopup=\"dialog\" aria-label=\"Tilføj match med en bankpostering\">{tag}+ Match</button>")
             .Append("</div><div class=\"save-row\"><button class=\"save\" data-op>Gem</button></div></form>");
 
         // The receipt's side chooses from a table; Gem on the page saves.
-        html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\">");
+        var note = foreign && view.Choices.Count > 0
+            ? $" data-note=\"{H($"Kvitteringen er på {Money(s.ShownTotal, s.Currency)}. Vælg selv posteringen i kroner.")}\"" : "";
+        html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\"{note}>");
         if (view.Choices.Count > 0)
         {
-            html.Append("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Konto</th><th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>");
+            html.Append("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th><th scope=\"col\">Konto</th>")
+                .Append($"<th scope=\"col\" class=\"amount\">{(foreign ? "Beløb (kr.)" : "Beløb")}</th></tr></thead><tbody>");
             foreach (var c in view.Choices)
-                html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\" data-holder=\"{H(c.Holder ?? "")}\" data-label=\"{Shell.Short(c.Date)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
-                    .Append($"<td><button type=\"button\">{Shell.Short(c.Date)}</button></td><td>{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
+            {
+                var booked = foreign && c.Currency.Trim() != s.Currency ? $" data-booked=\"{H(Booked(c))}\"" : "";
+                html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Short(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
+                    .Append($"<td class=\"date\"><button type=\"button\">{Shell.Short(c.Date)}</button></td><td class=\"bank-text\">{H(c.Description)}</td>")
+                    .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
+            }
             html.Append("</tbody></table>");
         }
         html.Append("</template></div>");
