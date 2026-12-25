@@ -27,8 +27,8 @@ const create=async(page,{from='Prøvevej 1, 1000 Prøveby',start,to='Prøvevej 2
 
 test('the car, its charge and position stand above the trips',async({page})=>{
  await expect(page.getByRole('tab',{name:'Kørebog'})).toHaveAttribute('aria-selected','true')
- await expect(page.getByText('Kørebog-udkast 1')).toBeVisible()
- const car=page.getByRole('img',{name:'Volvo XC40, hvid'})
+ await expect(page.getByText('Kørebog-udkast 2')).toBeVisible()
+ const car=page.getByRole('img',{name:'Volvo XC40 Recharge, hvid'})
  await expect(car).toBeVisible()
  expect(await car.evaluate(img=>img.complete&&img.naturalWidth)).toBeGreaterThan(300)
  await expect(page.getByRole('group',{name:'Bilens status'})).toContainText('64 %')
@@ -38,6 +38,15 @@ test('the car, its charge and position stand above the trips',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
  for(const name of ['Fra sted','Fra tidspunkt','Til sted','Til tidspunkt','Varighed (hh:mm)','Afstand (km)'])
   await expect(page.getByRole('columnheader',{name,includeHidden:true})).toHaveCount(1)
+ expect(outside).toEqual([])
+})
+
+test('the photo carries its credit and licence',async({page})=>{
+ const car=page.locator('#log-car')
+ await expect(car).toContainText('Foto: Alexander Migl')
+ await expect(car).toContainText('baggrund fjernet')
+ await expect(car.getByRole('link',{name:'Alexander Migl'})).toHaveAttribute('href',/commons\.wikimedia\.org\/wiki\/File:Volvo_XC40_Recharge_/)
+ await expect(car.getByRole('link',{name:'CC BY-SA 4.0'})).toHaveAttribute('href','https://creativecommons.org/licenses/by-sa/4.0/')
  expect(outside).toEqual([])
 })
 
@@ -112,7 +121,7 @@ test('a trip is deleted only after confirmation',async({page})=>{
 test('the map tab keeps its own mark',async({page})=>{
  await page.getByRole('tab',{name:'Lokationer'}).click()
  await expect(page.getByText('Bil-udkast 3')).toBeVisible()
- await expect(page.getByText('Kørebog-udkast 1')).toHaveCount(0)
+ await expect(page.getByText('Kørebog-udkast 2')).toHaveCount(0)
  await page.getByRole('tab',{name:'Kørebog'}).click()
- await expect(page.getByText('Kørebog-udkast 1')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 2')).toBeVisible()
 })
