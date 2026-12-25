@@ -48,20 +48,9 @@ Only the owning module changes its tables. For example, receipts checks a postin
 - Photos of any size are accepted and shrunk for reading rather than left out, including HEIC. PDF receipts are read and linked like photos. The free tier reads two pages of a PDF, and the app says so.
 - Alfred may send all receipt photos and PDFs, existing and new, to Azure Document Intelligence without asking per file: free tier F0, at most 450 pages a month by default, paced, with raw results kept as long as the receipt. The server setting that turns this on stays off by default.
 
-Matching rules chosen in implementation:
+Matching rules chosen in implementation, and how edits, dissolving and replaced files behave, are described in [how receipts are read and matched](receipts.md).
 
-- The amount is equal, the currency is the account's (a reading without one counts as DKK) and the booking date is the purchase date or up to **4 days** after.
-- A negative total matches a deposit. A positive total on a reading with refund wording is left to the owner.
-- Exactly one posting fits the receipt and exactly one unlinked receipt fits the posting, counting receipts that are not yet accepted.
-- A match the owner removed or moved is not made again automatically, for the receipt or for the posting it left (Posting.BlockedReceiptId).
-- The owner can set a match on the same amount and sign, booked from the purchase date up to **7 days** after, from the receipt or from the posting. Moving a posting from another receipt is confirmed first.
-- A receipt whose lines do not add up, and whose total the owner has not typed, has no total for matching, with one exception: the bank confirms it.
-- The bank confirms a single photo held only for its lines (or a line without an amount) when the read total and date fit exactly one free posting under the automatic rule, no other receipt claims that posting, and the posting text does not name another shop. It becomes a receipt showing its total, keeps "Tjek beløb" until the lines are saved and add up, and is not read again. The name comparison is tolerant: see ReceiptMatching.NamesShop.
-- Automatic links are judged again whenever matching runs and are withdrawn when they become ambiguous.
-- Values the owner typed win over later readings, including fields the owner emptied.
-- A link the owner made survives reordering, correction and removal of a photo.
-- What the owner typed, including lines and comments, is never overwritten: not by a new reading, added photos or a file replaced on Drive.
-- Dissolving a receipt permanently discards its values, lines, comments, match and the readings of its photos. The same photos are read and matched again like new ones. Taking out the only photo is the same.
+- Dissolving a receipt permanently discards its values, lines, comments, match and the readings of its photos. As built, the photos are read again but wait for the owner to combine them; see [deleting and dissolving](receipts.md#deleting-and-dissolving).
 
 ## Receipt workflow
 

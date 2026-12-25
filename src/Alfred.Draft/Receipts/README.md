@@ -17,6 +17,8 @@ See [App Service identity](https://learn.microsoft.com/en-us/azure/app-service/o
 
 ## Imported receipts
 
+[How receipts are read and matched](../../../docs/receipts.md) describes the whole flow. This section holds the operational details of import and reading.
+
 `/kvitteringer` shows the accepted receipts and `/kvitteringer/uidentificerede` the other files. The import, the reading status and the direct folder view (`/kvitteringer/drev`) are under Indstillinger.
 
 The settings list every folder the service account can see; to add one, share it with the account as Viewer. The choice is saved in `ReceiptSetting.FolderId` (empty means the configured folder) and only a folder from the list is accepted. Receipts, pictures and matches from earlier folders stay; new pictures come from the chosen folder, and each picture is fetched only if it is still in the folder it was imported from. Removing the share makes those pictures unavailable.
@@ -37,7 +39,7 @@ The settings list every folder the service account can see; to add one, share it
 
 ## Grouping and matching
 
-A complete reading that adds up becomes a receipt by itself. Photos that share at least two lines at their boundary, agree on store, date and total and add up together become one receipt. Everything else stays unidentified with its reason, and the owner combines it, except that a single photo held only for its lines is accepted and matched when the bank confirms its total and date. A photo accepted that way is not combined with later pictures by itself, and a second identical photo makes the link ambiguous. On a receipt the owner can reorder, take a photo out, dissolve it, correct its values and set or remove its bank posting. Forms carry the revision they were shown for; an older one is refused. Typed values are never replaced by a reading. The owner's bank link survives reordering, correcting and taking a photo out. Dissolving remembers the values and link, and they return when exactly the same files are combined again. A removed match stays removed. Automatic links are judged again every round and withdrawn when another receipt or posting makes them ambiguous. The rules are in [the data model](../../../docs/data-model.md#owner-decisions-2026-12-23).
+See [how receipts are read and matched](../../../docs/receipts.md).
 
 Run the checks with `dotnet run --project src/Receipt.Tests` (SQL Server LocalDB, synthetic data).
 
