@@ -1,6 +1,6 @@
 # How receipts are read and matched
 
-This describes what the code does, checked at commit 3242950. Code is in [`src/Alfred.Draft/Receipts`](../src/Alfred.Draft/Receipts): import and reading in `ReceiptPipeline.cs`, grouping in `ReceiptGrouping.cs`, matching in `ReceiptMatching.cs` and `ReceiptBook.cs`. Product decisions are in [the data model](data-model.md#owner-decisions-2026-12-23), and setup of Drive and Azure in [the receipts README](../src/Alfred.Draft/Receipts/README.md).
+This describes what the code does, checked at commit 88fc777. Code is in [`src/Alfred.Draft/Receipts`](../src/Alfred.Draft/Receipts): import and reading in `ReceiptPipeline.cs`, grouping in `ReceiptGrouping.cs`, matching in `ReceiptMatching.cs` and `ReceiptBook.cs`. Product decisions are in [the data model](data-model.md#owner-decisions-2026-12-23), and setup of Drive and Azure in [the receipts README](../src/Alfred.Draft/Receipts/README.md).
 
 ## The flow
 
