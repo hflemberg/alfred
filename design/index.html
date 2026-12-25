@@ -11,7 +11,7 @@
 .filters>input,.filters>select,.ranges input{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px}
 .filters input{flex:1;min-width:0}
 #bank{font-variant-numeric:tabular-nums}
-/* Kalender-udkast 1 */
+/* Kalender-udkast 2 */
 main:has(#kalender:not([hidden])){max-width:none;padding-inline:clamp(12px,3vw,36px)}
 main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))>#demo{display:none}
 #kalender{--cal-line:#dce5f2;--cal-accent:#285dc3;--cal-muted:#536988;--cal-today:#edf4ff;--cal-hour:38px;min-width:0}
@@ -25,6 +25,16 @@ main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))
 #kalender button.cal-danger:hover{background:#a12722;color:white}
 #kalender :focus-visible{outline:2px solid var(--cal-accent);outline-offset:-2px}
 #kalender .cal-surface{background:white;border:1px solid var(--cal-line);border-radius:11px;overflow:hidden}
+#kalender .cal-layout{display:grid;grid-template-columns:212px minmax(0,1fr);align-items:start;gap:12px}
+#kalender .cal-list{padding:10px 12px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list summary{font-weight:600;line-height:30px}
+#kalender .cal-list-group{display:grid;gap:4px;padding-block:6px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list-title{font-size:12px;font-weight:650;color:var(--cal-muted)}
+#kalender .cal-list-row{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:4px 6px}
+#kalender .cal-list-row label{min-height:32px;overflow-wrap:anywhere}
+#kalender .cal-list-row input{accent-color:var(--calendar-ink);flex:none}
+#kalender .cal-list-row select{min-height:32px;padding:3px 2px;font-size:11px;border-left:4px solid var(--calendar-ink);background:var(--calendar-fill)}
+#kalender .cal-list-row small{grid-column:1/-1;color:var(--cal-muted);font-size:11px;margin:-5px 0 2px 6px}
 #kalender .cal-time-scroll{max-height:max(510px,calc(100dvh - 235px));overflow:auto}
 #kalender .cal-time-grid{display:grid;grid-template-columns:52px repeat(var(--cal-days),minmax(0,1fr))}
 #kalender .cal-time-head{display:grid;grid-template-columns:subgrid;grid-column:1/-1;position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--cal-line)}
@@ -75,6 +85,7 @@ main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))
 #kalender [role=alert]{color:#a12722}
 #kalender [hidden]{display:none}
 @media(max-width:850px){#kalender .cal-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:870px){#kalender .cal-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:670px){
  #kalender .cal-time-scroll{display:none}
  #kalender .cal-mobile{display:block}
@@ -86,7 +97,7 @@ main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))
  #kalender dialog{inset-inline-start:66px;width:calc(100vw - 90px)}
 }
 @media(max-width:390px){#kalender .cal-fields{grid-template-columns:1fr}}
-/* Slut Kalender-udkast 1 */
+/* Slut Kalender-udkast 2 */
 .ledger h2{margin:0}
 #filter-box,#receipts #receipt-filters{padding-block:8px}
 .filter-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
@@ -494,9 +505,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <main>
 <div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Alex</h1></div><small id="city">København</small>
 <button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
-<!-- Kalender-udkast 1 -->
+<!-- Kalender-udkast 2 -->
 <div id="kalender" hidden aria-label="Kalender">
- <small>Kalender-udkast 1 · Fiktive aftaler</small>
+ <small>Kalender-udkast 2 · Fiktive aftaler</small>
  <div class="cal-toolbar">
   <h2 id="cal-period" aria-live="polite"></h2>
   <div class="cal-controls">
@@ -510,11 +521,17 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
    <button type="button" class="cal-primary" id="cal-add">Ny aftale</button>
   </div>
  </div>
- <div id="cal-board" class="cal-surface"></div>
+ <div class="cal-layout">
+  <details id="cal-list" class="cal-surface cal-list">
+   <summary>Kalenderliste</summary>
+   <div id="cal-calendars" role="group" aria-label="Kalenderliste"></div>
+  </details>
+  <div id="cal-board" class="cal-surface"></div>
+ </div>
  <p id="cal-status" role="status"></p>
  <dialog id="cal-dialog" aria-labelledby="cal-dialog-title"></dialog>
 </div>
-<!-- Slut Kalender-udkast 1 -->
+<!-- Slut Kalender-udkast 2 -->
 <section>
 <article>
 <div class="row"><h2>Dagens aftaler</h2><button>Kalender ↗</button></div>
@@ -2245,7 +2262,7 @@ for(const key of ['bank','reading','result','drive','pages']){
  };
 }
 </script>
-<!-- Kalender-udkast 1 -->
+<!-- Kalender-udkast 2 -->
 <script>
 (() => {
  const root = document.querySelector('#kalender')
@@ -2273,8 +2290,7 @@ for(const key of ['bank','reading','result','drive','pages']){
  const weekdays = ['Man','Tir','Ons','Tor','Fre','Lør','Søn']
  const options = {
   repeat:{none:'Gentages ikke',daily:'Dagligt',weekdays:'På hverdage',weekly:'Ugentligt',monthly:'Månedligt',yearly:'Årligt'},
-  calendar:{personal:'Privat',work:'Arbejde',shared:'Fælles'},
-  color:{blue:'Blå',green:'Grøn',purple:'Lilla',orange:'Orange'},
+  color:{blue:'Blå',green:'Grøn',purple:'Lilla',orange:'Orange',teal:'Turkis',rose:'Rosa'},
   availability:{busy:'Optaget',free:'Ledig'},
   visibility:{default:'Standard',public:'Offentlig',private:'Privat'},
   notify:{default:'Kalenderens standard',popup:'Notifikation',email:'E-mail',none:'Ingen'},
@@ -2283,13 +2299,24 @@ for(const key of ['bank','reading','result','drive','pages']){
  }
  const colors = {
   blue:['#285dc3','#e2edff'],green:['#1f755a','#dcf2e7'],
-  purple:['#6d4ba1','#eee5fb'],orange:['#a45720','#fbeadc']
+  purple:['#6d4ba1','#eee5fb'],orange:['#a45720','#fbeadc'],
+  teal:['#167a86','#ddf3f5'],rose:['#a94262','#f9e3ea']
  }
+ const calendarGroups = {
+  Egne:{personal:{name:'Privat',color:'blue',writable:true},work:{name:'Arbejde',color:'purple',writable:true}},
+  Delte:{shared:{name:'Fælles',color:'green',writable:true},club:{name:'Forening',color:'teal',writable:false}},
+  Abonnementer:{culture:{name:'Kulturprogram',color:'rose',writable:false}},
+  Helligdage:{holidays:{name:'Danske helligdage',color:'orange',writable:false}}
+ }
+ const calendars = Object.assign({},...Object.values(calendarGroups))
+ const writableCalendars = Object.fromEntries(Object.entries(calendars)
+  .filter(([,calendar]) => calendar.writable).map(([id,calendar]) => [id,calendar.name]))
+ const hiddenCalendars = new Set()
  const defaults = {
   title:'',allDay:false,startTime:'09:00',endTime:'10:00',zone:'Europe/Copenhagen',
-  repeat:'none',until:'',calendar:'personal',color:'blue',availability:'busy',visibility:'default',
-  notify:'default',minutes:10,eventStatus:'confirmed',guests:'',optional:'',video:'',location:'',
-  description:'',attachments:'',guestInvite:true,guestList:true,guestEdit:false
+  repeat:'none',until:'',calendar:'personal',color:'',availability:'busy',visibility:'default',
+  notify:'default',minutes:10,eventStatus:'confirmed',guests:'',optional:'',location:'',
+  description:'',guestInvite:true,guestList:true,guestEdit:false
  }
  let selected = today()
  let returnFocus
@@ -2304,12 +2331,13 @@ for(const key of ['bank','reading','result','drive','pages']){
  }
  seed(0,'Planlægning af ugen','09:00','10:00',{repeat:'weekly',calendar:'work',location:'Møderum Nord'})
  seed(1,'Designgennemgang','13:00','14:30',{calendar:'work',color:'purple',guests:'demo@example.test'})
- seed(2,'Frokost i parken','12:00','13:00',{color:'green'})
+ seed(2,'Frokost i parken','12:00','13:00',{calendar:'shared'})
  seed(3,'Bibliotek','16:00','17:00',{color:'purple'})
  seed(4,'Fri','09:00','10:00',{allDay:true,color:'orange',availability:'free'})
- seed(5,'Brætspil','11:30','13:00',{color:'green'})
+ seed(5,'Brætspil','11:30','13:00',{calendar:'club'})
  seed(7,'Aflever materialer','10:00','11:00',{color:'orange'})
- seed(23,'Filmklub','17:30','19:00',{color:'purple'})
+ seed(6,'Filmklub','17:30','19:00',{calendar:'culture'})
+ seed(4,'Eksempel på helligdag','09:00','10:00',{calendar:'holidays',allDay:true,availability:'free'})
 
  function matches(event, day) {
   const start = parse(event.start)
@@ -2341,7 +2369,7 @@ for(const key of ['bank','reading','result','drive','pages']){
     }
    }
   }
-  return result.sort((a,b) => Number(b.event.allDay) - Number(a.event.allDay) ||
+  return result.filter(({event}) => !hiddenCalendars.has(event.calendar)).sort((a,b) => Number(b.event.allDay) - Number(a.event.allDay) ||
    a.event.start.localeCompare(b.event.start) || a.event.startTime.localeCompare(b.event.startTime))
  }
  function onDay(items, day) {
@@ -2363,6 +2391,38 @@ for(const key of ['bank','reading','result','drive','pages']){
   control.onclick = run
   return control
  }
+ function renderCalendarList() {
+  for (const [heading,group] of Object.entries(calendarGroups)) {
+   const section = node('div','cal-list-group')
+   section.append(node('p','cal-list-title',heading))
+   for (const [id,calendar] of Object.entries(group)) {
+    const row = node('div','cal-list-row')
+    const toggle = field(calendar.name,id,'checkbox',{[id]:true})
+    toggle.firstChild.onchange = () => {
+     if (toggle.firstChild.checked) hiddenCalendars.delete(id)
+     else hiddenCalendars.add(id)
+     render()
+    }
+    const colorField = field('Farve for ' + calendar.name,'color','select',calendar,options.color)
+    const color = colorField.querySelector('select')
+    const applyColor = () => {
+     const [ink,fill] = colors[calendar.color]
+     row.style.setProperty('--calendar-ink',ink)
+     row.style.setProperty('--calendar-fill',fill)
+    }
+    color.onchange = () => {
+     calendar.color = color.value
+     applyColor()
+     render()
+    }
+    applyColor()
+    row.append(toggle,color)
+    if (!calendar.writable) row.append(node('small','','Skrivebeskyttet'))
+    section.append(row)
+   }
+   find('calendars').append(section)
+  }
+ }
  function openDay(day, mode = 'day') {
   selected = day
   view.value = mode
@@ -2380,7 +2440,7 @@ for(const key of ['bank','reading','result','drive','pages']){
   const {event} = item
   const time = timeLabel(event,day)
   const control = button('', () => readEvent(item,control), 'cal-event',time + ' · ' + event.title)
-  const [ink,fill] = colors[event.color]
+  const [ink,fill] = colors[event.color || calendars[event.calendar].color]
   control.style.setProperty('--event-ink',ink)
   control.style.setProperty('--event-fill',fill)
   control.title = time + ' · ' + event.title
@@ -2536,12 +2596,12 @@ for(const key of ['bank','reading','result','drive','pages']){
   render()
  }
 
- function shell(title) {
+ function shell(title, close = () => dialog.close()) {
   const body = node('div','cal-dialog-body')
   const head = node('div','cal-dialog-head')
   const heading = node('h2','',title)
   heading.id = 'cal-dialog-title'
-  head.append(heading,button('Luk',() => dialog.close()))
+  head.append(heading,button('Luk',close))
   body.append(head)
   dialog.replaceChildren(body)
   if (!dialog.open) dialog.showModal()
@@ -2578,17 +2638,18 @@ for(const key of ['bank','reading','result','drive','pages']){
  function readEvent(item, opener) {
   if (opener) returnFocus = opener
   const {event, group} = item
+  const calendar = calendars[event.calendar]
   const body = shell(event.title)
   const labels = (name) => options[name][event[name]]
   const timing = prefix => fullDate(parse(event[prefix])) + (event.allDay ? '' : ' · ' + event[prefix + 'Time'])
   const fields = [
    ['Start',timing('start')],['Slut',timing('end')],['Tid',event.allDay ? 'Hele dagen' : event.zone],
    ['Gentagelse',options.repeat[group.event.repeat] + (group.event.until ? ' · til ' + fullDate(parse(group.event.until)) : '')],
-   ['Kalender',labels('calendar')],['Farve',labels('color')],['Vis som',labels('availability')],
+   ['Kalender',calendar.name],['Farve',options.color[event.color || calendar.color]],['Vis som',labels('availability')],
    ['Synlighed',labels('visibility')],['Status',labels('eventStatus')],['Sted',event.location],
-   ['Videolink',event.video],['Gæster',event.guests],['Valgfrie gæster',event.optional],
+   ['Gæster',event.guests],['Valgfrie gæster',event.optional],
    ['Påmindelse',labels('notify') + (['popup','email'].includes(event.notify) ? ' · ' + event.minutes + ' min. før' : '')],
-   ['Beskrivelse',event.description],['Vedhæftninger',event.attachments]
+   ['Beskrivelse',event.description]
   ]
   if (event.guests || event.optional) {
    const rights = [event.guestEdit && 'redigere aftalen',event.guestInvite && 'invitere andre',event.guestList && 'se gæstelisten'].filter(Boolean)
@@ -2598,31 +2659,79 @@ for(const key of ['bank','reading','result','drive','pages']){
   for (const [label,value] of fields) {
    if (value) details.append(node('dt','',label),node('dd','',value))
   }
-  const actions = node('div','cal-actions')
-  const edit = button('Rediger', () => editor(item), 'cal-primary')
-  actions.append(edit,button('Slet',() => confirmDelete(item),'cal-danger'))
-  body.append(details,actions)
-  edit.focus()
+  body.append(details)
+  if (calendar.writable) {
+   const actions = node('div','cal-actions')
+   const edit = button('Rediger', () => editor(item), 'cal-primary')
+   actions.append(edit,button('Slet',() => confirmDelete(item),'cal-danger'))
+   body.append(actions)
+   edit.focus()
+  } else {
+   body.append(node('p','','Skrivebeskyttet kalender'))
+   body.querySelector('button').focus()
+  }
+ }
+ const hasGuests = event => Boolean(event?.guests || event?.optional)
+ function affectedGuests(item, scope) {
+  if (hasGuests(item?.event)) return true
+  if (!item || !['all','following'].includes(scope)) return false
+  const {group,original} = item
+  return hasGuests(group.event) || [...group.exceptions].some(([day,event]) =>
+   (!group.cutoff || day < group.cutoff) && (scope === 'all' || day >= original) && hasGuests(event))
  }
  function confirmDelete(item) {
+  if (!calendars[item.event.calendar].writable) return
   const body = shell('Slet aftale?')
   const form = node('form')
   form.append(node('p','',item.event.title))
   if (item.group.event.repeat !== 'none') form.append(scopeField({scope:'one'}))
-  const actions = node('div','cal-actions')
-  const confirm = node('button','cal-danger','Bekræft sletning')
-  const cancel = button('Annuller',() => readEvent(item))
-  actions.append(confirm,cancel)
-  form.append(actions)
-  form.onsubmit = submission => {
-   submission.preventDefault()
-   changeSeries(item,null,new FormData(form).get('scope'))
-   complete('Aftalen er slettet.')
+  const question = node('p','','Vil du sende aflysningen til gæsterne?')
+  const scope = () => form.elements.namedItem('scope')?.value
+  const remove = (notice = '') => {
+   changeSeries(item,null,scope())
+   complete('Aftalen er slettet.' + notice)
   }
+  const actions = node('div','cal-actions')
+  const confirm = button('Bekræft sletning',() => remove(),'cal-danger')
+  const send = button('Slet og send',() => remove(' Aflysningen ville blive sendt.'),'cal-danger')
+  const skip = button('Slet uden at sende',() => remove(' Aflysningen ville ikke blive sendt.'))
+  const cancel = button('Annuller',() => readEvent(item))
+  actions.append(confirm,send,skip,cancel)
+  form.append(question,actions)
+  function updatePrompt() {
+   const guests = affectedGuests(item,scope())
+   question.hidden = send.hidden = skip.hidden = !guests
+   confirm.hidden = guests
+  }
+  form.onchange = updatePrompt
+  updatePrompt()
   body.append(form)
   cancel.focus()
  }
+ function confirmSave(body, saveButton, editing, save) {
+  const label = editing ? 'Opdateringen' : 'Invitationer'
+  function cancel() {
+   dialog.oncancel = null
+   dialog.replaceChildren(body)
+   saveButton.focus()
+  }
+  function proceed(send) {
+   dialog.oncancel = null
+   save(' ' + label + (send ? ' ville blive sendt.' : ' ville ikke blive sendt.'))
+  }
+  const prompt = shell(editing ? 'Send opdatering?' : 'Send invitationer?',cancel)
+  dialog.oncancel = event => {
+   event.preventDefault()
+   cancel()
+  }
+  const actions = node('div','cal-actions')
+  const back = button('Annuller',cancel)
+  actions.append(button('Send',() => proceed(true),'cal-primary'),button('Send ikke',() => proceed(false)),back)
+  prompt.append(node('p','',editing ? 'Vil du sende opdateringen til gæsterne?' : 'Vil du sende invitationer til gæsterne?'),actions)
+  back.focus()
+ }
  function editor(item) {
+  if (item && !calendars[item.event.calendar].writable) return
   const day = view.value === 'work' && weekday(selected) > 4 ? monday(selected) : selected
   const values = item ? {...item.event,scope:'one'} : {...defaults,start:key(day),end:key(day)}
   const body = shell(item ? 'Rediger aftale' : 'Ny aftale')
@@ -2642,13 +2751,13 @@ for(const key of ['bank','reading','result','drive','pages']){
   const recurring = item && item.group.event.repeat !== 'none'
   form.append(add('Titel','title'),add('Hele dagen','allDay','checkbox'),temporal,zone)
   if (recurring) form.append(scopeField(values))
-  form.append(group(repeat,until),group(add('Kalender','calendar','select'),add('Farve','color','select')),
+  form.append(group(repeat,until),group(field('Kalender','calendar','select',values,writableCalendars),
+   field('Farve','color','select',values,{'':'Kalenderens farve',...options.color})),
    add('Sted','location'),add('Beskrivelse','description','textarea'))
   const more = node('details')
   const minutes = add('Minutter før','minutes','number')
-  more.append(node('summary','','Gæster, video og flere indstillinger'),
-   add('Gæster','guests'),add('Valgfrie gæster','optional'),add('Videolink','video','url'),
-   add('Vedhæftninger (links, ét pr. linje)','attachments','textarea'),
+  more.append(node('summary','','Gæster og flere indstillinger'),
+   add('Gæster','guests'),add('Valgfrie gæster','optional'),
    group(add('Påmindelse','notify','select'),minutes),
    group(add('Vis som','availability','select'),add('Synlighed','visibility','select'),
     add('Status','eventStatus','select')),
@@ -2658,7 +2767,8 @@ for(const key of ['bank','reading','result','drive','pages']){
   const error = node('p')
   error.setAttribute('role','alert')
   const actions = node('div','cal-actions')
-  actions.append(node('button','cal-primary','Gem'),button('Annuller',() => item ? readEvent(item) : dialog.close()))
+  const saveButton = node('button','cal-primary','Gem')
+  actions.append(saveButton,button('Annuller',() => item ? readEvent(item) : dialog.close()))
   form.append(more,error,actions)
   body.append(form)
   for (const name of ['title','start','end']) control(name).required = true
@@ -2688,7 +2798,7 @@ for(const key of ['bank','reading','result','drive','pages']){
    const fields = Object.fromEntries(new FormData(form))
    const {scope,...event} = fields
    for (const name of ['allDay','guestInvite','guestList','guestEdit']) event[name] = control(name).checked
-   for (const name of ['title','zone','guests','optional','location','description','attachments']) event[name] = event[name].trim()
+   for (const name of ['title','zone','guests','optional','location','description']) event[name] = event[name].trim()
    if (event.repeat === 'none') event.until = ''
    if (!event.title || (!event.allDay && !event.zone)) {
     error.textContent = 'Udfyld titel og tidszone.'
@@ -2707,15 +2817,20 @@ for(const key of ['bank','reading','result','drive','pages']){
     error.textContent = 'Angiv gyldige e-mailadresser adskilt af komma.'
     return
    }
-   if (item) changeSeries(item,event,scope)
-   else addSeries(event)
-   selected = parse(event.start)
-   complete(item ? 'Ændringerne er gemt.' : 'Aftalen er oprettet.')
+   function save(notice = '') {
+    if (item) changeSeries(item,event,scope)
+    else addSeries(event)
+    selected = parse(event.start)
+    const message = item ? 'Ændringerne er gemt.' : 'Aftalen er oprettet.'
+    complete(message + (hiddenCalendars.has(event.calendar) ? ' Kalenderen er skjult.' : '') + notice)
+   }
+   if (hasGuests(event) || affectedGuests(item,scope)) confirmSave(body,saveButton,Boolean(item),save)
+   else save()
   }
   control('title').focus()
  }
  function changeSeries(item, replacement, scope) {
-  const {group,original,event} = item
+  const {group,original} = item
   if (group.event.repeat === 'none') {
    if (replacement) group.event = replacement
    else series.splice(series.indexOf(group),1)
@@ -2747,6 +2862,10 @@ for(const key of ['bank','reading','result','drive','pages']){
   status.textContent = message
  }
  root.addEventListener('kalender:show',render)
+ renderCalendarList()
+ const wideLayout = matchMedia('(min-width:871px)')
+ find('list').open = wideLayout.matches
+ wideLayout.addEventListener('change',() => { find('list').open = wideLayout.matches })
  view.onchange = render
  find('prev').onclick = () => navigate(-1)
  find('next').onclick = () => navigate(1)
@@ -2757,5 +2876,5 @@ for(const key of ['bank','reading','result','drive','pages']){
  }
 })()
 </script>
-<!-- Slut Kalender-udkast 1 -->
+<!-- Slut Kalender-udkast 2 -->
 </html>
