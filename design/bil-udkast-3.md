@@ -12,6 +12,8 @@ Feltet ligger til venstre for datasætmenuen.
 - Kategoriord fra en fast dansk liste (fx "apotek") viser stedtypen i udsnittet.
 - "Søg i dette område" kommer frem, når kortet er flyttet eller zoomet.
 - Krydset rydder søgningen.
+- Sættes der flueben ved et datasæt uden punkter i udsnittet, vises de nærmeste. Efter en adressesøgning
+  tilbyder statuslinjen det samme ("Vis de nærmeste").
 
 Mockuppen søger rigtigt. Testene bruger en efterligning af tjenesten og opdigtede steder.
 

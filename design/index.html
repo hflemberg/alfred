@@ -2287,6 +2287,8 @@ body.car-page footer,body.car-page #demo{display:none}
 #car-sets li.partner::before{background:#b45309}
 #car-status{position:absolute;left:10px;bottom:24px;z-index:999;background:white;border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 20px)}
 #car-status:empty{display:none}
+@media(max-width:600px){#car-status{bottom:56px;max-width:calc(100% - 68px)}}
+#car-status button{display:inline;min-height:32px;padding:2px 6px;color:#174eae;text-decoration:underline;font:inherit}
 #car-status a{color:#174eae}
 .car-pin{background:none;border:0}
 .car-pin svg{display:block;width:28px;height:40px;margin:0;fill:#285dc3;stroke:white;stroke-width:1.5}
@@ -2494,6 +2496,18 @@ function showSet(set){
  if(on){set.layer??=pins(set);set.layer.addTo(map);if(set.credit)map.attributionControl.addAttribution(set.credit)}
  else if(set.layer&&map.hasLayer(set.layer)){map.closePopup();set.layer.remove();if(set.credit)map.attributionControl.removeAttribution(set.credit)}
 }
+// Charge points and restaurants can be far from where the map is zoomed in. Say so, never just show nothing.
+const nothingHere=set=>set.box.checked&&!set.items.some(item=>map.getBounds().contains([item.lat,item.lng]));
+function nearest(set){
+ const from=map.getCenter(), near=[...set.items].sort((a,b)=>map.distance(from,a)-map.distance(from,b)).slice(0,3);
+ map.fitBounds([from,...near.map(item=>[item.lat,item.lng])],{maxZoom:14,padding:[50,70],animate:false});
+}
+function offerNearest(){
+ const set=datasets.find(nothingHere);
+ if(!set){say('');return}
+ say('Ingen '+set.noun+' lige her. ',Object.assign(document.createElement('button'),{type:'button',textContent:'Vis de nærmeste',
+  onclick:()=>{map.closePopup();nearest(set);say('')}}));
+}
 const openSets=open=>{sets.hidden=!open;burger.setAttribute('aria-expanded',String(open))};
 burger.onclick=()=>{closeList();openSets(sets.hidden)};
 document.addEventListener('pointerdown',e=>{
@@ -2507,6 +2521,8 @@ for(const set of datasets){
  set.box.onchange=()=>{
   try{localStorage.setItem('alfred.car.'+set.key,set.box.checked?'yes':'no')}catch{}
   showSet(set);hint();
+  // Ticking a box must show something.
+  if(map&&nothingHere(set)){nearest(set);say('Ingen '+set.noun+' lige her, så de nærmeste vises.')}
  };
  showSet(set);
 }
@@ -2609,7 +2625,7 @@ function go(hit){
  if(hit.extent){const [w,n,e,s]=hit.extent;map.fitBounds([[s,w],[n,e]],{maxZoom:17,animate:false})}
  else map.setView([hit.lat,hit.lng],17,{animate:false});
  pin.openPopup();
- say('');
+ offerNearest();
 }
 const count=n=>n+(n===1?' resultat':' resultater');
 // Every match of a name or a kind within the map. Photon gives at most 50.

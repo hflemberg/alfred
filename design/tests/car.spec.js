@@ -255,3 +255,32 @@ test('the address ending in #bil opens on the Bil page',async({page})=>{
  await expect(page.getByRole('heading',{level:1,name:'Bil'})).toBeVisible()
  await expect(field(page)).toBeVisible()
 })
+
+// Pins or clusters inside the visible map, not merely in the document.
+const visiblePins=page=>page.evaluate(()=>{const m=document.querySelector('#car-map').getBoundingClientRect()
+ return [...document.querySelectorAll('.car-pin:not(.car-found),.car-cluster')].filter(e=>{const r=e.getBoundingClientRect()
+  return r.right>m.left&&r.left<m.right&&r.bottom>m.top&&r.top<m.bottom}).length})
+for(const [name,set,noun] of [['Clever',/Clever ladepunkter/,'ladepunkter'],['McDonald’s',/McDonald’s/,'restauranter']]){
+ test(`ticking ${name} after a search in an empty area shows the nearest`,async({page})=>{
+  await search(page,'Eksempelvej 5 Eksempelby')
+  await expect(page.locator('.car-found')).toHaveCount(1)
+  expect(await visiblePins(page)).toBe(0)
+  await activate(page,set)
+  await expect.poll(()=>visiblePins(page)).toBeGreaterThan(0)
+  await said(page,`Ingen ${noun} lige her, så de nærmeste vises.`)
+  // The searched address stays in view.
+  expect(await page.evaluate(()=>carMap.getBounds().contains([55.507,11.296]))).toBe(true)
+ })
+}
+
+test('a remembered dataset with nothing near a searched address offers the nearest',async({page})=>{
+ await activate(page)
+ await open(page)
+ await expect(page.locator('.car-cluster').first()).toBeVisible()
+ await search(page,'Eksempelvej 5 Eksempelby')
+ await said(page,'Ingen ladepunkter lige her.')
+ expect((await center(page))[2]).toBe(17)
+ await page.getByRole('button',{name:'Vis de nærmeste'}).click()
+ await expect.poll(()=>visiblePins(page)).toBeGreaterThan(0)
+ await expect(page.getByRole('button',{name:'Vis de nærmeste'})).toBeHidden()
+})
