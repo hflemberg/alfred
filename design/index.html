@@ -3350,4 +3350,404 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 })()
 </script>
 <!-- Slut Kalender-udkast 2 -->
+<!-- Analyse: start -->
+<style>
+#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px;max-width:420px}
+#econ-tabs[hidden]{display:none}
+#econ-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#econ-tabs button:hover{background:#edf4ff}
+#econ-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#analysis [hidden]{display:none!important}
+#analysis .periods{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+#analysis .periods button{background:#e1eaff;color:#164796;min-height:40px;border-radius:8px}
+#analysis .periods button:hover,#analysis .periods button[aria-pressed=true]{background:#285dc3;color:white}
+#analysis .custom{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#analysis .custom label,#analysis .mock-today label{font-size:13px;font-weight:550}
+#analysis input[type=text],#analysis input[type=date],#analysis-dialog select{display:block;font:inherit;font-size:14px;color:#142c52;background:white;border:1px solid #c8d6ea;padding:9px;border-radius:6px;margin-top:4px;min-height:44px;max-width:100%}
+#analysis [role=alert]{color:#a12722}
+#analysis .analysis-total{background:linear-gradient(110deg,#dcecff,#b9d8ff);padding:20px;border-radius:9px;color:#102f60}
+#analysis .analysis-total strong{margin:4px 0}
+#analysis .analysis-total p{font-size:14px}
+#analysis .analysis-total small{color:#2c4a78;display:block}
+#analysis .chart{position:relative;display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:22px;border-bottom:1px solid #c8d6ea}
+#analysis .chart button{flex:1;min-width:0;height:100%;padding:0;border-radius:0;display:flex;align-items:flex-end;justify-content:center;background:none}
+#analysis .chart i{display:block;width:100%;max-width:24px;background:#2963cf;border-radius:4px 4px 0 0}
+#analysis .chart button:hover,#analysis .chart button:focus-visible{background:#e1eaff}
+#analysis .chart-max{position:absolute;top:-18px;left:0;border-top:0}
+#analysis .axis{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+#analysis h2.part{margin:22px 0 4px 4px}
+#analysis .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px 4px;font-size:12px;color:#536988}
+#analysis .legend span::before{content:'';display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;background:#2963cf}
+#analysis .legend span+span::before{height:4px;background:#8a97ab}
+#analysis .box{background:white;border-radius:9px;padding:6px;overflow:hidden}
+#analysis .box>div+div{border-top:1px solid #e1e9fa}
+#analysis .line{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 8px;border-radius:6px;color:#142c52;min-height:52px}
+#analysis .line:hover{background:#d9e6fb}
+#analysis .line::before{content:'▸' / '';color:#285dc3}
+#analysis .line[aria-expanded=true]::before{content:'▾' / ''}
+#analysis .line .name{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#analysis .line .name small{display:block;font-weight:400}
+#analysis .line .value{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+#analysis .line .value small{display:block;font-weight:400}
+#analysis .bar{grid-column:2/-1;display:grid;gap:2px}
+#analysis .bar i{display:block;height:8px;background:#2963cf;border-radius:0 4px 4px 0;min-width:0}
+#analysis .bar i+i{height:4px;background:#8a97ab}
+#analysis .unsorted>.line{background:#fcf1d3}
+#analysis .categories{margin-left:16px;border-left:3px solid #b9cdf2;padding-left:4px}
+#analysis .categories>div+div{border-top:1px solid #e1e9fa}
+#analysis .expenses{padding:0 0 8px}
+#analysis h3{margin:12px 0 4px 8px;font-size:13px;font-weight:600;color:#254778}
+#analysis ul{list-style:none;margin:0;padding:0}
+#analysis li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 100px;grid-template-areas:'name category amount';gap:2px 10px;align-items:center;padding:4px 8px;min-height:44px;font-size:14px}
+#analysis li:nth-child(odd){background:#edf4ff}
+#analysis li .name{grid-area:name;min-width:0;overflow-wrap:anywhere;font-weight:550}
+#analysis li .name small{display:block;font-weight:400}
+#analysis li button{grid-area:category;justify-self:end;background:white;border:1px dashed #b4c4e4;color:#47608a;border-radius:6px;font-size:12px;padding:5px 9px;text-align:left}
+#analysis li button:hover{background:#285dc3;border-color:#285dc3;color:white}
+#analysis li .amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
+#analysis .more{margin:8px;background:#e1eaff;color:#164796}
+#analysis .note{display:block;margin:10px 4px}
+#analysis details .box li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name category'}
+#analysis-dialog{width:min(440px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#analysis-dialog::backdrop{background:#102849bb}
+#analysis-dialog label{display:block;font-size:14px;font-weight:600;margin-top:14px}
+#analysis-dialog select{width:100%}
+#analysis-dialog .check{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+#analysis-dialog .row{justify-content:flex-end;margin-top:16px}
+#analysis-dialog .row button{background:#e1eaff;color:#164796;min-height:44px;border-radius:6px}
+#analysis-dialog .row button:hover,#analysis-dialog .row button[type=submit]{background:#285dc3;color:white}
+@media(max-width:600px){
+ #analysis li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'category category'}
+ #analysis li button{justify-self:start}
+ #analysis .categories{margin-left:4px}
+ #analysis .line .value small{white-space:normal;max-width:110px;margin-left:auto}
+}
+</style>
+<script>
+(()=>{
+// Analyse-udkast 1. Alt herunder er opdigtet: butikker, personer og beløb.
+const main=document.querySelector('main');
+const tree=[
+ ['Mad & husholdning','Mad & husholdning',['Madvarer','Rengøringsartikler','Husholdning & personlig pleje','Café & restaurant']],
+ ['Bolig & faste udgifter','Budget',['Realkredit & lån','Ejerforening & husleje','El, vand & varme','Internet & telefon','Rengøringshjælp & service','Kommune & afgifter']],
+ ['Bil & transport','Opsparing (bil)',['Brændstof & opladning','Parkering','Broer & færger','Offentlig transport & taxi','Bil: forsikring, afgift & værksted','Cykel & løbehjul']],
+ ['Anskaffelser','Anskaffelser',['Møbler, indbo & byggemarked','Elektronik','Tøj, sko & udstyr','Børn, legetøj & gaver']],
+ ['Fritid & abonnementer','Periodiske udg.',['Streaming & medier','Software & onlinetjenester','Sport & motion','Oplevelser','Bøger & kreativitet']],
+ ['Sundhed & forsikring','Budget',['Apotek','Læge, tandlæge & behandling','Forsikringer']],
+ ['Ferie & rejser','Opsparing (ferie)',['Fly & overnatning','Udgifter på rejsen']],
+ ['Diverse','Diverse',['Gebyrer & bøder','Medlemskaber & velgørenhed','Andet']]
+];
+const none='Ikke kategoriseret';
+const groupOf=category=>tree.find(([,,list])=>list.includes(category))?.[0]||none;
+
+// Modtager, kategori (tom: ingen regel), konto, typisk beløb, gange pr. måned, måneder (tom: alle).
+const shops=[
+ ['Netto','Madvarer','Mad & husholdning',180,7],['Føtex','Madvarer','Mad & husholdning',320,4],['REMA 1000','Madvarer','Mad & husholdning',210,4],['Bageren','Madvarer','Mad & husholdning',62,5],
+ ['Matas','Husholdning & personlig pleje','Mad & husholdning',190,1],['Café Berlin','Café & restaurant','Mad & husholdning',145,4],['Pizzeria Roma','Café & restaurant','Mad & husholdning',260,2],['Burgerbaren','Café & restaurant','Mad & husholdning',175,2],
+ ['Realkredit Demo','Realkredit & lån','Budget',7400,1],['Ejerforeningen Parken','Ejerforening & husleje','Budget',2150,1],['Ørsted','El, vand & varme','Budget',540,1],['Fibernet Demo','Internet & telefon','Budget',299,1],['Ren Bolig ApS','Rengøringshjælp & service','Budget',950,1],['Kommunen','Kommune & afgifter','Budget',820,1,[0,6]],
+ ['Circle K','Brændstof & opladning','Diverse',420,2],['Ladestander Nord','Brændstof & opladning','Diverse',160,3],['EasyPark','Parkering','Diverse',34,5],['Brobizz','Broer & færger','Diverse',245,1],['DSB','Offentlig transport & taxi','Diverse',96,2],['Autoværkstedet','Bil: forsikring, afgift & værksted','Budget',2400,1,[3,9]],['Cykelsmeden','Cykel & løbehjul','Diverse',380,1,[2,4,8]],
+ ['IKEA','Møbler, indbo & byggemarked','Anskaffelser',690,1,[0,2,7,10]],['Silvan','Møbler, indbo & byggemarked','Anskaffelser',260,1,[3,4,5]],['Elgiganten','Elektronik','Anskaffelser',1890,1,[0,10]],['Magasin','Tøj, sko & udstyr','Anskaffelser',520,1],['Legekæden','Børn, legetøj & gaver','Anskaffelser',260,1],
+ ['StreamNu','Streaming & medier','Periodiske udg.',129,1],['Filmboksen','Streaming & medier','Periodiske udg.',99,1],['Skyværktøj','Software & onlinetjenester','Periodiske udg.',150,1],['Fitness Demo','Sport & motion','Periodiske udg.',249,1],['Biografen','Oplevelser','Periodiske udg.',220,1],['Boghandlen','Bøger & kreativitet','Periodiske udg.',180,1,[1,5,10,11]],
+ ['Apoteket','Apotek','Budget',135,1],['Tandklinikken','Læge, tandlæge & behandling','Budget',890,1,[1,7]],['Forsikring Demo','Forsikringer','Budget',1650,1,[0,3,6,9]],
+ ['Flyselskabet','Fly & overnatning','Opsparing (ferie)',4800,1,[1,5]],['Hotel Solhøj','Fly & overnatning','Opsparing (ferie)',3600,1,[6]],['Trattoria al Lago','Udgifter på rejsen','Opsparing (ferie)',540,4,[6]],
+ ['Bankgebyr','Gebyrer & bøder','Budget',35,1,[2,8]],['Støtteforeningen','Medlemskaber & velgørenhed','Budget',150,1],
+ ['MobilePay: Person A','','Diverse',210,2],['MobilePay: Person B','','Diverse',125,1],['SumUp *Bod 12','','Diverse',75,1],['PAYPAL *XR4471','','Diverse',320,1,[0,2,4,6,8,10,11]]
+];
+const DAY=86400000, utc=(y,m,d)=>Date.UTC(y,m,d), parts=t=>{const d=new Date(t);return [d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()]};
+function synthetic(){
+ let seed=19, id=0;
+ const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ const all=[];
+ const add=(date,merchant,account,amount,lines,receipt)=>all.push({id:++id,date,merchant,account,receipt,
+  lines:lines.map((line,i)=>({id:id+'.'+i,category:line[0],amount:Math.round(line[1]*100)/100,fromReceipt:!!receipt}))});
+ for(let n=0;n<25;n++){
+  const year=2025+Math.floor(n/12), month=n%12, days=new Date(utc(year,month+1,0)).getUTCDate();
+  for(const [merchant,category,account,amount,times,months] of shops){
+   if(months&&!months.includes(month))continue;
+   for(let i=0;i<times;i++){
+    const fixed=['Budget','Periodiske udg.'].includes(account);
+    const day=fixed?1+(merchant.length*3)%27:1+Math.floor((i+random())*days/times)%days;
+    const value=Math.round(amount*(fixed?1:.6+random()*.8)*100)/100, date=utc(year,month,day);
+    // Kvitteringer findes fra august 2026 og deler et supermarkedskøb op på varelinjer.
+    const receipt=category==='Madvarer'&&merchant!=='Bageren'&&date>=utc(2026,7,1)&&random()<.55;
+    if(receipt){
+     const cleaning=value*(.05+random()*.08), care=value*(.08+random()*.12);
+     add(date,merchant,account,value,[['Madvarer',value-cleaning-care],['Rengøringsartikler',cleaning],['Husholdning & personlig pleje',care]],true);
+    }else add(date,merchant,account,value,[[category,value]]);
+   }
+  }
+  // En refusion i ny og næ modregnes i kategorien.
+  if(month%3===2)add(utc(year,month,12),'Magasin','Anskaffelser',-199,[['Tøj, sko & udstyr',-199]]);
+ }
+ return all;
+}
+const expenses=synthetic();
+const rules=new Map(), overrides=new Map();
+const categoryOf=(expense,line)=>overrides.get(line.id)??(!line.fromReceipt&&rules.has(expense.merchant)?rules.get(expense.merchant):line.category||none);
+
+// Kalenderperioder. Uger går fra mandag til søndag.
+const periods=[['today','I dag'],['yesterday','I går'],['week','Denne uge'],['lastweek','Sidste uge'],['month','Denne måned'],['lastmonth','Sidste måned'],['year','I år'],['lastyear','Sidste år'],['custom','Vælg datoer']];
+// Samme dato i en anden måned, højst den sidste dag i den måned.
+const sameDay=(y,m,d)=>utc(y,m,Math.min(d,new Date(utc(y,m+1,0)).getUTCDate()));
+function resolve(key,today,custom){
+ const [y,m,d]=parts(today), monday=today-((new Date(today).getUTCDay()+6)%7)*DAY;
+ const range=(from,to,prevFrom,prevTo)=>({from,to,prevFrom,prevTo});
+ switch(key){
+  case 'today':return range(today,today,today-DAY,today-DAY);
+  case 'yesterday':return range(today-DAY,today-DAY,today-2*DAY,today-2*DAY);
+  case 'week':return range(monday,today,monday-7*DAY,today-7*DAY);
+  case 'lastweek':return range(monday-7*DAY,monday-DAY,monday-14*DAY,monday-8*DAY);
+  case 'month':return range(utc(y,m,1),today,utc(y,m-1,1),sameDay(y,m-1,d));
+  case 'lastmonth':return range(utc(y,m-1,1),utc(y,m,0),utc(y,m-2,1),utc(y,m-1,0));
+  case 'year':return range(utc(y,0,1),today,utc(y-1,0,1),sameDay(y-1,m,d));
+  case 'lastyear':return range(utc(y-1,0,1),utc(y-1,11,31),utc(y-2,0,1),utc(y-2,11,31));
+  default:{const length=custom.to-custom.from+DAY;return range(custom.from,custom.to,custom.from-length,custom.from-DAY)}
+ }
+}
+const text=(t,options)=>new Intl.DateTimeFormat('da-DK',{timeZone:'UTC',...options}).format(t);
+const short=t=>text(t,{weekday:'short',day:'numeric',month:'short'}).replace(/^./,c=>c.toUpperCase());
+const span=(from,to)=>(from===to?short(from):short(from)+(parts(from)[0]===parts(to)[0]?'':' '+parts(from)[0])+' – '+short(to))+' '+parts(to)[0];
+const kr=value=>amountText(Math.round(value*100)/100)+' kr.';
+
+const root=make('div',{id:'analysis',hidden:true});
+root.innerHTML='<small>Analyse-udkast 1 · Fiktive tal</small>'+
+ '<div class="periods" role="group" aria-label="Periode"></div>'+
+ '<div class="custom" hidden><label>Fra og med<input type="text" id="analysis-from" placeholder="dd-mm-åååå" maxlength="10"></label><label>Til og med<input type="text" id="analysis-to" placeholder="dd-mm-åååå" maxlength="10"></label></div>'+
+ '<p role="alert"></p><div id="analysis-result"></div>'+
+ '<small class="note">Overførsler mellem egne konti, opsparing og indkomst tæller ikke med. Refusioner trækkes fra i deres kategori.</small>'+
+ '<details class="rules"><summary></summary><div class="box"></div></details>'+
+ '<details class="mock-today"><summary>Mockup: skift dags dato (findes ikke i appen)</summary><label>Dags dato<input type="date" id="analysis-today" value="2026-12-19" min="2026-01-01" max="2027-01-31"></label></details>';
+const tabsBar=make('div',{id:'econ-tabs',hidden:true});
+tabsBar.setAttribute('role','tablist');
+tabsBar.setAttribute('aria-label','Økonomi');
+for(const [id,label,panel] of [['econ-accounts','Konti','bank'],['econ-analysis','Analyse','analysis']]){
+ const tab=make('button',{type:'button',id,textContent:label});
+ tab.setAttribute('role','tab');
+ tab.setAttribute('aria-controls',panel);
+ tabsBar.append(tab);
+}
+const bank=document.querySelector('#bank');
+main.insertBefore(tabsBar,bank);
+main.insertBefore(root,document.querySelector('#demo'));
+const dialog=make('dialog',{id:'analysis-dialog'});
+dialog.setAttribute('aria-labelledby','analysis-dialog-title');
+root.append(dialog);
+
+let period='month', today=utc(2026,11,19), openGroup=null, openCategory=null, limit=20;
+const result=root.querySelector('#analysis-result'), alert=root.querySelector('[role=alert]');
+const periodBar=root.querySelector('.periods'), custom=root.querySelector('.custom');
+for(const [key,label] of periods){
+ const button=make('button',{type:'button',textContent:label});
+ button.dataset.period=key;
+ button.onclick=()=>{period=key;limit=20;draw()};
+ periodBar.append(button);
+}
+function readCustom(){
+ const from=dateBound(root.querySelector('#analysis-from'),NaN), to=dateBound(root.querySelector('#analysis-to'),NaN);
+ const empty=!root.querySelector('#analysis-from').value||!root.querySelector('#analysis-to').value;
+ alert.textContent=empty?'Udfyld begge datoer.':Number.isNaN(from)||Number.isNaN(to)?'Angiv en gyldig dato, fx 19-12-2026.':from>to?'Fra-datoen må ikke ligge efter til-datoen.':'';
+ return alert.textContent?null:{from,to};
+}
+// En række pr. varelinje i perioden.
+const rows=(from,to)=>expenses.filter(e=>e.date>=from&&e.date<=Math.min(to,today)).flatMap(expense=>expense.lines.map(line=>({expense,line,category:categoryOf(expense,line),amount:line.amount})));
+const sum=list=>list.reduce((total,row)=>total+row.amount,0);
+function change(now,before){
+ const difference=Math.round(now-before);
+ if(!difference)return 'Uændret';
+ return (difference>0?'▲ ':'▼ ')+format(Math.abs(difference)).replace(/,00$/,'')+' kr.'+(before>0?' ('+Math.round(Math.abs(difference)/before*100)+' %)':'')+(difference>0?' mere':' mindre');
+}
+function line(label,note,now,before,max,expanded,toggle){
+ const button=make('button',{type:'button',className:'line'});
+ button.setAttribute('aria-expanded',String(expanded));
+ const width=value=>Math.max(0,value)/max*100+'%';
+ const current=make('i'), previous=make('i');
+ current.style.width=width(now);previous.style.width=width(before);
+ const bars=make('span',{className:'bar'},current,previous);
+ bars.setAttribute('aria-hidden','true');
+ button.append(make('span',{className:'name'},label,make('small',{},note)),make('span',{className:'value'},kr(now),make('small',{},change(now,before))),bars);
+ button.title='Valgte periode '+kr(now)+' · forrige '+kr(before);
+ button.onclick=toggle;
+ return button;
+}
+function chart(list,from,to){
+ const last=Math.min(to,today), days=Math.round((last-from)/DAY)+1;
+ if(days<2)return null;
+ const starts=[];
+ if(days<=31)for(let t=from;t<=last;t+=DAY)starts.push(t);
+ else if(days<=92){for(let t=from;t<=last;t+=7*DAY-((new Date(t).getUTCDay()+6)%7)*DAY)starts.push(t)}
+ else for(let t=from;t<=last;t=utc(parts(t)[0],parts(t)[1]+1,1))starts.push(t);
+ const unit=days<=31?'dag':days<=92?'uge':'måned';
+ const values=starts.map((start,i)=>sum(list.filter(row=>row.expense.date>=start&&row.expense.date<(starts[i+1]??last+DAY))));
+ const max=Math.max(1,...values);
+ const label=start=>unit==='dag'?text(start,{day:'numeric',month:'short'}):unit==='uge'?'uge fra '+text(start,{day:'numeric',month:'short'}):text(start,{month:'long',year:'numeric'});
+ const columns=make('div',{className:'chart'},make('small',{className:'chart-max'},'Højeste '+unit+': '+kr(Math.max(...values))));
+ const readout=make('small',{},'Tryk på en søjle for beløbet.');
+ readout.setAttribute('role','status');
+ starts.forEach((start,i)=>{
+  const bar=make('i');
+  bar.style.height=Math.max(0,values[i])/max*100+'%';
+  const button=make('button',{type:'button',title:label(start)+': '+kr(values[i])},bar);
+  button.setAttribute('aria-label',button.title);
+  button.onclick=button.onfocus=button.onpointerenter=()=>readout.textContent=button.title;
+  columns.append(button);
+ });
+ return make('div',{className:'ledger'},make('h2',{textContent:'Udvikling pr. '+unit+(openCategory?' · '+openCategory:openGroup?' · '+openGroup:'')}),
+  columns,make('div',{className:'axis'},make('small',{},label(starts[0])),make('small',{},label(starts.at(-1)))),readout);
+}
+function expenseList(list){
+ const box=make('div',{className:'expenses'});
+ const sorted=[...list].sort((a,b)=>b.expense.date-a.expense.date||b.expense.id-a.expense.id);
+ let day, items;
+ for(const {expense,line:part,category,amount} of sorted.slice(0,limit)){
+  if(expense.date!==day){day=expense.date;items=make('ul');box.append(make('h3',{textContent:short(day)+(parts(day)[0]===parts(today)[0]?'':' '+parts(day)[0])}),items)}
+  const button=make('button',{type:'button',textContent:category==='Ikke kategoriseret'?'+ Vælg kategori':'Skift kategori'});
+  button.dataset.line=part.id;
+  button.setAttribute('aria-label',button.textContent+' for '+expense.merchant+', '+kr(amount));
+  button.onclick=()=>edit(expense,part,category);
+  const note=[amount<0&&'Refusion','Betalt fra '+expense.account,part.fromReceipt&&'Fra kvittering · del af '+kr(sum(expense.lines)),
+   !part.fromReceipt&&['Netto','Føtex','REMA 1000'].includes(expense.merchant)&&'Blandet køb uden kvittering'].filter(Boolean).join(' · ');
+  items.append(make('li',{},make('span',{className:'name'},expense.merchant,make('small',{},note)),button,
+   make('span',{className:'amount'+(amount<0?' pos':''),textContent:(amount<0?'+':'')+format(Math.abs(amount))+' kr.'})));
+ }
+ if(sorted.length>limit){
+  const more=make('button',{type:'button',className:'more',textContent:'Vis flere ('+(sorted.length-limit)+')'});
+  more.onclick=()=>{limit+=50;draw()};
+  box.append(more);
+ }
+ return box;
+}
+function draw(){
+ for(const button of periodBar.children)button.setAttribute('aria-pressed',String(button.dataset.period===period));
+ custom.hidden=period!=='custom';
+ alert.textContent='';
+ const chosen=period==='custom'?readCustom():undefined;
+ if(chosen===null){result.replaceChildren();drawRules();return}
+ const {from,to,prevFrom,prevTo}=resolve(period,today,chosen);
+ const now=rows(from,to), before=rows(prevFrom,prevTo), total=sum(now), earlier=sum(before);
+ const card=make('div',{className:'analysis-total'},make('div',{},'Forbrug i alt · '+periods.find(([key])=>key===period)[1].replace('Vælg datoer','Valgte datoer')),
+  make('small',{className:'dates'},span(from,to)),make('strong',{textContent:kr(total)}),
+  make('p',{textContent:change(total,earlier)+(Math.round(total-earlier)?' end forrige periode':'')}),make('small',{className:'previous'},'Forrige periode: '+span(prevFrom,prevTo)+' · '+kr(earlier)));
+ const groups=[...tree.map(([name,account,categories])=>({name,account,categories})),{name:'Ikke kategoriseret',categories:['Ikke kategoriseret']}]
+  .map(group=>({...group,now:now.filter(row=>groupOf(row.category)===group.name),before:before.filter(row=>groupOf(row.category)===group.name)}))
+  .filter(group=>group.now.length||group.before.length);
+ groups.sort((a,b)=>(a.name==='Ikke kategoriseret')-(b.name==='Ikke kategoriseret')||sum(b.now)-sum(a.now));
+ const max=Math.max(1,...groups.flatMap(group=>[sum(group.now),sum(group.before)]));
+ const box=make('div',{className:'box'});
+ for(const group of groups){
+  const unsorted=group.name==='Ikke kategoriseret', open=openGroup===group.name;
+  const block=make('div',{className:unsorted?'unsorted':''});
+  block.dataset.group=group.name;
+  const share=total>0?Math.round(sum(group.now)/total*100)+' % af forbruget':'';
+  block.append(line(group.name,unsorted?share+' · mangler en regel':share+' · konto: '+group.account,sum(group.now),sum(group.before),max,open,
+   ()=>{openGroup=open?null:group.name;openCategory=unsorted&&!open?'Ikke kategoriseret':null;limit=20;draw();focus(group.name)}));
+  if(open){
+   if(unsorted)block.append(expenseList(group.now));
+   else{
+    const inner=make('div',{className:'categories'});
+    const list=group.categories.map(name=>({name,now:group.now.filter(row=>row.category===name),before:group.before.filter(row=>row.category===name)}))
+     .filter(item=>item.now.length||item.before.length).sort((a,b)=>sum(b.now)-sum(a.now));
+    for(const item of list){
+     const shown=openCategory===item.name, part=make('div');
+     part.dataset.category=item.name;
+     part.append(line(item.name,item.now.length+(item.now.length===1?' udgift':' udgifter'),sum(item.now),sum(item.before),max,shown,
+      ()=>{openCategory=shown?null:item.name;limit=20;draw();focus(item.name)}));
+     if(shown)part.append(item.now.length?expenseList(item.now):make('p',{className:'note',textContent:'Ingen udgifter i den valgte periode.'}));
+     inner.append(part);
+    }
+    block.append(inner);
+   }
+  }
+  box.append(block);
+ }
+ const shownRows=openCategory?now.filter(row=>row.category===openCategory):openGroup?now.filter(row=>groupOf(row.category)===openGroup):now;
+ const legend=make('div',{className:'legend'},make('span',{},'Valgte periode'),make('span',{},'Forrige periode'));
+ result.replaceChildren(card,...[chart(shownRows,from,to)].filter(Boolean),make('h2',{className:'part',textContent:'Fordeling'}),
+  ...(groups.length?[legend,box]:[make('div',{className:'ledger'},'Ingen udgifter i perioden.')]));
+ drawRules();
+}
+const focus=name=>[...result.querySelectorAll('.line .name')].find(element=>element.firstChild.textContent===name)?.closest('button').focus({preventScroll:true});
+function drawRules(){
+ root.querySelector('.rules summary').textContent='Dine regler ('+rules.size+')';
+ const box=root.querySelector('.rules .box');
+ if(!rules.size){box.replaceChildren(make('small',{className:'note'},'Ingen endnu. Skift en kategori, og gør det til en regel.'));return}
+ const list=make('ul');
+ for(const [merchant,category] of rules){
+  const button=make('button',{type:'button',textContent:'Fjern regel'});
+  button.setAttribute('aria-label','Fjern reglen for '+merchant);
+  button.onclick=()=>{rules.delete(merchant);draw();announce('Reglen er fjernet')};
+  list.append(make('li',{},make('span',{className:'name'},merchant,make('small',{},'→ '+category)),button));
+ }
+ box.replaceChildren(list);
+}
+function edit(expense,part,current){
+ const select=make('select',{id:'analysis-category'});
+ select.setAttribute('aria-label','Kategori');
+ for(const [group,,categories] of tree)select.append(make('optgroup',{label:group},...categories.map(name=>make('option',{textContent:name,selected:name===current}))));
+ select.append(make('option',{textContent:'Ikke kategoriseret',selected:current==='Ikke kategoriseret'}));
+ const same=expenses.filter(e=>e.merchant===expense.merchant).length;
+ const rule=make('input',{type:'checkbox'});
+ const cancel=make('button',{type:'button',textContent:'Annuller'});
+ cancel.onclick=()=>dialog.close();
+ const form=make('form',{},make('h2',{id:'analysis-dialog-title',textContent:'Skift kategori'}),
+  make('p',{textContent:expense.merchant+' · '+short(expense.date)+' · '+kr(part.amount)}),
+  make('label',{},'Kategori',select),
+  ...(part.fromReceipt?[make('small',{},'Ændrer kun denne varelinje fra kvitteringen.')]:
+   [make('label',{className:'check'},rule,'Gør det til en regel for '+expense.merchant+' ('+same+' posteringer og fremtidige)')]),
+  make('div',{className:'row'},cancel,make('button',{type:'submit',textContent:'Gem'})));
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(rule.checked){
+   // Reglen afløser tidligere enkeltrettelser hos samme modtager.
+   for(const e of expenses)if(e.merchant===expense.merchant)for(const l of e.lines)if(!l.fromReceipt)overrides.delete(l.id);
+   rules.set(expense.merchant,select.value);
+  }else overrides.set(part.id,select.value);
+  dialog.close();
+  draw();
+  announce(rule.checked?'Reglen er gemt':'Gemt');
+ };
+ dialog.replaceChildren(form);
+ dialog.showModal();
+ select.focus();
+}
+for(const field of root.querySelectorAll('.custom input'))field.oninput=()=>draw();
+root.querySelector('#analysis-today').onchange=event=>{
+ const value=Date.parse(event.target.value);
+ if(!Number.isNaN(value)){today=value;draw()}
+};
+
+const tabList=[...tabsBar.children];
+function choose(index){
+ tabList.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1});
+ bank.hidden=index!==0;
+ root.hidden=index!==1;
+ document.querySelector('#sync').hidden=index!==0;
+ document.querySelector('h1').textContent=index?'Analyse':'Konti';
+ document.title='Alfred · '+(index?'Analyse':'Økonomi');
+ if(index)draw();
+}
+tabList.forEach((tab,i)=>{
+ tab.onclick=()=>leave(()=>{if(!i)openAccount(0);choose(i)});
+ tab.onkeydown=e=>{
+  const to={ArrowRight:(i+1)%2,ArrowLeft:(i+1)%2,Home:0,End:1}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();tabList[to].click();tabList[to].focus();
+ };
+});
+const showBefore=show;
+show=n=>{
+ showBefore(n);
+ tabsBar.hidden=n!==2;
+ root.hidden=true;
+ if(n===2)choose(0);
+};
+// Fanerne vises kun over kontooversigten, ikke inde på en konto.
+const openBefore=openAccount;
+openAccount=index=>{openBefore(index);tabsBar.hidden=!!index};
+// ... og ikke mens grupperne redigeres.
+const groupingBefore=setGrouping;
+setGrouping=active=>{groupingBefore(active);tabsBar.hidden=active||!!selected||!tabs[2].matches('[aria-pressed=true]')};
+if(location.hash==='#analyse'){show(2);choose(1)}
+})();
+</script>
+<!-- Analyse: end -->
 </html>
