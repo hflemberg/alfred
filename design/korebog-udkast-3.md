@@ -1,4 +1,4 @@
-# Kørebog-udkast 2
+# Kørebog-udkast 3
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -15,22 +15,40 @@ Tallene er tredjepartstal og ikke bekræftet hos Volvo.
 
 ## Siden
 
-- Øverst: bilen, ladestand og position. Begge tages fra den seneste tur (ankomststed, og den seneste tur med ladestand).
-- Perioden filtrerer på turens startdag, begge dage medregnet. Standard er den seneste måned.
-- Tabellen viser nyeste tur øverst. På smalle skærme bliver hver tur til et lille felt.
+- Øverst: bilen, ladestand og position. Positionen er ankomststedet for den seneste tur.
+- "Søg og filtrér" er en boks for sig, lukket fra start, som på bank og kvitteringer. Perioden filtrerer på turens
+  startdag, begge dage medregnet. Standard er den seneste måned.
+- Turene vises med samme listeudseende som kvitteringerne (fælles CSS), uden kolonneoverskrifter. Derfor står der
+  "Fra" og "Til" ved adresserne, "kl." ved tidspunkterne, "Varighed" ved varigheden og "km" ved afstanden.
+  Hver anden række er farvet. Nyeste tur øverst. Slutter turen en anden dag, står datoen ved sluttidspunktet.
 - En tur uden adresser står i listen med "Afventer adresse".
+
+## Ladestand i mockuppen
+
+Ladestanden tastes ikke længere på turen. Uden GPS-enhed eller Volvos API er der ingen kilde, så mockuppen viser et
+fast, opdigtet tal (64 %) og siger det. Åbent spørgsmål: skal appen skjule ladestanden, indtil der er en kilde?
+
+## Min bil på kortet (fanen Lokationer)
+
+"Min bil" i ☰-menuen er et datasæt med ét punkt: ankomststedet for den seneste tur, vist med et lille billede af
+bilen. Valget huskes i browseren. Markøren flytter sig, når ture oprettes eller slettes (også i en anden fane).
+
+En indtastet tur har kun en adresse. Den slås op hos Photon (samme tjeneste som søgningen), første gang den skal
+vises, og svaret gemmes i browseren. Kun adressen sendes. Photon gætter: en forkert stavet adresse kan give et forkert
+sted, og findes adressen ikke, vises ingen bil, og kortet siger det. De opdigtede ture har faste, opdigtede positioner.
+I appen går opslaget gennem Alfreds server med cache.
 
 ## Manuel indtastning (midlertidig, fjernes når GPS'en kobles på)
 
-"Ny tur" har fra og til sted (fritekst), fra og til tidspunkt med dato, afstand i km og valgfri ladestand ved ankomst.
+"Ny tur" har fra og til sted (fritekst), fra og til tidspunkt med dato og afstand i km.
 Varigheden beregnes, også over midnat. Afstanden taster man selv: uden GPS-spor kan den ikke beregnes rigtigt.
-Sletning kræver bekræftelse. En ny tur uden for perioden udvider perioden.
+Sletning spørger "Er du sikker på du vil slette turen?". En ny tur uden for perioden udvider perioden.
 
 Mockuppen regner i lokal tid uden hensyn til sommertid. I appen skal tidspunkter gemmes i UTC.
 
 ## Omvendt geokodning (koordinat til adresse)
 
-Mockuppen kalder ingen tjeneste.
+Til adresser på ture kalder mockuppen ingen tjeneste (det modsatte opslag til "Min bil" er beskrevet ovenfor).
 
 Besluttet af ejeren ("If it works and is free, then yes"): Photon, kaldt fra Alfreds server, med cache og en kø for
 punkter der venter. Byggeriet af siden er ikke godkendt endnu.
@@ -72,14 +90,9 @@ Plan i appen:
 
 ## Bilbilledet
 
-| | |
-| --- | --- |
-| Original | [Volvo XC40 Recharge Facelift Leonberg 2022 1X7A0435.jpg](https://commons.wikimedia.org/wiki/File:Volvo_XC40_Recharge_Facelift_Leonberg_2022_1X7A0435.jpg), Wikimedia Commons |
-| Fotograf | Alexander Migl |
-| Licens | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): kreditering, link til licensen, ændringer oplyst, bearbejdningen deles under samme licens |
-| Ændringer | Baggrund fjernet (rembg), beskåret, skaleret til 640 px, gemt som WebP inde i `index.html` |
-
-Det udklippede billede er selv licenseret CC BY-SA 4.0. Krediteringen står under billedet på siden og skal med, hvis
-billedet bygges ind i appen. Billedet viser en hvid XC40 Recharge ren elbil (lukket front) med sort tag, facelift
-(modelår 2023). Hjul og udstyr kan afvige fra din bil, og en bil fra før faceliftet har andre lygter og kofanger.
-Volvo og XC40 er Volvos varemærker.
+Ejerens valg: Volvos eget konfiguratorbillede (XC40 set fra siden, gennemsigtig baggrund),
+[wizz.volvocars.com](https://wizz.volvocars.com/images/2027/536/exterior/studioProportional/left/transparent_exterior-studioProportional-left_668761D296EA19C094C75EAF1E8D40D03F77E178.png?client=car-configurator&w=1920).
+Billedet tilhører Volvo, og repositoriet er offentligt, så det er ikke committet. Mockuppen læser en lokal kopi,
+`design/local/xc40.png` (ignoreret af git, beskåret og skaleret til 900 px). Uden filen vises kun billedets tekst.
+Kopien hentes med en almindelig browser; adressen afviser automatiske hentninger. Bygges siden ind i appen, skal
+billedet leveres uden om git.

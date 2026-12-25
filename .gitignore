@@ -61,3 +61,6 @@ tools/clever-chargers/*.csv
 
 # McDonald's export: the data is never committed
 tools/mcdonalds-restaurants/*.csv
+
+# The owner's own picture of the car: Volvo's image, never committed
+design/local/
