@@ -9,8 +9,8 @@
 #filter-box,#receipts #receipt-filters{padding-block:8px}
 .filter-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #receipt-tables .filter-head h2,.filter-head h2{margin:0}
-#receipts .filter-head .filter-toggle{margin:0;background:transparent;color:inherit}
-#receipts .filter-head .filter-toggle:hover{color:#154cb4}
+#filter-box .filter-head .filter-toggle,#receipts .filter-head .filter-toggle{margin:0;background:transparent;color:inherit}
+#filter-box .filter-head .filter-toggle:hover,#receipts .filter-head .filter-toggle:hover{color:#154cb4}
 #receipt-error{margin:0}
 #receipts #receipt-result{margin:0 0 6px}
 .filter-toggle{min-height:44px;padding:6px 0;font-size:17px;font-weight:600;letter-spacing:-.4px;border-radius:5px;background:transparent;color:inherit;gap:8px}
@@ -137,28 +137,28 @@ aside.open span{display:inline}
 .listbox thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .listbox ul{list-style:none;margin:0;padding:0}
 .listbox>h2{padding:8px 8px 4px}
-.listbox .listrow:not([hidden]){display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'date name meta status amount';gap:2px 12px;align-items:center;padding:5px 8px;min-height:52px;font-size:14px;color:#142c52}
+.listbox .listrow:not([hidden]){display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'date name meta status amount';gap:2px 12px;align-items:center;padding:2px 8px;min-height:44px;font-size:14px;color:#142c52}
 .listbox .listrow+.listrow{border-top:1px solid #e1e9fa}
 .listbox .listrow.band{background:#edf4ff}
 .listbox .listrow:hover{background:#d9e6fb}
 .listbox .listrow:has(:focus-visible){box-shadow:inset 0 0 0 2px #285dc3}
 .listbox .listrow>*{display:block;min-width:0;padding:0}
 .listbox .listrow>.date{grid-area:date;color:#536988;font-size:12px}
-.listbox .listrow>.name{grid-area:name;display:grid;align-content:center;min-height:36px;overflow-wrap:anywhere;font-weight:550}
+.listbox .listrow>.name{grid-area:name;display:grid;align-content:center;min-height:30px;overflow-wrap:anywhere;font-weight:550}
 .listbox .listrow>.meta{grid-area:meta;color:#536988;font-size:12px}
 .listbox .listrow>.status{grid-area:status}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
 /* A receipt row opens the receipt; a posting row has only its receipt button. */
 #receipt-list .listrow{cursor:pointer}
-#receipts #receipt-list .open{padding:0;min-height:36px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
+#receipts #receipt-list .open{padding:0;min-height:30px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
 .listbox button.state{display:inline-block;min-height:0;margin:0;padding:4px 9px;border-radius:6px;font:550 12px system-ui,sans-serif;letter-spacing:normal;cursor:pointer}
 .listbox button.state.matched{background:#dff4ef;border:1px solid #9fd4c6;color:#125948}
 .listbox button.state.none{background:white;border:1px dashed #b4c4e4;color:#47608a}
 .listbox button.state:hover{background:#285dc3;border-color:#285dc3;color:white}
 @media(max-width:600px){
  .ledger.listbox{padding:4px}
- .listbox .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'name name amount' 'date meta status';gap:2px 8px;padding:8px}
+ .listbox .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'name name amount' 'date meta status';gap:0 8px;padding:4px 8px}
 }
 .state{justify-self:start;padding:4px 9px;border-radius:6px;background:#dff4ef;border:1px solid #9fd4c6;color:#125948;font:550 12px system-ui,sans-serif}
 .state.done::before{content:'✓ '}
@@ -203,13 +203,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .tag svg{width:16px;height:16px;flex:0 0 16px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .receipt-detail textarea{min-height:76px;resize:vertical;margin-top:6px}
 .receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
-.choices{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
-.choices li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid #e1e9fa;border-radius:8px;padding:10px;font-size:14px}
-.choices small{display:block}
-.choices strong,.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
-.choices .actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.choices button,.unlink,.open-receipt,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
-.choices button:hover,.unlink:hover,.open-receipt:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
+.unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
 #match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
 #match-dialog p{margin:10px 0}
@@ -246,24 +242,27 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .tags .booked{align-self:center;font-size:13px}
 .tags a{align-self:center;color:#174eae;font-size:13px;text-underline-offset:3px}
 .choose{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;text-align:left;font-variant-numeric:tabular-nums}
-.choose th,.choose td{padding:6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
+.choose th,.choose td{padding:2px 6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
 .choose th{font-size:12px;color:#536988}
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
 .choose tbody tr{cursor:pointer}
 .choose tbody tr:hover{background:#edf4ff}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
-.choose td button{min-height:40px;padding:6px 8px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+.choose td button,.choose td button:hover{min-height:36px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap}
+.choose tbody tr:has(:focus-visible){box-shadow:inset 0 0 0 2px #285dc3}
 #match-dialog .unlink{min-height:40px}
-.choose .bank-text{width:42%}
+.choose .what{width:42%}
 /* Narrow: the bank text gets the width, with the account under it. */
 @media(max-width:600px){
  .choose,.choose tbody{display:block}
  .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:6px 0}
- .choose tbody td{border:0;padding:1px 0}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 0}
+ .choose tbody td{border:0;padding:0}
  .choose .date{grid-area:date}
- .choose .bank-text{grid-area:text;width:auto}
+ .choose .what{grid-area:text;width:auto}
+ /* Beside two lines of text the date may take two as well. */
+ .choose tr:has(.account) .date button{white-space:normal;max-width:7ch;text-align:left;line-height:1.3}
  .choose .account{grid-area:account;font-size:12px;color:#536988}
  .choose tbody .amount{grid-area:amount}
 }
@@ -381,6 +380,15 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .listbox .listrow>.meta.pictures{grid-template-columns:auto}
 }
 /* Shows which posting was asked for. */
+/* The date heads each box of postings, so the rows have no date of their own. */
+#entries p{margin:0;padding:8px}
+/* The date stands above its box, in line with the text of the rows. */
+#entries .day{margin-top:20px}
+#entries .day h2{margin:0 0 6px;padding:0 18px;font-size:17px;font-weight:600}
+#entries .day .ledger{margin-top:0}
+@media(max-width:600px){#entries .day h2{padding:0 12px}}
+#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'name meta status amount'}
+@media(max-width:600px){#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status'}}
 .listbox .listrow.flash{animation:flash .8s ease-in-out 2}
 @keyframes flash{50%{background:#ffe08f}}
 @media(prefers-reduced-motion:reduce){.listbox .listrow.flash{animation:none;background:#ffe9ad}}

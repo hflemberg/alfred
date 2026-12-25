@@ -38,6 +38,8 @@ public static class Shell
     public static string Unit(string? currency) => currency?.Trim() is null or "" or "DKK" ? "kr." : currency.Trim();
     // The year is only written when it is not this one.
     public static string Short(DateOnly date) => date.ToString(date.Year == Now.Year ? "d. MMM" : "d. MMM yyyy", Danish);
+    static readonly string[] Weekdays = ["søn", "man", "tirs", "ons", "tors", "fre", "lør"];
+    public static string Weekday(DateOnly date) => Weekdays[(int)date.DayOfWeek] + " " + Short(date);
     public static string Full(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
     // Said to a screen reader only: the page itself already shows the result.
     public static string Announce(string text) => $"<p class=sr-only role=status>{WebUtility.HtmlEncode(text)}</p>";

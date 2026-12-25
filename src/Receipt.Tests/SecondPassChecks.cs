@@ -13,6 +13,8 @@ public static class SecondPassChecks
 
     public static void Pure()
     {
+        // The weekday leads, and the year is named only outside the current one.
+        Require(Shell.Weekday(new(2026, 1, 6)) == "tirs 6. jan." && Shell.Weekday(new(2025, 12, 20)) == "lør 20. dec. 2025");
         static bool Are(List<decimal?>? found, params decimal[] wanted) => found != null && found.SequenceEqual(wanted.Select(a => (decimal?)a));
         // Only the right-hand column counts, also on a tilted picture, and the product names the discounted line.
         foreach (var slope in new[] { 0, 0.08 }) Require(Are(Amounts(55m, "DKK", slope, FakeAnalyzer.TwoColumns), 25m, 30m));

@@ -89,7 +89,7 @@ describe('receipt page',()=>{
     expect(ui.getByRole('button',{name:'Flyt tidligere: Bon.pdf'})).toBeTruthy()
     for(const name of ['Tag ud: Bon.pdf','+ Tilføj billede','Opløs kvitteringen','Tilføj match med en bankpostering','+ Tilføj linje','Gem'])
       expect(ui.getByRole('button',{name})).toBeTruthy()
-    expect(choices()).toEqual(['3. jan., Kort <køb>, Lønkonto, −100,00 kr.'])
+    expect(choices()).toEqual(['lør 3. jan., Kort <køb>, Lønkonto, −100,00 kr.'])
     expect(ui.getByText(/PDF'en har 5 sider. Kun de første 2/)).toBeTruthy()
     for(const name of ['Butik','Dato','Total','Valuta','Kommentar til kvitteringen']) expect(ui.getByLabelText(name)).toBeTruthy()
     expect(ui.getByLabelText('Vare: Kage').value).toBe('Kage')

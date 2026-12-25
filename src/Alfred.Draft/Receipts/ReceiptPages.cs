@@ -193,15 +193,14 @@ public static class ReceiptPages
     }
 
     // One physical receipt: its pictures, and what the owner can correct, comment and match, saved together.
-    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice, string? from = null)
+    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice)
     {
         var s = view.Summary;
         var action = $"/kvitteringer/r/{s.Id}/";
         var revision = Hidden("revision", view.Revision);
         var many = view.Files.Count > 1;
         var html = new StringBuilder($"<div id=receipt-view data-receipt=\"{s.Id}\">")
-            .Append(from == null ? "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
-                : $"<a class=button id=receipt-back href=\"{H(from)}\">← Tilbage til kontoen</a>")
+            .Append("<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>")
             .Append(notice);
         html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\">");
         foreach (var file in view.Files) html.Append(Truncation(file));
@@ -294,9 +293,7 @@ public static class ReceiptPages
             .Append("</div><div class=\"save-row\"><button class=\"save\" data-op>Gem</button></div></form>");
 
         // The receipt's side chooses from a table; Gem on the page saves.
-        var note = foreign && view.Choices.Count > 0
-            ? $" data-note=\"{H($"Kvitteringen er på {Money(s.ShownTotal, s.Currency)}. Vælg selv posteringen i kroner.")}\"" : "";
-        html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\"{note}>");
+        html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\">");
         if (view.Choices.Count > 0)
         {
             html.Append("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th><th scope=\"col\">Konto</th>")
@@ -304,8 +301,8 @@ public static class ReceiptPages
             foreach (var c in view.Choices)
             {
                 var booked = foreign && c.Currency.Trim() != s.Currency ? $" data-booked=\"{H(Booked(c))}\"" : "";
-                html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Short(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
-                    .Append($"<td class=\"date\"><button type=\"button\">{Shell.Short(c.Date)}</button></td><td class=\"bank-text\">{H(c.Description)}</td>")
+                html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
+                    .Append($"<td class=\"date\"><button type=\"button\">{Shell.Weekday(c.Date)}</button></td><td class=\"what\">{H(c.Description)}</td>")
                     .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
             }
             html.Append("</tbody></table>");

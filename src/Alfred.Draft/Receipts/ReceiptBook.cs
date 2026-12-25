@@ -768,6 +768,13 @@ public sealed partial class ReceiptPipeline
             .ToDictionary(r => r.Receipt.PostingId!.Value, r => r.Summary);
     }
 
+    // Every posting that has a receipt, for the list's receipt filters.
+    public async Task<List<long>> MatchedPostings(CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return (await Accepted(db, ct)).Where(r => r.Receipt.PostingId != null).Select(r => r.Receipt.PostingId!.Value).ToList();
+    }
+
     // One posting with its receipt, or the free receipts it can be given. Those in another currency come last.
     public async Task<PostingMatch?> Match(long postingId, CancellationToken ct)
     {

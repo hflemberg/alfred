@@ -116,7 +116,7 @@ public static class SavedBankPages
         var button = $"<button type=\"button\" class=\"state {(receipt == null ? "none" : "matched")}\" data-tx=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\""
               + H((receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text)
               + $"\">{(receipt == null ? "+" : "✓")} Kvittering</button>";
-        return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{posting}\"><span class=\"date\">{Shell.Short(date)}</span>"
+        return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{posting}\">"
             + $"<span class=\"name\">{H(name)}</span><span class=\"meta\">{(category.Length == 0 ? "" : H(category))}</span><span class=\"status\">{button}</span>"
             + $"<span class=\"amount {(amount > 0 ? "pos" : "neg")}\">{Shell.Signed(amount)}{code}</span></li>";
     }
@@ -138,34 +138,32 @@ public static class SavedBankPages
         return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#show-tx-{postingId}";
     }
 
-    // "Store 17. dec. 120,00 kr. (file)", or the file alone for a receipt without a date.
-    static string ReceiptText(ReceiptChoice r) => r.Date is not { } date ? r.FileName
-        : $"{r.Merchant ?? "Ukendt butik"} {Shell.Short(date)} {(r.Total is { } total ? Money(total, r.Currency) + " " : "")}({r.FileName})";
     static string Money(decimal? total, string? currency) => (total is { } t ? Shell.Amount(t) : "—") + " " + Shell.Unit(currency);
-    static string Text(PostingChoice p) => $"{p.Description} {Shell.Short(p.Date)} {Shell.Signed(p.Amount)} {Shell.Unit(p.Currency)}";
+
+    // One receipt in the popup's table. The row is chosen as a whole; the chosen one only closes the popup.
+    static string Choice(ReceiptChoice r, bool current)
+    {
+        var name = r.Merchant ?? "Ukendt butik";
+        var date = r.Date is { } day ? Shell.Weekday(day) : "Uden dato";
+        var amount = r.Total is not { } total ? "—" : (r.Currency ?? "DKK") == "DKK" ? Shell.Amount(total) : Money(total, r.Currency);
+        var label = $"{(current ? "Valgt: " : "Vælg ")}{date}, {name}, {(r.Total == null ? "" : Money(r.Total, r.Currency))}, {r.FileName}";
+        return $"<tr{(current ? " class=\"current\" aria-current=\"true\"" : "")}><td class=\"date\"><button type=\"button\" aria-label=\"{H(label)}\""
+            + (current ? "" : $" data-op data-receipt=\"{r.Id}\" data-revision=\"{r.Revision}\"")
+            + $">{H(date)}</button></td><td class=\"what\">{H(name)}{(current ? "<small>✓ Valgt</small>" : "")}</td><td class=\"amount\">{H(amount)}</td></tr>";
+    }
+
+    static string Choices(IEnumerable<ReceiptChoice> receipts, bool current) =>
+        "<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butik</th><th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>"
+        + string.Concat(receipts.Select(r => Choice(r, current))) + "</tbody></table>";
 
     // The design's dialog for one posting: its receipt, or the receipts that fit it.
     public static string MatchDialog(PostingMatch match)
     {
-        var p = match.Posting;
-        var html = new StringBuilder("<div class=\"row\"><h2 id=\"match-title\">Kvittering til posteringen</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>")
-            .Append($"<p class=\"subject\"><span>{H(p.Description)}</span> · {p.Date.ToString("d. MMM yyyy", Shell.Danish)} · <span class=\"{(p.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(p.Amount)} {H(Shell.Unit(p.Currency))}</span>")
-            .Append($"<small class=\"number\">{H(p.Account)}{(p.Number == null ? "" : " · " + H(p.Number))}</small></p>");
+        const string head = "<div class=\"row\"><h2 id=\"match-title\">Kvittering til posteringen</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
         if (match.Linked is { } linked)
-            return html.Append($"<p>✓ Valgt: {H(ReceiptText(linked))}</p><div class=\"row\"><button type=\"button\" class=\"open-receipt\" data-receipt=\"{linked.Id}\">Åbn kvittering</button>")
-                .Append($"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></div>").ToString();
-        html.Append(match.Choices.Count > 0 ? "<p>Ledige kvitteringer, købt samme dag eller højst 7 dage før bogføringen. I kroner skal beløbet være præcis det samme:</p>"
-            : "<p>Ingen ledige kvitteringer passer. Købet skal være gjort samme dag som bogføringen eller højst 7 dage før, og kvitteringen skal have aflæst dato og total. I kroner skal beløbet være præcis det samme.</p>")
-            .Append("<ul class=\"choices\">");
-        foreach (var c in match.Choices)
-        {
-            var foreign = (c.Currency ?? "DKK") != "DKK";
-            html.Append($"<li><div><strong>{H(c.Merchant ?? "Ukendt butik")} · {H(Money(c.Total, c.Currency))}</strong>")
-                .Append($"<small>{(c.Date is { } date ? Shell.Full(date) : "Uden dato")} · {H(c.FileName)}{(foreign ? " · Fremmed valuta, vælg selv" : "")}</small>")
-                .Append($"</div><div class=\"actions\"><button type=\"button\" data-receipt=\"{c.Id}\" data-revision=\"{c.Revision}\" data-op")
-                .Append($" aria-label=\"Match med {H(c.FileName)}\">Match</button></div></li>");
-        }
-        return html.Append("</ul>").ToString();
+            return head + Choices([linked], true)
+                + $"<p><button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>";
+        return head + (match.Choices.Count > 0 ? Choices(match.Choices, false) : "<p>Ingen ledige kvitteringer passer.</p>");
     }
 
     public static async Task<(string Html, int Status)> Postings(IDbContextFactory<AlfredDb> factory, long accountId,
@@ -203,6 +201,7 @@ public static class SavedBankPages
         if (min > max) errors.Add("Minimumsbeløbet må ikke overstige maksimumsbeløbet.");
         var type = Value("type");
         var search = Value("q");
+        bool without = Value("without") == "1", having = Value("with") == "1";
         var path = $"/konti/{account.AccountId}";
 
         var html = new StringBuilder(Total(account.DisplayName, account.Number, account.Balance, account.Currency));
@@ -223,7 +222,8 @@ public static class SavedBankPages
         {
             search.Length > 0 ? $"”{search}”" : "", type == "in" ? "Indbetalinger" : type == "out" ? "Udbetalinger" : "",
             Value("from").Length > 0 ? "fra " + Value("from") : "", Value("to").Length > 0 ? "til " + Value("to") : "",
-            Value("min").Length > 0 ? $"min. {Value("min")} kr." : "", Value("max").Length > 0 ? $"maks. {Value("max")} kr." : ""
+            Value("min").Length > 0 ? $"min. {Value("min")} kr." : "", Value("max").Length > 0 ? $"maks. {Value("max")} kr." : "",
+            without ? "Kun uden kvittering" : "", having ? "Kun med kvittering" : ""
         }.Where(text => text.Length > 0).ToList();
         html.Append("<div class=\"ledger\" id=\"filter-box\"><div class=\"filter-head\"><h2><button type=\"button\" id=\"filter-toggle\" class=\"filter-toggle\" aria-expanded=\"false\" aria-controls=\"filter-body\">Søg og filtrér</button></h2>")
             .Append($"<small id=\"filter-summary\" class=\"filter-summary\" role=\"status\"{(active.Count == 0 ? " hidden" : "")}>{(active.Count == 0 ? "" : H("Filtre aktive: " + string.Join(" · ", active)))}</small></div>")
@@ -237,10 +237,13 @@ public static class SavedBankPages
             .Append(Field("minimum", "min", "Min. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"0,00\" aria-describedby=\"filter-note\""))
             .Append(Field("maximum", "max", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\" aria-describedby=\"filter-note\""))
             .Append("</div><small id=\"filter-note\">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>")
+            .Append("<div class=\"ticks\">")
+            .Append($"<label><input type=\"checkbox\" id=\"with-none\" name=\"without\" value=\"1\"{(without ? " checked" : "")}>Kun uden kvittering</label>")
+            .Append($"<label><input type=\"checkbox\" id=\"with-receipt\" name=\"with\" value=\"1\"{(having ? " checked" : "")}>Kun med kvittering</label></div>")
             // Lets Enter send the form when the script does not run.
             .Append("<button class=\"sr-only\" tabindex=\"-1\">Søg</button>")
             .Append($"<a class=\"button\" id=\"reset\" href=\"{path}\">Nulstil filtre</a></form></div></div>")
-            .Append("<div class=\"ledger listbox\" id=\"list-box\"><h2>Posteringer</h2><div id=\"results\"><div id=\"entries\" aria-live=\"polite\">");
+            .Append("<div id=\"list-box\"><div id=\"results\"><div id=\"entries\" aria-live=\"polite\">");
 
         var pages = 1;
         var number = 1;
@@ -254,27 +257,40 @@ public static class SavedBankPages
             if (type == "in") rows = rows.Where(p => p.Amount > 0);
             if (type == "out") rows = rows.Where(p => p.Amount < 0);
             if (search.Length > 0) rows = rows.Where(p => p.Description.Contains(search));
+            if (without || having)
+            {
+                var matched = await pipeline.MatchedPostings(ct);
+                if (without) rows = rows.Where(p => !matched.Contains(p.PostingId));
+                if (having) rows = rows.Where(p => matched.Contains(p.PostingId));
+            }
             var count = await rows.CountAsync(ct);
             pages = Math.Max(1, (count + PageSize - 1) / PageSize);
             number = int.TryParse(Value("page"), out var requested) ? Math.Clamp(requested, 1, pages) : 1;
             var items = await rows.OrderByDescending(p => p.BookingDate).ThenByDescending(p => p.PostingId)
                 .Skip((number - 1) * PageSize).Take(PageSize).ToListAsync(ct);
-            if (count == 0) html.Append("Ingen matchende posteringer. Prøv en anden konto eller et andet filter.");
+            if (count == 0) html.Append("<div class=\"ledger listbox\"><p>Ingen matchende posteringer. Prøv en anden konto eller et andet filter.</p></div>");
             else
             {
                 var used = items.Where(p => p.CategoryId != null).Select(p => p.CategoryId!.Value).Distinct().ToList();
                 var categories = await db.Categories.AsNoTracking().Where(c => used.Contains(c.CategoryId))
                     .ToDictionaryAsync(c => c.CategoryId, c => c.Name, ct);
                 var receipts = await pipeline.Matched(items.Select(p => p.PostingId).ToList(), ct);
-                html.Append("<ul>");
-                for (var i = 0; i < items.Count; i++)
+                // One box per date. A date that runs over two pages heads both.
+                foreach (var booked in items.GroupBy(p => p.BookingDate))
                 {
-                    var p = items[i];
-                    // The colour changes at every second line, whatever the dates are.
-                    html.Append(Entry(p.Description, p.BookingDate, p.Amount, account.Currency,
-                        p.CategoryId is { } c ? categories.GetValueOrDefault(c, "") : "", p.PostingId, receipts.GetValueOrDefault(p.PostingId), i % 2 == 0));
+                    var title = Shell.Weekday(booked.Key);
+                    html.Append($"<div class=\"day\"><h2>{H(char.ToUpper(title[0], Shell.Danish) + title[1..])}</h2><div class=\"ledger listbox\"><ul>");
+                    var lines = booked.ToList();
+                    for (var i = 0; i < lines.Count; i++)
+                    {
+                        var p = lines[i];
+                        // The colour changes at every second line and starts over under each date. A line alone is white.
+                        html.Append(Entry(p.Description, p.BookingDate, p.Amount, account.Currency,
+                            p.CategoryId is { } c ? categories.GetValueOrDefault(c, "") : "", p.PostingId, receipts.GetValueOrDefault(p.PostingId),
+                            lines.Count > 1 && i % 2 == 0));
+                    }
+                    html.Append("</ul></div></div>");
                 }
-                html.Append("</ul>");
             }
         }
         html.Append("</div>");

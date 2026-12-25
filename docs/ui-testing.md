@@ -190,3 +190,16 @@ Plan written before implementation. Baseline 71792aa passed all local suites aga
 | Both match popups list only free items, the own match shown as chosen, with the empty texts of the mockup. The receipt's popup shows date, bank text, account and amount. | `pipeline.live.js` |
 | A receipt in foreign currency is matched only by the owner, to a kroner posting of the same sign 0 to 7 days after, any amount. The booked amount is shown. | `SecondPassChecks`, `pipeline.live.js` |
 | The receipt list filters on "Kun uden match" and "Kun ikke behandlede": everything without the green "Behandlet". | `pipeline.live.js`, `receipts.spec.js` |
+
+## Date boxes, receipt filters and table popups (mockup drafts 38 to 43)
+
+Plan written before implementation. Baseline 39a5b54 passed every suite (see the flaky note in PR #57). All data in tests is synthetic. `design/index.html` draft 43 is the specification.
+
+| Behaviour | Test |
+| --- | --- |
+| One box per date with its heading above it, no "Posteringer" heading, no date in the rows; shading restarts per box and a single row is white | `pipeline.live.js` |
+| A date that spans two pages has its heading on both; paging keeps the filters | `pipeline.live.js` |
+| Headings read "Tirs 6. jan.", with the year only for other years | `pipeline.live.js`, `SecondPassChecks` |
+| "Kun uden kvittering" and "Kun med kvittering" filter on the server, clear each other, show as active filters and are reset | `pipeline.live.js` |
+| Both popups list in the same table with weekday dates and no intro text; a row is chosen as a whole; a matched posting offers only "Fjern match" | `pipeline.live.js`, `receipt-pages.test.js` |
+| Compact rows and the same hover on "Søg og filtrér" on both pages | screenshot baselines |

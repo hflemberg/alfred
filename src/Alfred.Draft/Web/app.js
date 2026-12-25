@@ -374,7 +374,10 @@ function filterBox(prefix, body, fields) {
 const filters = $('#filters');
 if (filters) {
  let timer, request;
- const box = filterBox('filter', '#filter-body', ['#query', '#flow', '#fromDate', '#toDate', '#minimum', '#maximum'].map(id => $(id)));
+ const ticks = $$('.ticks input', filters);
+ const box = filterBox('filter', '#filter-body', [...['#query', '#flow', '#fromDate', '#toDate', '#minimum', '#maximum'].map(id => $(id)), ...ticks]);
+ // Together the two would show nothing, so ticking one clears the other.
+ for (const tick of ticks) tick.oninput = () => { for (const other of ticks) if (other !== tick) other.checked = false; };
  const show = async address => {
   request?.abort();
   request = new AbortController();
@@ -395,13 +398,13 @@ if (filters) {
  filters.onsubmit = e => { e.preventDefault(); clearTimeout(timer); load(); };
  $('#reset').onclick = e => {
   e.preventDefault();
-  for (const field of $$('input,select', filters)) field.value = '';
+  for (const field of $$('input,select', filters))
+   if (field.type === 'checkbox') field.checked = false; else field.value = '';
   clearTimeout(timer);
   load();
  };
- box.open(new URLSearchParams(location.search).has('open'));
 
- // Coming back from a receipt, the list stands where it was left.
+ // Coming back in the browser, the list stands where it was left.
  const button = id => $('#entries button[data-tx="' + id + '"]');
  const focused = /^#(show-)?tx-(\d+)$/.exec(location.hash);
  if (focused && !focused[1]) button(focused[2])?.focus();
@@ -432,33 +435,33 @@ if (filters) {
    const answer = await send('/konti/postings/' + id + '/' + action, new URLSearchParams(fields));
    // The list is read again as it was, so the page and its filters stay.
    await show(location.pathname + location.search);
-   await open(id);
+   // A match closes the popup. A removed one leaves it open on the free receipts.
+   if (action !== 'match' || !answer.ok) await open(id);
    return answer;
   });
   if (!result) return;
-  if (result.ok) announce(said);
+  if (result.ok) {
+   if (action === 'match') dialog.close();
+   announce(said);
+  }
   else dialog.append(make('p', {className: 'line-error', textContent: result.text || failure}));
  };
  document.addEventListener('click', e => {
   const pick = e.target.closest('#entries button[data-tx]');
   if (pick) work(pick, () => open(pick.dataset.tx));
  });
- dialog.addEventListener('close', () => button(current)?.focus());
+ // The row may have left a filtered list by the time the popup closes.
+ dialog.addEventListener('close', () => (button(current) || $('#filter-toggle')).focus());
  dialog.addEventListener('click', e => {
-  const control = e.target.closest('button');
+  // A row of the table is chosen as a whole.
+  const control = e.target.closest('button') || e.target.closest('.choose tbody tr')?.querySelector('button');
   if (!control) return;
   if (control.classList.contains('close')) { dialog.close(); return; }
-  if (control.classList.contains('open-receipt')) {
-   const query = new URLSearchParams(location.search);
-   if (box.isOpen()) query.set('open', '1'); else query.delete('open');
-   const from = location.pathname + (query.size ? '?' + query : '') + '#tx-' + current;
-   location.assign('/kvitteringer/r/' + control.dataset.receipt + '?from=' + encodeURIComponent(from));
-   return;
-  }
   const {receipt, revision} = control.dataset;
   if (control.classList.contains('unlink')) {
    change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
   } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
+  else if (control.closest('tr.current')) dialog.close();
  });
 }
 
@@ -701,7 +704,6 @@ if ($('#receipt-view[data-receipt]')) {
   close.onclick = () => matchDialog.close();
   matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close));
   const table = template.content.querySelector('table')?.cloneNode(true);
-  if (template.dataset.note) matchDialog.append(make('p', {textContent: template.dataset.note}));
   if (!table) matchDialog.append(make('p', {textContent: template.dataset.ready === 'yes' ? 'Ingen ledige posteringer passer.'
    : 'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.'}));
   else {

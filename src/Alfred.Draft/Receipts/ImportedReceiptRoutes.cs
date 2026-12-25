@@ -91,9 +91,9 @@ public static class ImportedReceiptRoutes
             _ => (400, "Værdierne kunne ikke bruges. Intet blev ændret.")
         };
         // The page of one receipt, with the pictures that can be added to it.
-        async Task<IResult?> ReceiptPage(long id, string? notice, int status, CancellationToken ct, string? from = null) =>
+        async Task<IResult?> ReceiptPage(long id, string? notice, int status, CancellationToken ct) =>
             await pipeline.View(id, ct) is { } view
-                ? Html(ReceiptPages.Receipt(view, await pipeline.Unidentified(ct), notice, from), status) : null;
+                ? Html(ReceiptPages.Receipt(view, await pipeline.Unidentified(ct), notice), status) : null;
         async Task<IResult> Shown(long id, string text, int status, CancellationToken ct)
         {
             var notice = status == 200 ? Shell.Announce(text) : ReceiptPages.Notice(text, true);
@@ -114,10 +114,7 @@ public static class ImportedReceiptRoutes
             var (status, text) = images.Count == 0 ? (400, "Vælg mindst ét billede.") : Refusal(outcome);
             return await Tables(false, ReceiptPages.Notice(text, true), status, ct);
         });
-        // Back leads to the account page the receipt was opened from, and nowhere else.
-        routes.MapGet("/r/{id:long}", async (long id, string? from, CancellationToken ct) =>
-            await ReceiptPage(id, null, 200, ct, from != null && Regex.IsMatch(from, @"\A/konti/\d+(\?[^\\\r\n#]*)?(#tx-\d+)?\z") ? from : null)
-                ?? Results.NotFound());
+        routes.MapGet("/r/{id:long}", async (long id, CancellationToken ct) => await ReceiptPage(id, null, 200, ct) ?? Results.NotFound());
         routes.MapPost("/r/{id:long}/dissolve", async (HttpContext context, long id, CancellationToken ct) =>
         {
             var outcome = await pipeline.Dissolve(id, (int)Number(await Form(context), "revision"), ct);

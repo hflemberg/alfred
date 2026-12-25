@@ -124,13 +124,14 @@ Used only by the rule above and for held claimants (`ReceiptMatching.NamesShop`)
 
 ### Matching and unmatching yourself
 
-- From the receipt or the posting. Only **free** postings and receipts are offered, and your own match is shown as chosen. To move a match, remove it first.
+- From the receipt or the posting, in a table where a row is the choice. Only **free** postings and receipts are offered. A posting that has a receipt shows just that one and "Fjern match". To move a match, remove it first.
 - Booked from the purchase date to **7 days** after, with the same amount (or the sum before cash rounding), sign and currency. No ambiguity rule and no name comparison.
 - A receipt in another currency can be matched to a posting in kroner: same direction, same window, **any amount**. It is never matched like this automatically. The receipt then shows what the bank booked.
 - A receipt with "Tjek beløb" can be matched only if the bank confirmed its total. Otherwise type the total or fix the lines first.
 - A removed match is never made again automatically: the receipt is `Rejected`, and the posting it left is closed to **all** automatic matching (`Posting.BlockedReceiptId`). You can still match either by hand. Dissolving the receipt that left it opens the posting again.
 
 The receipt list can be narrowed to "Kun uden match" and "Kun ikke behandlede" (everything without the green "Behandlet", including "Tjek beløb").
+An account's postings are boxed by date and can be narrowed to "Kun uden kvittering" or "Kun med kvittering".
 
 ## Your edits, and reading again
 
