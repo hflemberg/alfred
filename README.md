@@ -14,6 +14,7 @@ Alfred is the working name for a personal assistant that brings your calendar, f
 - [Data model](docs/data-model.md) shows one owner, read-only viewers, section grants, accounts and receipts.
 - [Azure hosting](docs/azure.md) covers separate test and production environments, each with a paid Azure SQL Basic database.
 - [Banking integration](docs/banking-integration.md) explores importing bank records.
+- [Charge point locations](docs/charge-points.md) records how the Bil map's data is found and exported.
 - [Infrastructure](infra/) holds Azure Bicep work.
 - [Source](src/) contains the .NET draft host.
 - [Delivery](docs/delivery.md) describes GitHub setup and how selected work reaches production.
