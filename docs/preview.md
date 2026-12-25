@@ -50,7 +50,8 @@ There is no production environment, so your data is in Azure Test. It is copied 
 
 - The copy needs the Azure sign-in used for deployment. It only reads the Azure database, inside one snapshot, adds a firewall rule for this PC and removes it again. No export file is written.
 - The bank session, the data protection keys and the sign-in tables are not copied. Only row counts are printed.
-- Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them**, except account groups, own account names and order. Nothing is ever written back.
+- Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them**, except account groups, own account names, order, category choices and rules. Nothing is ever written back.
+- Once you have chosen a category or added a rule in the local copy, a refresh keeps the local categories and rules and ignores those made in Azure Test.
 - Once you have changed groups, names or order in the local copy, a refresh keeps the local ones and ignores those made in Azure Test. Accounts new in Azure Test start in the default group. A copy you never arranged takes Azure Test's. Dropping the database starts over.
 - Starting the app brings the copy's schema up to date, so a new version does not need a new copy.
 - The bank is switched off: no consent, callback or synchronization. No receipt is sent to Document Intelligence, so nothing costs money. The only background jobs fetch the public [charge points](charge-points.md) and [McDonald's restaurants](restaurants.md) when they are due; a `Copy-RealData.ps1` run replaces them with Azure Test's, and they are fetched again when Azure Test has none. Grouping and matching run after your own edits.

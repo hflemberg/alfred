@@ -47,3 +47,75 @@ a.picture{display:flex;align-items:center}
 .receipt-detail form .tags{margin-top:18px}
 .receipt-detail form>button,.shots form{display:flex}
 .picture-actions form{display:contents}
+
+/* The Analyse tab, as in the mockup. */
+#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px;max-width:420px}
+#econ-tabs[hidden]{display:none}
+#econ-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#econ-tabs button:hover{background:#edf4ff}
+#econ-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#analysis [hidden]{display:none!important}
+#analysis .periods{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+#analysis .periods button{background:#e1eaff;color:#164796;min-height:40px;border-radius:8px}
+#analysis .periods button:hover,#analysis .periods button[aria-pressed=true]{background:#285dc3;color:white}
+#analysis .custom{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#analysis .custom label{font-size:13px;font-weight:550}
+#analysis input[type=text],#analysis-dialog select{display:block;font:inherit;font-size:14px;color:#142c52;background:white;border:1px solid #c8d6ea;padding:9px;border-radius:6px;margin-top:4px;min-height:44px;max-width:100%}
+#analysis [role=alert]{color:#a12722}
+#analysis .analysis-total{background:linear-gradient(110deg,#dcecff,#b9d8ff);padding:20px;border-radius:9px;color:#102f60}
+#analysis .analysis-total strong{margin:4px 0}
+#analysis .analysis-total p{font-size:14px}
+#analysis .analysis-total small{color:#2c4a78;display:block}
+#analysis .chart{position:relative;display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:22px;border-bottom:1px solid #c8d6ea}
+#analysis .chart button{flex:1;min-width:0;height:100%;padding:0;border-radius:0;display:flex;align-items:flex-end;justify-content:center;background:none}
+#analysis .chart i{display:block;width:100%;max-width:24px;background:#2963cf;border-radius:4px 4px 0 0}
+#analysis .chart button:hover,#analysis .chart button:focus-visible{background:#e1eaff}
+#analysis .chart-max{position:absolute;top:-18px;left:0;border-top:0}
+#analysis .axis{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+#analysis h2.part{margin:22px 0 4px 4px}
+#analysis .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px 4px;font-size:12px;color:#536988}
+#analysis .legend span::before{content:'';display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;background:#2963cf}
+#analysis .legend span+span::before{height:4px;background:#8a97ab}
+#analysis .box{background:white;border-radius:9px;padding:6px;overflow:hidden}
+#analysis .box>div+div{border-top:1px solid #e1e9fa}
+#analysis .line{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 8px;border-radius:6px;color:#142c52;min-height:52px}
+#analysis .line:hover{background:#d9e6fb}
+#analysis .line::before{content:'▸' / '';color:#285dc3}
+#analysis .line[aria-expanded=true]::before{content:'▾' / ''}
+#analysis .line .name{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#analysis .line .name small{display:block;font-weight:400}
+#analysis .line .value{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+#analysis .line .value small{display:block;font-weight:400}
+#analysis .bar{grid-column:2/-1;display:grid;gap:2px}
+#analysis .bar i{display:block;height:8px;background:#2963cf;border-radius:0 4px 4px 0;min-width:0}
+#analysis .bar i+i{height:4px;background:#8a97ab}
+#analysis .unsorted>.line{background:#fcf1d3}
+#analysis .categories{margin-left:16px;border-left:3px solid #b9cdf2;padding-left:4px}
+#analysis .categories>div+div{border-top:1px solid #e1e9fa}
+#analysis .expenses{padding:0 0 8px}
+#analysis h3{margin:12px 0 4px 8px;font-size:13px;font-weight:600;color:#254778}
+#analysis ul{list-style:none;margin:0;padding:0}
+#analysis li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 100px;grid-template-areas:'name category amount';gap:2px 10px;align-items:center;padding:4px 8px;min-height:44px;font-size:14px}
+#analysis li:nth-child(odd){background:#edf4ff}
+#analysis li .name{grid-area:name;min-width:0;overflow-wrap:anywhere;font-weight:550}
+#analysis li .name small{display:block;font-weight:400}
+#analysis li button{grid-area:category;justify-self:end;background:white;border:1px dashed #b4c4e4;color:#47608a;border-radius:6px;font-size:12px;padding:5px 9px;text-align:left}
+#analysis li button:hover{background:#285dc3;border-color:#285dc3;color:white}
+#analysis li .amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
+#analysis .more{margin:8px;background:#e1eaff;color:#164796}
+#analysis .note{display:block;margin:10px 4px}
+#analysis details .box li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name category'}
+#analysis-dialog{width:min(440px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#analysis-dialog::backdrop{background:#102849bb}
+#analysis-dialog label{display:block;font-size:14px;font-weight:600;margin-top:14px}
+#analysis-dialog select{width:100%}
+#analysis-dialog .check{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+#analysis-dialog .row{justify-content:flex-end;margin-top:16px}
+#analysis-dialog .row button{background:#e1eaff;color:#164796;min-height:44px;border-radius:6px}
+#analysis-dialog .row button:hover,#analysis-dialog .row button[type=submit]{background:#285dc3;color:white}
+@media(max-width:600px){
+ #analysis li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'category category'}
+ #analysis li button{justify-self:start}
+ #analysis .categories{margin-left:4px}
+ #analysis .line .value small{white-space:normal;max-width:110px;margin-left:auto}
+}

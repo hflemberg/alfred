@@ -80,7 +80,7 @@ public static class Shell
     public static void MapAssets(this WebApplication app)
     {
         var style = Asset("mockup.css") + Asset("app.css");
-        var script = Asset("app.js");
+        var script = Asset("app.js") + Asset("analysis.js");
         app.MapGet("/app.css", () => Results.Content(style, "text/css; charset=utf-8"));
         app.MapGet("/app.js", () => Results.Content(script, "text/javascript; charset=utf-8"));
     }
