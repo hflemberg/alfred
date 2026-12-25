@@ -2146,4 +2146,229 @@ for(const key of ['bank','reading','result','drive','pages']){
  };
 }
 </script>
+<!-- Bil: start. One self-contained block: styles, markup and script for the Bil page. -->
+<style>
+#car{margin-bottom:12px}
+#car-tabs{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:#dfeafa;border-radius:9px;max-width:420px}
+#car-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#car-tabs button:hover{background:#edf4ff}
+#car-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+/* The map page uses the whole width beside the menu and the rest of the window's height. */
+body.car-page main{max-width:none;padding-inline:0}
+body.car-page main>.title,body.car-page #car-tabs{margin-inline:16px}
+body.car-page main>.title{margin-block:14px 10px}
+body.car-page footer,body.car-page #demo{display:none}
+#car-map-box{position:relative;isolation:isolate}
+#car-map{height:420px;background:#e1e9fa}
+#car-menu{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 20px)}
+#car-menu button{width:44px;height:44px;justify-content:center;background:white;color:#142c52;font-size:21px;border-radius:8px;box-shadow:0 1px 6px #0004}
+#car-menu button:hover,#car-menu button[aria-expanded=true]{background:#285dc3;color:white}
+#car-sets{background:white;border-radius:9px;padding:14px;box-shadow:0 2px 12px #0004;width:260px;max-width:100%;border:0;margin:0}
+#car-sets legend{float:left;width:100%;font-weight:600;padding:0 0 6px}
+#car-sets label{display:flex;clear:both;align-items:center;gap:10px;min-height:44px}
+#car-sets ul{list-style:none;margin:4px 0 0;padding:0;font-size:13px;color:#536988}
+#car-sets li::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:#285dc3}
+#car-sets li.partner::before{background:#b45309}
+#car-status{position:absolute;left:10px;bottom:24px;z-index:999;background:white;border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 20px)}
+#car-status:empty{display:none}
+#car-status a{color:#174eae}
+.car-pin{background:none;border:0}
+.car-pin svg{display:block;width:28px;height:40px;fill:#285dc3;stroke:white;stroke-width:1.5}
+.car-pin.partner svg{fill:#b45309}
+.car-cluster{background:#285dc3d9;color:white;border:3px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 1px 6px #0005}
+.car-popup h2{margin:0 0 6px;font-size:16px}
+.car-popup dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.car-popup dt{color:#536988}
+.car-popup dd{margin:0}
+.car-popup .missing{color:#536988;font-style:italic}
+body.car-page main>.title>.car-draft{display:block;text-align:right}
+#car-later{margin-inline:16px;background:white;border-radius:9px;padding:18px}
+</style>
+<template id="car-template">
+<div id="car" hidden>
+ <div id="car-tabs" role="tablist" aria-label="Bil">
+  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Lokationer</button>
+  <button id="car-later-tab" type="button" role="tab" aria-controls="car-later-panel" aria-selected="false" tabindex="-1">Kørebog</button>
+ </div>
+ <div id="car-map-panel" role="tabpanel" aria-labelledby="car-map-tab">
+  <div id="car-map-box">
+   <div id="car-map" role="region" aria-label="Kort"></div>
+   <div id="car-menu">
+    <button id="car-burger" type="button" aria-label="Vælg datasæt" title="Vælg datasæt" aria-expanded="false" aria-controls="car-sets">☰</button>
+    <fieldset id="car-sets" hidden>
+     <legend>Datasæt</legend>
+     <label><input type="checkbox" id="car-clever"><span>Clever ladepunkter<br><small id="car-count"></small></span></label>
+     <ul><li>Clever</li><li class="partner">Partner</li></ul>
+    </fieldset>
+   </div>
+   <div id="car-status" role="status"></div>
+  </div>
+ </div>
+ <div id="car-later-panel" role="tabpanel" aria-labelledby="car-later-tab" hidden>
+  <p id="car-later">Indholdet er ikke besluttet endnu.</p>
+ </div>
+</div>
+</template>
+<script>
+(()=>{
+const main=document.querySelector('main');
+main.insertBefore(document.querySelector('#car-template').content.cloneNode(true),main.querySelector(':scope>footer'));
+const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
+const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
+const heading=document.querySelector('main>.title');
+const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:'Bil-udkast 2 · Fiktive ladepunkter',hidden:true});
+heading.append(draftMark);
+
+// Synthetic charge points, the same on every visit. No real export is used.
+function syntheticPoints(){
+ let seed=7;
+ const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ const towns=[['København',55.676,12.55,30],['Frederiksberg',55.68,12.52,6],['Lyngby',55.77,12.5,5],['Roskilde',55.64,12.08,4],['Hillerød',55.93,12.31,3],['Næstved',55.23,11.76,2],['Slagelse',55.4,11.36,2],['Odense',55.39,10.39,8],['Svendborg',55.07,10.6,2],['Esbjerg',55.49,8.46,4],['Kolding',55.49,9.47,4],['Vejle',55.71,9.53,4],['Horsens',55.86,9.84,3],['Aarhus',56.155,10.18,13],['Silkeborg',56.17,9.55,3],['Herning',56.14,8.97,3],['Holstebro',56.36,8.62,2],['Viborg',56.45,9.4,2],['Randers',56.46,10.03,3],['Aalborg',57.045,9.92,8],['Hjørring',57.45,9.99,2],['Rønne',55.1,14.71,1]];
+ const total=towns.reduce((sum,t)=>sum+t[3],0);
+ // Roughly the real mix: two of three are Clever's own.
+ const partners=[['EWII',47],['EDF',23],['PowerGo Danmark',21],['Allego Danmark',3],['By & Havn',2],['APCOA Parking',1],['Eviny DK',2],['IONITY DK',1]];
+ const pick=(list,weight,sum)=>{let at=random()*sum;return list.find(item=>(at-=weight(item))<0)||list.at(-1)};
+ const bell=()=>(random()+random()+random()-1.5)/1.5;
+ const make=(provider,speed,town,lat,lng,number)=>{
+  const count=speed==='Standard'?2*(1+Math.floor(random()*4)):2+Math.floor(random()*6);
+  const plugs=speed==='Standard'?['Type 2']:speed==='Rapid'&&random()<.1?['CCS','CHAdeMO']:['CCS'];
+  return {name:'Eksempel-ladeplads '+town+' '+number,lat,lng,provider,
+   address:provider==='Clever'?'Eksempelvej '+(1+number%90)+', '+town:'',
+   types:[[speed,count]],plugs,power:provider==='Clever'?({Standard:22,Fast:50,Rapid:300})[speed]:null};
+ };
+ const points=[];
+ for(let i=0;i<5400;i++){
+  const town=pick(towns,t=>t[3],total);
+  const provider=random()<.68?'Clever':pick(partners,p=>p[1],100)[0];
+  const speed=pick([['Standard',74],['Fast',16],['Rapid',10]],s=>s[1],100)[0];
+  points.push(make(provider,speed,town[0],town[1]+bell()*.07,town[2]+bell()*.11,i+1));
+ }
+ // Three fixed examples on their own, south-west of the middle of Jutland.
+ points.push({name:'Eksempel Clever, blandet',lat:55.9,lng:8.9,provider:'Clever',address:'Eksempelvej 1, 7000 Eksempelby',types:[['Standard',4],['Rapid',2]],plugs:['Type 2','CCS'],power:300});
+ points.push(make('Clever','Standard','Vest',55.9,9.0,5402));
+ points.push({name:'Eksempel partner uden adresse',lat:55.9,lng:9.1,provider:'EWII',address:'',types:[['Fast',4]],plugs:['CCS'],power:null});
+ return points;
+}
+const speeds={Standard:'Standard',Fast:'Hurtig',Rapid:'Lyn'};
+function popup(point){
+ const content=Object.assign(document.createElement('div'),{className:'car-popup'});
+ content.append(Object.assign(document.createElement('h2'),{textContent:point.name}));
+ const list=document.createElement('dl');
+ const row=(term,value,missing)=>list.append(Object.assign(document.createElement('dt'),{textContent:term}),
+  Object.assign(document.createElement('dd'),{textContent:value||missing,className:value?'':'missing'}));
+ row('Adresse',point.address,'Adresse ikke oplyst');
+ row('Udbyder',point.provider==='Clever'?'Clever':point.provider+' (partner)');
+ row('Ladetyper',point.types.map(([speed,count])=>speeds[speed]+' · '+count+' udtag').join(', '));
+ row('Stik',point.plugs.join(', '));
+ row('Maks. effekt',point.power?point.power+' kW':'','Ikke oplyst');
+ content.append(list);
+ return content;
+}
+
+// Leaflet is free and fetched only when the map is first shown.
+const libraries=[
+ ['link','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'],
+ ['link','https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css','sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV'],
+ ['script','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'],
+ ['script','https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js','sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr']];
+const load=([tag,url,integrity])=>new Promise((done,fail)=>{
+ const element=Object.assign(document.createElement(tag),{integrity,crossOrigin:'anonymous',onload:done,onerror:()=>{element.remove();fail()}});
+ if(tag==='link'){element.rel='stylesheet';element.href=url}else element.src=url;
+ document.head.append(element);
+});
+let map, layer, loading;
+const points=syntheticPoints();
+// OpenStreetMap blocks requests without a Referer, and a page opened as a file sends none. So no tiles are asked for.
+const fromFile=location.protocol==='file:', served='http://localhost:8765/';
+function say(...text){status.replaceChildren(...text)}
+function hint(){
+ if(fromFile)say('Kortet kan ikke vises, når siden åbnes som en fil. ',Object.assign(document.createElement('a'),{href:served,textContent:'Åbn '+served}));
+ else say(clever.checked?'':'Vælg et datasæt i menuen ☰.');
+}
+function fit(){
+ if(car.hidden||document.querySelector('#car-map-panel').hidden)return;
+ box.style.height=Math.max(320,innerHeight-(box.getBoundingClientRect().top+scrollY)-12)+'px';
+ map?.invalidateSize();
+}
+function start(){
+ if(map||loading)return;
+ say('Henter kortet …');
+ loading=(async()=>{
+  for(const library of libraries)await load(library);
+  map=L.map(box,{center:[56.1,11.2],zoom:7,maxZoom:19});
+  window.carMap=map;
+  if(!fromFile)L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  fit();
+  showSet(clever.checked);
+  hint();
+ })().catch(()=>{say('Kortet kunne ikke hentes. Kontrollér forbindelsen, og vælg Bil igen.')}).finally(()=>{loading=null});
+}
+function pins(){
+ const icon=partner=>L.divIcon({className:'car-pin'+(partner?' partner':''),iconSize:[28,40],iconAnchor:[14,39],popupAnchor:[0,-34],
+  html:'<svg viewBox="0 0 28 40" aria-hidden="true"><path d="M14 39C9 29 2 23 2 14a12 12 0 0 1 24 0c0 9-7 15-12 25Z"/><circle cx="14" cy="14" r="4.5" fill="#fff"/></svg>'});
+ const cluster=L.markerClusterGroup({chunkedLoading:true,showCoverageOnHover:false,maxClusterRadius:60,
+  iconCreateFunction:group=>{const n=group.getChildCount(), size=n<10?34:n<100?40:n<1000?46:54;
+   return L.divIcon({html:String(n),className:'car-cluster',iconSize:[size,size]})}});
+ const own=icon(false), other=icon(true);
+ cluster.addLayers(points.map(point=>L.marker([point.lat,point.lng],
+  {icon:point.provider==='Clever'?own:other,title:point.name,alt:point.name}).bindPopup(()=>popup(point),{maxWidth:280})));
+ return cluster;
+}
+function showSet(on){
+ if(!map)return;
+ if(on){layer??=pins();layer.addTo(map)}
+ else{map.closePopup();layer?.remove()}
+}
+const openSets=open=>{sets.hidden=!open;burger.setAttribute('aria-expanded',String(open))};
+burger.onclick=()=>openSets(sets.hidden);
+document.addEventListener('pointerdown',e=>{if(!document.querySelector('#car-menu').contains(e.target))openSets(false)});
+car.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!sets.hidden){openSets(false);burger.focus()}else map?.closePopup()});
+// The datasets that are switched on are remembered in the browser.
+const count=()=>{document.querySelector('#car-count').textContent=clever.checked?points.length.toLocaleString('da-DK')+' ladepunkter':''};
+try{clever.checked=localStorage.getItem('alfred.car.clever')==='yes'}catch{}
+count();
+clever.onchange=()=>{
+ try{localStorage.setItem('alfred.car.clever',clever.checked?'yes':'no')}catch{}
+ showSet(clever.checked);count();hint();
+};
+
+const tabs=[...car.querySelectorAll('[role=tab]')];
+function choose(index){
+ tabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',String(i===index));
+  tab.tabIndex=i===index?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=i!==index;
+ });
+ openSets(false);
+ fit();
+}
+tabs.forEach((tab,i)=>{
+ tab.onclick=()=>choose(i);
+ tab.onkeydown=e=>{
+  const to={ArrowRight:(i+1)%2,ArrowLeft:(i+1)%2,Home:0,End:1}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();choose(to);tabs[to].focus();
+ };
+});
+
+const showOther=show;
+show=n=>{
+ showOther(n);
+ const here=n===4;
+ car.hidden=!here;
+ draftMark.hidden=!here;
+ document.body.classList.toggle('car-page',here);
+ if(!here)return;
+ document.querySelector('section').hidden=true;
+ document.querySelector('#city').hidden=true;
+ fit();
+ start();
+};
+addEventListener('resize',fit);
+// The menu rail changes the map's width without a window resize.
+new ResizeObserver(()=>map?.invalidateSize()).observe(box);
+})();
+</script>
+<!-- Bil: end -->
 </html>
