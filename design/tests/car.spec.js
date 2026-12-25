@@ -7,7 +7,30 @@ const served='http://alfred.test/'
 // Map tiles are answered locally: automated runs must not load the OpenStreetMap tile servers.
 const tile=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8/+v7fwAJaAPbhXg9nQAAAABJRU5ErkJggg==','base64')
 
+// The search service is answered locally too. Every place here is made up.
+const place=(name,key,value,lng,lat,more={})=>({type:'Feature',geometry:{type:'Point',coordinates:[lng,lat]},
+ properties:{name,osm_key:key,osm_value:value,countrycode:'DK',...more}})
+const home=place(undefined,'place','house',11.296,55.507,{street:'Eksempelvej',housenumber:'5',postcode:'4270',city:'Eksempelby'})
+const shops=[['Eksempelgade 1',10.2,56.15],['Eksempelgade 2',10.4,55.4],['Eksempelgade 3',12.5,55.68]]
+ .map(([street,lng,lat])=>place('Eksempelbutik','shop','electronics',lng,lat,{street,postcode:'1000',city:'Eksempelby'}))
+const town=place('Eksempelby','place','town',11.29,55.5,{extent:[11.25,55.53,11.33,55.48]})
+const inside=(f,bbox)=>{const [w,s,e,n]=bbox.split(',').map(Number),[x,y]=f.geometry.coordinates;return x>=w&&x<=e&&y>=s&&y<=n}
+let asked, broken
+const photon=page=>page.route('https://photon.komoot.io/**',async route=>{
+ const query=new URL(route.request().url()).searchParams
+ asked.push(Object.fromEntries(query))
+ if(broken)return route.fulfill({status:503,body:''})
+ const q=(query.get('q')||'').toLowerCase()
+ let found=query.get('include')==='osm.amenity.pharmacy'?[place('Eksempel Apotek','amenity','pharmacy',11.0,55.9)]
+  :q.startsWith('eksempelvej')?[home]:q.startsWith('eksempelbutik')?shops:q.startsWith('eksempelby')?[town]:[]
+ if(query.get('bbox'))found=found.filter(f=>inside(f,query.get('bbox')))
+ await route.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
+  body:JSON.stringify({type:'FeatureCollection',features:found})})
+})
+
 test.beforeEach(async({page})=>{
+ asked=[];broken=false
+ await photon(page)
  await page.route('https://tile.openstreetmap.org/**',route=>route.fulfill({contentType:'image/png',body:tile}))
  await page.route(served,route=>route.fulfill({contentType:'text/html; charset=utf-8',path:resolve('../index.html')}))
  await open(page)
@@ -19,16 +42,21 @@ const open=async(page,address=served)=>{
  await page.getByRole('button',{name:'Bil',exact:true}).click()
 }
 
-const activate=async page=>{
+const activate=async(page,set=/Clever ladepunkter/)=>{
  await page.getByRole('button',{name:'Vælg datasæt'}).click()
- await page.getByRole('checkbox',{name:/Clever ladepunkter/}).check()
+ await page.getByRole('checkbox',{name:set}).check()
 }
-const show=(page,name,lng)=>page.evaluate(x=>carMap.setView([55.9,x],14,{animate:false}),lng)
+const field=page=>page.getByRole('combobox',{name:'Søg på kortet'})
+const search=async(page,text)=>{await field(page).fill(text);await field(page).press('Enter')}
+const said=(page,text)=>expect(page.getByRole('status').filter({hasText:text})).toBeVisible()
+const center=page=>page.evaluate(()=>{const c=carMap.getCenter();return [+c.lat.toFixed(3),+c.lng.toFixed(3),carMap.getZoom()]})
+// A popup just opened may still be panning the map, so it is given time to finish first.
+const show=(page,name,lng,lat=55.9)=>page.waitForTimeout(300).then(()=>page.evaluate(([y,x])=>carMap.setView([y,x],14,{animate:false}),[lat,lng]))
  .then(()=>page.getByRole('button',{name,exact:true}).click())
 
 test('the map fills the page and no dataset is on to begin with',async({page})=>{
  await expect(page.getByRole('heading',{level:1,name:'Bil'})).toBeVisible()
- await expect(page.getByText('Bil-udkast 2')).toBeVisible()
+ await expect(page.getByText('Bil-udkast 3')).toBeVisible()
  await expect(page.getByRole('status').filter({hasText:'Vælg et datasæt'})).toBeVisible()
  await expect(page.locator('.car-cluster,.car-pin')).toHaveCount(0)
  const map=await page.getByRole('region',{name:'Kort'}).boundingBox(), view=page.viewportSize()
@@ -108,4 +136,122 @@ test('opened as a file, no tiles are asked for and a notice says why',async({pag
  await activate(page)
  await expect(page.locator('.car-cluster').first()).toBeVisible()
  expect(tiles).toEqual([])
+})
+
+test('the search field stands left of the menu and fits the map',async({page})=>{
+ const map=await page.getByRole('region',{name:'Kort'}).boundingBox()
+ const box=await page.getByRole('search').boundingBox(), burger=await page.getByRole('button',{name:'Vælg datasæt'}).boundingBox()
+ expect(box.x).toBeGreaterThanOrEqual(map.x)
+ expect(box.x+box.width).toBeLessThanOrEqual(burger.x)
+ expect(Math.abs(box.y-burger.y)).toBeLessThan(2)
+ expect(box.width).toBeGreaterThan(200)
+ await expect(page.getByRole('link',{name:'Photon'})).toBeVisible()
+})
+
+test('an address is found with Enter, shown with a marker and fitted',async({page})=>{
+ await search(page,'Eksempelvej 5 Eksempelby')
+ await expect(page.locator('.car-found')).toHaveCount(1)
+ expect(await center(page)).toEqual([55.507,11.296,17])
+ await expect(page.locator('.car-popup')).toContainText('Eksempelvej 5')
+ await expect(page.locator('.car-popup')).toContainText('4270 Eksempelby')
+ expect(asked.at(-1).lang).toBe('default')
+})
+
+test('a town is fitted to its extent',async({page})=>{
+ await search(page,'Eksempelby')
+ await expect(page.locator('.car-found')).toHaveCount(1)
+ const [lat,lng,zoom]=await center(page)
+ expect(lat).toBeCloseTo(55.505,2);expect(lng).toBeCloseTo(11.29,2)
+ expect(zoom).toBeGreaterThanOrEqual(11)
+})
+
+test('suggestions come while typing and are chosen by keyboard',async({page})=>{
+ await field(page).pressSequentially('Ek',{delay:20})
+ await page.waitForTimeout(600)
+ expect(asked).toEqual([])
+ await field(page).pressSequentially('sempelvej',{delay:20})
+ const options=page.getByRole('option')
+ await expect(options).toHaveCount(1)
+ expect(asked.length).toBe(1)
+ await field(page).press('ArrowDown')
+ await expect(options.first()).toHaveAttribute('aria-selected','true')
+ await field(page).press('Enter')
+ await expect(options).toHaveCount(0)
+ await expect(field(page)).toHaveValue('Eksempelvej 5, 4270 Eksempelby')
+ await expect(page.locator('.car-found')).toHaveCount(1)
+})
+
+test('a business name shows every match in view, with details, and can be searched again elsewhere',async({page})=>{
+ await search(page,'Eksempelbutik')
+ await expect(page.locator('.car-found')).toHaveCount(3)
+ await said(page,'3 resultater')
+ const [, , zoom]=await center(page)
+ expect(zoom).toBe(7)
+ await page.locator('.car-found').first().press('Enter')
+ await expect(page.locator('.car-popup')).toContainText('Eksempelbutik')
+ await expect(page.locator('.car-popup')).toContainText('Eksempelgade')
+ await page.keyboard.press('Escape')
+ const again=page.getByRole('button',{name:'Søg i dette område'})
+ await expect(again).toBeHidden()
+ await page.evaluate(()=>carMap.setView([56.15,10.2],11,{animate:false}))
+ await again.click()
+ await expect(page.locator('.car-found')).toHaveCount(1)
+ await said(page,'1 resultat')
+ await expect(again).toBeHidden()
+})
+
+test('a business with no match in view moves to the nearest',async({page})=>{
+ await page.evaluate(()=>carMap.setView([57.4,9.9],12,{animate:false}))
+ await search(page,'Eksempelbutik')
+ await expect(page.locator('.car-found')).toHaveCount(3)
+ await said(page,'Ingen i kortudsnittet')
+})
+
+test('a category word searches the view',async({page})=>{
+ await search(page,'apotek')
+ await expect(page.locator('.car-found')).toHaveCount(1)
+ expect(asked.at(-1).include).toBe('osm.amenity.pharmacy')
+ expect(asked.at(-1).bbox).toBeTruthy()
+})
+
+test('no result, a failing service and clearing are told apart',async({page})=>{
+ await search(page,'findesikke')
+ await said(page,'Ingen resultater for “findesikke”')
+ await expect(page.locator('.car-found')).toHaveCount(0)
+ broken=true
+ await search(page,'Eksempelby')
+ await said(page,'Søgningen svarer ikke lige nu')
+ broken=false
+ await field(page).press('Enter')
+ await expect(page.locator('.car-found')).toHaveCount(1)
+ await page.getByRole('button',{name:'Ryd søgning'}).click()
+ await expect(field(page)).toHaveValue('')
+ await expect(field(page)).toBeFocused()
+ await expect(page.locator('.car-found,.car-popup')).toHaveCount(0)
+ await said(page,'Vælg et datasæt')
+})
+
+test('the McDonald’s dataset has its own pins, clusters, details and memory',async({page})=>{
+ await activate(page,/McDonald’s/)
+ await expect(page.getByText('92 restauranter')).toBeVisible()
+ await expect(page.locator('.car-cluster.burger').first()).toBeVisible()
+ await page.keyboard.press('Escape')
+ const popup=page.locator('.car-popup')
+ await show(page,'McDonald’s Eksempelby',8.9,55.7)
+ await expect(popup).toContainText('Eksempelvej 10, 7000 Eksempelby')
+ await expect(popup).toContainText('Man–tor 07:00–23:00')
+ await expect(popup).toContainText('McDrive, Takeaway, Wifi')
+ await page.keyboard.press('Escape')
+ await show(page,'McDonald’s uden oplysninger',9.1,55.7)
+ await expect(popup).toContainText('Ikke oplyst')
+ await open(page)
+ await expect(page.locator('.car-cluster.burger').first()).toBeVisible()
+ await expect(page.locator('.car-cluster:not(.burger),.car-pin.partner')).toHaveCount(0)
+})
+
+test('the address ending in #bil opens on the Bil page',async({page})=>{
+ await page.route(served+'**',route=>route.fulfill({contentType:'text/html; charset=utf-8',path:resolve('../index.html')}))
+ await page.goto(served+'?x#bil')
+ await expect(page.getByRole('heading',{level:1,name:'Bil'})).toBeVisible()
+ await expect(field(page)).toBeVisible()
 })
