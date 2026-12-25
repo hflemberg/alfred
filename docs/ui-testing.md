@@ -1,5 +1,21 @@
 # UI testing requirements
 
+## Google Kalender
+
+Plan written against the approved Kalender-udkast 2 at 2de70c6. Use a fixed Copenhagen clock, synthetic Google responses, and the locked Chromium at 360 and 1024 pixels. Capture the connected week and editor as new visual references for review.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Unconnected | Empty mockup layout with inactive controls and no sample events. Setup lives in Indstillinger. |
+| Views | Day, work week, week, month and year show the appropriate period. Month and year dates drill down with the keyboard. Desktop time columns become agendas on mobile. |
+| Calendars | Own, shared and subscribed calendars can be hidden and recoloured. Read-only events can be read but have no write actions. |
+| Editing | The mockup fields round-trip with the fake Google API. The guest confirmation offers send, omit and cancel. A failed save keeps edits and allows retry. |
+| Recurrence | This occurrence, this and following, and all target the appropriate Google resources. Check series boundary, a finite recurrence and a cancelled instance. |
+| Time | Show Copenhagen dates and times, preserve the edit timezone and convert inclusive all-day form dates to Google's exclusive end. Test a spring gap and an autumn overlap. |
+| Safety | Refuse cross-origin writes, forged OAuth state and writes to read-only calendars. Confirm conditional writes and preservation of attendee responses, attachments and conferencing. |
+
+`calendar.test.js` covers the disconnected frame and provider errors. `calendar.config.js` runs the browser journeys against the fake in `src/Calendar.Tests`. The two widths have new connected week and editor references. Existing Kalender and Indstillinger references change for the new board and connection panel, including the bank renewal and chosen Drive folder states. The previous images are in revision 2de70c6. The proposed references need reviewer acceptance.
+
 Every new UI feature and component requires defined and implemented automated tests. Changes to existing behavior require updated coverage. These rules apply to application work from the first UI PR. The current design mockup is a reference for discussion.
 
 ## Before implementation

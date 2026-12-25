@@ -1,4 +1,5 @@
 using System.Reflection;
+using Alfred.Calendar;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,7 @@ if (builder.Configuration.GetValue<bool>("migrate"))
     return;
 }
 builder.Services.AddAlfredData(builder.Configuration, azure);
+CalendarCredentials.Register(builder.Services, builder.Configuration);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
 builder.Services.AddChargePoints(builder.Configuration);
 if (new EnableBanking(builder.Configuration).Configured)

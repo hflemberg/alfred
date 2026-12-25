@@ -119,7 +119,10 @@ try
     {
         await app.StartAsync();
         Require(app.Services.GetService<DocumentAnalyzer>() == null && !app.Services.GetRequiredService<ReceiptPipeline>().AnalysisEnabled);
-        Require(!app.Services.GetServices<IHostedService>().Any(s => s is BankSyncWorker or ReceiptWorker));
+        Require(!app.Services.GetServices<IHostedService>().Any(s => s is BankSyncWorker or ReceiptWorker or ChargePointWorker));
+        // The owner's start asks for the public charge points. These checks do not, so they never reach clever.dk.
+        await using (var withPoints = await CopiedData.Build(copyName, Drive(), "http://127.0.0.1:0", chargePoints: true))
+            Require(withPoints.Services.GetServices<IHostedService>().Any(s => s is ChargePointWorker));
         try { await app.Services.GetRequiredService<EnableBanking>().Call("aspsps?country=DK", default); Require(false); }
         catch (HttpRequestException) { }
 

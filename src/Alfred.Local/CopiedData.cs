@@ -1,15 +1,18 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Alfred.Calendar;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.EntityFrameworkCore;
 
-// The app over a local copy of real data. There is no bank, no synchronization and no Document Intelligence. The one
-// outside service is Google Drive, read with the same code as the deployed app.
+// The app over a local copy of real data. There is no bank, no synchronization and no Document Intelligence. The
+// outside services are Google Drive, read with the same code as the deployed app, Google Kalender when asked for, and
+// the public charge points of the Bil map, which send nothing of the owner's.
 public static class CopiedData
 {
     const string Disabled = "Slået fra: her vises en lokal kopi af dine data. Intet blev sendt til banken.";
 
-    public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address)
+    public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address, bool calendar = false,
+        bool chargePoints = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.AddFilter(AlfredLogging.Allows);
@@ -23,10 +26,12 @@ public static class CopiedData
         builder.Configuration["Bank:RedirectUri"] = "https://localhost:7443/live/bank/callback";
 
         builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+        if (calendar) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
+        if (chargePoints) builder.Services.AddChargePoints(builder.Configuration);
         builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, new Offline()));
         builder.Services.AddSingleton<BankStore>();
         builder.Services.AddSingleton(drive);
-        // No analyzer and no background worker is registered, so nothing can be read or synchronized.
+        // No analyzer and no bank or receipt worker is registered, so nothing can be read or synchronized.
         builder.Services.AddSingleton(new ReceiptOptions { Enabled = false });
         builder.Services.AddSingleton<ReceiptPipeline>();
         builder.WebHost.UseUrls(address);
