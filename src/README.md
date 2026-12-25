@@ -12,7 +12,7 @@ dotnet artifacts/host/Alfred.Draft.dll --migrate true
 dotnet artifacts/host/Alfred.Draft.dll --local-draft true --urls http://127.0.0.1:5187
 ```
 
-The app fetches charge points from clever.dk when it starts and they are due; set `ChargePoints__Refresh=false` to stop that. `dotnet run --project src/Car.Tests` checks that job.
+The app fetches charge points from clever.dk when it starts and they are due; and [McDonald's restaurants](../docs/restaurants.md) from their public sources; set `ChargePoints__Refresh=false` to stop both. The map's [search](../docs/place-search.md) goes to Photon unless `Search__Url` says otherwise. `dotnet run --project src/Car.Tests` checks the jobs and the search.
 
 Open http://127.0.0.1:5187 and stop with Ctrl+C. Local mode accepts only loopback connections. Never expose it via a proxy or tunnel. For development, run the same arguments after `dotnet run --project src/Alfred.Draft --`.
 

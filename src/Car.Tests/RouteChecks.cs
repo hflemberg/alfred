@@ -15,6 +15,7 @@ static class RouteChecks
         {
             var builder = WebApplication.CreateBuilder();
             builder.Logging.ClearProviders();
+            builder.Logging.AddFilter(AlfredLogging.Allows);
             builder.Configuration["Alfred:Database"] = connection;
             builder.Configuration["ChargePoints:Refresh"] = refresh.ToString();
             builder.Services.AddAlfredData(builder.Configuration, cloud: false);
@@ -23,10 +24,16 @@ static class RouteChecks
         }
 
         // Switched off, nothing fetches: tests of other parts must not reach clever.dk.
-        Require(Builder(false).Services.All(s => s.ImplementationType != typeof(ChargePointWorker)));
+        Require(Builder(false).Services.All(s => s.ImplementationType != typeof(ChargePointWorker) && s.ImplementationType != typeof(RestaurantWorker)));
 
         var builder = Builder(true);
         builder.Services.AddSingleton(new CleverSource(new HttpClient(clever, false), TimeSpan.Zero));
+        var mcdonalds = new FakeMcDonalds();
+        builder.Services.AddSingleton(new McDonaldsSource(new HttpClient(mcdonalds, false), TimeSpan.Zero));
+        var photon = new FakePhoton();
+        builder.Services.AddSingleton(new PlaceSearch(new HttpClient(photon), new Uri("https://photon.example/api/")));
+        var logged = new Logged();
+        builder.Logging.AddProvider(logged).SetMinimumLevel(LogLevel.Trace);
         await using var app = builder.Build();
         app.UseOwnerGuard(azure: false, local: true, owner: null);
         app.MapSections();
@@ -38,12 +45,14 @@ static class RouteChecks
         {
             await db.ChargePoints.ExecuteDeleteAsync();
             await db.ChargePointImports.ExecuteDeleteAsync();
+            await db.Restaurants.ExecuteDeleteAsync();
+            await db.RestaurantImports.ExecuteDeleteAsync();
         }
         await app.StartAsync();
         for (var i = 0; ; i++)
         {
             await using var db = await factory.CreateDbContextAsync();
-            if (await db.ChargePoints.AnyAsync()) break;
+            if (await db.ChargePoints.AnyAsync() && await db.Restaurants.AnyAsync()) break;
             Require(i < 100);
             await Task.Delay(100);
         }
@@ -77,6 +86,63 @@ static class RouteChecks
         Require(points.RootElement.GetArrayLength() > 0);
         var blend = points.RootElement.EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Eksempel Clever, blandet");
         Require(blend.GetRawText() == """{"name":"Eksempel Clever, blandet","lat":55.9,"lng":8.9,"provider":"Clever","address":"Eksempelvej 1, 7000 Eksempelby","types":[["Standard",2],["Rapid",2]],"plugs":["Type 2","CCS","CHAdeMO"],"power":300}""");
+
+        Require(page.Contains("McDonald’s") && page.Contains("Søg på kortet") && page.Contains("Søg i dette område"));
+        response = await client.GetAsync("/bil/restauranter");
+        using (var restaurants = JsonDocument.Parse(await response.Content.ReadAsStringAsync()))
+        {
+            // The one without a position cannot be shown.
+            Require(restaurants.RootElement.GetArrayLength() == 13);
+            var full = restaurants.RootElement.EnumerateArray().Single(p => p.GetProperty("lng").GetDouble() == 8.9);
+            Require(full.GetProperty("hours").GetString() == "Man–tor 07:00–23:00, helligdage lukket");
+            Require(full.GetProperty("services")[0].GetString() == "McDrive" && full.GetProperty("phone").GetString() == "00 00 00 00");
+        }
+
+        // Searches go through the app, so the service never sees the browser.
+        async Task<HttpResponseMessage> Search(string json, string? origin = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/bil/soeg")
+            { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+            request.Headers.Add("Origin", origin ?? app.Urls.First());
+            return await client.SendAsync(request);
+        }
+        Require((await Search("""{"q":"Eksempelby"}""", "https://elsewhere.example")).StatusCode == System.Net.HttpStatusCode.Forbidden);
+        response = await Search("""{"q":"Eksempelvej 5 Hemmelig","limit":10,"lat":55.5,"lon":11.3,"zoom":9}""");
+        Require(response.IsSuccessStatusCode && response.Headers.CacheControl!.NoStore);
+        Require((await response.Content.ReadAsStringAsync()).Contains("Eksempelby"));
+        var sent = photon.Requests.Single();
+        Require(sent.Agent == "alfred-search/1.0" && sent.Url.Host == "photon.example");
+        Require(sent.Url.Query == "?q=Eksempelvej%205%20Hemmelig&lat=55.5&lon=11.3&zoom=9&limit=10&lang=default");
+        // The same question is answered from memory.
+        Require((await Search("""{"q":"Eksempelvej 5 Hemmelig","limit":10,"lat":55.5,"lon":11.3,"zoom":9}""")).IsSuccessStatusCode && photon.Requests.Count == 1);
+        Require((await Search("""{"include":"osm.amenity.pharmacy","bbox":"10,55,12,57","limit":50}""")).IsSuccessStatusCode);
+        foreach (var bad in new[] { "{}", """{"q":""}""", "{\"q\":\"" + new string('a', 201) + "\"}", """{"include":"osm.amenity.pharmacy&x=1"}""",
+            """{"q":"a","limit":51}""", """{"q":"a","bbox":"1,2,3"}""", """{"q":"a","lat":91,"lon":0}""", "not json" })
+            Require((await Search(bad)).StatusCode == System.Net.HttpStatusCode.BadRequest);
+        photon.Fail = true;
+        Require((await Search("""{"q":"Hemmelig fejl"}""")).StatusCode == System.Net.HttpStatusCode.BadGateway);
+        photon.Fail = false;
+        photon.Body = "<html>";
+        Require((await Search("""{"q":"Hemmelig side"}""")).StatusCode == System.Net.HttpStatusCode.BadGateway);
+        photon.Body = null;
+        // Many questions at once wait their turn, and past the queue they are turned away.
+        var before = photon.Requests.Count;
+        var burst = await Task.WhenAll(Enumerable.Range(0, 40).Select(i => Search("{\"q\":\"mange " + i + "\"}")));
+        Require(burst.Any(r => r.StatusCode == System.Net.HttpStatusCode.TooManyRequests));
+        Require(photon.Requests.Count - before < 30);
+        Require(!logged.Lines.IsEmpty && !logged.Lines.Any(l => l.Contains("Hemmelig")));
         await app.StopAsync();
     }
+}
+
+// Everything the app writes to its log, through the app's own filter.
+sealed class Logged : ILoggerProvider, ILogger
+{
+    public readonly System.Collections.Concurrent.ConcurrentQueue<string> Lines = new();
+    public ILogger CreateLogger(string categoryName) => this;
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => true;
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        Lines.Enqueue(formatter(state, exception) + exception);
+    public void Dispose() { }
 }

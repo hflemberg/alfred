@@ -250,3 +250,20 @@ Plan written before implementation. Baseline 2de70c6. The owner asked for the Bi
 
 Screenshots `car-locations` and `car-popup` are new. `car` in `app.live.js` is replaced on purpose: the card with dashes gives way to the map. None is accepted by the owner.
 
+
+## Map search and McDonald's on the Bil page
+
+Plan written before implementation. Baseline b8d55c8 (approved Bil-udkast 3). All places and restaurants in tests are made up. No test contacts Photon, Overpass, Nominatim, Fødevarestyrelsen or OpenStreetMap's tile servers.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Search field | Left of the dataset button at 360 and 1024 pixels. Photon and OpenStreetMap are credited. | `car.live.js` |
+| Suggestions | From three characters, after a pause. Arrows, Enter and Escape work. | `car.live.js` |
+| Search | An address or town is shown with a marker and fitted. A name or category shows every match in view, or else the nearest. Søg i dette område after a move. | `car.live.js` |
+| Search states | No result, a failing service and clearing are told apart. | `car.live.js` |
+| Privacy of searches | The browser asks only the app. The app forwards to the configured service, logs no text, caches answers and limits how often it asks. Bad input is refused. | `car.live.js`, `Car.Tests` |
+| McDonald's dataset | Off to begin with, own pins and clusters, address, opening hours in Danish, services and phone or "Ikke oplyst", remembered. | `car.live.js`, `Car.Tests` |
+| Nothing in view | Ticking a dataset shows the nearest. After an address search the status line offers "Vis de nærmeste". | `car.live.js` |
+| McDonald's job | Register and OpenStreetMap are matched, few addresses are geocoded once, at most one a second. A failed, much smaller or unmatched run keeps the old rows. | `Car.Tests` |
+
+The screenshots `car-locations`, `car-popup` and `car` (in `app.live.js`) are replaced on purpose: the search field is added and the zoom buttons move to the bottom. They are not accepted by the owner.

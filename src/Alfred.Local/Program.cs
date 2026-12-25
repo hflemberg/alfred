@@ -81,6 +81,11 @@ await using (var db = await app.Services.GetRequiredService<IDbContextFactory<Al
         db.ChargePoints.AddRange(SyntheticChargePoints.Make());
         await db.SaveChangesAsync();
     }
+    if (!await db.Restaurants.AnyAsync())
+    {
+        db.Restaurants.AddRange(SyntheticRestaurants.Make());
+        await db.SaveChangesAsync();
+    }
 }
 
 // Only this PC, and writes must come from these pages: the guard the deployed app uses in its local mode.
