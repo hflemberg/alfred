@@ -102,12 +102,12 @@ test('a pin opens from the keyboard',async({page})=>{
  await expect(page.locator('.car-popup')).toBeVisible()
 })
 
-test('the second tab is empty and the other pages are unchanged',async({page})=>{
+test('the second tab holds the log and the other pages are unchanged',async({page})=>{
  await expect(page.getByRole('tab').first()).toHaveText('Lokationer')
  await expect(page.getByRole('tab',{name:'Lokationer'})).toHaveAttribute('aria-selected','true')
  await page.getByRole('tab',{name:'Lokationer'}).press('ArrowRight')
  await expect(page.getByRole('tab',{name:'Kørebog'})).toBeFocused()
- await expect(page.getByRole('tabpanel')).toHaveText('Indholdet er ikke besluttet endnu.')
+ await expect(page.getByRole('tabpanel').getByRole('table',{name:'Ture'})).toBeVisible()
  await page.getByRole('button',{name:'I dag'}).click()
  await expect(page.getByRole('region',{name:'Kort'})).toBeHidden()
  await expect(page.getByRole('heading',{name:'Seneste køretur'})).toBeVisible()
