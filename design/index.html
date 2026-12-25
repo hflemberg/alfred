@@ -1,64 +1,3105 @@
 ﻿<!doctype html>
-<html lang="en">
+<html lang="da">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>peci · Today</title>
+<title>Alfred · I dag</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#18372e;font:15px/1.45 system-ui,sans-serif}main,header{max-width:1080px;margin:auto;padding:0 3%}header,nav,.row,.title,button{display:flex;align-items:center;justify-content:space-between}header{padding-block:21px;border-bottom:1px solid #daded6}b{font-size:27px;letter-spacing:-1.6px}b:before{content:"";display:inline-block;width:19px;height:19px;background:#1f755a;border-radius:60% 0;margin-right:8px;box-shadow:inset 6px 0 #99ca6f}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:9px 13px;border-radius:30px;font-weight:550;font-size:13px}button:hover,button[aria-pressed=true]{background:#193e32;color:white}.avatar{border-radius:50%;background:#dfebcd;padding:10px;font-size:12px;font-weight:bold}.title{margin:32px 0 23px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;font-weight:550}h2{font-size:17px;font-weight:600;letter-spacing:-.4px}small,footer{font-size:12px;color:#607069}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border:1px solid #e3e7df;padding:22px;border-radius:22px;min-width:0}article:first-child{background:#173f34;color:white}article:first-child small{color:#bed3c9}article:first-child button{color:#cff49c}article:first-child button:hover{background:#30574b}.row{gap:10px}.row button{padding:7px}.item{margin-top:16px;display:grid;grid-template-columns:53px 1fr;align-items:center;font-size:14px}.item p{padding-left:14px;border-left:3px solid #bdea89}.item:nth-child(3) p{border-color:#f6bf80}.item:last-of-type p{border-color:#b6c8ff}strong{font-size:30px;letter-spacing:-1px;font-weight:550;display:block;margin:10px 0 0}em{font-size:13px;letter-spacing:0;font-style:normal;color:#66746d}svg{display:block;width:100%;height:86px;margin:10px 0}.bars{display:flex;gap:7%;height:86px;align-items:end;margin:10px 0}.bars i{flex:1;background:#dae8d9;border-radius:6px}.bars i:last-child{background:#247b5d}details{margin-top:18px;border-top:1px solid #89998e55;padding-top:13px;font-size:14px}summary{cursor:pointer}footer{padding:20px 0 36px}[hidden]{display:none}section:has(article[hidden]){grid-template-columns:1fr}section:has(article[hidden]) article{max-width:650px;width:100%;margin:auto}
+*{box-sizing:border-box}body{margin:0;background:#f1f5fc;color:#142c52;font:15px/1.45 system-ui,sans-serif}main,header{max-width:1080px;margin:auto;padding:0 3%}header,nav,.row,.title,button{display:flex;align-items:center;justify-content:space-between}header{padding-block:21px;border-bottom:1px solid #daded6}b{font-size:27px;letter-spacing:-1.6px}b:before{content:"";display:inline-block;width:19px;height:19px;background:#1f755a;border-radius:60% 0;margin-right:8px;box-shadow:inset 6px 0 #99ca6f}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:9px 13px;border-radius:15px;font-weight:550;font-size:13px}button:hover,button[aria-pressed=true]{background:#173978;color:white}.avatar{border-radius:50%;background:#dbeaff;padding:10px;font-size:12px;font-weight:bold}.title{margin:32px 0 23px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;font-weight:550}h2{font-size:17px;font-weight:600;letter-spacing:-.4px}small,footer{font-size:12px;color:#536988}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border:1px solid #e3e7df;padding:22px;border-radius:11px;min-width:0}article:first-child{background:#13346d;color:white}article:first-child small{color:#c3d9fa}article:first-child button{color:#bfdeff}article:first-child button:hover{background:#254e88}.row{gap:10px}.row button{padding:7px}.item{margin-top:16px;display:grid;grid-template-columns:53px 1fr;align-items:center;font-size:14px}.item p{padding-left:14px;border-left:3px solid #8bbaff}.item:nth-child(3) p{border-color:#83d1ff}.item:last-of-type p{border-color:#b6c8ff}strong{font-size:30px;letter-spacing:-1px;font-weight:550;display:block;margin:10px 0 0}em{font-size:13px;letter-spacing:0;font-style:normal;color:#66746d}svg{display:block;width:100%;height:86px;margin:10px 0}.bars{display:flex;gap:7%;height:86px;align-items:end;margin:10px 0}.bars i{flex:1;background:#d4e4ff;border-radius:3px}.bars i:last-child{background:#2963cf}details{margin-top:18px;border-top:1px solid #89998e55;padding-top:13px;font-size:14px}summary{cursor:pointer}footer{padding:20px 0 36px}[hidden]{display:none}section:has(article[hidden]){grid-template-columns:1fr}section:has(article[hidden]) article{max-width:650px;width:100%;margin:auto}
 @media(max-width:780px){article{padding:16px}section{gap:12px}button{padding:8px 10px}}@media(max-width:640px){header{flex-wrap:wrap}nav{order:3;width:100%;margin-top:14px;overflow:auto}button{font-size:12px;padding:8px}section{grid-template-columns:1fr}.title{margin:18px 0}.title small{font-size:11px}main,header{padding-inline:4%}}
+.ledger{background:white;border-radius:9px;padding:18px;margin-top:16px}
+.filters{display:flex;gap:8px;margin:16px 0}
+.filters>input,.filters>select,.ranges input{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px}
+.filters input{flex:1;min-width:0}
+#bank{font-variant-numeric:tabular-nums}
+/* Kalender-udkast 2 */
+main:has(#kalender:not([hidden])){max-width:none;padding-inline:clamp(12px,3vw,36px)}
+main:has(#kalender:not([hidden]))>.title small,main:has(#kalender:not([hidden]))>#demo{display:none}
+#kalender{--cal-line:#dce5f2;--cal-accent:#285dc3;--cal-muted:#536988;--cal-today:#edf4ff;--cal-hour:38px;min-width:0}
+#kalender .cal-toolbar,#kalender .cal-controls,#kalender .cal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#kalender .cal-toolbar{justify-content:space-between;margin:9px 0 14px;gap:12px}
+#kalender .cal-toolbar h2{font-size:clamp(17px,2.4vw,27px);text-transform:capitalize}
+#kalender .cal-controls button,#kalender .cal-actions button{background:#e2ebfb;border-radius:8px;min-height:40px}
+#kalender .cal-controls button:hover,#kalender .cal-actions button:hover{background:#173978;color:white}
+#kalender button.cal-primary{background:var(--cal-accent);color:white}
+#kalender button.cal-danger{color:#a12722}
+#kalender button.cal-danger:hover{background:#a12722;color:white}
+#kalender :focus-visible{outline:2px solid var(--cal-accent);outline-offset:-2px}
+#kalender .cal-surface{background:white;border:1px solid var(--cal-line);border-radius:11px;overflow:hidden}
+#kalender .cal-layout{display:grid;grid-template-columns:212px minmax(0,1fr);align-items:start;gap:12px}
+#kalender .cal-list{padding:10px 12px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list summary{font-weight:600;line-height:30px}
+#kalender .cal-list-group{display:grid;gap:4px;padding-block:6px;border-top:1px solid var(--cal-line)}
+#kalender .cal-list-title{font-size:12px;font-weight:650;color:var(--cal-muted)}
+#kalender .cal-list-row{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:4px 6px}
+#kalender .cal-list-row label{min-height:32px;overflow-wrap:anywhere}
+#kalender .cal-list-row input{accent-color:var(--calendar-ink);flex:none}
+#kalender .cal-list-row select{min-height:32px;padding:3px 2px;font-size:11px;border-left:4px solid var(--calendar-ink);background:var(--calendar-fill)}
+#kalender .cal-list-row small{grid-column:1/-1;color:var(--cal-muted);font-size:11px;margin:-5px 0 2px 6px}
+#kalender .cal-time-scroll{max-height:max(510px,calc(100dvh - 235px));overflow:auto}
+#kalender .cal-time-grid{display:grid;grid-template-columns:52px repeat(var(--cal-days),minmax(0,1fr))}
+#kalender .cal-time-head{display:grid;grid-template-columns:subgrid;grid-column:1/-1;position:sticky;top:0;z-index:1;background:white;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-time-head>*{min-width:0;padding:7px;border-right:1px solid var(--cal-line)}
+#kalender .cal-day-name{text-align:center}
+#kalender .cal-day-name button{margin:auto;min-height:38px}
+#kalender .cal-hours,#kalender .cal-track{height:calc(var(--cal-hour) * 24)}
+#kalender .cal-hours{display:grid;grid-template-rows:repeat(24,var(--cal-hour));text-align:center}
+#kalender .cal-track{position:relative;border-left:1px solid var(--cal-line);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--cal-hour) - 1px),var(--cal-line) calc(var(--cal-hour) - 1px) var(--cal-hour))}
+#kalender .cal-today{background-color:var(--cal-today)}
+#kalender .cal-event{display:block;width:100%;margin:2px 0;text-align:left;padding:4px 6px;border-radius:5px;border-left:3px solid var(--event-ink,#285dc3);background:var(--event-fill,#e2edff);color:#142c52;font-size:12px;line-height:1.28;overflow-wrap:anywhere}
+#kalender .cal-event:hover{background:#173978;color:white}
+#kalender .cal-track .cal-event{position:absolute;overflow:auto;margin:0}
+#kalender .cal-event span{display:block;font-weight:450}
+#kalender .cal-mobile{display:none}
+#kalender .cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#kalender .cal-weekday{padding:9px 3px;text-align:center;color:var(--cal-muted);font-size:12px;border-bottom:1px solid var(--cal-line)}
+#kalender .cal-cell{min-width:0;min-height:100px;border-right:1px solid var(--cal-line);border-bottom:1px solid var(--cal-line);padding:4px}
+#kalender .cal-cell>button:first-child{min-height:34px;padding:4px 8px;border-radius:6px}
+#kalender .cal-outside{background:#f7f9fd;color:var(--cal-muted)}
+#kalender .cal-dot{display:none}
+#kalender .cal-agenda{border-top:1px solid var(--cal-line);padding:10px 12px}
+#kalender .cal-agenda h3,#kalender .cal-year h3{margin:0;font-size:15px}
+#kalender .cal-agenda .cal-event{min-height:40px}
+#kalender .cal-year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px}
+#kalender .cal-year-month{border:1px solid var(--cal-line);padding:6px;border-radius:8px;min-width:0}
+#kalender .cal-year-month h3 button{padding:6px;text-transform:capitalize}
+#kalender .cal-mini-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;font-size:11px}
+#kalender .cal-mini-month button{justify-content:center;min-height:27px;padding:0;border-radius:4px;font-size:11px}
+#kalender .cal-marked{font-weight:750;color:#164796;text-decoration:underline;text-underline-offset:2px}
+#kalender dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:inherit;background:white;border:1px solid var(--cal-line);border-radius:13px;padding:0}
+#kalender dialog::backdrop{background:#11294e88}
+#kalender .cal-dialog-body{padding:16px;display:grid;gap:12px}
+#kalender .cal-dialog-head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+#kalender .cal-dialog-head h2,#kalender dd{overflow-wrap:anywhere}
+#kalender form,#kalender .cal-fields{display:grid;gap:10px}
+#kalender .cal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#kalender label{display:grid;gap:4px;font-size:13px;font-weight:600;min-width:0}
+#kalender .cal-check{display:flex;align-items:center;gap:8px;min-height:30px}
+#kalender input:not([type=checkbox]),#kalender select,#kalender textarea{width:100%;min-width:0;min-height:40px;padding:6px 8px;border:1px solid #c8d6ea;border-radius:6px;background:#f5f8fe;color:#142c52;font:inherit}
+#kalender .cal-controls select{width:auto;font-size:13px}
+#kalender textarea{resize:vertical}
+#kalender details{margin:0}
+#kalender summary{line-height:32px}
+#kalender dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:14px}
+#kalender dt{color:var(--cal-muted)}
+#kalender dd{margin:0;white-space:pre-wrap}
+#kalender [role=alert]{color:#a12722}
+#kalender [hidden]{display:none}
+@media(max-width:850px){#kalender .cal-year{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:870px){#kalender .cal-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:670px){
+ #kalender .cal-time-scroll{display:none}
+ #kalender .cal-mobile{display:block}
+ #kalender .cal-month .cal-event{display:none}
+ #kalender .cal-cell{min-height:54px;padding:1px}
+ #kalender .cal-cell>button:first-child{width:100%;justify-content:center;padding:0}
+ #kalender .cal-dot{display:block;width:5px;height:5px;margin:2px auto;border-radius:50%;background:var(--cal-accent)}
+ #kalender .cal-year{grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:5px}
+ #kalender dialog{inset-inline-start:66px;width:calc(100vw - 90px)}
+}
+@media(max-width:390px){#kalender .cal-fields{grid-template-columns:1fr}}
+/* Slut Kalender-udkast 2 */
+.ledger h2{margin:0}
+#filter-box,#receipts #receipt-filters{padding-block:8px}
+.filter-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+#receipt-tables .filter-head h2,.filter-head h2{margin:0}
+#filter-box .filter-head .filter-toggle,#receipts .filter-head .filter-toggle{margin:0;background:transparent;color:inherit}
+#filter-box .filter-head .filter-toggle:hover,#receipts .filter-head .filter-toggle:hover{color:#154cb4}
+#receipt-error{margin:0}
+#receipts #receipt-result{margin:0 0 6px}
+.filter-toggle{min-height:44px;padding:6px 0;font-size:17px;font-weight:600;letter-spacing:-.4px;border-radius:5px;background:transparent;color:inherit;gap:8px}
+.filter-toggle::after{content:'▾';color:#285dc3}
+.filter-toggle[aria-expanded=true]::after{content:'▴'}
+.filter-toggle:hover{color:#154cb4}
+.filter-summary{color:#174eae;font-weight:600;background:#e1eaff;border-radius:6px;padding:4px 9px;overflow-wrap:anywhere}
+.filter-body{padding-bottom:8px}
+.pos{color:#136b47}.neg{color:#b3261e}
+@media(max-width:600px){
+ .ledger{padding:12px}
+}
+
+body{padding-left:66px}
+aside{position:fixed;inset:0 auto 0 0;background:#11294e;width:66px;overflow:auto;z-index:2;padding:12px 9px;color:white}
+aside nav{display:grid;gap:6px;margin:26px 0}
+aside button{width:100%;height:46px;justify-content:start;gap:15px;border-radius:6px;padding:0 13px;font-size:15px}
+aside svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+aside button:hover,aside button[aria-pressed=true]{background:#285dc3}
+aside span{display:none;white-space:nowrap}
+aside.open{width:190px}
+aside.open span{display:inline}
+#menu,#pin{font-size:21px}
+#pin{width:36px;height:36px;margin-left:6px;padding:8px}
+#pin svg{margin:0;width:20px;height:20px}
+#pin[aria-pressed=false] svg{transform:rotate(35deg)}
+#accounts svg{flex:0 0 22px;height:22px;margin:0;fill:none;stroke:#285dc3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#accounts button{justify-content:flex-start;overflow-wrap:anywhere}
+#accounts span{flex-shrink:0}
+@media(max-width:390px){#accounts button{display:grid;grid-template-columns:24px 1fr 10px}#accounts svg{grid-row:1/3}#accounts .account-name{grid-column:2}#accounts span{grid-column:2;margin:0;font-weight:400}#accounts button:after{grid-column:3;grid-row:1/3}}
+@media(min-width:850px){body.pinned{padding-left:190px}}
+#accounts h2{margin:20px 0 8px 4px}
+.account-group{background:white;border-radius:9px;padding:6px;overflow:hidden}
+#sync{color:#60769c;background:#e1e9fa;cursor:not-allowed;padding:10px}
+#sync svg{width:22px;height:22px;margin:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#accounts button{width:100%;padding:13px 12px;border-radius:6px;font-size:15px;gap:8px;text-align:left}
+#accounts button:focus-visible{outline:2px solid #285dc3;outline-offset:-2px}
+#accounts button:hover,#accounts button:focus-visible{background:#edf4ff;color:#154cb4}
+#accounts span{margin-left:auto;font-weight:600;white-space:nowrap}
+.account-name{font-style:normal;min-width:0;text-align:left;overflow-wrap:anywhere}
+.account-name small,.number{display:block;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:0;color:#536988}
+#total .number{color:#2c4a78;font-size:14px;white-space:nowrap}
+#accounts button:after{content:'›';font-size:20px;color:#4173cc}
+#total{background:linear-gradient(110deg,#dcecff,#b9d8ff);padding:20px;border-radius:9px;color:#102f60;margin-bottom:16px}
+#total strong{margin:0}
+#total:not([hidden]){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+#total>div{min-width:0;font-size:27px;line-height:1.25;overflow-wrap:anywhere}
+#total>strong{white-space:nowrap;text-align:right;margin-left:auto}
+@media(max-width:420px){#total:not([hidden]){padding:14px 12px;gap:8px}}
+@media(max-width:550px){
+ .title>small{display:none}
+ #accounts button{padding:11px 6px}
+ #accounts button{font-size:13px;gap:4px}
+ .filters{flex-wrap:wrap}
+ .filters input{flex-basis:100%}
+ #total strong{font-size:23px}
+ #total>div{font-size:21px}
+}
+
+#tools:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-top:16px}
+#tools button,#group-editor button{background:#e1eaff;color:#164796;min-height:44px}
+#tools button:hover,#tools #save-groups,#group-editor button:hover{background:#285dc3;color:white}
+#tools #save-groups:hover{background:#173978}
+#tools button[hidden]{display:none}
+#notice{display:block;margin:0 auto 0 0}
+#group-editor input,#group-editor select{font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:10px;border-radius:5px;min-width:0;width:100%;min-height:44px}
+.group-head{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:20px 4px 8px}
+.group-controls{display:flex;align-items:center;gap:8px}
+#group-editor .group-controls button{min-width:44px;justify-content:center}
+#group-editor button:disabled{opacity:.4;cursor:default;background:#e1eaff;color:#164796}
+@media(max-width:550px){.group-controls{flex-basis:100%;justify-content:flex-end}}
+.group-head label{flex:1;min-width:0;font-size:13px;font-weight:550}
+.group-head input{display:block;margin-top:5px;font-weight:600}
+#group-editor input.group-name{background:white}
+.group-head small{padding:0 4px}
+.edit-row{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,220px) 130px;gap:4px 10px;align-items:center;padding:7px 6px}
+.edit-row+.edit-row{border-top:1px solid #e1e9fa}
+.edit-row output{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+.edit-row small{grid-column:2/-1}
+.edit-row:hover,.edit-row:focus-within,.edit-row.target{background:#edf4ff}
+.edit-group{border-radius:9px}
+.edit-row.target,.edit-group.target{outline:2px dashed #285dc3;outline-offset:-2px}
+.edit-row .handle{grid-column:1;grid-row:1}
+#group-editor button.handle{flex-shrink:0;width:44px;height:44px;justify-content:center;padding:0;background:none;cursor:grab;color:#285dc3;font-size:22px;user-select:none;touch-action:none}
+#group-editor button.handle:hover,#group-editor button.handle:focus-visible{background:#285dc3;color:white}
+#group-editor button.handle:active{cursor:grabbing}
+.edit-row input{grid-column:2}
+.edit-empty{display:block;padding:10px 6px}
+#add-group{margin-top:12px}
+@media(max-width:550px){.edit-row{grid-template-columns:44px minmax(0,1fr) auto;gap:4px}.edit-row input{grid-column:2/-1}.edit-row select{grid-column:2/-1}.edit-row small{grid-column:2;grid-row:3}.edit-row output{grid-column:3;grid-row:3}#notice:not(:empty){flex-basis:100%}}
+#home{margin-top:28px}
+.ranges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ranges label{font-size:13px;font-weight:550}
+.ranges input{display:block;width:100%;min-width:0;margin-top:5px;font-weight:400}
+.ticks{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:8px}
+.ticks label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px}
+#filter-note{display:block;margin:10px 0}
+#reset{background:#e1eaff;color:#164796;margin:0 0 16px}
+#reset:hover{background:#285dc3;color:white}
+#errors{color:#9e2929;margin-bottom:12px}
+#errors:empty{display:none}
+@media(max-width:850px){.ranges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:470px){.ranges{grid-template-columns:1fr}}
+#back{margin-bottom:20px}
+#receipts{color:#142c52}
+.source{padding:14px;background:#dfeafa;border-radius:9px;margin-bottom:14px;font-size:14px}
+.scroll-hint,.scroll-hint:has(+ [hidden]){display:none}
+.source small{display:block;font-weight:400;margin-top:3px}
+.receipt-detail{padding:18px;background:white;border-radius:9px}
+.date-group:not([hidden]){display:block}
+.date-group>h2{margin:20px 4px 8px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#inbox .open{padding:0;text-align:left;justify-content:flex-start;border-radius:4px;background:transparent;color:inherit;margin:0}
+#inbox .open::after{content:'';position:absolute;inset:0;border-radius:9px}
+#inbox .open:focus-visible{outline:none}
+#inbox .open:focus-visible::after{outline:2px solid #285dc3}
+.store{font-size:19px;font-weight:650;letter-spacing:-.4px;overflow-wrap:anywhere}
+.sum{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.list-note{display:block;margin:12px 4px}
+#receipt-list{background:white;border-radius:9px;overflow:hidden}
+/* One list look for receipts and postings: one line each and no header row. Only the columns differ. */
+.ledger.listbox{padding:8px 10px}
+.listbox table,.listbox tbody{display:block;width:100%}
+.listbox thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.listbox ul{list-style:none;margin:0;padding:0}
+.listbox>h2{padding:8px 8px 4px}
+.listbox .listrow:not([hidden]){display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'date name meta status amount';gap:2px 12px;align-items:center;padding:2px 8px;min-height:44px;font-size:14px;color:#142c52}
+.listbox .listrow+.listrow{border-top:1px solid #e1e9fa}
+.listbox .listrow.band{background:#edf4ff}
+.listbox .listrow:hover{background:#d9e6fb}
+.listbox .listrow:has(:focus-visible){box-shadow:inset 0 0 0 2px #285dc3}
+.listbox .listrow>*{display:block;min-width:0;padding:0}
+.listbox .listrow>.date{grid-area:date;color:#536988;font-size:12px}
+.listbox .listrow>.name{grid-area:name;display:grid;align-content:center;min-height:30px;overflow-wrap:anywhere;font-weight:550}
+.listbox .listrow>.meta{grid-area:meta;color:#536988;font-size:12px}
+.listbox .listrow>.status{grid-area:status}
+.listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
+.listbox .state{display:inline-block;white-space:nowrap}
+/* A receipt row opens the receipt; a posting row has only its receipt button. */
+#receipt-list .listrow{cursor:pointer}
+#receipts #receipt-list .open{padding:0;min-height:30px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
+.listbox button.state{display:inline-block;min-height:0;margin:0;padding:4px 9px;border-radius:6px;font:550 12px system-ui,sans-serif;letter-spacing:normal;cursor:pointer}
+.listbox button.state.matched{background:#dff4ef;border:1px solid #9fd4c6;color:#125948}
+.listbox button.state.none{background:white;border:1px dashed #b4c4e4;color:#47608a}
+.listbox button.state:hover{background:#285dc3;border-color:#285dc3;color:white}
+@media(max-width:600px){
+ .ledger.listbox{padding:4px}
+ .listbox .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'name name amount' 'date meta status';gap:0 8px;padding:4px 8px}
+}
+.state{justify-self:start;padding:4px 9px;border-radius:6px;background:#dff4ef;border:1px solid #9fd4c6;color:#125948;font:550 12px system-ui,sans-serif}
+.state.done::before{content:'✓ '}
+.state.wait{background:#e6edf9;border-color:#b4c4e4;color:#2c4370}
+.state.wait::before{content:'○ '}
+.state.review{background:#fcf1d3;border-color:#e3cb85;color:#6a4b00}
+.state.review::before{content:'! '}
+.receipt-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px}
+.receipt-detail img{width:100%;max-width:330px;display:block;margin:auto}
+.receipt-detail .picture{padding:0;background:transparent;align-self:start;justify-content:center}
+.receipt-detail>div{min-width:0;overflow-wrap:anywhere}
+.receipt-detail textarea,.line-comment input{font:inherit;font-size:14px;color:inherit;width:100%;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:10px}
+.receipt-detail h2.file,.receipt-detail h2.title-line{margin:0 0 12px;overflow-wrap:anywhere}
+.receipt-detail h2.title-line{font-size:21px}
+.tags{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px}
+.receipt-detail .photo{text-align:center}
+.processed{margin-top:12px}
+.shots{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.shots figure{margin:0;flex:0 1 260px;min-width:0;font-size:13px}
+.shots figcaption{margin-top:6px}
+.receipt-detail .photo .picture{width:100%;justify-content:center;margin:0 auto}
+.save-row{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
+.receipt-detail .save,#unsaved button:last-child{background:#2159b6;color:white;border-radius:6px;min-height:40px;padding-inline:22px}
+.receipt-detail .save:hover{background:#173978}
+.processed .state{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:5px 11px;border-width:1px;border-radius:6px;font:550 12px/1.45 system-ui,sans-serif}
+.receipt-detail.stacked label,.receipt-detail.stacked h2:not(.title-line):not(.file){font-size:17px;font-weight:600;letter-spacing:-.4px}
+.receipt-detail.stacked label{margin:18px 0 0}
+.receipt-detail label textarea,.receipt-detail .lines textarea{font:400 14px/1.45 system-ui,sans-serif;letter-spacing:normal}
+[aria-busy=true]{position:relative;cursor:progress;color:transparent!important;background:transparent!important;border-color:transparent!important;box-shadow:none}
+[aria-busy=true]>*{visibility:hidden}
+button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;width:20px;height:20px;border:3px solid #b9cdf2;border-top-color:#2159b6;border-radius:50%;visibility:visible;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#unsaved{width:min(440px,94vw);padding:22px;border:0;border-radius:12px;color:#142c52}
+#unsaved::backdrop{background:#102849bb}
+#unsaved .row{margin-top:20px;justify-content:flex-end;flex-wrap:wrap}
+#unsaved button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#unsaved button:hover{background:#173978;color:white}
+.receipt-detail .tag{justify-content:flex-start;gap:6px;min-height:36px;margin:0;padding:5px 11px;border-radius:6px;background:white;border:1px dashed #9fb4dd;color:#47608a;font-size:12px}
+.receipt-detail .tag.pending{border:1px dashed #a86f00;background:#fff0c9;color:#432b00}
+.receipt-detail .tag.matched{border:1px solid #9fd4c6;background:#dff4ef;color:#125948}
+.receipt-detail .tag:hover{background:#285dc3;border-color:#285dc3;color:white}
+.tag svg{width:16px;height:16px;flex:0 0 16px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.receipt-detail textarea{min-height:76px;resize:vertical;margin-top:6px}
+.receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
+.total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
+.unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+#match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
+#match-dialog::backdrop{background:#102849bb}
+#match-dialog p{margin:10px 0}
+.subject>span:first-child{font-weight:650}
+.receipt-detail .row{padding:10px 0;border-bottom:1px solid #e1e9fa;font-size:14px}
+.receipt-detail h2,.receipt-detail p{margin:12px 0}
+.receipt-detail h2:not(.title-line):not(.file){margin:18px 0 0}
+#receipt-back{background:#e1eaff;color:#164796;margin-bottom:14px}
+@media(max-width:680px){.receipt-detail{grid-template-columns:minmax(0,1fr)}}
+.receipt-detail.stacked{grid-template-columns:minmax(0,1fr);gap:16px;padding:0;background:transparent}
+.receipt-detail.stacked>*,.receipt-detail.stacked>.picture:hover{background:white;border-radius:9px;padding:18px}
+.lines{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin-top:8px;font-variant-numeric:tabular-nums}
+.lines th,.lines td{padding:6px 10px 6px 0;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
+.lines th{font-size:12px;color:#536988}
+.lines .amount{text-align:right;white-space:nowrap;padding-right:0}
+.lines th.note{width:42%}
+.lines th.line-item{width:28%}
+.lines .del{width:36px;padding-right:0;text-align:right}
+.lines .amount input{width:100%;min-width:76px;text-align:right}
+.receipt-detail .lines input{font:400 14px/1.45 system-ui,sans-serif;width:100%;min-width:0;min-height:38px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 8px}
+.receipt-detail .lines [aria-invalid]{border-color:#b3261e;background:#fdecea}
+.lines small{display:block;font-weight:400}
+.receipt-detail .lines .remove{justify-content:center;min-width:32px;min-height:38px;margin:0;padding:4px;font-size:18px;color:#47608a}
+.receipt-detail .lines .remove[data-sure]{font-size:11px;background:#fdecea;color:#8c1d17;white-space:normal}
+.receipt-detail .add-line{display:flex;margin:10px 0 0 auto;background:#e1eaff;color:#164796;border-radius:6px;min-height:38px}
+.receipt-detail .remove:hover,.receipt-detail .add-line:hover{background:#285dc3;color:white}
+.values{display:grid;grid-template-columns:2fr 1fr 1fr 80px;gap:0 12px}
+.receipt-detail.stacked .values label{min-width:0;font-size:13px;font-weight:550;letter-spacing:normal;margin:6px 0 0}
+.receipt-detail .values input{display:block;font:400 14px/1.45 system-ui,sans-serif;width:100%;min-width:0;min-height:38px;margin-top:5px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
+.receipt-detail .values [aria-invalid]{border-color:#b3261e;background:#fdecea}
+@media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child{grid-column:1/-1}}
+.line-error{color:#9e2929}
+.line-error:empty{display:none}
+.tags .booked{align-self:center;font-size:13px}
+.tags a{align-self:center;color:#174eae;font-size:13px;text-underline-offset:3px}
+.choose{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;text-align:left;font-variant-numeric:tabular-nums}
+.choose th,.choose td{padding:2px 6px;border-bottom:1px solid #e1e9fa;overflow-wrap:anywhere}
+.choose th{font-size:12px;color:#536988}
+.choose .amount{text-align:right;white-space:nowrap;font-weight:600}
+.choose tbody tr{cursor:pointer}
+.choose tbody tr:hover{background:#edf4ff}
+.choose tr.current{background:#dff4ef}
+.choose small{display:block}
+.choose td button,.choose td button:hover{min-height:36px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap}
+.choose tbody tr:has(:focus-visible){box-shadow:inset 0 0 0 2px #285dc3}
+#match-dialog .unlink{min-height:40px}
+.choose .what{width:42%}
+/* Narrow: the bank text gets the width, with the account under it. */
+@media(max-width:600px){
+ .choose,.choose tbody{display:block}
+ .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 0}
+ .choose tbody td{border:0;padding:0}
+ .choose .date{grid-area:date}
+ .choose .what{grid-area:text;width:auto}
+ /* Beside two lines of text the date may take two as well. */
+ .choose tr:has(.account) .date button{white-space:normal;max-width:7ch;text-align:left;line-height:1.3}
+ .choose .account{grid-area:account;font-size:12px;color:#536988}
+ .choose tbody .amount{grid-area:amount}
+}
+.receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
+.lines tfoot td{font-weight:600}
+@media(max-width:600px){
+ .receipt-detail{padding:12px}
+ .receipt-detail.stacked{padding:0}
+ .receipt-detail.stacked>*,.receipt-detail.stacked>.picture:hover{padding:12px}
+ .lines,.lines thead,.lines tbody,.lines tfoot{display:block}
+ .lines tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid #e1e9fa;padding:6px 0}
+ .lines td,.lines th{border:0;padding:2px 0}
+ .lines .amount{grid-column:2;grid-row:1}
+ .lines .note{grid-column:1/-1;grid-row:2}
+ .lines tr{grid-template-columns:minmax(0,1fr) 84px 32px;column-gap:4px}
+ .lines .line-item{grid-column:1;grid-row:1}
+ .lines .del{grid-column:3;grid-row:1;width:auto}
+ .lines thead .del,.lines tfoot .del{display:block}
+ .lines th.note,.lines tfoot .note{display:none}
+}
+#settings,#bank-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
+#settings,#bank-settings{max-width:640px}
+#settings label{display:block;font-weight:600;margin-top:22px}
+#settings select,#receipt-term{font:inherit;width:100%;padding:11px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px;margin:6px 0 14px}
+#settings button,#bank-settings button,#receipt-filters button,.source button{background:#e1eaff;color:#164796;margin-top:12px}
+#settings button:hover,#bank-settings button:hover,#receipt-filters button:hover,.source button:hover{background:#285dc3;color:white}
+#settings small{display:block;margin:10px 0}
+#receipt-error{color:#982121}
+#receipt-result{display:block;margin-top:10px}
+#collect{background:#2159b6;color:white;margin-bottom:12px;border-radius:6px;min-height:40px}
+#receipt-view p{margin:10px 0}
+.group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
+.group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
+
+.group-images img{width:100%;max-width:260px;display:block;margin:auto auto 6px}
+
+
+
+#receipt-tables h2{margin:18px 0 8px}
+#inbox ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:12px;list-style:none;padding:0;margin:12px 0}
+#inbox li{position:relative;padding:6px 6px 0;border:3px solid transparent;border-radius:9px;background:white;min-width:0}
+#inbox li:has(:checked){background:#e4eeff;border-color:#1556c7}
+#inbox img{display:block;width:100%;height:auto;object-fit:contain}
+#inbox input{width:20px;height:20px;accent-color:#2159b6}
+#inbox label{position:relative;z-index:1;width:max-content;max-width:100%;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
+#inbox .reading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:8px 2px 2px}
+#inbox .meta{display:block;padding:2px 2px 8px}
+#inbox .date-group>h2{margin-top:16px}
+#inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
+#collect:disabled{background:#dce4f2;color:#435879;cursor:default}
+#inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
+#inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
+#inbox .rank:empty{display:none}
+#viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
+#creation{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#creation .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#creation button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#creation #submit-receipt{background:#2159b6;color:white}
+#creation::backdrop,#viewer::backdrop{background:#102849bb}
+#viewer .row{flex-wrap:wrap;margin-bottom:8px}
+#viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
+#viewer .canvas{overflow:auto;max-height:68dvh}
+#viewer img{display:block;width:100%}
+#receipt-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px}
+#receipt-tabs button{flex:1;justify-content:center;min-height:44px;text-align:center;border-radius:6px;color:#254778;padding:7px;overflow-wrap:anywhere}
+#receipt-tabs button:hover{background:#edf4ff}
+#receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#receipt-tabs button:last-child{flex-grow:1.7;gap:6px}
+#image-count{flex-shrink:0;min-width:22px;padding:2px 6px;border-radius:20px;background:#2159b6;color:white;font:600 12px/18px system-ui}
+#count-status,.busy-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#inbox-empty{padding:18px;border-radius:9px;background:white}
+/* Changing which pictures a receipt has. */
+.picture-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.picture-actions button,#picture-dialog button{min-height:36px;padding:5px 11px;margin:0;border-radius:6px;background:#e4eeff;color:#174eae;font-size:12px;justify-content:center}
+.picture-actions button:hover{background:#285dc3;color:white}
+.receipt-detail .picture-tools{margin-top:16px;justify-content:center}
+.picture-actions button.danger,#picture-dialog button.danger{background:#fdecea;color:#8c1d17}
+.picture-actions button.danger:hover{background:#8c1d17;color:white}
+#picture-dialog{width:min(460px,92vw);padding:22px;border:0;border-radius:12px;color:#142c52}
+#picture-dialog::backdrop{background:#102849bb}
+#picture-dialog .row{margin-top:20px;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#picture-dialog button{min-height:44px;font-size:14px}
+#picture-dialog button.primary{background:#2159b6;color:white}
+#picture-dialog button:disabled{background:#dce4f2;color:#435879;cursor:default}
+#picture-dialog ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:50vh;overflow:auto}
+#picture-dialog li img{display:block;width:100%;height:auto}
+#picture-dialog li label{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+.receipt-detail .approve{margin-top:14px;background:#2159b6;color:white;border-radius:6px;min-height:40px;padding-inline:18px}
+/* Functions the app already has: connection, consent, reading and the Drive folder. */
+.notice{background:#fff0d6;color:#6d4409;border-radius:9px;padding:12px 16px;margin:0 0 16px;font-size:14px}
+.notice a{color:#174eae}
+.notice button,.source button,.pager button,.receipt-detail .send{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.notice button{display:inline-flex;margin:8px 0 0;vertical-align:middle}
+.source{margin-top:16px}
+.source p{margin:8px 0}
+.source select,#demo select{font:inherit;width:100%;max-width:420px;display:block;padding:10px;margin:5px 0 8px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
+.source button:hover,.notice button:hover,.receipt-detail .send:hover{background:#285dc3;color:white}
+#bank-settings{margin-bottom:16px}
+#settings p,#bank-settings p{margin:10px 0}
+#settings a,.document-link{display:inline-block;padding:8px 0;color:#174eae}
+.pager{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 8px 4px;font-size:14px}
+.document,.receipt-detail .picture .document,#inbox .document{display:grid;place-items:center;min-height:160px;width:100%;background:#dae6f8;color:#142c52;font-weight:600}
+.receipt-detail a{color:#174eae}
+.receipt-detail form .send{margin-top:12px}
+.drive{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr));gap:12px}
+.drive li{background:white;border-radius:9px;padding:6px;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.drive button{display:block;width:100%;padding:0;border-radius:6px}
+.drive button:hover{background:transparent;color:inherit}
+.drive img{display:block;width:100%;height:auto}
+#receipts .next{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+#demo{margin-top:28px;border:1px dashed #9fb4dd;border-radius:9px;padding:10px 14px;font-size:13px;color:#47608a}
+#demo label{display:block;margin-top:8px}
+/* The number of pictures first and the bank match second, each in its own column. */
+.listbox .listrow>.meta.pictures{display:grid;grid-template-columns:76px auto;gap:0 8px;white-space:nowrap}
+@media(max-width:600px){
+ .listbox .listrow:not([hidden]){grid-template-columns:58px minmax(0,1fr) auto}
+ .listbox .listrow>.meta.pictures{grid-template-columns:auto}
+}
+/* Shows which posting was asked for. */
+/* The date heads each box of postings, so the rows have no date of their own. */
+#entries p{margin:0;padding:8px}
+/* The date stands above its box, in line with the text of the rows. */
+#entries .day{margin-top:20px}
+#entries .day h2{margin:0 0 6px;padding:0 18px;font-size:17px;font-weight:600}
+#entries .day .ledger{margin-top:0}
+@media(max-width:600px){#entries .day h2{padding:0 12px}}
+#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'name meta status amount'}
+@media(max-width:600px){#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status'}}
+.listbox .listrow.flash{animation:flash .8s ease-in-out 2}
+@keyframes flash{50%{background:#ffe08f}}
+@media(prefers-reduced-motion:reduce){.listbox .listrow.flash{animation:none;background:#ffe9ad}}
+.gone{display:none}
 </style>
-<header><b>peci</b><nav aria-label="Dashboard view"><button aria-pressed="true">Today</button><button>Calendar</button><button>Money</button><button>Training</button><button>Car</button></nav><span class="avatar">AM</span></header>
+<aside>
+<button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
+<nav aria-label="Hovedmenu">
+<button aria-label="I dag" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg><span>I dag</span></button>
+<button aria-label="Kalender" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM3 11H21M8 3V8M16 3V8"/></svg><span>Kalender</span></button>
+<button aria-label="Økonomi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21"/></svg><span>Økonomi</span></button>
+<button aria-label="Træning" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16"/></svg><span>Træning</span></button>
+<button aria-label="Bil" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11L6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V21M19 18V21"/></svg><span>Bil</span></button>
+<button aria-label="Kvitteringer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2L8 4 12 2 16 4 19 2V22L16 20 12 22 8 20 5 22ZM8 8H16M8 12H16M8 16H13"/></svg><span>Kvitteringer</span></button>
+<button aria-label="Indstillinger" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Indstillinger</span></button>
+</nav>
+<button id="pin" aria-label="Fastgør menu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H17L15 5V11L19 15H5L9 11V5ZM12 15V22"/></svg></button>
+</aside>
 <main>
-<div class="title"><div><small>SATURDAY · 19 DEC 2026</small><h1>Good morning, Alex</h1></div><small>Copenhagen</small></div>
+<div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Alex</h1></div><small id="city">København</small>
+<button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
+<!-- Kalender-udkast 2 -->
+<div id="kalender" hidden aria-label="Kalender">
+ <small>Kalender-udkast 2 · Fiktive aftaler</small>
+ <div class="cal-toolbar">
+  <h2 id="cal-period" aria-live="polite"></h2>
+  <div class="cal-controls">
+   <button type="button" aria-label="Forrige periode" id="cal-prev">‹</button>
+   <button type="button" aria-label="Næste periode" id="cal-next">›</button>
+   <button type="button" id="cal-today">I dag</button>
+   <select aria-label="Visning" id="cal-view">
+    <option value="day">Dag</option><option value="work">Arbejdsuge</option>
+    <option value="week" selected>Uge</option><option value="month">Måned</option><option value="year">År</option>
+   </select>
+   <button type="button" class="cal-primary" id="cal-add">Ny aftale</button>
+  </div>
+ </div>
+ <div class="cal-layout">
+  <details id="cal-list" class="cal-surface cal-list">
+   <summary>Kalenderliste</summary>
+   <div id="cal-calendars" role="group" aria-label="Kalenderliste"></div>
+  </details>
+  <div id="cal-board" class="cal-surface"></div>
+ </div>
+ <p id="cal-status" role="status"></p>
+ <dialog id="cal-dialog" aria-labelledby="cal-dialog-title"></dialog>
+</div>
+<!-- Slut Kalender-udkast 2 -->
 <section>
 <article>
-<div class="row"><h2>Today’s agenda</h2><button>Calendar ↗</button></div>
-<div class="item"><small>09:30</small><p>Strength training<br><small>60 min · Østerbro</small></p></div>
-<div class="item"><small>12:00</small><p>Lunch with Sofie<br><small>90 min · Torvehallerne</small></p></div>
-<div class="item"><small>17:30</small><p>Family dinner<br><small>3 hours · Frederiksberg</small></p></div>
-<details><summary>Tomorrow · 1 event</summary>10:00 · Walk at the lakes</details>
+<div class="row"><h2>Dagens aftaler</h2><button>Kalender ↗</button></div>
+<div class="item"><small>09:30</small><p>Styrketræning<br><small>60 min · Østerbro</small></p></div>
+<div class="item"><small>12:00</small><p>Frokost med Sofie<br><small>90 min · Torvehallerne</small></p></div>
+<div class="item"><small>17:30</small><p>Familiemiddag<br><small>3 timer · Frederiksberg</small></p></div>
+<details><summary>I morgen · 1 aftale</summary>10:00 · Gåtur ved Søerne</details>
 </article>
 <article>
-<div class="row"><h2>December spending</h2><button>Money ↗</button></div>
-<strong>8,460 <em>of 15,000 DKK</em></strong>
-<small>6,540 DKK left this month</small>
-<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Cumulative spend rises to 8,460 DKK on 19 December, below the proportional budget"><path d="M0 80L300 5" stroke="#99a39b" stroke-dasharray="4 4"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10V86H0" fill="#ecf6df"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10" fill="none" stroke="#247b5d" stroke-width="2.5"/><circle cx="296" cy="10" r="4" fill="#247b5d"/></svg>
-<div class="row"><small>1 Dec</small><small>–– Budget pace</small><small>19 Dec</small></div>
-<details><summary>Spending by category</summary>Housing 5,000 · Groceries 2,100 · Transport 860 · Other 500 DKK</details>
+<div class="row"><h2>Forbrug i december</h2><button>Økonomi ↗</button></div>
+<strong>8.460 <em>af 15.000 kr.</em></strong>
+<small>6.540 kr. tilbage i denne måned</small>
+<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Samlet forbrug på 8.460 kr. den 19. december, under det forholdsmæssige budget"><path d="M0 80L300 5" stroke="#99a39b" stroke-dasharray="4 4"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10V86H0" fill="#e6efff"/><path d="M0 80L18 76 24 68 45 68 61 63 77 63 85 51 115 49 127 40 147 40 165 27 188 26 202 20 223 20 235 12 259 11 276 10 296 10" fill="none" stroke="#2963cf" stroke-width="2.5"/><circle cx="296" cy="10" r="4" fill="#2963cf"/></svg>
+<div class="row"><small>1. dec.</small><small>–– Budget pr. dag</small><small>19. dec.</small></div>
+<details><summary>Forbrug efter kategori</summary>Bolig 5.000 · Dagligvarer 2.100 · Transport 860 · Øvrigt 500 kr.</details>
 </article>
 <article>
-<div class="row"><h2>Bench press</h2><button>Training ↗</button></div>
-<strong>72.5 kg <em>3 sets × 8 reps</em></strong>
-<small>+7.5 kg over six sessions</small>
-<div class="bars" role="img" aria-label="Bench press weights from 65 to 72.5 kilograms, baseline 60"><i style="height:40%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
-<div class="row"><small>30 Nov · 65 kg</small><small>16 Dec · 72.5 kg</small></div>
-<details><summary>Last workout · 16 Dec</summary>Bench press 72.5 kg × 8 · Squat 95 kg × 5 · Row 55 kg × 10</details>
+<div class="row"><h2>Bænkpres</h2><button>Træning ↗</button></div>
+<strong>72,5 kg <em>3 sæt × 8 gentagelser</em></strong>
+<small>+7,5 kg på seks træningspas</small>
+<div class="bars" role="img" aria-label="Bænkpres fra 65 til 72,5 kg. Skalaen starter ved 60 kg"><i style="height:40%"></i><i style="height:60%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+<div class="row"><small>30. nov. · 65 kg</small><small>16. dec. · 72,5 kg</small></div>
+<details><summary>Seneste træning · 16. dec.</summary>Bænkpres 72,5 kg × 8 · Squat 95 kg × 5 · Roning 55 kg × 10</details>
 </article>
 <article>
-<div class="row"><h2>Last drive</h2><button>Car ↗</button></div>
-<strong>14.2 km <em>26 min</em></strong>
-<small>Yesterday · 16:42 – 17:08</small>
-<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Illustrative GPS route from Lyngby to Østerbro"><defs><pattern id="grid" width="38" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="38" height="28" fill="#eef0e9" stroke="white" stroke-width="3"/></pattern></defs><rect width="300" height="86" rx="10" fill="url(#grid)"/><path fill="#cee7eb" d="M300 0H244L255 24 240 37 276 86H300Z"/><path fill="#cfe5bc" d="M60 0H118L124 20 70 40Z M154 86L150 57 178 47 200 86Z"/><path stroke="#247b5d" stroke-width="4" fill="none" stroke-linejoin="round" d="M27 21L42 56 105 33 116 49 176 27 207 64 236 54"/><g stroke="#173f34" stroke-width="3" fill="white"><circle cx="27" cy="21" r="5"/><circle cx="236" cy="54" r="5"/></g></svg>
+<div class="row"><h2>Seneste køretur</h2><button>Bil ↗</button></div>
+<strong>14,2 km <em>26 min</em></strong>
+<small>I går · 16:42 – 17:08</small>
+<svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label="Illustration af GPS-ruten fra Lyngby til Østerbro"><defs><pattern id="grid" width="38" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="38" height="28" fill="#eef0e9" stroke="white" stroke-width="3"/></pattern></defs><rect width="300" height="86" rx="5" fill="url(#grid)"/><path fill="#cee7eb" d="M300 0H244L255 24 240 37 276 86H300Z"/><path fill="#cfe1ff" d="M60 0H118L124 20 70 40Z M154 86L150 57 178 47 200 86Z"/><path stroke="#2963cf" stroke-width="4" fill="none" stroke-linejoin="round" d="M27 21L42 56 105 33 116 49 176 27 207 64 236 54"/><g stroke="#13346d" stroke-width="3" fill="white"><circle cx="27" cy="21" r="5"/><circle cx="236" cy="54" r="5"/></g></svg>
 <div class="row"><small>Lyngby</small><small>Østerbro</small></div>
-<details><summary>Week to date</summary>8 drives · 112.6 km · 3 hours 21 min</details>
+<details><summary>Denne uge</summary>8 ture · 112,6 km · 3 timer 21 min</details>
 </article>
 </section>
-<footer>Design draft 01 · Fictional data · Illustrative route</footer>
+<div id="bank" hidden>
+ <button id="back" hidden>← Alle konti</button>
+ <div id="total"></div>
+ <div id="bank-notices"></div>
+ <div id="accounts" role="group" aria-label="Kontosaldi i danske kroner"></div>
+ <form id="group-editor" aria-label="Rediger grupper og konti" novalidate hidden></form>
+ <div id="tools">
+  <small id="notice" role="status"></small>
+  <button id="group-button" type="button">Gruppér</button>
+  <button id="cancel-groups" type="button" hidden>Annuller</button>
+  <button id="save-groups" data-op type="submit" form="group-editor" hidden>Gem</button>
+ </div>
+ <div class="ledger" id="filter-box" hidden>
+  <div class="filter-head">
+   <h2><button type="button" id="filter-toggle" class="filter-toggle" aria-expanded="false" aria-controls="filter-body">Søg og filtrér</button></h2>
+   <small id="filter-summary" class="filter-summary" role="status" hidden></small>
+  </div>
+  <p id="errors" role="alert"></p>
+  <div id="filter-body" class="filter-body" hidden>
+  <div class="filters">
+   <input id="query" type="search" aria-label="Søg i posteringer" placeholder="Søg på navn eller kategori">
+   <select id="flow" aria-label="Betalingsretning"><option value="">Alle posteringer</option><option value="1">Indbetalinger</option><option value="-1">Udbetalinger</option></select>
+  </div>
+  <div class="ranges">
+   <label>Fra og med<input id="fromDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
+   <label>Til og med<input id="toDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
+   <label>Min. beløb (kr.)<input id="minimum" inputmode="decimal" placeholder="0,00" aria-describedby="filter-note"></label>
+   <label>Maks. beløb (kr.)<input id="maximum" inputmode="decimal" placeholder="1.000,00" aria-describedby="filter-note"></label>
+  </div>
+  <small id="filter-note">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>
+  <div class="ticks">
+   <label><input type="checkbox" id="with-none">Kun uden kvittering</label>
+   <label><input type="checkbox" id="with-receipt">Kun med kvittering</label>
+  </div>
+  <button id="reset">Nulstil filtre</button>
+  </div>
+ </div>
+ <div id="bank-connect"></div>
+ <div id="list-box" hidden>
+  <div id="entries" aria-live="polite"></div>
+  <div class="pager" id="pager" hidden></div>
+ </div>
+ <button id="home" onclick="show(0)">← Tilbage til i dag</button>
+</div>
+<div id="receipts" hidden>
+
+ <div id="receipt-tables">
+ <div id="receipt-tabs" role="tablist" aria-label="Kvitteringer og billeder">
+  <button id="records-tab" role="tab" aria-controls="records" aria-selected="true">Kvitteringer</button>
+  <button id="images-tab" role="tab" aria-controls="images-panel" aria-selected="false" tabindex="-1" aria-describedby="count-status">Uidentificerede billeder<span id="image-count" aria-hidden="true"></span></button>
+ </div>
+ <span id="count-status" aria-live="polite" aria-atomic="true"></span>
+ <div role="tabpanel" id="records" aria-labelledby="records-tab">
+ <div id="receipt-filters">
+  <div class="filter-head">
+   <h2><button type="button" id="receipt-toggle" class="filter-toggle" aria-expanded="false" aria-controls="receipt-filter-body">Søg og filtrér</button></h2>
+   <small id="receipt-summary" class="filter-summary" role="status" hidden></small>
+  </div>
+  <p id="receipt-error" role="alert"></p>
+  <small id="receipt-result" role="status"></small>
+  <div id="receipt-filter-body" class="filter-body" hidden>
+  <input id="receipt-term" type="search" aria-label="Søg på filnavn eller butik" placeholder="Søg på filnavn eller butik">
+  <div class="ranges">
+   <label>Fra og med<input id="receipt-fromDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
+   <label>Til og med<input id="receipt-toDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
+   <label>Min. beløb (kr.)<input id="receipt-minimum" inputmode="decimal" placeholder="0,00"></label>
+   <label>Maks. beløb (kr.)<input id="receipt-maximum" inputmode="decimal" placeholder="1.000,00"></label>
+  </div>
+  <div class="ticks">
+   <label><input type="checkbox" id="receipt-unmatched">Kun uden match</label>
+   <label><input type="checkbox" id="receipt-unprocessed">Kun ikke behandlede</label>
+  </div>
+  <button id="receipt-reset">Nulstil filtre</button>
+  </div>
+ </div>
+ <div id="receipt-list" class="ledger listbox" role="region" aria-label="Kvitteringer fra Google Drive">
+  <table>
+   <thead><tr><th scope="col">Dato</th><th scope="col">Butiksnavn</th><th scope="col">Billeder og bank</th><th scope="col">Status</th><th scope="col">Totalbeløb</th></tr></thead>
+   <tbody></tbody>
+  </table>
+ </div>
+ <small class="list-note">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>
+ </div>
+ <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
+ <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
+ <div id="inbox">
+  <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
+  <div id="inbox-list"></div>
+  <button id="collect" disabled>Opret kvittering (0)</button>
+ </div>
+ </div>
+ </div>
+ <div id="receipt-view" hidden></div>
+</div>
+<div id="settings" hidden>
+ <p id="owner-path" hidden><a href="/live">Åbn egne data</a> · Adskilt fra demoen</p>
+ <h2>Kvitteringer fra Google Drive</h2>
+ <small>Demo · Mapperne er fiktive og viser kun eksempler.</small>
+ <label for="folder">Mappe med kvitteringer</label>
+ <select id="folder">
+  <option value="main">Mit drev › Kvitteringer</option>
+  <option value="home">Mit drev › Bolig › Kvitteringer</option>
+  <option value="trip">Mit drev › Rejser › Bilag</option>
+ </select>
+ <p>Nye billeder hentes fra den valgte mappe. Billeder, der allerede er hentet, bliver stående under Kvitteringer.</p>
+ <small id="folder-status" role="status">Valget gemmes automatisk i denne browser.</small>
+ <button onclick="show(5)">Vis kvitteringer →</button>
+ <div id="reading-functions"></div>
+</div>
+<div id="bank-settings" hidden></div>
+<dialog id="creation" aria-labelledby="create-question">
+ <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
+ <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
+</dialog>
+<dialog id="match-dialog" aria-labelledby="match-title"></dialog>
+<dialog id="picture-dialog" aria-labelledby="picture-title"></dialog>
+<dialog id="unsaved" aria-labelledby="unsaved-title">
+ <h2 id="unsaved-title">Du har ændringer, der ikke er gemt</h2>
+ <div class="row"><button type="button" autofocus>Bliv her</button><button type="button">Kassér</button><button type="button" data-op>Gem og fortsæt</button></div>
+</dialog>
+<dialog id="viewer" aria-labelledby="viewer-name">
+ <div class="row"><h2 id="viewer-name"></h2><button autofocus>Luk</button></div>
+ <div class="canvas" tabindex="0"><img alt=""></div>
+</dialog>
+<details id="demo">
+ <summary>Mockup: vis tilstande (findes ikke i appen)</summary>
+ <label>Bankforbindelse<select id="demo-bank">
+  <option value="">Forbundet</option><option value="soon">Samtykket udløber snart</option><option value="expired">Samtykket er udløbet</option>
+  <option value="fetching">Posteringer hentes</option><option value="failed">Seneste opdatering mislykkedes</option><option value="history">Ufuldstændig historik</option>
+  <option value="none">Ingen bank tilsluttet</option><option value="unavailable">Bankoversigten kan ikke hentes</option><option value="cancelled">Forbindelsen annulleret</option>
+  <option value="dataerror">Bankdata kan ikke hentes</option><option value="notconfigured">Banken er ikke konfigureret</option>
+ </select></label>
+ <label>Aflæsning<select id="demo-reading"><option value="">Slået til</option><option value="off">Slået fra</option><option value="status">Status kan ikke hentes</option></select></label>
+ <label>Næste "Send og aflæs"<select id="demo-result"><option value="">Lykkes</option><option value="failed">Mislykkes</option><option value="quota">Månedens grænse er nået</option><option value="refused">Azure afviser</option></select></label>
+ <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
+ <label><input type="checkbox" id="demo-pages"> Vis sideskift på posteringer (mockuppen viser 5 pr. side, appen 50)</label>
+</details>
+<footer>Designudkast 43 · Fiktive data · Illustrativ rute</footer>
 </main>
 <script>
-const tabs=[...document.querySelectorAll('nav button')], cards=[...document.querySelectorAll('article')];
+document.getElementById('owner-path').hidden = !/^https?:$/.test(location.protocol)
+// Buttons that perform an operation carry data-op. A click shows a spinner in the button's place while the
+// operation is simulated, then runs it. All other clicks wait meanwhile, so nothing runs twice or overtakes it.
+const delay=700;
+let running=false;
+document.addEventListener('click',e=>{
+ const button=e.target.closest?.('button[data-op]');
+ if(running){e.preventDefault();e.stopImmediatePropagation();return}
+ if(!button||button.disabled||button.dataset.run)return;
+ e.preventDefault();
+ e.stopImmediatePropagation();
+ running=true;
+ button.setAttribute('aria-busy','true');
+ button.setAttribute('aria-disabled','true');
+ const note=document.createElement('span');
+ note.className='busy-note';
+ note.setAttribute('role','status');
+ (button.closest('dialog')||document.body).append(note);
+ note.textContent='Arbejder …';
+ setTimeout(()=>{
+  running=false;
+  button.removeAttribute('aria-busy');
+  button.removeAttribute('aria-disabled');
+  note.remove();
+  button.dataset.run='1';
+  try{button.click()}finally{delete button.dataset.run}
+ },delay);
+},true);
+document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
+const tabs=[...document.querySelectorAll('aside nav button')], cards=[...document.querySelectorAll('article')];
+const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
+let pinned=false;
+try{pinned=localStorage.getItem('alfred.pin')==='yes'}catch{}
+function expand(open){
+ const visible=open||(pinned&&innerWidth>=850);
+ rail.classList.toggle('open',visible);
+ menu.setAttribute('aria-expanded',String(visible));
+}
+function updatePin(){
+ document.body.classList.toggle('pinned',pinned);
+ pin.setAttribute('aria-pressed',String(pinned));
+ pin.setAttribute('aria-label',pinned?'Frigør menu':'Fastgør menu');
+ pin.title=pin.getAttribute('aria-label');
+ expand(pinned);
+}
+updatePin();
+matchMedia("(min-width:850px)").onchange=()=>expand(pinned);
+pin.onclick=()=>{
+ pinned=!pinned;
+ try{localStorage.setItem('alfred.pin',pinned?'yes':'no')}catch{}
+ updatePin();
+};
+menu.onclick=()=>expand(!rail.classList.contains('open'));
+rail.onpointerenter=e=>{if(e.pointerType==='mouse')expand(true)};
+rail.onpointerleave=()=>{if(!rail.querySelector(':focus-visible'))expand(false)};
+rail.onfocusin=e=>{if(e.target.matches(':focus-visible'))expand(true)};
+rail.onfocusout=e=>{if(!rail.contains(e.relatedTarget))expand(false)};
+document.addEventListener('pointerdown',e=>{if(!rail.contains(e.target))expand(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)});
 function show(n){
+ expand(false);
+ document.querySelector('#city').hidden=n===2||n>=5;
+ document.querySelector('#sync').hidden=n!==2;
+ if(n===2)openAccount(0);
+ document.querySelector('section').hidden=n===1||n===2||n>=5;
+ document.querySelector('#kalender').hidden=n!==1;
+ if(n===1)document.querySelector('#kalender').dispatchEvent(new Event('kalender:show'));
+ document.querySelector('#receipts').hidden=n!==5;
+ document.querySelector('#settings').hidden=n!==6;
+ if(n===5){receiptBox.open(false);showReceipts()}
+ document.querySelector('#bank').hidden=n!==2;
+ document.title='Alfred · '+tabs[n].textContent;
  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===n)));
  cards.forEach((card,i)=>{
  card.hidden=n!==0&&i!==n-1;
  card.querySelector('button').hidden=n!==0;
  card.querySelector('details').open=n!==0;
  });
- document.querySelector('h1').textContent=n?tabs[n].textContent:'Good morning, Alex';
+ document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Alex';
  window.scrollTo(0,0);
 }
-tabs.forEach((tab,i)=>tab.onclick=()=>show(i));
+tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>show(i)));
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
-</script>
-</html>
+const accounts=['','Budget','Løn','Opsparing','Opsparing (ferie)','Opsparing (bil)','Udlejning','Mad & husholdning','Diverse','Anskaffelser','Periodiske udg.','Lån til Dan'];
+const balances=[18432.50,12160,42000,12650,5670,9320,4250,1450,3800,2900,7500];
+const icons=[
+ 'M5 2H19V22H5ZM8 6H16M8 11H9M12 11H13M16 11H16.1M8 15H9M12 15H13M16 15V18M8 18H9M12 18H13',
+ 'M3 7H21V20H3ZM8 7V4H16V7M3 12H21M10 12V14H14V12',
+ 'M3 8Q3 2 12 2T21 8V17Q21 22 12 22T3 17ZM3 8Q12 16 21 8M3 13Q12 21 21 13',
+ 'M2 14L10 9V3Q12 0 14 3V9L22 14V16L14 14V19L17 22H7L10 19V14L2 16Z',
+ 'M3 11L6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V21M19 18V21',
+ 'M2 11L12 3 22 11M5 9V21H19V9M10 21V14H14V21',
+ 'M2 4H5L8 16H19L22 8H6M10 20A1 1 0 1 1 8 20A1 1 0 1 1 10 20M19 20A1 1 0 1 1 17 20A1 1 0 1 1 19 20',
+ 'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+ 'M3 7L12 2 21 7V17L12 22 3 17ZM3 7L12 12 21 7M12 12V22M8 5L17 10',
+ 'M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8',
+ 'M15 7A4 4 0 1 1 7 7A4 4 0 1 1 15 7M3 21Q3 14 11 14M13 18H22M18 14L22 18 18 22'
+];
+const transactions=[
+ [19,'Netto','Dagligvarer',-215,7],
+ [19,'Føtex','Dagligvarer',-86.45,7],
+ [18,'Føtex','Dagligvarer',-86.45,7],
+ [18,'Ørsted','El',-530,1],
+ [18,'DSB','Transport',-84,2],
+ [17,'SAS','Flybilletter',-1425,4],
+ [17,'Dan','Afdrag',500,11],
+ [17,'Magasin','Retur',295,7],
+ [16,'REMA 1000','Dagligvarer',-105.45,7],
+ [16,'Til opsparing','Overførsel',-2500,2],
+ [16,'Fra lønkonto','Overførsel',2500,3],
+ [15,'Bageren','Dagligvarer',-61,7],
+ [15,'Fra lønkonto','Opsparing',750,5],
+ [14,'Bageren','Dagligvarer',-61,7],
+ [17,'Matas','Dagligvarer',-119.9,7],
+ [14,'Magasin','Indkøb',-295,8],
+ [13,'Kvickly','Dagligvarer',-223.5,7],
+ [13,'IKEA','Møbler',-799,9],
+ [12,'Forsikring','Indbo',-650,10],
+ [10,'Husleje','Lejeindtægt',5200,6],
+ [1,'Bolig','Husleje',-5000,1],
+ [18,'Café Berlin','Restaurant',-78.62,7],
+ [-345,'Netto','Dagligvarer',-142,7],
+ [-364,'Ørsted','El',-498,1]
+].map(([day,name,category,value,account],id)=>({id,day,name,category,value,account}));
+// The text as a bank sends it, before any tidying. Synthetic.
+const bankText=tx=>tx.name==='Føtex'?'DANKORT-KØB FØTEX FOOD FREDERIKSBERG CENTRET KØBENHAVN '+(4410+tx.id):
+ (tx.value<0?'DANKORT-KØB ':'OVERFØRSEL ')+tx.name.toUpperCase()+' '+(1234+tx.id*37);
+// Synthetic numbers: registration number 0000 belongs to no bank.
+const numbers=['','0000 1000247301','0000 1000583914','0000 2000419276','0000 2000637485','0000 2000852019',
+ '0000 3000174628','0000 1000736452','0000 1000918273','0000 1000364519','0000 1000451827','0000 4000726150'];
+const signed=value=>(value>0?'+':value<0?'−':'')+format(Math.abs(value));
+const amountText=value=>(value<0?'−':'')+format(Math.abs(value));
+const unit=receipt=>(receipt.currency||'DKK')==='DKK'?'kr.':receipt.currency;
+const money=(receipt,value)=>amountText(value)+' '+unit(receipt);
+const format=value=>value.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const query=document.querySelector('#query'), flow=document.querySelector('#flow');
+const entries=document.querySelector('#entries');
+let selected=0, page=1, shownView=0;
+const demo={bank:'',reading:'',result:'',drive:'',pages:false,imported:new Set()};
+const bankName='Demobank';
+const list=document.querySelector('#accounts'), back=document.querySelector('#back');
+const groups=[
+ ['Nemkonto',[2]],
+ ['Hverdagsforbrug',[1,6,7,8,9,10]],
+ ['Opsparing',[3,4,5]],
+ ['Lån',[11]]
+];
+const bankNames=[...accounts], defaultName='Konti';
+const escapeHtml=text=>text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const orderKey='alfred.accountOrder.v2';
+const notice=document.querySelector('#notice');
+let drag=null;
+function readOrder(){
+ let saved;
+ try{
+  saved=JSON.parse(localStorage.getItem(orderKey));
+  if(!saved){
+   const old=JSON.parse(localStorage.getItem('alfred.accountOrder.v1'));
+   if(Array.isArray(old))saved=[[2],Array.isArray(old[0])?old[0].filter(id=>id!==2):[],old[1],old[2]];
+  }
+ }catch{}
+ return groups.map(([,ids],i)=>{
+  const row=saved?.[i];
+  return Array.isArray(row)&&row.length===ids.length&&new Set(row).size===ids.length&&row.every(id=>ids.includes(id)) ? row : [...ids];
+ });
+}
+let layout=[...readOrder().map((ids,i)=>({name:groups[i][0],ids,origin:i})),{name:defaultName,ids:[],fallback:true}];
+function drawAccounts(){
+ list.replaceChildren();
+ for(const {name:label,ids} of layout){
+ if(!ids.length)continue;
+ const heading=document.createElement('h2');
+ heading.id='group-'+ids[0];
+ heading.textContent=label;
+ const group=document.createElement('div');
+ group.className='account-group';
+ group.setAttribute('role','group');
+ group.setAttribute('aria-labelledby',heading.id);
+ list.append(heading,group);
+ for(const id of ids){
+  const i=id-1, name=accounts[id];
+  const button=document.createElement('button');
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg><i class="account-name">'+escapeHtml(name)+'<small>'+numbers[id]+'</small></i><span>'+format(balances[i])+' kr.</span>';
+  button.onclick=()=>openAccount(i+1);
+  group.append(button);
+ }
+}
+}
+const editor=document.querySelector('#group-editor'), groupButton=document.querySelector('#group-button');
+const cancelGroups=document.querySelector('#cancel-groups'), saveGroups=document.querySelector('#save-groups');
+let draft=null;
+const make=(tag,properties={},...children)=>{
+ const element=Object.assign(document.createElement(tag),properties);
+ element.append(...children);
+ return element;
+};
+const shownName=group=>group.name.trim()||(group.fallback?defaultName:'Ny gruppe');
+// Reordering works on the draft, so Gem and Annuller cover the order too.
+function reorder(items,from,to){
+ if(from===to||from<0||to<0||from>=items.length||to>=items.length)return false;
+ items.splice(to,0,...items.splice(from,1));
+ return true;
+}
+function focusHandle(selector){
+ const handle=editor.querySelector(selector);
+ handle.focus({preventScroll:true});
+ handle.scrollIntoView({block:'nearest'});
+}
+function move(section,from,to){
+ const group=draft.layout[section], id=group.ids[from];
+ if(!reorder(group.ids,from,to))return;
+ notice.textContent=(draft.names[id].trim()||bankNames[id])+' er nu nr. '+(to+1)+' af '+group.ids.length+' i '+shownName(group)+'.';
+ drawEditor();
+ focusHandle('.edit-row[data-id="'+id+'"] .handle');
+}
+function moveGroup(from,to){
+ const group=draft.layout[from];
+ if(!reorder(draft.layout,from,to))return;
+ notice.textContent='Gruppen '+shownName(group)+' er nu nr. '+(to+1)+' af '+draft.layout.length+'.';
+ drawEditor();
+ focusHandle('.edit-group:nth-child('+(to+1)+') .group-head .handle');
+}
+// One handle for accounts and groups: arrow keys, or drag it onto a sibling.
+function moveHandle(item,selector,label,moveBy,moveTo){
+ const handle=make('button',{type:'button',className:'handle',textContent:'⠿'});
+ handle.setAttribute('aria-label',label);
+ handle.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
+ handle.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key)||drag)return;
+  e.preventDefault();
+  moveBy(e.key==='ArrowDown'?1:-1);
+ };
+ function destination(e){
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(selector);
+  return target?.parentElement===item.parentElement?target:null;
+ }
+ handle.onpointerdown=e=>{
+  if(e.button!==0||drag)return;
+  handle.setPointerCapture(e.pointerId);
+  drag=e.pointerId;
+ };
+ handle.onpointermove=e=>{
+  if(drag!==e.pointerId)return;
+  // Scroll at the edges, so a long list can be dragged through.
+  if(e.clientY<60)window.scrollBy(0,-20);
+  else if(e.clientY>innerHeight-60)window.scrollBy(0,20);
+  editor.querySelector('.target')?.classList.remove('target');
+  destination(e)?.classList.add('target');
+ };
+ function cancel(e){
+  if(drag!==e.pointerId)return;
+  editor.querySelector('.target')?.classList.remove('target');
+  drag=null;
+ }
+ handle.onpointercancel=handle.onlostpointercapture=cancel;
+ handle.onpointerup=e=>{
+  if(drag!==e.pointerId)return;
+  const target=destination(e);
+  cancel(e);
+  if(target)moveTo([...item.parentElement.children].filter(child=>child.matches(selector)).indexOf(target));
+ };
+ return handle;
+}
+function setGrouping(active){
+ drag=null;
+ draft=active?{layout:layout.map(group=>({...group,ids:[...group.ids]})),names:[...accounts]}:null;
+ editor.hidden=!active;
+ list.hidden=active;
+ groupButton.hidden=active;
+ cancelGroups.hidden=saveGroups.hidden=!active;
+ notice.textContent=active?'Træk i håndtaget, eller brug pilene til at flytte en gruppe eller en konto i gruppen. Ændringerne gemmes først, når du vælger Gem.':'';
+ drawEditor();
+}
+function drawEditor(){
+ editor.replaceChildren();
+ if(!draft)return;
+ const groupList=make('div');
+ editor.append(groupList);
+ for(const [section,group] of draft.layout.entries()){
+  const name=make('input',{value:group.name,maxLength:60,placeholder:group.fallback?defaultName:'Navn på gruppen',className:'group-name'});
+  name.oninput=()=>{
+   group.name=name.value;
+   for(const option of editor.querySelectorAll('option[value="'+section+'"]'))option.textContent=shownName(group);
+   head.querySelector('.handle')?.setAttribute('aria-label',handleLabel());
+   head.querySelector('[aria-label^="Slet"]')?.setAttribute('aria-label','Slet gruppen '+shownName(group));
+   for(const button of head.querySelectorAll('[data-step]'))button.setAttribute('aria-label',stepLabel(Number(button.dataset.step)));
+  };
+  const handleLabel=()=>'Flyt gruppen '+shownName(group)+' med pil op eller ned';
+  const stepLabel=step=>'Flyt gruppen '+shownName(group)+(step<0?' op':' ned');
+  const controls=make('div',{className:'group-controls'});
+  for(const step of [-1,1]){
+   const button=make('button',{type:'button',textContent:step<0?'↑':'↓',disabled:!draft.layout[section+step]});
+   button.dataset.step=step;
+   button.setAttribute('aria-label',stepLabel(step));
+   button.onclick=()=>{
+    moveGroup(section,section+step);
+    const moved=editor.querySelectorAll('.edit-group')[section+step];
+    (moved.querySelector('[data-step="'+step+'"]:enabled')||moved.querySelector('[data-step]:enabled')).focus();
+   };
+   controls.append(button);
+  }
+  const head=make('div',{className:'group-head'},make('label',{},'Gruppenavn',name));
+  head.append(controls);
+  if(group.fallback)controls.append(make('small',{},'Standardgruppe'));
+  else{
+   const remove=make('button',{type:'button',textContent:'Slet gruppe'});
+   remove.setAttribute('aria-label','Slet gruppen '+shownName(group));
+   remove.onclick=()=>{
+    const fallback=draft.layout.find(other=>other.fallback);
+    fallback.ids.push(...group.ids);
+    draft.layout.splice(section,1);
+    notice.textContent=shownName(group)+' er slettet.'+(group.ids.length?' Kontiene er flyttet til '+shownName(fallback)+'.':'');
+    drawEditor();
+    editor.querySelectorAll('.group-name')[Math.min(section,draft.layout.length-1)].focus();
+   };
+   controls.append(remove);
+  }
+  const box=make('div',{className:'account-group'});
+  for(const [pos,id] of group.ids.entries()){
+   const account=make('input',{value:draft.names[id],maxLength:60,placeholder:bankNames[id]});
+   account.setAttribute('aria-label','Navn på '+bankNames[id]);
+   account.oninput=()=>draft.names[id]=account.value;
+   const choice=make('select',{},...draft.layout.map((other,i)=>make('option',{value:String(i),textContent:shownName(other),selected:i===section})));
+   choice.setAttribute('aria-label','Gruppe for '+bankNames[id]);
+   choice.dataset.id=id;
+   choice.onchange=()=>{
+    const target=draft.layout[Number(choice.value)];
+    group.ids.splice(group.ids.indexOf(id),1);
+    target.ids.push(id);
+    notice.textContent=(draft.names[id].trim()||bankNames[id])+' er flyttet til '+shownName(target)+'.';
+    drawEditor();
+    editor.querySelector('select[data-id="'+id+'"]').focus();
+   };
+   const row=make('div',{className:'edit-row'},account,choice,make('output',{textContent:format(balances[id-1])+' kr.'}),
+    make('small',{},'Bankens navn: '+bankNames[id]+' · Kontonr. '+numbers[id]));
+   row.dataset.id=id;
+   if(group.ids.length>1)row.prepend(moveHandle(row,'.edit-row','Flyt '+bankNames[id]+' med pil op eller ned',
+    step=>move(section,pos,pos+step),to=>move(section,pos,to)));
+   box.append(row);
+  }
+  if(!group.ids.length)box.append(make('small',{className:'edit-empty'},'Ingen konti i gruppen.'));
+  const block=make('div',{className:'edit-group'},head,box);
+  if(draft.layout.length>1)head.prepend(moveHandle(block,'.edit-group',handleLabel(),
+   step=>moveGroup(section,section+step),to=>moveGroup(section,to)));
+  groupList.append(block);
+ }
+ const add=make('button',{type:'button',id:'add-group',textContent:'+ Tilføj gruppe'});
+ add.onclick=()=>{
+  draft.layout.push({name:'',ids:[]});
+  drawEditor();
+  const names=editor.querySelectorAll('.group-name');
+  names[names.length-1].focus();
+ };
+ editor.append(add);
+}
+function closeGrouping(message){
+ setGrouping(false);
+ notice.textContent=message;
+ groupButton.focus();
+}
+groupButton.onclick=()=>{
+ setGrouping(true);
+ editor.querySelector('input').focus();
+};
+cancelGroups.onclick=()=>closeGrouping('');
+editor.onsubmit=e=>{
+ e.preventDefault();
+ const names=draft.layout.map(group=>group.name.trim()||(group.fallback?defaultName:''));
+ const lower=names.map(name=>name.toLocaleLowerCase('da-DK'));
+ const bad=names.findIndex((name,i)=>!name||lower.indexOf(lower[i])!==i);
+ if(bad>=0){
+  notice.textContent=names[bad]?'To grupper kan ikke begge hedde '+names[bad]+'.':'Giv gruppen et navn, eller slet den.';
+  editor.querySelectorAll('.group-name')[bad].focus();
+  return;
+ }
+ layout=draft.layout.map((group,i)=>({...group,name:names[i]}));
+ draft.names.forEach((name,id)=>{if(id)accounts[id]=name.trim()||bankNames[id]});
+ drawAccounts();
+ let message='';
+ // The saved order is read back per original group, wherever that group stands now.
+ const saved=groups.map((_,i)=>layout.find(group=>group.origin===i)?.ids);
+ try{localStorage.setItem(orderKey,JSON.stringify(saved))}
+ catch{message='Rækkefølgen kan kun gemmes i denne visning.'}
+ closeGrouping(message);
+ if(!message)announce('Gemt');
+};
+back.onclick=()=>openAccount(0);
+function openAccount(index){
+ selected=index;
+ document.querySelector('#tools').hidden=!!index;
+ if(!index){setGrouping(false);drawAccounts()}
+ list.hidden=!!index;
+ back.hidden=!index;
+ document.querySelector('#sync').hidden=!!index;
+ document.querySelectorAll('.ledger,#list-box').forEach(box=>box.hidden=!index);
+ const total=document.querySelector('#total');
+ total.hidden=!index;
+ total.innerHTML=index?'<div>'+escapeHtml(accounts[index])+'<small class="number">'+numbers[index]+'</small></div><strong>kr. '+format(balances[index-1])+'</strong>':'';
+ document.querySelector('h1').textContent='Konti';
+ clearFilters();
+ postingFilters.open(false);
+ page=1;
+ if(index)renderTransactions();
+ bankView();
+ window.scrollTo(0,0);
+}
+const [fromDate,toDate,minimum,maximum]=document.querySelectorAll('.ranges input');
+const errors=document.querySelector('#errors');
+// A search box that starts collapsed and, collapsed, still says what narrows the list.
+function filterBox(prefix,body,[term,flow,from,to,minimum,maximum],ticks=[]){
+ const toggle=document.querySelector('#'+prefix+'-toggle'), summary=document.querySelector('#'+prefix+'-summary');
+ const box={
+  isOpen:()=>toggle.getAttribute('aria-expanded')==='true',
+  open(open){
+   toggle.setAttribute('aria-expanded',String(open));
+   document.querySelector(body).hidden=!open;
+   box.summarise();
+  },
+  summarise(){
+   const active=[
+    term.value.trim()&&'”'+term.value.trim()+'”',
+    flow?.value&&flow.selectedOptions[0].textContent,
+    from.value.trim()&&'fra '+from.value.trim(),
+    to.value.trim()&&'til '+to.value.trim(),
+    minimum.value.trim()&&'min. '+minimum.value.trim()+' kr.',
+    maximum.value.trim()&&'maks. '+maximum.value.trim()+' kr.',
+    ...ticks.map(tick=>tick.checked&&tick.parentElement.textContent.trim())
+   ].filter(Boolean);
+   summary.hidden=!active.length||box.isOpen();
+   summary.textContent=active.length?'Filtre aktive: '+active.join(' · '):'';
+  }
+ };
+ toggle.onclick=()=>box.open(!box.isOpen());
+ return box;
+}
+const postingTicks=[...document.querySelectorAll('#filter-box .ticks input')];
+const postingFilters=filterBox('filter','#filter-body',[query,flow,...document.querySelectorAll('#filter-box .ranges input')],postingTicks);
+function clearFilters(){
+ for(const control of [query,flow,fromDate,toDate,minimum,maximum])control.value='';
+ for(const tick of postingTicks)tick.checked=false;
+ errors.textContent=entries.textContent='';
+ postingFilters.summarise();
+}
+function amountBound(field,fallback){
+ const raw=field.value.trim();
+ if(!raw)return fallback;
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw))return NaN;
+ const value=Number(raw.replaceAll('.','').replace(',','.'));
+ return Number.isFinite(value)?value:NaN;
+}
+function dateBound(field,fallback){
+ const raw=field.value.trim();
+ if(!raw)return fallback;
+ const parts=raw.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+ if(!parts)return NaN;
+ const [,day,month,year]=parts.map(Number);
+ const date=new Date(Date.UTC(year,month-1,day));
+ return date.getUTCDate()===day&&date.getUTCMonth()===month-1&&date.getUTCFullYear()===year?date.getTime():NaN;
+}
+function readRange([fromDate,toDate,minimum,maximum],errors){
+ const min=amountBound(minimum,0), max=amountBound(maximum,Infinity);
+ const start=dateBound(fromDate,-Infinity), end=dateBound(toDate,Infinity);
+ errors.textContent=Number.isNaN(start)||Number.isNaN(end)?'Angiv en gyldig dato, fx 19-12-2026.':
+  start>end?'Fra-datoen må ikke ligge efter til-datoen.':
+  Number.isNaN(min)||Number.isNaN(max)?'Brug beløb uden fortegn, fx 1.250,50.':
+  min>max?'Minimumsbeløbet må ikke overstige maksimumsbeløbet.':'';
+ return {min,max,start,end};
+}
+function renderTransactions(){
+ postingFilters.summarise();
+ const {min,max,start,end}=readRange([fromDate,toDate,minimum,maximum],errors);
+ if(errors.textContent){entries.textContent='';return}
+ const term=query.value.trim().toLowerCase();
+ const [without,having]=postingTicks.map(tick=>tick.checked);
+ const shown=transactions.filter(({id,day,name,category,value,account})=>
+  !(without&&receiptFor({id}))&&!(having&&!receiptFor({id}))&&
+  (!fromDate.value||Date.UTC(2026,11,day)>=start)&&(!toDate.value||Date.UTC(2026,11,day)<=end)&&
+  Math.abs(value)>=min&&Math.abs(value)<=max&&
+  selected===account&&(!flow.value||Math.sign(value)===Number(flow.value))&&
+  (name+' '+category).toLowerCase().includes(term)
+ );
+ const pager=document.querySelector('#pager');
+ pager.hidden=true;
+ if(!shown.length){entries.replaceChildren(make('div',{className:'ledger listbox'},make('p',{textContent:'Ingen matchende posteringer. Prøv en anden konto eller et andet filter.'})));return}
+ const sections=[];
+ let rows, last;
+ const size=demo.pages?5:50, pages=Math.ceil(shown.length/size);
+ page=Math.min(page,pages);
+ if(pages>1){
+  const step=(by,text)=>{const button=make('button',{type:'button',textContent:text});button.onclick=()=>{page+=by;renderTransactions();document.querySelector('#list-box').scrollIntoView()};return button};
+  pager.replaceChildren(page>1?step(-1,'← Forrige side'):make('span'),make('span',{textContent:'Side '+page+' af '+pages}),page<pages?step(1,'Næste side →'):make('span'));
+  pager.hidden=false;
+ }
+ for(const tx of [...shown].sort((a,b)=>b.day-a.day).slice((page-1)*size,page*size)){
+  const receipt=receiptFor(tx);
+  const button=make('button',{type:'button',className:receipt?'state matched':'state none',textContent:receipt?'✓ Kvittering':'+ Kvittering'});
+  button.dataset.tx=tx.id;
+  button.setAttribute('aria-label',(receipt?'Matchet med kvittering '+receipt.file+': ':'Tilknyt kvittering til ')+txText(tx));
+  button.onclick=()=>openMatch(tx);
+  if(tx.day!==last){
+   last=tx.day;
+   rows=make('ul');
+   sections.push(make('div',{className:'day'},make('h2',{textContent:sectionTitle(tx.day)}),make('div',{className:'ledger listbox'},rows)));
+  }
+  // The colour changes at every second line and starts over under each date.
+  const cell=make('span',{className:'status'},button);
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),cell,
+   make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
+ }
+ for(const section of sections){
+  const lines=section.querySelectorAll('li');
+  if(lines.length===1)lines[0].classList.remove('band');
+ }
+ entries.replaceChildren(...sections);
+}
+// The year is named only outside the current one.
+const weekday=day=>['søn','man','tirs','ons','tors','fre','lør'][dayDate(day).getUTCDay()];
+const weekdayDate=day=>weekday(day)+' '+shortDate(day);
+const sectionTitle=day=>weekdayDate(day).replace(/^./,letter=>letter.toUpperCase());
+for(const field of [query,fromDate,toDate,minimum,maximum])field.oninput=()=>{page=1;renderTransactions()};
+flow.onchange=()=>{page=1;renderTransactions()};
+// Together the two would show nothing, so ticking one clears the other.
+for(const tick of postingTicks)tick.onchange=()=>{
+ for(const other of postingTicks)if(other!==tick)other.checked=false;
+ page=1;
+ renderTransactions();
+};
+document.querySelector('#reset').onclick=()=>{clearFilters();renderTransactions()};
+// The illustration and sample results share handwritten demo values.
+const receipts=[
+ ['IMG_0421.jpg',19,'Netto','Afventer',[['Kaffe',48],['Bananer',12],['Havregryn',15]],'#fbeaa7'],
+ ['IMG_0416.jpg',18,'Føtex','Aflæst',[['Rugbrød',24.50],['Letmælk',14.95],['Æbler',22],['Smør',25]],'#cbdff6'],
+ ['IMG_0412.png',17,'Matas','Tjek beløb',[['Håndsæbe',39.95],['Shampoo',79.95]],'#e6d9f8'],
+ ['IMG_0408.jpg',16,'REMA 1000','Aflæst',[['Kylling',49],['Ris',19.95],['Peberfrugt',14],['Yoghurt',22.50]],'#cce7e5'],
+ ['IMG_0399.jpg',14,'Bageren','Aflæst',[['Surdejsbrød',42],['Kanelsnegl',19]],'#f4dcc7'],
+ ['BOLIG_31.jpg',18,'IKEA','Aflæst',[['Pude',89],['Tæppe',199]],'#cbdff6','home'],
+ ['BOLIG_29.jpg',15,'JYSK','Aflæst',[['Lagen',129.50]],'#e6d9f8','home'],
+ ['REJSE_22.png',13,'DSB','Aflæst',[['Billet',245],['Plads',30]],'#cce7e5','trip'],
+ ['IMG_0405.jpg',16,'Magasin','Aflæst',[['Retur: skjorte',-295]],'#f4dcc7'],
+ ['IMG_0401.jpg',15,'Bageren','Aflæst',[['Surdejsbrød',42],['Kanelsnegl',19]],'#fbeaa7'],
+ ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]],
+ ['IMG_0440.jpg',17,'Café Berlin','Aflæst',[['Kaffee',4.50],['Kuchen',6]],'#f4dcc7']
+];
+const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
+const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
+const receiptFilters=document.querySelector('#receipt-filters');
+const receiptFields=[...receiptFilters.querySelectorAll('.ranges input')];
+const receiptTerm=document.querySelector('#receipt-term'), receiptError=document.querySelector('#receipt-error');
+const receiptRows=[];
+function restoreFolder(){
+ try{
+  const saved=localStorage.getItem(folderKey);
+  if([...folder.options].some(option=>option.value===saved))folder.value=saved;
+ }catch{}
+}
+restoreFolder();
+folder.onchange=()=>{
+ const status=document.querySelector('#folder-status');
+ try{localStorage.setItem(folderKey,folder.value);status.textContent='Mappevalget er gemt i denne browser.'}
+ catch{status.textContent='Mappevalget gælder kun, indtil siden genindlæses.'}
+};
+const receiptTicks=[...receiptFilters.querySelectorAll('.ticks input')];
+const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,null,...receiptFields],receiptTicks);
+function resetReceipts(){
+ for(const field of [receiptTerm,...receiptFields])field.value='';
+ for(const tick of receiptTicks)tick.checked=false;
+ filterReceipts();
+}
+// Rows of one date share a colour, which changes at every new date among the rows shown.
+function band(){
+ let previous, colored=false;
+ for(const row of receiptList.querySelectorAll('tbody tr:not([hidden])')){
+  if(row.dataset.day!==previous){colored=!colored;previous=row.dataset.day}
+  row.classList.toggle('band',colored);
+ }
+}
+function filterReceipts(){
+ receiptBox.summarise();
+ const term=receiptTerm.value.trim().toLowerCase();
+ const {min,max,start,end}=readRange(receiptFields,receiptError);
+ const byAmount=receiptFields.slice(2).some(input=>input.value.trim());
+ const byDate=receiptFields.slice(0,2).some(input=>input.value.trim());
+ const [unmatched,unprocessed]=receiptTicks.map(tick=>tick.checked);
+ let count=0;
+ for(const {row,text,date,amount} of receiptRows){
+  // Processed means the green status; every other status is not.
+  const receipt=receipts.find(item=>item.row===row);
+  row.hidden=!!receiptError.textContent||!text.includes(term)||
+   (unmatched&&receipt.tx!=null)||(unprocessed&&processing(receipt)[0]==='done')||
+   (byDate&&!(date>=start&&date<=end))||(byAmount&&!(Math.abs(amount)>=min&&Math.abs(amount)<=max));
+  if(!row.hidden)count++;
+ }
+ band();
+ receiptList.hidden=!count;
+ document.querySelector('#receipt-result').textContent=receiptError.textContent?'':count?
+  count+(count===1?' kvittering':' kvitteringer'):'Ingen matchende kvitteringer.';
+}
+receiptFilters.oninput=filterReceipts;
+document.querySelector('#receipt-reset').onclick=resetReceipts;
+const receiptTabs=[...document.querySelectorAll('#receipt-tabs button')];
+function selectReceiptTab(index){
+ receiptTabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',String(index===i));
+  tab.tabIndex=index===i?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=index!==i;
+ });
+}
+receiptTabs.forEach((tab,i)=>{
+ tab.onclick=()=>selectReceiptTab(i);
+ tab.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  const next=e.key==='Home'?0:e.key==='End'?1:1-i;
+  selectReceiptTab(next);
+  receiptTabs[next].focus();
+ };
+});
+function showReceipts(){
+ tables.hidden=false;
+ renderInbox();
+ selectReceiptTab(0);
+ receiptFilters.hidden=false;
+ receiptView.hidden=true;
+ filterReceipts();
+}
+const dayName=day=>{
+ if(day==null)return 'Uden dato';
+ const text=new Date(Date.UTC(2026,11,day)).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+ return text[0].toUpperCase()+text.slice(1);
+};
+// One section per purchase date, newest first; receipts without a date come last.
+function dateSection(container,day){
+ const key=day??0;
+ let section=[...container.children].find(child=>Number(child.dataset.day)===key);
+ if(!section){
+  section=make('section',{className:'date-group'},make('h2',{textContent:dayName(day)}),make('ul',{className:'cards'}));
+  section.dataset.day=key;
+   container.insertBefore(section,[...container.children].find(child=>Number(child.dataset.day)<key)||null);
+ }
+ return section.querySelector('ul');
+}
+const txText=tx=>tx.name+' '+shortDate(tx.day)+' '+signed(tx.value)+' kr.';
+const txAccount=tx=>accounts[tx.account]+' · '+numbers[tx.account];
+const receiptFor=tx=>receipts.find(receipt=>receipt.tx===tx.id);
+const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
+// A purchase is a withdrawal of exactly the total; money back is a deposit. Booked on the purchase day or up to 7 days after.
+const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
+const foreign=receipt=>(receipt.currency||'DKK')!=='DKK';
+const choosable=(receipt,tx)=>foreign(receipt)?receipt.total!=null&&receipt.day!=null&&Math.sign(tx.value)===-Math.sign(receipt.total)&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7:fits(receipt,tx);
+// One transaction has exactly one receipt and one receipt has one transaction.
+function link(receipt,tx){
+ const other=receiptFor(tx);
+ if(other)other.tx=null;
+ receipt.tx=tx.id;
+ for(const item of [other,receipt])if(item)drawCard(item);
+}
+function unlink(receipt){receipt.tx=null;drawCard(receipt)}
+// Both match popups list their candidates in this table. A row is chosen as a whole.
+function chooseTable(heads,items){
+ const body=make('tbody');
+ for(const {date,label,what,note,account,amount,amountClass='',current,pick} of items){
+  const button=make('button',{type:'button',textContent:date});
+  button.setAttribute('aria-label',(current?'Valgt: ':'Vælg ')+label);
+  if(!current)button.dataset.op='';
+  button.onclick=pick;
+  const text=make('td',{className:'what',textContent:what}), cells=[make('td',{className:'date'},button),text];
+  if(note)text.append(make('small',{textContent:note}));
+  if(account!==undefined)cells.push(make('td',{className:'account',textContent:account}));
+  if(current)cells.at(-1).append(make('small',{textContent:'✓ Valgt'}));
+  const row=make('tr',{className:current?'current':''},...cells,make('td',{className:('amount '+amountClass).trim(),textContent:amount}));
+  if(current)row.setAttribute('aria-current','true');
+  row.onclick=e=>{if(!e.target.closest('button'))button.click()};
+  body.append(row);
+ }
+ return make('table',{className:'choose'},make('thead',{},make('tr',{},...heads.map(head=>
+  make('th',{scope:'col',textContent:head,className:head.startsWith('Beløb')?'amount':''})))),body);
+}
+const matchDialog=document.querySelector('#match-dialog');
+function openMatch(tx){
+ // The row may have left a filtered list by the time the popup closes.
+ matchDialog.returnFocus=()=>entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle');
+ const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
+ close.onclick=()=>matchDialog.close();
+ matchDialog.replaceChildren(
+  make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Kvittering til posteringen'}),close));
+ const receipt=receiptFor(tx);
+ const receiptRow=(item,current,pick)=>{
+  const name=item.store||'Ukendt butik', date=item.day==null?'Uden dato':weekdayDate(item.day);
+  const amount=item.total==null?'—':foreign(item)?money(item,item.total):amountText(item.total);
+  return {date,what:name,amount,current,pick,label:date+', '+name+', '+(item.total==null?'':money(item,item.total))+', '+item.file};
+ };
+ const heads=['Dato','Butik','Beløb'];
+ if(receipt){
+  matchDialog.append(chooseTable(heads,[receiptRow(receipt,true,()=>matchDialog.close())]));
+  const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
+  remove.dataset.op='';
+  remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
+  matchDialog.append(make('p',{},remove));
+ }else{
+  const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
+  if(candidates.length)matchDialog.append(chooseTable(heads,candidates.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')}))));
+  else matchDialog.append(make('p',{textContent:'Ingen ledige kvitteringer passer.'}));
+ }
+ if(!matchDialog.open)matchDialog.showModal();
+ else close.focus();
+}
+matchDialog.onclose=()=>matchDialog.returnFocus?.()?.focus();
+function showDetail(backLabel,goBack,...content){
+ tables.hidden=true;
+ receiptView.hidden=false;
+ const back=make('button',{type:'button',id:'receipt-back',textContent:backLabel});
+ back.onclick=()=>leave(goBack);
+ receiptView.replaceChildren(back,...content);
+ window.scrollTo(0,0);
+ back.focus({preventScroll:true});
+}
+// Comments, lines and the match of the open receipt are drafts until Gem saves them all.
+let drafts=[];
+const unsaved=()=>drafts.some(draft=>draft.changed());
+// Nothing is saved while any draft is invalid; that draft shows why.
+function saveDrafts(){
+ if(drafts.some(draft=>draft.valid&&!draft.valid()))return false;
+ drafts.forEach(draft=>draft.save());
+ return true;
+}
+// Read aloud only: the screen already shows the result.
+function announce(text){
+ const note=document.createElement('span');
+ note.className='busy-note';
+ note.setAttribute('role','status');
+ (document.querySelector('dialog[open]')||document.body).append(note);
+ setTimeout(()=>note.textContent=text,50);
+ setTimeout(()=>note.remove(),3000);
+}
+function draftField(input,saved,store){
+ input.value=saved();
+ drafts.push({changed:()=>input.value.trim()!==saved(),save:()=>{input.value=input.value.trim();store(input.value)}});
+ return input;
+}
+function commentField(receipt){
+ const area=make('textarea',{placeholder:'Fx: Jeg handlede ind til gæster på lørdag'});
+ draftField(area,()=>receipt.comment,text=>receipt.comment=text);
+ return make('label',{},'Kommentar til kvitteringen',area);
+}
+function saveRow(saved){
+ const button=make('button',{type:'button',className:'save',textContent:'Gem'});
+ button.dataset.op='';
+ button.onclick=()=>{if(saveDrafts()){saved();announce('Gemt')}};
+ return make('div',{className:'save-row'},button);
+}
+// Every way out of a receipt asks before typed comments are lost.
+const unsavedDialog=document.querySelector('#unsaved');
+function leave(go){
+ const done=()=>{drafts=[];go()};
+ if(!unsaved()){done();return}
+ const [stay,discard,save]=unsavedDialog.querySelectorAll('button');
+ stay.onclick=()=>unsavedDialog.close();
+ discard.onclick=()=>{unsavedDialog.close();done()};
+ save.onclick=()=>{const saved=saveDrafts();unsavedDialog.close();if(saved)done()};
+ unsavedDialog.showModal();
+}
+window.addEventListener('beforeunload',e=>{if(unsaved())e.preventDefault()});
+// Danish amounts, negative allowed: 1.250,50 or -10.
+function parseAmount(raw){
+ const text=raw.trim().replace('−','-');
+ return /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(text)?Number(text.replaceAll('.','').replace(',','.')):NaN;
+}
+const adds=(items,total)=>Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
+// A date as dd-MM-yyyy; returns the receipt's day number, or NaN.
+function parseDay(raw){
+ const parts=raw.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+ if(!parts)return NaN;
+ const [,day,month,year]=parts.map(Number), date=new Date(Date.UTC(year,month-1,day));
+ return date.getUTCDate()===day&&date.getUTCMonth()===month-1&&year>=1900?(date-Date.UTC(2026,11,1))/86400000+1:NaN;
+}
+// Store, date and total as read, correctable. A field may be emptied.
+function valueFields(receipt){
+ const field=(label,value,mode)=>{
+  const input=make('input',{value,inputMode:mode});
+  return {input,label:make('label',{},label,input)};
+ };
+ const shown=()=>[receipt.shownStore,receipt.shownDay==null?'':fullDate(receipt.shownDay),receipt.printed==null?'':format(receipt.printed),receipt.currency??'DKK'];
+ const [store,date,total,currency]=shown();
+ const fields=[field('Butik',store,'text'),field('Dato',date,'text'),field('Total',total,'text'),field('Valuta',currency,'text')];
+ fields[3].input.maxLength=3;
+ fields[1].input.placeholder='dd-mm-åååå';
+ const error=make('p',{className:'line-error'});
+ error.setAttribute('role','alert');
+ const values=()=>fields.map(f=>f.input.value.trim());
+ const bad=()=>{const [,d,t,c]=values();return [false,!!d&&Number.isNaN(parseDay(d)),!!t&&Number.isNaN(parseAmount(t)),!!c&&!/^[a-z]{3}$/i.test(c)]};
+ const normal=([s,d,t,c])=>JSON.stringify([s,d,t&&!Number.isNaN(parseAmount(t))?format(parseAmount(t)):t,c.toUpperCase()]);
+ const box=make('div',{},make('div',{className:'values'},...fields.map(f=>f.label)),error);
+ box.addEventListener('input',()=>{error.textContent='';fields.forEach(f=>f.input.removeAttribute('aria-invalid'))});
+ return {box,total:fields[2].input,draft:{
+  changed:()=>normal(values())!==normal(shown()),
+  valid:()=>{
+   const wrong=bad();
+   fields.forEach((f,i)=>wrong[i]&&f.input.setAttribute('aria-invalid','true'));
+   error.textContent=[wrong[1]&&'Skriv datoen som dd-mm-åååå, fx 17-12-2026.',wrong[2]&&'Skriv totalen som et beløb, fx 119,90 eller -10,00.',wrong[3]&&'Skriv valutaen som tre bogstaver, fx DKK eller EUR.'].filter(Boolean).join(' ');
+   fields[wrong.indexOf(true)]?.input.focus();
+   return !wrong.includes(true);
+  },
+  save:()=>{
+   if(normal(values())===normal(shown()))return;
+   const [store,date,total,currency]=values(), printed=total?parseAmount(total):null;
+   receipt.currency=currency.toUpperCase();
+   // A total the owner typed counts, also when the lines do not add up to it.
+   if(printed!==receipt.printed)receipt.printed=receipt.total=receipt.shownTotal=printed;
+   receipt.store=receipt.shownStore=store;
+   receipt.day=receipt.shownDay=date?parseDay(date):null;
+  }
+ }};
+}
+// After the values and lines are saved: status, list row, order and filters follow them.
+function settleDraft(receipt){
+ const state=()=>JSON.stringify([receipt.shownStore,receipt.shownDay,receipt.printed,receipt.items,receipt.currency]);
+ const before=state();
+ return {changed:()=>false,save:()=>{
+  if(state()===before)return;
+  const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
+  receipt.status=balanced?'Aflæst':'Tjek beløb';
+  if(balanced)receipt.total=receipt.shownTotal=receipt.printed;
+  drawCard(receipt);
+  place(receipt);
+  Object.assign(receiptRows.find(entry=>entry.row===receipt.row),{text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),
+   date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
+ }};
+}
+// Every column of every line can be corrected, and lines added and removed. Gem saves them.
+function lineTable(receipt,totalField){
+ let rows=[];
+ const body=make('tbody'), sum=make('td',{className:'amount'});
+ const error=make('p',{className:'line-error'});
+ error.setAttribute('role','alert');
+ const values=row=>[row.name.value.trim(),row.note.value.trim(),row.amount.value.trim()];
+ const filled=()=>rows.filter(row=>values(row).some(Boolean));
+ const shape=list=>JSON.stringify(list.map(([name,note,amount])=>[name,note,Number.isNaN(parseAmount(amount))?amount:format(parseAmount(amount))]));
+ const saved=()=>shape(receipt.items.map(([name,amount],i)=>[name,receipt.notes[i]||'',format(amount)]));
+ const total=()=>{
+  const value=rows.reduce((all,row)=>all+(parseAmount(row.amount.value)||0),0);
+  sum.replaceChildren(format(value)+' '+unit(receipt));
+  const stated=parseAmount(totalField.value);
+  if(Math.abs(value-stated)>=0.005)sum.append(make('small',{textContent:'Kvitteringen: '+format(stated)+' '+unit(receipt)}));
+ };
+ function addRow(name='',note='',amount=''){
+  const row={name:make('input',{value:name}),note:make('textarea',{rows:1,value:note,placeholder:'Kommentar'}),
+   amount:make('input',{value:amount,className:'money'})};
+  const remove=make('button',{type:'button',className:'remove',textContent:'×'});
+  const label=()=>{
+   const item=row.name.value.trim()||'ny linje';
+   row.name.setAttribute('aria-label','Vare: '+item);
+   row.note.setAttribute('aria-label','Kommentar til '+item);
+   row.amount.setAttribute('aria-label','Beløb for '+item);
+   remove.setAttribute('aria-label',remove.dataset.sure?'Fjern linjen '+item+' og dens kommentar':'Fjern linjen '+item);
+  };
+  const tr=make('tr',{},make('td',{className:'line-item'},row.name),make('td',{className:'note'},row.note),
+   make('td',{className:'amount'},row.amount),make('td',{className:'del'},remove));
+  tr.addEventListener('input',()=>{label();total();error.textContent='';tr.querySelectorAll('[aria-invalid]').forEach(field=>field.removeAttribute('aria-invalid'))});
+  // A line with a comment takes a second click.
+  remove.onclick=()=>{
+   if(row.note.value.trim()&&!remove.dataset.sure){remove.dataset.sure='1';remove.textContent='Fjern med kommentar?';label();return}
+   const at=rows.indexOf(row);
+   rows.splice(at,1);
+   tr.remove();
+   total();
+   (rows[at]?.name||add).focus();
+  };
+  remove.onblur=()=>{delete remove.dataset.sure;remove.textContent='×';label()};
+  label();
+  rows.push(row);
+  body.append(tr);
+  return row;
+ }
+ receipt.items.forEach(([name,amount],i)=>addRow(name,receipt.notes[i]||'',format(amount)));
+ total();
+ totalField.addEventListener('input',total);
+ const add=make('button',{type:'button',className:'add-line',textContent:'+ Tilføj linje'});
+ add.onclick=()=>addRow().name.focus();
+ drafts.push({
+  changed:()=>shape(filled().map(values))!==saved(),
+  valid:()=>{
+   let first=null;
+   for(const row of filled())for(const [field,bad] of [[row.name,!row.name.value.trim()],[row.amount,Number.isNaN(parseAmount(row.amount.value))]])
+    if(bad){field.setAttribute('aria-invalid','true');first??=field}
+   error.textContent=first?'Udfyld vare og beløb, fx 24,50 eller -10,00.':'';
+   first?.focus();
+   return !first;
+  },
+  save:()=>{
+   if(shape(filled().map(values))===saved())return;
+   const lines=filled().map(values);
+   receipt.items=lines.map(([name,,amount])=>[name,parseAmount(amount)]);
+   receipt.notes=Object.fromEntries(lines.flatMap(([,note],i)=>note?[[i,note]]:[]));
+  }
+ });
+ const head=make('tr',{},...['Vare','Kommentar','Beløb',''].map((text,i)=>make(text?'th':'td',{textContent:text,className:['line-item','note','amount','del'][i]})));
+ return make('div',{},make('table',{className:'lines'},make('thead',{},head),body,
+  make('tfoot',{},make('tr',{},make('td',{className:'line-item',textContent:'I alt'}),make('td',{className:'note'}),sum,make('td',{className:'del'})))),add,error);
+}
+// A receipt's day counts from 1 December 2026; other months and years fall outside 1-31.
+const dayDate=day=>new Date(Date.UTC(2026,11,day));
+const two=value=>String(value).padStart(2,'0');
+const fullDate=day=>two(dayDate(day).getUTCDate())+'-'+two(dayDate(day).getUTCMonth()+1)+'-'+dayDate(day).getUTCFullYear();
+const shortDate=day=>dayDate(day).toLocaleDateString('da-DK',{day:'numeric',month:'short',timeZone:'UTC',...(dayDate(day).getUTCFullYear()===2026?{}:{year:'numeric'})});
+// Store and purchase date head the information box.
+const receiptTitle=(store,day)=>(store||'Ukendt butik')+' '+(day==null?'uden dato':fullDate(day));
+// The match as chosen on the open receipt. Other receipts and lists see only what Gem has saved.
+function matchDraft(receipt){
+ const draft={tx:receipt.tx,
+  changed:()=>draft.tx!==receipt.tx,
+  save:()=>{
+   if(!draft.changed())return;
+   draft.tx==null?unlink(receipt):link(receipt,transactions.find(tx=>tx.id===draft.tx));
+  }};
+ drafts.push(draft);
+ return draft;
+}
+function matchArea(receipt,draft){
+ const tx=transactions.find(item=>item.id===draft.tx), pending=draft.changed();
+ const tag=make('button',{type:'button',className:'tag'+(pending?' pending':tx?' matched':'')});
+ tag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H11L21 13 13 21 3 11Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+ tag.append((tx?accounts[tx.account]:pending?'Match fjernes':'+ Match')+(pending?' · ikke gemt':''));
+ tag.setAttribute('aria-label',(tx?'Match med en postering på '+accounts[tx.account]+'. Skift eller fjern':
+  pending?'Matchet fjernes':'Tilføj match med en bankpostering')+(pending?'. Ikke gemt':''));
+ tag.setAttribute('aria-haspopup','dialog');
+ const area=make('div',{className:'tags'},tag);
+ tag.onclick=()=>openBank(receipt,draft,area);
+ if(tx&&foreign(receipt))area.append(make('span',{className:'booked',textContent:'Bogført '+signed(tx.value)+' kr.'}));
+ if(tx&&!pending){
+  const go=make('a',{href:'#',textContent:'Gå til posteringen'});
+  go.onclick=e=>{e.preventDefault();leave(()=>openTransaction(tx))};
+  area.append(go);
+ }
+ return area;
+}
+// The receipt's side chooses from a table; Gem on the page saves.
+function openBank(receipt,draft,area){
+ const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
+ close.onclick=()=>matchDialog.close();
+ let shown=area;
+ matchDialog.returnFocus=()=>shown.querySelector('button');
+ const choose=id=>{
+  draft.tx=id;
+  const next=matchArea(receipt,draft);
+  shown.replaceWith(next);
+  shown=next;
+  matchDialog.close();
+ };
+ const found=transactions.filter(item=>item.id===draft.tx||choosable(receipt,item)&&[undefined,receipt].includes(receiptFor(item)))
+  .sort((a,b)=>a.day-b.day||accounts[a.account].localeCompare(accounts[b.account],'da'));
+ matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
+ if(found.length)matchDialog.append(chooseTable(['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'],found.map(item=>{
+  const current=item.id===draft.tx, date=weekdayDate(item.day);
+  return {date,what:bankText(item),account:accounts[item.account],amount:signed(item.value),amountClass:item.value>0?'pos':'neg',current,
+   label:date+', '+bankText(item)+', '+accounts[item.account]+', '+signed(item.value)+' kr.',
+   pick:()=>current?matchDialog.close():choose(item.id)};
+ })));
+ else matchDialog.append(make('p',{textContent:receipt.total==null||receipt.day==null?
+  'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.':'Ingen ledige posteringer passer.'}));
+ if(draft.tx!=null){
+  const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
+  remove.dataset.op='';
+  remove.onclick=()=>choose(null);
+  matchDialog.append(make('p',{},remove));
+ }
+ matchDialog.showModal();
+}
+function openTransaction(tx){
+ show(2);
+ openAccount(tx.account);
+ const size=demo.pages?5:50;
+ const ordered=transactions.filter(item=>item.account===tx.account).sort((a,b)=>b.day-a.day);
+ page=Math.floor(ordered.findIndex(item=>item.id===tx.id)/size)+1;
+ renderTransactions();
+ const button=entries.querySelector('button[data-tx="'+tx.id+'"]'), row=button.closest('li');
+ button.focus({preventScroll:true});
+ row.scrollIntoView({block:'center'});
+ row.classList.add('flash');
+ setTimeout(()=>row.classList.remove('flash'),1800);
+}
+function pictureBox(file,...content){
+ return make('div',{className:'photo'},make('h2',{className:'file',textContent:file}),...content);
+}
+// A receipt without a reading result has no details yet. One that needs checking has.
+const processing=receipt=>receipt.status==='Afventer'?['wait','Ikke påbegyndt',false]:
+ receipt.status==='Behandles'?['review','Behandles',false]:
+ receipt.status==='Mislykkedes'||receipt.status==='Kan ikke aflæses'?['review',receipt.status,true]:
+ receipt.status==='Tjek beløb'?['review','Tjek beløb',true]:['done','Behandlet',true];
+const statusBadge=([kind,text])=>make('span',{className:'state '+kind,textContent:text});
+function openReceipt(receipt,backLabel,goBack){
+ // Gem redraws the page, so status, totals and tag all show what was saved.
+ const redraw=()=>{
+  const y=scrollY;
+  openReceipt(receipt,backLabel,goBack);
+  scrollTo(0,y);
+  receiptView.querySelector('.save').focus({preventScroll:true});
+ };
+ const [,,read]=processing(receipt);
+ const boxes=[receiptPictures(receipt)];
+ drafts=[];
+ if(read){
+  const draft=matchDraft(receipt);
+  const column=make('div',{},make('h2',{className:'title-line',textContent:receiptTitle(receipt.shownStore,receipt.shownDay)}),
+   );
+  const values=valueFields(receipt);
+  drafts.push(values.draft);
+  column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
+  drafts.push(settleDraft(receipt));
+  if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
+  column.append(matchArea(receipt,draft),saveRow(redraw));
+  boxes.push(column);
+ }
+ showDetail(backLabel,goBack,make('div',{className:'receipt-detail stacked'},...boxes));
+}
+// Changes to the pictures take effect at once and redraw only the pictures, so unsaved edits stay.
+// What is written on the receipt, its comments and its match are never read again because of them.
+const pictureDialog=document.querySelector('#picture-dialog');
+const actionButton=(text,label,run,className='')=>{
+ const button=make('button',{type:'button',textContent:text,className});
+ button.setAttribute('aria-label',label);
+ button.dataset.op='';
+ button.onclick=run;
+ return button;
+};
+function receiptPictures(receipt){
+ const {pictures}=receipt, many=pictures.length>1;
+ let box;
+ const redraw=(focus,said)=>{
+  const next=receiptPictures(receipt);
+  box.replaceWith(next);
+  (next.querySelector('[data-focus="'+focus+'"]')||next.querySelector('.add-picture')).focus({preventScroll:true});
+  announce(said);
+ };
+ const setPictures=list=>{
+  Object.assign(receipt,{pictures:list,images:list.length,file:list[0].name,files:list.map(shot=>shot.name).join(' '),image:list[0].src,alt:list[0].alt});
+  drawCard(receipt);
+  receiptRows.find(item=>item.row===receipt.row).text=(receipt.files+' '+receipt.shownStore).toLowerCase();
+ };
+ const shots=pictures.map((shot,i)=>{
+  const view=make('button',{type:'button',className:'picture'},picturePreview(shot));
+  view.setAttribute('aria-label','Vis '+shot.name+' stort');
+  view.onclick=()=>shot.document?openPdf(shot):openViewer(shot);
+  if(!many)return view;
+  const actions=make('div',{className:'picture-actions'});
+  for(const [step,text] of [[-1,'Flyt tidligere'],[1,'Flyt senere']]){
+   if(!pictures[i+step])continue;
+   const move=actionButton(text,text+': '+shot.name,()=>{
+    const list=[...pictures];
+    [list[i],list[i+step]]=[list[i+step],list[i]];
+    setPictures(list);
+    redraw(shot.name+step,'Rækkefølgen er ændret.');
+   });
+   move.dataset.focus=shot.name+step;
+   actions.append(move);
+  }
+  const take=actionButton('Tag ud','Tag ud: '+shot.name,null,'danger');
+  delete take.dataset.op;
+  take.onclick=()=>confirmAction('Tag '+shot.name+' ud af kvitteringen?',
+   'Billedet lægges tilbage under Uidentificerede billeder. Oplysninger, kommentarer og match på kvitteringen ændres ikke.','Tag ud',()=>{
+    available.push({...shot,source:receipt.source});
+    setPictures(pictures.filter(item=>item!==shot));
+    renderInbox();
+    redraw('add','Billedet er taget ud.');
+   });
+  actions.append(take);
+  return make('figure',{},view,make('figcaption',{textContent:(i+1)+'. '+shot.name}),actions);
+ });
+ const add=make('button',{type:'button',className:'add-picture',textContent:'+ Tilføj billede'});
+ add.dataset.focus='add';
+ add.onclick=()=>choosePictures(receipt,chosen=>{
+  available=available.filter(photo=>!chosen.includes(photo));
+  setPictures([...pictures,...chosen]);
+  renderInbox();
+  redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
+ });
+ const dissolve=make('button',{type:'button',className:'danger',textContent:'Opløs kvitteringen'});
+ dissolve.onclick=()=>confirmAction('Opløs kvitteringen?',
+  'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.','Opløs kvitteringen',()=>dissolveReceipt(receipt));
+const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislykkedes').map(shot=>{
+  const link=make('a',{href:'#',textContent:'Aflæsning →'});
+  link.setAttribute('aria-label','Aflæsning af '+shot.name);
+  link.onclick=e=>{e.preventDefault();leave(()=>openFile(shot,receipt))};
+  return make('p',{},link);
+ });
+ box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],
+  make('p',{className:'processed'},statusBadge(processing(receipt))),...unread,make('div',{className:'picture-actions picture-tools'},add,dissolve));
+ box.prepend(...pictures.map(truncation).filter(Boolean));
+ return box;
+}
+function confirmAction(title,text,label,run){
+ const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
+ cancel.onclick=()=>pictureDialog.close();
+ const go=make('button',{type:'button',className:'danger',textContent:label});
+ go.dataset.op='';
+ go.onclick=()=>{pictureDialog.close();run()};
+ pictureDialog.replaceChildren(make('h2',{id:'picture-title',textContent:title}),make('p',{textContent:text}),make('div',{className:'row'},cancel,go));
+ pictureDialog.showModal();
+}
+// The order of selection is the order the pictures are added in.
+function choosePictures(receipt,run){
+ let picked=[];
+ const found=available;
+ const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
+ cancel.onclick=()=>pictureDialog.close();
+ const go=make('button',{type:'button',className:'primary',textContent:'Tilføj (0)',disabled:true});
+ go.dataset.op='';
+ go.onclick=()=>{pictureDialog.close();run(picked)};
+ const tiles=found.map(photo=>{
+  const tick=make('input',{type:'checkbox'});
+  tick.onchange=()=>{
+   picked=tick.checked?[...picked,photo]:picked.filter(item=>item!==photo);
+   go.disabled=!picked.length;
+   go.textContent='Tilføj ('+picked.length+')';
+  };
+  return make('li',{},picturePreview(photo),make('label',{},tick,photo.name));
+ });
+ pictureDialog.replaceChildren(make('h2',{id:'picture-title',textContent:'Tilføj billeder til kvitteringen'}),
+  make('p',{textContent:found.length?'Markér billederne i læserækkefølge. Oplysningerne på kvitteringen ændres ikke.':'Der er ingen uidentificerede billeder.'}),
+  make('ul',{},...tiles),make('div',{className:'row'},cancel,...(found.length?[go]:[])));
+ pictureDialog.showModal();
+}
+// Nothing of a dissolved receipt is kept: only its pictures go back.
+function dissolveReceipt(receipt){
+ drafts=[];
+ receipts.splice(receipts.indexOf(receipt),1);
+ receiptRows.splice(receiptRows.findIndex(item=>item.row===receipt.row),1);
+ receipt.row.remove();
+ available.push(...receipt.pictures.map(shot=>({...shot,source:receipt.source,reread:true})));
+ showReceipts();
+ selectReceiptTab(1);
+ document.querySelector('#images-tab').focus();
+ announce('Kvitteringen er opløst.');
+}
+function createReceipt(group,values){
+ const receipt={file:group[0].name,files:group.map(photo=>photo.name).join(' '),images:group.length,pictures:group,image:group[0].src,alt:group[0].alt,newest:true,
+  source:group[0].source||'main',...values};
+ receipts.push(receipt);
+ addReceipt(receipt);
+ return receipt;
+}
+// A single read picture can be approved as a receipt of its own.
+function approvePhoto(photo){
+ const items=photo.lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
+  .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
+ const total=photo.total??null, ok=total!=null&&Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
+ available=available.filter(item=>item!==photo);
+ const day=photo.day??null;
+ // A picture from a dissolved receipt is read again, like any new picture.
+ const receipt=createReceipt([photo],photo.reread?{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null}:
+  {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
+ renderInbox();
+ resetReceipts();
+ openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+ announce('Kvitteringen er oprettet.');
+}
+function backToList(receipt){
+ showReceipts();
+ receipt.row.querySelector('.open').focus();
+}
+function drawCard(receipt){
+ const {row,file,images,shownDay}=receipt;
+ const store=receipt.shownStore||'—', sum=receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal);
+ const date=shownDay==null?'Uden dato':shortDate(shownDay);
+ const open=make('button',{type:'button',className:'open',textContent:store});
+ open.setAttribute('aria-label','Åbn kvittering '+file+', '+date+', '+store+', '+sum);
+ const [kind,label]=processing(receipt);
+ const cell=(className,...content)=>make('td',{className},...content);
+ const pictureCount=make('span',{textContent:images+(images===1?' billede':' billeder')}), matched=make('span',{textContent:receipt.tx!=null?'✓ Bank':''});
+ row.replaceChildren(cell('date',date),cell('name',open),cell('meta pictures',pictureCount,matched),cell('status',statusBadge([kind,label])),cell('amount',sum));
+ row.onclick=()=>receipt.open();
+}
+// Newest date first, rows without a date last; a new receipt leads its date.
+function place(receipt){
+ const day=receipt.shownDay??-1e6, body=receiptList.querySelector('tbody');
+ receipt.row.remove();
+ receipt.row.dataset.day=day;
+ body.insertBefore(receipt.row,[...body.children].find(row=>receipt.newest?Number(row.dataset.day)<=day:Number(row.dataset.day)<day)||null);
+ band();
+}
+function addReceipt(receipt){
+ Object.assign(receipt,{row:make('tr',{className:'listrow'}),comment:'',notes:{},tx:null});
+ receipt.open??=()=>openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+ drawCard(receipt);
+ place(receipt);
+ receiptRows.push({row:receipt.row,source:receipt.source,text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),
+  date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
+}
+receipts.forEach(([file,day,store,status,items,color,source="main",second],index)=>{
+ const date=day+'-12-2026',pending=status==='Afventer', review=status==='Tjek beløb';
+ const sum=Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100, total=format(sum);
+ // A long receipt is two pictures: the second name and the line it starts at.
+ const picture=(name,rows,last)=>{
+  const lines=rows.map(([name,amount],i)=>`<text x="27" y="${103+i*20}">${name}</text><text x="213" y="${103+i*20}" text-anchor="end">${format(amount)}</text>`).join('');
+  const end=last?`<g font-size="19" font-weight="bold"><text x="27" y="202">I ALT</text><text x="213" y="202" text-anchor="end">${total}</text></g>
+ <text x="120" y="233" text-anchor="middle">DEMO · KORTBETALING</text>`:'<text x="120" y="215" text-anchor="middle">fortsættes</text>';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="264" font-family="monospace" font-size="13" fill="#192c42">
+ <rect width="240" height="264" fill="${color}"/><path fill="white" d="M14 10H226V253H14Z"/>
+ <text x="120" y="46" font-family="sans-serif" font-size="28" font-weight="bold" text-anchor="middle">${store}</text>
+ <text x="120" y="68" text-anchor="middle">${date}</text>
+ <path d="M25 79H215M25 175H215" stroke="#71839a" stroke-dasharray="4 3"/>${lines}${end}</svg>`;
+  return {name,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),alt:'Eksempel på bon fra '+store+', '+date,
+   shop:pending?'Ukendt butik':store,date:pending?'Uden dato':date,day:pending?null:day,
+   lines:pending?[]:rows.map(([name,amount])=>name+'  '+format(amount)),total:pending||!last?null:sum,
+   state:pending?'Afventer':'Aflæst',reading:pending?{shop:store,date,day,lines:rows.map(([name,amount])=>name+'  '+format(amount)),total:sum}:null};
+ };
+ const pictures=second?[picture(file,items.slice(0,second[1]),false),picture(second[0],items.slice(second[1]),true)]:[picture(file,items,true)];
+ // The demo reading of the receipt that needs checking has one amount wrong; the picture is right.
+ const read=review?items.map(([name,amount],i)=>[name,i===items.length-1?19.95:amount]):items;
+ const receipt={file,files:second?.[0]??'',store,status,items:read,printed:sum,source,images:pictures.length,pictures,image:pictures[0].src,alt:pictures[0].alt,
+  day:pending?null:day,total:pending||review?null:sum,shownDay:pending?null:day,shownStore:pending?'':store,shownTotal:pending||review?null:sum};
+ if(store==='Café Berlin')receipt.currency='EUR';
+ receipts[index]=receipt;
+ addReceipt(receipt);
+});
+for(const [file,name,day] of [['IMG_0416.jpg','Føtex',18],['IMG_0408.jpg','REMA 1000',16],['IMG_0401.jpg','Bageren',15]])
+ link(receipts.find(receipt=>receipt.file===file),transactions.find(tx=>tx.name===name&&tx.day===day));
+const collect=document.querySelector('#collect');
+// Independent demo photos. Only the owner's selection determines membership and order.
+let available=[
+ ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
+ ['SCAN_03.jpg','Torvehallen','19-12-2026',['Smør      22,00','Kaffe     49,00','I ALT    118,00']],
+ ['IMG_8143.jpg','Min Købmand','17-12-2026',['Kaffe     39,00','Ris       18,50','I ALT     57,50']]
+].map(([name,shop,date,lines],i)=>{
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="16" fill="#162844">
+ <rect width="216" height="172" fill="#dae6f8"/><rect x="11" y="6" width="194" height="160" fill="white"/>
+ <text x="108" y="34" text-anchor="middle" font-weight="bold">${shop}</text><text x="108" y="55" text-anchor="middle" font-size="13">${date}</text>
+ <path d="M25 67H191" stroke="#90a6c1" stroke-dasharray="4"/>
+ ${lines.map((line,i)=>'<text xml:space="preserve" x="30" y="'+(93+i*25)+'">'+line+'</text>').join('')}</svg>`;
+ return {name,shop,date,lines,day:Number(date.slice(0,2)),total:[null,118,57.5][i],alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+});
+const tables=document.querySelector('#receipt-tables'), inbox=document.querySelector('#inbox');
+let chosen=[];
+function renderInbox(){
+ chosen=[];
+ const body=inbox.querySelector('#inbox-list');
+ body.replaceChildren();
+ const shown=available, count=shown.length;
+ const badge=document.querySelector('#image-count');
+ if(badge.textContent!==String(count)){
+  badge.textContent=count;
+  document.querySelector('#count-status').textContent=count+(count===1?' billede':' billeder');
+ }
+ inbox.hidden=count===0;
+ document.querySelector('#inbox-empty').hidden=!inbox.hidden;
+ updateSelection();
+ if(inbox.hidden)return;
+ for(const photo of shown){
+  const row=document.createElement('li');
+  const sum=photo.total==null?'—':format(photo.total)+' kr.';
+  row.dataset.name=photo.name;
+  row.innerHTML=`<button type="button" class="preview-photo" aria-label="Vis ${photo.name}">${photo.document?'<span class="document">PDF</span>':`<img src="${photo.src}" alt="${photo.alt}">`}</button>
+   <span class="rank" aria-hidden="true"></span><div class="reading"><button type="button" class="open store" aria-label="Detaljer for ${photo.name}, ${photo.shop}, ${sum}">${photo.shop}</button><span class="sum">${sum}</span></div>
+   <small class="meta">Ikke bekræftet</small><label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
+  const list=dateSection(body,photo.day);
+  list.setAttribute('aria-label','Uidentificerede billeder, '+dayName(photo.day));
+  list.append(row);
+  row.querySelector('.preview-photo').onclick=e=>{
+   e.currentTarget.focus();
+   photo.document?openPhoto(photo,row):openViewer(photo);
+  };
+  row.querySelector('.open').onclick=()=>openPhoto(photo,row);
+  row.querySelector('input').onchange=e=>{
+   chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
+   updateSelection();
+  };
+ }
+}
+// Returning keeps the selection: the grid is hidden, not rebuilt.
+function openPhoto(photo,row){openFile(photo,null,row)}
+const picturePreview=shot=>shot.document?make('span',{className:'document',textContent:'PDF'}):make('img',{src:shot.src,alt:shot.alt});
+const truncation=shot=>shot.pages>2&&make('p',{className:'notice',textContent:'PDF\'en har '+shot.pages+' sider. Kun de første 2 aflæses.'});
+// The app opens the PDF in the browser; the demo file is built here.
+function openPdf(shot){
+ const objects=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>',
+  '<</Length 44>>stream\nBT /F 14 Tf 30 150 Td (Fiktivt bilag) Tj ET\nendstream','<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+ let pdf='%PDF-1.4\n';
+ const offsets=objects.map((body,i)=>{const at=pdf.length;pdf+=(i+1)+' 0 obj'+body+'endobj\n';return at});
+ const table=pdf.length;
+ pdf+='xref\n0 6\n0000000000 65535 f \n'+offsets.map(at=>String(at).padStart(10,'0')+' 00000 n \n').join('')+'trailer<</Size 6/Root 1 0 R>>\nstartxref\n'+table+'\n%%EOF';
+ window.open(URL.createObjectURL(new Blob([pdf],{type:'application/pdf'})),'_blank');
+}
+function openFile(file,receipt,row,message){
+ const read=!file.state||file.state==='Aflæst';
+ let picture;
+ if(file.document){
+  const link=make('a',{href:'#',className:'document-link',textContent:'Åbn PDF'});
+  link.onclick=e=>{e.preventDefault();openPdf(file)};
+  picture=make('div',{},make('span',{className:'document',textContent:'PDF'}),link);
+ }else{
+  picture=make('button',{type:'button',className:'picture'},make('img',{src:file.src,alt:file.alt}));
+  picture.setAttribute('aria-label','Vis '+file.name+' stort');
+  picture.onclick=()=>openViewer(file);
+ }
+ const badge=statusBadge(processing({status:read?'Aflæst':file.state}));
+ const info=make('div',{},...(receipt?[]:[make('span',{className:'state review',textContent:'Ikke bekræftet'}),' ']),badge,
+  make('h2',{textContent:(read?file.shop:'Ukendt butik')+' · '+file.name}),make('small',{textContent:read?file.date:'Uden dato'}));
+ if(read){
+  info.append(...file.lines.map(line=>make('p',{textContent:line.replace(/\s+/g,' ')})));
+  if(!file.lines.length)info.append(make('p',{textContent:'Ingen varelinjer blev aflæst.'}));
+  if(file.hold&&!receipt)info.append(make('p',{textContent:file.hold}));
+ }else if(file.state==='Kan ikke aflæses')info.append(make('p',{textContent:'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.'}));
+ else if(file.state!=='Behandles'){
+  if(demo.reading==='off')info.append(make('p',{textContent:'Aflæsning er slået fra. Ingen billeder sendes til Azure.'}));
+  else{
+   const send=make('button',{type:'submit',className:'send',textContent:'Send og aflæs'});
+   send.dataset.op='';
+   const form=make('form',{},send);
+   form.onsubmit=e=>{e.preventDefault();analyze(file,receipt,row)};
+   info.append(form);
+  }
+ }
+ if(receipt){
+  const part=make('a',{href:'#',textContent:'Del af kvittering →'});
+  part.onclick=e=>{e.preventDefault();receipt.open()};
+  info.append(make('p',{},part));
+ }else if(read&&file.lines.length)
+  info.append(actionButton('Godkend som kvittering','Godkend '+file.name+' som kvittering',()=>approvePhoto(file),'approve'));
+ showDetail(receipt?'← Alle kvitteringer':'← Uidentificerede billeder',()=>{
+  tables.hidden=false;
+  receiptView.hidden=true;
+  if(receipt){showReceipts();receipt.row.querySelector('.open').focus();return}
+  showReceipts();
+  selectReceiptTab(1);
+  [...inbox.querySelectorAll('li')].find(item=>item.dataset.name===file.name)?.querySelector('.open').focus();
+ },...[message&&make('p',{className:'notice',textContent:message}),truncation(file),make('div',{className:'receipt-detail'},picture,info)].filter(Boolean));
+}
+const readingResults={
+ failed:'Aflæsningen mislykkedes. Prøv igen.',
+ quota:'Månedens grænse for aflæsninger er nået.',
+ refused:'Azure afviste kaldet. Den gratis kvote kan være brugt op, eller appen mangler adgang.'
+};
+function analyze(file,receipt,row){
+ const result=demo.result;
+ if(!result){
+  Object.assign(file,file.reading||{shop:'Netto',date:'18-12-2026',day:18,lines:['Mælk  12,50','Æg  28,00'],total:40.5},{state:'Aflæst'});
+  if(receipt&&receipt.status!=='Aflæst'&&receipt.pictures.every(shot=>!shot.state||shot.state==='Aflæst')){
+   const items=receipt.pictures.flatMap(shot=>shot.lines).map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
+    .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
+   const total=Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100;
+   Object.assign(receipt,{status:'Aflæst',items,printed:total,total,shownTotal:total,day:file.day,shownDay:file.day,store:file.shop,shownStore:file.shop});
+   refreshReceipt(receipt);
+  }
+ }else if(result==='failed'){
+  file.state='Mislykkedes';
+  if(receipt){receipt.status='Mislykkedes';refreshReceipt(receipt)}
+ }
+ renderInbox();
+ openFile(file,receipt,row,result?readingResults[result]:'Billedet er aflæst.');
+}
+function refreshReceipt(receipt){
+ drawCard(receipt);
+ place(receipt);
+ Object.assign(receiptRows.find(item=>item.row===receipt.row),{text:(receipt.files+' '+receipt.file+' '+receipt.shownStore).toLowerCase(),
+  date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
+}
+function updateSelection(){
+ inbox.querySelectorAll('li').forEach(tile=>{
+  const rank=chosen.findIndex(photo=>photo.name===tile.dataset.name)+1;
+  tile.querySelector('.rank').textContent=rank||'';
+  tile.querySelector('input').setAttribute('aria-description',rank?'Billede nummer '+rank:'Ikke valgt');
+ });
+ collect.disabled=!chosen.length;
+ collect.textContent='Opret kvittering ('+chosen.length+')';
+}
+const viewer=document.querySelector('#viewer');
+function openViewer(photo){
+ const img=viewer.querySelector('img');
+ const close=viewer.querySelector('button');
+ viewer.querySelector('h2').textContent=photo.name;
+ img.src=photo.src;
+ img.alt=photo.alt;
+ close.onclick=()=>viewer.close();
+ viewer.showModal();
+ img.parentElement.scrollTo(0,0);
+}
+const creation=document.querySelector('#creation');
+creation.querySelector('button').onclick=()=>creation.close();
+collect.onclick=()=>{
+ if(chosen.length&&!creation.open)creation.showModal();
+};
+document.querySelector('#submit-receipt').onclick=()=>{
+ if(!creation.open)return;
+ creation.close();
+ if(!chosen.length)return;
+ const group=[...chosen];
+ available=available.filter(photo=>!group.includes(photo));
+ const receipt=createReceipt(group,{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null});
+ const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
+ resetReceipts();
+ showReceipts();
+ if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
+ receipt.row.querySelector('.open').focus();
+};
+// ---- The app's states, with synthetic data.
+const card=(text,color)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="15" fill="#162844"><rect width="216" height="172" fill="'+color+'"/><rect x="11" y="6" width="194" height="160" fill="white"/><text x="108" y="90" text-anchor="middle">'+text+'</text></svg>');
+const demoFile=(name,extra)=>({name,shop:'Ukendt butik',date:'Uden dato',day:null,lines:[],total:null,alt:'Eksempelfil '+name,src:card(name,'#dae6f8'),...extra});
+const hold={'IMG_8142.jpg':'Butik, dato eller total mangler.','SCAN_03.jpg':'Kan høre sammen med flere billeder. Muligvis sammen med IMG_8142.jpg.','IMG_8143.jpg':'Aflæsningen er usikker.'};
+for(const photo of available)photo.hold=hold[photo.name];
+available.push(
+ demoFile('SCAN_07.jpg',{state:'Afventer'}),
+ demoFile('SCAN_08.jpg',{state:'Mislykkedes'}),
+ demoFile('SCAN_09.jpg',{state:'Behandles'}),
+ demoFile('Faktura_demo.pdf',{document:true,pages:3,shop:'Demo El',date:'12-12-2026',day:12,total:412,lines:['Elforbrug  412,00'],hold:'Kun de første 2 sider er aflæst.'}),
+ demoFile('Stort_bilag.pdf',{document:true,state:'Kan ikke aflæses'}));
+renderInbox();
 
+function renderReadingFunctions(){
+ const box=document.querySelector('#reading-functions'), parts=[];
+ if(demo.reading==='status')parts.push(make('p',{className:'notice',textContent:'Status for aflæsning kunne ikke hentes.'}));
+ else{
+  parts.push(make('p',{textContent:demo.reading==='off'?'Aflæsning er slået fra. Ingen billeder eller PDF\'er sendes til Azure.':
+   'Automatisk aflæsning er slået til: billeder og PDF\'er fra mappen sendes til Azure. Brugt i denne måned: 37 af 500 sider.'}));
+  const load=actionButton('Hent billedliste fra Drev','Hent billedliste fra Drev',()=>{
+   const added=demo.imported.has(folder.value)?0:1;
+   if(added){available.push(demoFile('SCAN_'+(10+demo.imported.size)+'.jpg',{state:'Afventer',source:folder.value}));demo.imported.add(folder.value)}
+   show(5);
+   selectReceiptTab(1);
+   receiptNotice('Billedlisten er hentet: '+added+' nye, 0 erstattede.');
+  });
+  parts.push(make('p',{},load));
+ }
+ const link=make('a',{href:'#',textContent:'Se mappen på Drev'});
+ link.onclick=e=>{e.preventDefault();openDrive(1)};
+ parts.push(make('p',{},link));
+ box.replaceChildren(...parts);
+}
+function receiptNotice(text){
+ tables.querySelector(':scope>.notice')?.remove();
+ if(text)tables.querySelector('#count-status').after(make('p',{className:'notice',textContent:text}));
+}
+function openDrive(number){
+ show(5);
+ const back=()=>show(5);
+ if(demo.drive==='folder'){
+  const again=make('button',{type:'button',className:'next',textContent:'Prøv igen'});
+  again.onclick=()=>openDrive(1);
+  showDetail('← Alle kvitteringer',back,make('p',{className:'notice',textContent:'Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.'}),again);
+  return;
+ }
+ const files=[...available.filter(photo=>(photo.source||'main')===folder.value),...receipts.filter(receipt=>receipt.source===folder.value).flatMap(receipt=>receipt.pictures)];
+ if(folder.value==='main')files.push(demoFile('IMG_0007.heic',{preview:false}));
+ const items=files.slice((number-1)*6,number*6).map(file=>{
+  if(file.preview===false||file.document)return make('li',{},make('span',{className:'document',textContent:'Ingen forhåndsvisning'}),file.name);
+  const view=make('button',{type:'button'},make('img',{src:file.src,alt:''}));
+  view.setAttribute('aria-label','Vis '+file.name);
+  view.onclick=()=>openViewer(file);
+  return make('li',{},view,file.name);
+ });
+ const content=[make('p',{textContent:'Google Drev · Nyeste først · Kun læsning'}),items.length?make('ul',{className:'drive'},...items):make('p',{textContent:'Ingen billeder i mappen.'})];
+ if(files.length>number*6){
+  const next=make('button',{type:'button',className:'next',textContent:'Næste side →'});
+  next.onclick=()=>openDrive(number+1);
+  content.push(next);
+ }
+ showDetail('← Alle kvitteringer',back,...content);
+}
+
+function connectForm(){
+ const bank=make('select',{required:true,name:'bank'},make('option',{value:'',textContent:'Vælg bank'}),make('option',{textContent:bankName}),make('option',{textContent:'Eksempelbanken'}));
+ const go=make('button',{type:'submit',textContent:'Forbind via Enable Banking'});
+ bank.onchange=()=>bank.value?go.dataset.op='':delete go.dataset.op;
+ const form=make('form',{},make('label',{},'Bank',bank),go);
+ form.onsubmit=e=>{e.preventDefault();connected()};
+ return make('div',{className:'source'},make('h2',{textContent:'Tilslut din bank'}),make('p',{textContent:'Kun læseadgang til konti, saldi og posteringer. Godkend hos banken. Alfred gemmer forbindelsen krypteret og opdaterer hver 24. time.'}),form);
+}
+// The app sends the owner to the bank and back; here the approval just succeeds.
+function connected(){
+ setDemoBank('');
+ announce('Godkendt hos banken (simuleret).');
+ show(shownView);
+}
+function setDemoBank(value){demo.bank=value;document.querySelector('#demo-bank').value=value}
+function renewButton(){return actionButton('Forny samtykke','Forny samtykke',connected)}
+function settingsLink(text){
+ const link=make('a',{href:'#',textContent:text});
+ link.onclick=e=>{e.preventDefault();leave(()=>{show(6);document.querySelector('#bank-settings').scrollIntoView()})};
+ return link;
+}
+const renewLink=()=>settingsLink('Forny samtykke i Indstillinger');
+const notice_=(alert,...content)=>{const box=make('div',{className:'notice'},...content);box.setAttribute('role',alert?'alert':'status');return box};
+function bankNotices(){
+ const found=[];
+ if(demo.bank==='expired')found.push(notice_(true,bankName+': Samtykket er udløbet. Gemte data vises, men opdateres ikke. ',renewLink()));
+ if(demo.bank==='soon')found.push(notice_(false,bankName+': Samtykket udløber 28-12-2026. ',renewLink()));
+ if(demo.bank==='fetching')found.push(notice_(false,bankName+': Posteringer hentes. Opdatér siden om lidt.'));
+ if(demo.bank==='failed')found.push(notice_(false,bankName+': Seneste opdatering mislykkedes. Viser gemte data.'));
+ return found;
+}
+function bankView(){
+ const notices=document.querySelector('#bank-notices'), connect=document.querySelector('#bank-connect');
+ notices.replaceChildren();
+ connect.replaceChildren();
+ const total=document.querySelector('#total'), filters=document.querySelector('#filter-box'), box=document.querySelector('#list-box');
+ const state=demo.bank;
+ if(state==='cancelled'||state==='dataerror'){
+  list.hidden=total.hidden=filters.hidden=box.hidden=back.hidden=true;
+  document.querySelector('#tools').hidden=true;
+  const again=make('button',{type:'button',textContent:'Prøv igen'});
+  again.onclick=()=>{setDemoBank('');show(2)};
+  notices.append(notice_(true,state==='cancelled'?'Forbindelsen er udløbet eller annulleret.':'Kunne ikke hente bankdata. Kontrollér forbindelsen og dit samtykke.'),make('div',{className:'source'},again));
+  if(state==='cancelled')notices.append(make('p',{},settingsLink('Tilslut din bank i Indstillinger')));
+  return;
+ }
+ const empty=['none','unavailable','notconfigured'].includes(state);
+ if(!selected){
+  notices.append(...bankNotices());
+  if(empty)list.replaceChildren(make('h2',{textContent:defaultName}),make('div',{className:'account-group'}));
+  groupButton.disabled=empty;
+  if(empty)connect.append(make('p',{},settingsLink('Tilslut din bank i Indstillinger')));
+  return;
+ }
+ if(state==='expired')notices.append(make('div',{className:'notice'},'Samtykket er udløbet. Posteringerne opdateres ikke. ',renewLink()));
+ if(state==='history')notices.append(notice_(false,'Historikken kan være ufuldstændig. Mindst 2 posteringer kunne ikke læses og mangler i listen. Forny samtykke for at hente posteringerne igen. ',renewLink()));
+}
+function bankSettings(){
+ const box=document.querySelector('#bank-settings'), state=demo.bank, parts=[make('h2',{textContent:'Bankforbindelse'})];
+ if(state==='notconfigured')parts.push(make('p',{textContent:'Banken er ikke tilsluttet.'}));
+ else if(state==='unavailable')parts.push(notice_(false,'Bankoversigten kunne ikke hentes lige nu.'));
+ else{
+  if(state!=='none'){
+   const expired=state==='expired';
+   parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'+(expired?' Samtykket er udløbet.':' Samtykke til '+(state==='soon'?'28-12-2026':'17-06-2027')+'.')}),make('p',{},renewButton()));
+  }
+  parts.push(connectForm());
+ }
+ box.replaceChildren(...parts);
+}
+// The start page warns about consent without opening the accounts.
+function homeNotice(){
+ document.querySelector('#home-notice')?.remove();
+ if(shownView!==0||!['soon','expired'].includes(demo.bank))return;
+ const link=renewLink();
+ const box=notice_(demo.bank==='expired',bankName+(demo.bank==='expired'?': Samtykket er udløbet. ':': Samtykket udløber snart. '),link);
+ box.id='home-notice';
+ document.querySelector('section').before(box);
+}
+function receiptTroubles(){
+ receiptNotice(demo.drive==='pictures'?'Billederne kunne ikke hentes fra Google Drev.':demo.drive==='receipts'?'Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.':'');
+ for(const panel of receiptTabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls'))))panel.classList.toggle('gone',demo.drive==='receipts');
+}
+const showView=show;
+show=n=>{
+ shownView=n;
+ showView(n);
+ document.querySelector('#bank-settings').hidden=n!==6;
+ homeNotice();
+ if(n===5)receiptTroubles();
+ if(n===6){renderReadingFunctions();bankSettings()}
+};
+for(const key of ['bank','reading','result','drive','pages']){
+ const control=document.querySelector('#demo-'+key);
+ control.onchange=()=>{
+  demo[key]=key==='pages'?control.checked:control.value;
+  if(key!=='result')leave(()=>show(shownView));
+ };
+}
+</script>
+<!-- Bil: start. One self-contained block: styles, markup and script for the Bil page. -->
+<style>
+#car{margin-bottom:12px}
+#car-tabs{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:#dfeafa;border-radius:9px;max-width:420px}
+#car-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#car-tabs button:hover{background:#edf4ff}
+#car-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+/* The map page uses the whole width beside the menu and the rest of the window's height. */
+body.car-page main{max-width:none;padding-inline:0}
+body.car-page main>.title,body.car-page #car-tabs{margin-inline:16px}
+body.car-page main>.title{margin-block:14px 10px}
+body.car-page footer,body.car-page #demo{display:none}
+#car-map-box{position:relative;isolation:isolate}
+#car-map{height:420px;background:#e1e9fa}
+#car-menu{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 20px)}
+#car-menu button{width:44px;height:44px;justify-content:center;background:white;color:#142c52;font-size:21px;border-radius:8px;box-shadow:0 1px 6px #0004}
+#car-menu button:hover,#car-menu button[aria-expanded=true]{background:#285dc3;color:white}
+#car-sets{background:white;border-radius:9px;padding:14px;box-shadow:0 2px 12px #0004;width:260px;max-width:100%;border:0;margin:0}
+#car-sets legend{float:left;width:100%;font-weight:600;padding:0 0 6px}
+#car-sets label{display:flex;clear:both;align-items:center;gap:10px;min-height:44px}
+#car-sets ul{list-style:none;margin:4px 0 0;padding:0;font-size:13px;color:#536988}
+#car-sets li::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:#285dc3}
+#car-sets li.partner::before{background:#b45309}
+#car-status{position:absolute;left:10px;bottom:24px;z-index:999;background:white;border-radius:6px;padding:6px 10px;font-size:13px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 20px)}
+#car-status:empty{display:none}
+#car-status a{color:#174eae}
+.car-pin{background:none;border:0}
+.car-pin svg{display:block;width:28px;height:40px;fill:#285dc3;stroke:white;stroke-width:1.5}
+.car-pin.partner svg{fill:#b45309}
+.car-cluster{background:#285dc3d9;color:white;border:3px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 1px 6px #0005}
+.car-popup h2{margin:0 0 6px;font-size:16px}
+.car-popup dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.car-popup dt{color:#536988}
+.car-popup dd{margin:0}
+.car-popup .missing{color:#536988;font-style:italic}
+body.car-page main>.title>.car-draft{display:block;text-align:right}
+#car-later{margin-inline:16px;background:white;border-radius:9px;padding:18px}
+</style>
+<template id="car-template">
+<div id="car" hidden>
+ <div id="car-tabs" role="tablist" aria-label="Bil">
+  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Lokationer</button>
+  <button id="car-later-tab" type="button" role="tab" aria-controls="car-later-panel" aria-selected="false" tabindex="-1">Kørebog</button>
+ </div>
+ <div id="car-map-panel" role="tabpanel" aria-labelledby="car-map-tab">
+  <div id="car-map-box">
+   <div id="car-map" role="region" aria-label="Kort"></div>
+   <div id="car-menu">
+    <button id="car-burger" type="button" aria-label="Vælg datasæt" title="Vælg datasæt" aria-expanded="false" aria-controls="car-sets">☰</button>
+    <fieldset id="car-sets" hidden>
+     <legend>Datasæt</legend>
+     <label><input type="checkbox" id="car-clever"><span>Clever ladepunkter<br><small id="car-count"></small></span></label>
+     <ul><li>Clever</li><li class="partner">Partner</li></ul>
+    </fieldset>
+   </div>
+   <div id="car-status" role="status"></div>
+  </div>
+ </div>
+ <div id="car-later-panel" role="tabpanel" aria-labelledby="car-later-tab" hidden>
+  <p id="car-later">Indholdet er ikke besluttet endnu.</p>
+ </div>
+</div>
+</template>
+<script>
+(()=>{
+const main=document.querySelector('main');
+main.insertBefore(document.querySelector('#car-template').content.cloneNode(true),main.querySelector(':scope>footer'));
+const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
+const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
+const heading=document.querySelector('main>.title');
+const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:'Bil-udkast 2 · Fiktive ladepunkter',hidden:true});
+heading.append(draftMark);
+
+// Synthetic charge points, the same on every visit. No real export is used.
+function syntheticPoints(){
+ let seed=7;
+ const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ const towns=[['København',55.676,12.55,30],['Frederiksberg',55.68,12.52,6],['Lyngby',55.77,12.5,5],['Roskilde',55.64,12.08,4],['Hillerød',55.93,12.31,3],['Næstved',55.23,11.76,2],['Slagelse',55.4,11.36,2],['Odense',55.39,10.39,8],['Svendborg',55.07,10.6,2],['Esbjerg',55.49,8.46,4],['Kolding',55.49,9.47,4],['Vejle',55.71,9.53,4],['Horsens',55.86,9.84,3],['Aarhus',56.155,10.18,13],['Silkeborg',56.17,9.55,3],['Herning',56.14,8.97,3],['Holstebro',56.36,8.62,2],['Viborg',56.45,9.4,2],['Randers',56.46,10.03,3],['Aalborg',57.045,9.92,8],['Hjørring',57.45,9.99,2],['Rønne',55.1,14.71,1]];
+ const total=towns.reduce((sum,t)=>sum+t[3],0);
+ // Roughly the real mix: two of three are Clever's own.
+ const partners=[['EWII',47],['EDF',23],['PowerGo Danmark',21],['Allego Danmark',3],['By & Havn',2],['APCOA Parking',1],['Eviny DK',2],['IONITY DK',1]];
+ const pick=(list,weight,sum)=>{let at=random()*sum;return list.find(item=>(at-=weight(item))<0)||list.at(-1)};
+ const bell=()=>(random()+random()+random()-1.5)/1.5;
+ const make=(provider,speed,town,lat,lng,number)=>{
+  const count=speed==='Standard'?2*(1+Math.floor(random()*4)):2+Math.floor(random()*6);
+  const plugs=speed==='Standard'?['Type 2']:speed==='Rapid'&&random()<.1?['CCS','CHAdeMO']:['CCS'];
+  return {name:'Eksempel-ladeplads '+town+' '+number,lat,lng,provider,
+   address:provider==='Clever'?'Eksempelvej '+(1+number%90)+', '+town:'',
+   types:[[speed,count]],plugs,power:provider==='Clever'?({Standard:22,Fast:50,Rapid:300})[speed]:null};
+ };
+ const points=[];
+ for(let i=0;i<5400;i++){
+  const town=pick(towns,t=>t[3],total);
+  const provider=random()<.68?'Clever':pick(partners,p=>p[1],100)[0];
+  const speed=pick([['Standard',74],['Fast',16],['Rapid',10]],s=>s[1],100)[0];
+  points.push(make(provider,speed,town[0],town[1]+bell()*.07,town[2]+bell()*.11,i+1));
+ }
+ // Three fixed examples on their own, south-west of the middle of Jutland.
+ points.push({name:'Eksempel Clever, blandet',lat:55.9,lng:8.9,provider:'Clever',address:'Eksempelvej 1, 7000 Eksempelby',types:[['Standard',4],['Rapid',2]],plugs:['Type 2','CCS'],power:300});
+ points.push(make('Clever','Standard','Vest',55.9,9.0,5402));
+ points.push({name:'Eksempel partner uden adresse',lat:55.9,lng:9.1,provider:'EWII',address:'',types:[['Fast',4]],plugs:['CCS'],power:null});
+ return points;
+}
+const speeds={Standard:'Standard',Fast:'Hurtig',Rapid:'Lyn'};
+function popup(point){
+ const content=Object.assign(document.createElement('div'),{className:'car-popup'});
+ content.append(Object.assign(document.createElement('h2'),{textContent:point.name}));
+ const list=document.createElement('dl');
+ const row=(term,value,missing)=>list.append(Object.assign(document.createElement('dt'),{textContent:term}),
+  Object.assign(document.createElement('dd'),{textContent:value||missing,className:value?'':'missing'}));
+ row('Adresse',point.address,'Adresse ikke oplyst');
+ row('Udbyder',point.provider==='Clever'?'Clever':point.provider+' (partner)');
+ row('Ladetyper',point.types.map(([speed,count])=>speeds[speed]+' · '+count+' udtag').join(', '));
+ row('Stik',point.plugs.join(', '));
+ row('Maks. effekt',point.power?point.power+' kW':'','Ikke oplyst');
+ content.append(list);
+ return content;
+}
+
+// Leaflet is free and fetched only when the map is first shown.
+const libraries=[
+ ['link','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H'],
+ ['link','https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css','sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV'],
+ ['script','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'],
+ ['script','https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js','sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr']];
+const load=([tag,url,integrity])=>new Promise((done,fail)=>{
+ const element=Object.assign(document.createElement(tag),{integrity,crossOrigin:'anonymous',onload:done,onerror:()=>{element.remove();fail()}});
+ if(tag==='link'){element.rel='stylesheet';element.href=url}else element.src=url;
+ document.head.append(element);
+});
+let map, layer, loading;
+const points=syntheticPoints();
+// OpenStreetMap blocks requests without a Referer, and a page opened as a file sends none. So no tiles are asked for.
+const fromFile=location.protocol==='file:', served='http://localhost:8765/';
+function say(...text){status.replaceChildren(...text)}
+function hint(){
+ if(fromFile)say('Kortet kan ikke vises, når siden åbnes som en fil. ',Object.assign(document.createElement('a'),{href:served,textContent:'Åbn '+served}));
+ else say(clever.checked?'':'Vælg et datasæt i menuen ☰.');
+}
+function fit(){
+ if(car.hidden||document.querySelector('#car-map-panel').hidden)return;
+ box.style.height=Math.max(320,innerHeight-(box.getBoundingClientRect().top+scrollY)-12)+'px';
+ map?.invalidateSize();
+}
+function start(){
+ if(map||loading)return;
+ say('Henter kortet …');
+ loading=(async()=>{
+  for(const library of libraries)await load(library);
+  map=L.map(box,{center:[56.1,11.2],zoom:7,maxZoom:19});
+  window.carMap=map;
+  if(!fromFile)L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  fit();
+  showSet(clever.checked);
+  hint();
+ })().catch(()=>{say('Kortet kunne ikke hentes. Kontrollér forbindelsen, og vælg Bil igen.')}).finally(()=>{loading=null});
+}
+function pins(){
+ const icon=partner=>L.divIcon({className:'car-pin'+(partner?' partner':''),iconSize:[28,40],iconAnchor:[14,39],popupAnchor:[0,-34],
+  html:'<svg viewBox="0 0 28 40" aria-hidden="true"><path d="M14 39C9 29 2 23 2 14a12 12 0 0 1 24 0c0 9-7 15-12 25Z"/><circle cx="14" cy="14" r="4.5" fill="#fff"/></svg>'});
+ const cluster=L.markerClusterGroup({chunkedLoading:true,showCoverageOnHover:false,maxClusterRadius:60,
+  iconCreateFunction:group=>{const n=group.getChildCount(), size=n<10?34:n<100?40:n<1000?46:54;
+   return L.divIcon({html:String(n),className:'car-cluster',iconSize:[size,size]})}});
+ const own=icon(false), other=icon(true);
+ cluster.addLayers(points.map(point=>L.marker([point.lat,point.lng],
+  {icon:point.provider==='Clever'?own:other,title:point.name,alt:point.name}).bindPopup(()=>popup(point),{maxWidth:280})));
+ return cluster;
+}
+function showSet(on){
+ if(!map)return;
+ if(on){layer??=pins();layer.addTo(map)}
+ else{map.closePopup();layer?.remove()}
+}
+const openSets=open=>{sets.hidden=!open;burger.setAttribute('aria-expanded',String(open))};
+burger.onclick=()=>openSets(sets.hidden);
+document.addEventListener('pointerdown',e=>{if(!document.querySelector('#car-menu').contains(e.target))openSets(false)});
+car.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!sets.hidden){openSets(false);burger.focus()}else map?.closePopup()});
+// The datasets that are switched on are remembered in the browser.
+const count=()=>{document.querySelector('#car-count').textContent=clever.checked?points.length.toLocaleString('da-DK')+' ladepunkter':''};
+try{clever.checked=localStorage.getItem('alfred.car.clever')==='yes'}catch{}
+count();
+clever.onchange=()=>{
+ try{localStorage.setItem('alfred.car.clever',clever.checked?'yes':'no')}catch{}
+ showSet(clever.checked);count();hint();
+};
+
+const tabs=[...car.querySelectorAll('[role=tab]')];
+function choose(index){
+ tabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',String(i===index));
+  tab.tabIndex=i===index?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=i!==index;
+ });
+ openSets(false);
+ fit();
+}
+tabs.forEach((tab,i)=>{
+ tab.onclick=()=>choose(i);
+ tab.onkeydown=e=>{
+  const to={ArrowRight:(i+1)%2,ArrowLeft:(i+1)%2,Home:0,End:1}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();choose(to);tabs[to].focus();
+ };
+});
+
+const showOther=show;
+show=n=>{
+ showOther(n);
+ const here=n===4;
+ car.hidden=!here;
+ draftMark.hidden=!here;
+ document.body.classList.toggle('car-page',here);
+ if(!here)return;
+ document.querySelector('section').hidden=true;
+ document.querySelector('#city').hidden=true;
+ fit();
+ start();
+};
+addEventListener('resize',fit);
+// The menu rail changes the map's width without a window resize.
+new ResizeObserver(()=>map?.invalidateSize()).observe(box);
+})();
+</script>
+<!-- Bil: end -->
+<!-- Kalender-udkast 2 -->
+<script>
+(() => {
+ const root = document.querySelector('#kalender')
+ const find = id => root.querySelector('#cal-' + id)
+ const [view, period, board, dialog, status] = ['view','period','board','dialog','status'].map(find)
+ const format = (day, options) => new Intl.DateTimeFormat('da-DK', {timeZone:'UTC', ...options}).format(day)
+ const fullDate = day => format(day, {dateStyle:'full'})
+ const monthName = day => format(day, {month:'long',year:'numeric'})
+ const dayNumber = day => day.getUTCDate()
+ const date = (year, month, day = 1) => new Date(Date.UTC(year, month, day))
+ const parse = key => new Date(key + 'T00:00:00Z')
+ const key = day => day.toISOString().slice(0,10)
+ const shift = (day, days) => date(day.getUTCFullYear(), day.getUTCMonth(), dayNumber(day) + days)
+ const difference = (first, last) => Math.round((last - first) / 86400000)
+ const weekday = day => (day.getUTCDay() + 6) % 7
+ const monday = day => shift(day, -weekday(day))
+ const weekNumber = start => {
+  const thursday = shift(start, 3)
+  return Math.floor(difference(monday(date(thursday.getUTCFullYear(),0,4)), start) / 7) + 1
+ }
+ const today = () => parse(new Intl.DateTimeFormat('sv-SE', {
+  dateStyle:'short',timeZone:'Europe/Copenhagen'
+ }).format(new Date()))
+ const daysFrom = (start, count) => Array.from({length:count}, (_, index) => shift(start,index))
+ const weekdays = ['Man','Tir','Ons','Tor','Fre','Lør','Søn']
+ const options = {
+  repeat:{none:'Gentages ikke',daily:'Dagligt',weekdays:'På hverdage',weekly:'Ugentligt',monthly:'Månedligt',yearly:'Årligt'},
+  color:{blue:'Blå',green:'Grøn',purple:'Lilla',orange:'Orange',teal:'Turkis',rose:'Rosa'},
+  availability:{busy:'Optaget',free:'Ledig'},
+  visibility:{default:'Standard',public:'Offentlig',private:'Privat'},
+  notify:{default:'Kalenderens standard',popup:'Notifikation',email:'E-mail',none:'Ingen'},
+  eventStatus:{confirmed:'Bekræftet',tentative:'Foreløbig'},
+  scope:{one:'Denne aftale',following:'Denne og de følgende',all:'Alle aftaler i serien'}
+ }
+ const colors = {
+  blue:['#285dc3','#e2edff'],green:['#1f755a','#dcf2e7'],
+  purple:['#6d4ba1','#eee5fb'],orange:['#a45720','#fbeadc'],
+  teal:['#167a86','#ddf3f5'],rose:['#a94262','#f9e3ea']
+ }
+ const calendarGroups = {
+  Egne:{personal:{name:'Privat',color:'blue',writable:true},work:{name:'Arbejde',color:'purple',writable:true}},
+  Delte:{shared:{name:'Fælles',color:'green',writable:true},club:{name:'Forening',color:'teal',writable:false}},
+  Abonnementer:{culture:{name:'Kulturprogram',color:'rose',writable:false}},
+  Helligdage:{holidays:{name:'Danske helligdage',color:'orange',writable:false}}
+ }
+ const calendars = Object.assign({},...Object.values(calendarGroups))
+ const writableCalendars = Object.fromEntries(Object.entries(calendars)
+  .filter(([,calendar]) => calendar.writable).map(([id,calendar]) => [id,calendar.name]))
+ const hiddenCalendars = new Set()
+ const defaults = {
+  title:'',allDay:false,startTime:'09:00',endTime:'10:00',zone:'Europe/Copenhagen',
+  repeat:'none',until:'',calendar:'personal',color:'',availability:'busy',visibility:'default',
+  notify:'default',minutes:10,eventStatus:'confirmed',guests:'',optional:'',location:'',
+  description:'',guestInvite:true,guestList:true,guestEdit:false
+ }
+ let selected = today()
+ let returnFocus
+ const series = []
+ const addSeries = (event, cutoff = '', exceptions = new Map()) => {
+  series.push({event,cutoff,exceptions})
+ }
+ const demoMonday = monday(selected)
+ function seed(offset, title, startTime, endTime, fields = {}) {
+  const day = key(shift(demoMonday,offset))
+  addSeries({...defaults,start:day,end:day,title,startTime,endTime,...fields})
+ }
+ seed(0,'Planlægning af ugen','09:00','10:00',{repeat:'weekly',calendar:'work',location:'Møderum Nord'})
+ seed(1,'Designgennemgang','13:00','14:30',{calendar:'work',color:'purple',guests:'demo@example.test'})
+ seed(2,'Frokost i parken','12:00','13:00',{calendar:'shared'})
+ seed(3,'Bibliotek','16:00','17:00',{color:'purple'})
+ seed(4,'Fri','09:00','10:00',{allDay:true,color:'orange',availability:'free'})
+ seed(5,'Brætspil','11:30','13:00',{calendar:'club'})
+ seed(7,'Aflever materialer','10:00','11:00',{color:'orange'})
+ seed(6,'Filmklub','17:30','19:00',{calendar:'culture'})
+ seed(4,'Eksempel på helligdag','09:00','10:00',{calendar:'holidays',allDay:true,availability:'free'})
+
+ function matches(event, day) {
+  const start = parse(event.start)
+  const elapsed = difference(start,day)
+  if (elapsed < 0 || (event.until && key(day) > event.until)) return false
+  switch (event.repeat) {
+   case 'daily': return true
+   case 'weekdays': return elapsed === 0 || weekday(day) < 5
+   case 'weekly': return elapsed % 7 === 0
+   case 'monthly': return dayNumber(day) === dayNumber(start)
+   case 'yearly': return dayNumber(day) === dayNumber(start) && day.getUTCMonth() === start.getUTCMonth()
+   default: return elapsed === 0
+  }
+ }
+ function occurrences(start, count) {
+  const last = shift(start,count - 1)
+  const result = []
+  for (const group of series) {
+   const base = group.event
+   const duration = difference(parse(base.start),parse(base.end))
+   for (let day = shift(start,-duration); day <= last; day = shift(day,1)) {
+    const original = key(day)
+    if ((group.cutoff && original >= group.cutoff) || group.exceptions.has(original) || !matches(base,day)) continue
+    result.push({group,original,event:{...base,start:original,end:key(shift(day,duration))}})
+   }
+   for (const [original,event] of group.exceptions) {
+    if (event && (!group.cutoff || original < group.cutoff) && event.end >= key(start) && event.start <= key(last)) {
+     result.push({group,original,event})
+    }
+   }
+  }
+  return result.filter(({event}) => !hiddenCalendars.has(event.calendar)).sort((a,b) => Number(b.event.allDay) - Number(a.event.allDay) ||
+   a.event.start.localeCompare(b.event.start) || a.event.startTime.localeCompare(b.event.startTime))
+ }
+ function onDay(items, day) {
+  const value = key(day)
+  return items.filter(({event}) => event.start <= value && (value < event.end ||
+   (value === event.end && (event.allDay || event.endTime !== '00:00'))))
+ }
+
+ function node(tag, className = '', value = '') {
+  const element = document.createElement(tag)
+  element.className = className
+  element.textContent = value
+  return element
+ }
+ function button(label, run, className = '', accessibleName) {
+  const control = node('button',className,label)
+  control.type = 'button'
+  if (accessibleName) control.setAttribute('aria-label',accessibleName)
+  control.onclick = run
+  return control
+ }
+ function renderCalendarList() {
+  for (const [heading,group] of Object.entries(calendarGroups)) {
+   const section = node('div','cal-list-group')
+   section.append(node('p','cal-list-title',heading))
+   for (const [id,calendar] of Object.entries(group)) {
+    const row = node('div','cal-list-row')
+    const toggle = field(calendar.name,id,'checkbox',{[id]:true})
+    toggle.firstChild.onchange = () => {
+     if (toggle.firstChild.checked) hiddenCalendars.delete(id)
+     else hiddenCalendars.add(id)
+     render()
+    }
+    const colorField = field('Farve for ' + calendar.name,'color','select',calendar,options.color)
+    const color = colorField.querySelector('select')
+    const applyColor = () => {
+     const [ink,fill] = colors[calendar.color]
+     row.style.setProperty('--calendar-ink',ink)
+     row.style.setProperty('--calendar-fill',fill)
+    }
+    color.onchange = () => {
+     calendar.color = color.value
+     applyColor()
+     render()
+    }
+    applyColor()
+    row.append(toggle,color)
+    if (!calendar.writable) row.append(node('small','','Skrivebeskyttet'))
+    section.append(row)
+   }
+   find('calendars').append(section)
+  }
+ }
+ function openDay(day, mode = 'day') {
+  selected = day
+  view.value = mode
+  render()
+ }
+ function markToday(element, day) {
+  if (key(day) === key(today())) element.classList.add('cal-today')
+ }
+ function timeLabel(event, day) {
+  if (event.allDay) return 'Hele dagen'
+  return (key(day) === event.start ? event.startTime : '00:00') + '–' +
+   (key(day) === event.end ? event.endTime : '24:00')
+ }
+ function eventButton(item, day) {
+  const {event} = item
+  const time = timeLabel(event,day)
+  const control = button('', () => readEvent(item,control), 'cal-event',time + ' · ' + event.title)
+  const [ink,fill] = colors[event.color || calendars[event.calendar].color]
+  control.style.setProperty('--event-ink',ink)
+  control.style.setProperty('--event-fill',fill)
+  control.title = time + ' · ' + event.title
+  if (!event.allDay) control.append(node('span','',time))
+  control.append(event.title)
+  return control
+ }
+ function agenda(day, items, month = false) {
+  const panel = node('div','cal-agenda')
+  markToday(panel,day)
+  panel.append(node('h3','',fullDate(day)))
+  if (!items.length) panel.append(node('small','','Ingen aftaler'))
+  for (const item of items) panel.append(eventButton(item,day))
+  if (month) panel.append(button('Vis valgt dag', () => openDay(day)))
+  return panel
+ }
+ function timeBoard(days, items) {
+  const scroll = node('div','cal-time-scroll')
+  scroll.tabIndex = 0
+  scroll.setAttribute('role','region')
+  scroll.setAttribute('aria-label','Tidsplan')
+  const grid = node('div','cal-time-grid')
+  grid.style.setProperty('--cal-days',days.length)
+  const head = node('div','cal-time-head')
+  head.append(node('small','','Hele dagen'))
+  const ruler = node('div','cal-hours')
+  for (let hour = 0; hour < 24; hour++) ruler.append(node('small','',String(hour).padStart(2,'0') + ':00'))
+  grid.append(head,ruler)
+  const mobile = node('div','cal-mobile')
+  const minutes = value => Number(value.slice(0,2)) * 60 + Number(value.slice(3))
+  for (const day of days) {
+   const daily = onDay(items,day)
+   const name = node('div','cal-day-name')
+   markToday(name,day)
+   name.append(button(format(day,{weekday:'short',day:'numeric'}), () => openDay(day), '',fullDate(day)))
+   for (const item of daily.filter(({event}) => event.allDay)) name.append(eventButton(item,day))
+   head.append(name)
+   const track = node('div','cal-track')
+   markToday(track,day)
+   const lanes = []
+   const blocks = []
+   for (const item of daily.filter(({event}) => !event.allDay)) {
+    const [from,to] = timeLabel(item.event,day).split('–').map(minutes)
+    blocks.push({item,from,to:Math.min(1440,Math.max(to,from+50))})
+   }
+   blocks.sort((a,b) => a.from - b.from)
+   const finishCluster = cluster => {
+    for (const {item, from, to, lane} of cluster) {
+     const chip = eventButton(item,day)
+     chip.style.top = (from / 14.4) + '%'
+     chip.style.height = ((to - from) / 14.4) + '%'
+     chip.style.left = (100 * lane / lanes.length) + '%'
+     chip.style.width = (100 / lanes.length) + '%'
+     track.append(chip)
+    }
+   }
+   let cluster = [], clusterEnd = 0
+   for (const block of blocks) {
+    if (block.from >= clusterEnd && cluster.length) {
+     finishCluster(cluster)
+     cluster = []
+     lanes.length = 0
+    }
+    const free = lanes.findIndex(end => end <= block.from)
+    block.lane = free < 0 ? lanes.length : free
+    lanes[block.lane] = block.to
+    clusterEnd = Math.max(clusterEnd,block.to)
+    cluster.push(block)
+   }
+   if (cluster.length) finishCluster(cluster)
+   grid.append(track)
+   mobile.append(agenda(day,daily))
+  }
+  scroll.append(grid)
+  board.replaceChildren(scroll,mobile)
+  scroll.scrollTop = 8 * 38
+ }
+ function renderMonth(year, month) {
+  const first = date(year,month)
+  const start = monday(first)
+  const count = Math.ceil((weekday(first) + dayNumber(date(year,month+1,0))) / 7) * 7
+  const items = occurrences(start,count)
+  const grid = node('div','cal-month')
+  weekdays.forEach(name => grid.append(node('small','cal-weekday',name)))
+  for (const day of daysFrom(start,count)) {
+   const cell = node('div','cal-cell')
+   if (day.getUTCMonth() !== month) cell.classList.add('cal-outside')
+   markToday(cell,day)
+   const pick = button(String(dayNumber(day)), () => {
+    openDay(day,'month')
+    board.querySelector('button[aria-pressed=true]')?.focus()
+   },'',fullDate(day))
+   pick.setAttribute('aria-pressed',String(key(day) === key(selected)))
+   cell.append(pick)
+   const actual = onDay(items,day)
+   if (actual.length) {
+    const dot = node('span','cal-dot')
+    dot.setAttribute('aria-hidden','true')
+    cell.append(dot)
+    pick.setAttribute('aria-description',actual.length + ' aftaler')
+    actual.slice(0,2).forEach(item => cell.append(eventButton(item,day)))
+    if (actual.length > 2) cell.append(node('small','','+' + (actual.length - 2)))
+   }
+   grid.append(cell)
+  }
+  board.replaceChildren(grid,agenda(selected,onDay(items,selected),true))
+ }
+ function renderYear(year) {
+  const items = occurrences(date(year,0),difference(date(year,0),date(year+1,0)))
+  const grid = node('div','cal-year')
+  for (let month = 0; month < 12; month++) {
+   const first = date(year,month)
+   const card = node('div','cal-year-month')
+   const title = node('h3')
+   title.append(button(monthName(first), () => openDay(date(year,month), 'month')))
+   const mini = node('div','cal-mini-month')
+   weekdays.forEach(name => mini.append(node('span','',name[0])))
+   for (let pad = 0; pad < weekday(first); pad++) mini.append(node('span'))
+   for (const day of daysFrom(first,dayNumber(date(year,month+1,0)))) {
+    const count = onDay(items,day).length
+    const control = button(String(dayNumber(day)), () => openDay(day), count ? 'cal-marked' : '', fullDate(day))
+    markToday(control,day)
+    if (count) control.setAttribute('aria-description',count + ' aftaler')
+    mini.append(control)
+   }
+   card.append(title,mini)
+   grid.append(card)
+  }
+  board.replaceChildren(grid)
+ }
+ function render() {
+  const year = selected.getUTCFullYear(), month = selected.getUTCMonth()
+  if (view.value === 'year') {
+   period.textContent = year
+   renderYear(year)
+  } else if (view.value === 'month') {
+   period.textContent = monthName(selected)
+   renderMonth(year,month)
+  } else {
+   const dayMode = view.value === 'day'
+   const start = dayMode ? selected : monday(selected)
+   const count = dayMode ? 1 : view.value === 'work' ? 5 : 7
+   const end = shift(start,count - 1)
+   const short = day => format(day,{day:'numeric',month:'short'})
+   period.textContent = dayMode ? fullDate(selected) : 'Uge ' + weekNumber(start) + ' · ' + short(start) + ' – ' + short(end) + ' ' + end.getUTCFullYear()
+   timeBoard(daysFrom(start,count),occurrences(start,count))
+  }
+ }
+ function navigate(step) {
+  if (view.value === 'month') selected = date(selected.getUTCFullYear(),selected.getUTCMonth()+step)
+  else if (view.value === 'year') selected = date(selected.getUTCFullYear()+step,selected.getUTCMonth())
+  else selected = shift(selected,step * (view.value === 'day' ? 1 : 7))
+  render()
+ }
+
+ function shell(title, close = () => dialog.close()) {
+  const body = node('div','cal-dialog-body')
+  const head = node('div','cal-dialog-head')
+  const heading = node('h2','',title)
+  heading.id = 'cal-dialog-title'
+  head.append(heading,button('Luk',close))
+  body.append(head)
+  dialog.replaceChildren(body)
+  if (!dialog.open) dialog.showModal()
+  return body
+ }
+ dialog.addEventListener('close', () => {
+  const target = returnFocus?.isConnected ? returnFocus : find('add')
+  target.focus()
+ })
+ function scopeField(values) {
+  return field('Omfang','scope','select',values,options.scope)
+ }
+ function field(label, name, type, values, choices) {
+  const tag = node('label',type === 'checkbox' ? 'cal-check' : '')
+  const control = node(type === 'textarea' || type === 'select' ? type : 'input')
+  control.name = name
+  if (type === 'select') {
+   control.setAttribute('aria-label',label)
+   for (const [value,text] of Object.entries(choices)) {
+    const option = node('option','',text)
+    option.value = value
+    control.append(option)
+   }
+  } else if (type !== 'textarea') control.type = type
+  if (type === 'checkbox') {
+   control.checked = values[name]
+   tag.append(control,label)
+  } else {
+   control.value = values[name] ?? ''
+   tag.append(label,control)
+  }
+  return tag
+ }
+ function readEvent(item, opener) {
+  if (opener) returnFocus = opener
+  const {event, group} = item
+  const calendar = calendars[event.calendar]
+  const body = shell(event.title)
+  const labels = (name) => options[name][event[name]]
+  const timing = prefix => fullDate(parse(event[prefix])) + (event.allDay ? '' : ' · ' + event[prefix + 'Time'])
+  const fields = [
+   ['Start',timing('start')],['Slut',timing('end')],['Tid',event.allDay ? 'Hele dagen' : event.zone],
+   ['Gentagelse',options.repeat[group.event.repeat] + (group.event.until ? ' · til ' + fullDate(parse(group.event.until)) : '')],
+   ['Kalender',calendar.name],['Farve',options.color[event.color || calendar.color]],['Vis som',labels('availability')],
+   ['Synlighed',labels('visibility')],['Status',labels('eventStatus')],['Sted',event.location],
+   ['Gæster',event.guests],['Valgfrie gæster',event.optional],
+   ['Påmindelse',labels('notify') + (['popup','email'].includes(event.notify) ? ' · ' + event.minutes + ' min. før' : '')],
+   ['Beskrivelse',event.description]
+  ]
+  if (event.guests || event.optional) {
+   const rights = [event.guestEdit && 'redigere aftalen',event.guestInvite && 'invitere andre',event.guestList && 'se gæstelisten'].filter(Boolean)
+   fields.push(['Gæster må',rights.length ? rights.join(', ') : 'Ingen gæsterettigheder'])
+  }
+  const details = node('dl')
+  for (const [label,value] of fields) {
+   if (value) details.append(node('dt','',label),node('dd','',value))
+  }
+  body.append(details)
+  if (calendar.writable) {
+   const actions = node('div','cal-actions')
+   const edit = button('Rediger', () => editor(item), 'cal-primary')
+   actions.append(edit,button('Slet',() => confirmDelete(item),'cal-danger'))
+   body.append(actions)
+   edit.focus()
+  } else {
+   body.append(node('p','','Skrivebeskyttet kalender'))
+   body.querySelector('button').focus()
+  }
+ }
+ const hasGuests = event => Boolean(event?.guests || event?.optional)
+ function affectedGuests(item, scope) {
+  if (hasGuests(item?.event)) return true
+  if (!item || !['all','following'].includes(scope)) return false
+  const {group,original} = item
+  return hasGuests(group.event) || [...group.exceptions].some(([day,event]) =>
+   (!group.cutoff || day < group.cutoff) && (scope === 'all' || day >= original) && hasGuests(event))
+ }
+ function confirmDelete(item) {
+  if (!calendars[item.event.calendar].writable) return
+  const body = shell('Slet aftale?')
+  const form = node('form')
+  form.append(node('p','',item.event.title))
+  if (item.group.event.repeat !== 'none') form.append(scopeField({scope:'one'}))
+  const question = node('p','','Vil du sende aflysningen til gæsterne?')
+  const scope = () => form.elements.namedItem('scope')?.value
+  const remove = (notice = '') => {
+   changeSeries(item,null,scope())
+   complete('Aftalen er slettet.' + notice)
+  }
+  const actions = node('div','cal-actions')
+  const confirm = button('Bekræft sletning',() => remove(),'cal-danger')
+  const send = button('Slet og send',() => remove(' Aflysningen ville blive sendt.'),'cal-danger')
+  const skip = button('Slet uden at sende',() => remove(' Aflysningen ville ikke blive sendt.'))
+  const cancel = button('Annuller',() => readEvent(item))
+  actions.append(confirm,send,skip,cancel)
+  form.append(question,actions)
+  function updatePrompt() {
+   const guests = affectedGuests(item,scope())
+   question.hidden = send.hidden = skip.hidden = !guests
+   confirm.hidden = guests
+  }
+  form.onchange = updatePrompt
+  updatePrompt()
+  body.append(form)
+  cancel.focus()
+ }
+ function confirmSave(body, saveButton, editing, save) {
+  const label = editing ? 'Opdateringen' : 'Invitationer'
+  function cancel() {
+   dialog.oncancel = null
+   dialog.replaceChildren(body)
+   saveButton.focus()
+  }
+  function proceed(send) {
+   dialog.oncancel = null
+   save(' ' + label + (send ? ' ville blive sendt.' : ' ville ikke blive sendt.'))
+  }
+  const prompt = shell(editing ? 'Send opdatering?' : 'Send invitationer?',cancel)
+  dialog.oncancel = event => {
+   event.preventDefault()
+   cancel()
+  }
+  const actions = node('div','cal-actions')
+  const back = button('Annuller',cancel)
+  actions.append(button('Send',() => proceed(true),'cal-primary'),button('Send ikke',() => proceed(false)),back)
+  prompt.append(node('p','',editing ? 'Vil du sende opdateringen til gæsterne?' : 'Vil du sende invitationer til gæsterne?'),actions)
+  back.focus()
+ }
+ function editor(item) {
+  if (item && !calendars[item.event.calendar].writable) return
+  const day = view.value === 'work' && weekday(selected) > 4 ? monday(selected) : selected
+  const values = item ? {...item.event,scope:'one'} : {...defaults,start:key(day),end:key(day)}
+  const body = shell(item ? 'Rediger aftale' : 'Ny aftale')
+  const form = node('form')
+  const control = name => form.elements.namedItem(name)
+  const add = (label,name,type = 'text') => field(label,name,type,values,options[name])
+  const group = (...fields) => {
+   const row = node('div','cal-fields')
+   row.append(...fields)
+   return row
+  }
+  const temporal = group(add('Startdato','start','date'),add('Slutdato','end','date'),
+   add('Starttid','startTime','time'),add('Sluttid','endTime','time'))
+  const zone = add('Tidszone','zone')
+  const until = add('Gentag til og med','until','date')
+  const repeat = add('Gentagelse','repeat','select')
+  const recurring = item && item.group.event.repeat !== 'none'
+  form.append(add('Titel','title'),add('Hele dagen','allDay','checkbox'),temporal,zone)
+  if (recurring) form.append(scopeField(values))
+  form.append(group(repeat,until),group(field('Kalender','calendar','select',values,writableCalendars),
+   field('Farve','color','select',values,{'':'Kalenderens farve',...options.color})),
+   add('Sted','location'),add('Beskrivelse','description','textarea'))
+  const more = node('details')
+  const minutes = add('Minutter før','minutes','number')
+  more.append(node('summary','','Gæster og flere indstillinger'),
+   add('Gæster','guests'),add('Valgfrie gæster','optional'),
+   group(add('Påmindelse','notify','select'),minutes),
+   group(add('Vis som','availability','select'),add('Synlighed','visibility','select'),
+    add('Status','eventStatus','select')),
+   add('Gæster må invitere andre','guestInvite','checkbox'),
+   add('Gæster må se gæstelisten','guestList','checkbox'),
+   add('Gæster må redigere aftalen','guestEdit','checkbox'))
+  const error = node('p')
+  error.setAttribute('role','alert')
+  const actions = node('div','cal-actions')
+  const saveButton = node('button','cal-primary','Gem')
+  actions.append(saveButton,button('Annuller',() => item ? readEvent(item) : dialog.close()))
+  form.append(more,error,actions)
+  body.append(form)
+  for (const name of ['title','start','end']) control(name).required = true
+  control('minutes').min = 0
+  control('minutes').max = 40320
+  control('guests').placeholder = 'Adskil e-mailadresser med komma'
+  control('optional').placeholder = 'Adskil e-mailadresser med komma'
+  control('start').onchange = () => {
+   if (control('end').value < control('start').value) control('end').value = control('start').value
+  }
+  function updateFields() {
+   const timed = !control('allDay').checked
+   for (const name of ['startTime','endTime','zone']) {
+    control(name).closest('label').hidden = !timed
+    control(name).required = timed
+   }
+   const seriesEdit = !recurring || control('scope').value !== 'one'
+   repeat.hidden = !seriesEdit
+   until.hidden = !seriesEdit || control('repeat').value === 'none'
+   minutes.hidden = !['popup','email'].includes(control('notify').value)
+   control('minutes').required = !minutes.hidden
+  }
+  form.addEventListener('change',updateFields)
+  updateFields()
+  form.onsubmit = submission => {
+   submission.preventDefault()
+   const fields = Object.fromEntries(new FormData(form))
+   const {scope,...event} = fields
+   for (const name of ['allDay','guestInvite','guestList','guestEdit']) event[name] = control(name).checked
+   for (const name of ['title','zone','guests','optional','location','description']) event[name] = event[name].trim()
+   if (event.repeat === 'none') event.until = ''
+   if (!event.title || (!event.allDay && !event.zone)) {
+    error.textContent = 'Udfyld titel og tidszone.'
+    return
+   }
+   if (event.end < event.start || (!event.allDay && event.end === event.start && event.endTime <= event.startTime)) {
+    error.textContent = 'Slut skal ligge efter start.'
+    return
+   }
+   if ((!recurring || scope !== 'one') && event.until && event.until < event.start) {
+    error.textContent = 'Gentagelsen kan ikke slutte før startdatoen.'
+    return
+   }
+   if ([event.guests,event.optional].flatMap(list => list.split(',')).some(email => email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+    more.open = true
+    error.textContent = 'Angiv gyldige e-mailadresser adskilt af komma.'
+    return
+   }
+   function save(notice = '') {
+    if (item) changeSeries(item,event,scope)
+    else addSeries(event)
+    selected = parse(event.start)
+    const message = item ? 'Ændringerne er gemt.' : 'Aftalen er oprettet.'
+    complete(message + (hiddenCalendars.has(event.calendar) ? ' Kalenderen er skjult.' : '') + notice)
+   }
+   if (hasGuests(event) || affectedGuests(item,scope)) confirmSave(body,saveButton,Boolean(item),save)
+   else save()
+  }
+  control('title').focus()
+ }
+ function changeSeries(item, replacement, scope) {
+  const {group,original} = item
+  if (group.event.repeat === 'none') {
+   if (replacement) group.event = replacement
+   else series.splice(series.indexOf(group),1)
+  } else if (scope === 'one') {
+   group.exceptions.set(original,replacement)
+  } else if (scope === 'following') {
+   const cutoff = group.cutoff
+   const following = new Map([...group.exceptions].filter(([day]) => day > original))
+   group.cutoff = original
+   if (replacement) {
+    const samePattern = group.event.repeat === replacement.repeat && replacement.start === original
+    addSeries(replacement,cutoff,samePattern ? following : new Map())
+   }
+  } else if (replacement) {
+   const offset = difference(parse(original),parse(replacement.start))
+   const start = shift(parse(group.event.start),offset)
+   const duration = difference(parse(replacement.start),parse(replacement.end))
+   if (offset || group.event.repeat !== replacement.repeat) group.exceptions.clear()
+   if (offset && group.cutoff) group.cutoff = key(shift(parse(group.cutoff),offset))
+   group.event = {...replacement,start:key(start),end:key(shift(start,duration))}
+   if (replacement.repeat === 'none') group.exceptions.clear()
+  } else {
+   series.splice(series.indexOf(group),1)
+  }
+ }
+ function complete(message) {
+  render()
+  dialog.close()
+  status.textContent = message
+ }
+ root.addEventListener('kalender:show',render)
+ renderCalendarList()
+ const wideLayout = matchMedia('(min-width:871px)')
+ find('list').open = wideLayout.matches
+ wideLayout.addEventListener('change',() => { find('list').open = wideLayout.matches })
+ view.onchange = render
+ find('prev').onclick = () => navigate(-1)
+ find('next').onclick = () => navigate(1)
+ find('today').onclick = () => openDay(today(),view.value)
+ find('add').onclick = () => {
+  returnFocus = find('add')
+  editor()
+ }
+})()
+</script>
+<!-- Slut Kalender-udkast 2 -->
+</html>

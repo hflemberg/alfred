@@ -55,3 +55,6 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Charge point export: the data is never committed
+tools/clever-chargers/*.csv

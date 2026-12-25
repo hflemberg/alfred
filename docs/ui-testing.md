@@ -1,0 +1,219 @@
+# UI testing requirements
+
+Every new UI feature and component requires defined and implemented automated tests. Changes to existing behavior require updated coverage. These rules apply to application work from the first UI PR. The current design mockup is a reference for discussion.
+
+## Before implementation
+
+1. Use the [issue template](../.github/ISSUE_TEMPLATE/work-item.md) to map each feature and component to observable outcomes. Include relevant loading, empty, error, permission and keyboard states.
+2. Identify critical journeys and visual checkpoints. For example, open an account, filter postings by both inclusive date boundaries, inspect the result and clear the filters.
+3. Before any refactor, run the existing tests on the unchanged revision. Fill coverage gaps with characterization tests and capture reviewed desktop and mobile reference screenshots before changing the implementation. Record the baseline revision. Resolve existing failures or report them as blockers.
+
+## Required automated coverage
+
+- **Vitest and React Testing Library** exercise each component and feature through accessible roles, labels and user actions. Assert visible results and relevant side effects. Include a regression test for every UI bug fix.
+- **Playwright** covers critical journeys across components and routes. Verify relevant access restrictions, navigation and recovery after errors. Exercise both desktop and mobile layouts.
+- **Playwright visual comparisons** protect key screens and states. Commit reviewed reference images with the tests. Fix browser versions, fonts, viewport sizes, locale, time zone, clock and synthetic fixtures. Wait for stable content and disable animations. Keep credentials and personal information out of screenshots, traces and reports.
+
+## Merge and release gates
+
+Commit test code with the feature. Run the build, component suite, critical journeys and visual comparisons on the PR revision. Link results and sanitized failure evidence to the PR. A reviewer checks the issue against actual assertions. Manual inspection supplements automated coverage.
+
+Failures, unexplained differences and missing required tests block merge and promotion. Never skip assertions, widen tolerances, regenerate screenshots in CI or retry until green. For an intentional redesign, include the old image, proposed image, diff and reason in the PR. A reviewer must explicitly accept the changed baseline before merge. Rerun the suite against that baseline.
+
+## Unattended test recovery
+
+1. Record the candidate revision, artifact identifier and last healthy test artifact. Use only synthetic data and a dedicated test identity. Keep production credentials outside the test workflow.
+2. After deployment, verify readiness and the running revision. Run Playwright smoke journeys, then monitor availability and application errors for the configured observation window. Define timeouts, error thresholds and a retry limit in the workflow before enabling unattended deployment.
+3. Preserve sanitized diagnostics on failure. Retry only transient infrastructure faults within the limit. A reproducible UI regression fails the run. A worker can repair the selected scope on a branch and submit the fix through the same checks.
+4. If the test deployment is unhealthy, restore the last healthy artifact automatically when schema compatibility permits. Recheck readiness, revision and smoke journeys. Keep the candidate marked failed even after successful recovery.
+5. If no safe rollback exists, recovery fails or retries are exhausted, stop deployments and report the blocker with evidence. Never reset data or reverse a migration unattended. Record outcomes on the PR.
+
+These recovery permissions apply only to test. Follow the [manual production process](delivery.md#from-idea-to-deployment) for live releases. Report any production incident to the owner for a manual rollback decision.
+
+## Mockup of the Bil page (Bil-udkast 2)
+
+Plan written for the mockup only. No app code exists. All charge points are synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Map | Fills the width beside the menu and the height of the window, without sideways scroll, at 360 and 1024 pixels. OpenStreetMap is credited. |
+| Datasets | A button in the map's upper right corner lists them. Clever ladepunkter is off to begin with, clusters when on, can be switched off and is remembered. Escape closes the list and returns focus. |
+| Opened as a file | No tile is requested, since OpenStreetMap blocks requests without a Referer. A notice links to the local server. |
+| Pin | Click or Enter shows address, provider and charger types. A partner point says that the address is not given. No free or occupied status. |
+| Tabs | Lokationer is first and shown. Kørebog is an empty placeholder. Arrow keys move between the tabs. The other pages are unchanged. |
+
+`car.spec.js` covers this. It answers map tile requests itself, so automated runs never load the OpenStreetMap tile servers. Leaflet is loaded from unpkg. There are no image comparisons.
+
+## Receipt pictures that cannot be fetched
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Picture fails | One notice under the page heading says why. The file names stay. |
+| Local Google sign-in | A missing, expired or refused sign-in names its own reason. A new sign-in works without a restart. |
+
+## Fast receipt pictures
+
+Plan written before implementation. Measured baseline 936d626: every picture was fetched whole, a few megabytes and seconds each, the browser kept none, and the grid asked for all of them at once. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Grid and folder view | Pictures come from Drive's own rendition, 600 pixels on the long side, without downloading the original. |
+| Viewer, receipt and file page | A rendition of 1600 pixels. The file page's picture opens the original. |
+| Original and reading | The address without a size gives the file as before. Reading always uses the original. |
+| No usable rendition | A missing, expired, failing or unexpected link falls back to the original, shrunk on the server. HEIC is converted. A PDF is unchanged. |
+| Caching | The server keeps renditions and still checks folder membership. Only the browser of the owner keeps them (`private`), under an address that changes with the file. Errors and other pages stay `no-store`. |
+| Privacy | No Drive link, file id or token reaches a page, header or log. |
+| Lazy loading | A picture not yet fetched holds its place in the grid, so only pictures near the view are fetched. |
+
+## One app in the mockup design
+
+Plan written before implementation. Baseline c7d1e3a (feature/receipt-grouping, the build deployed to test). The owner asked for one app that looks and behaves like `design/index.html`, fed by real data. A mockup feature that is not developed keeps its components, has no data and its controls do nothing. The app shows no demo data and no wording the mockup does not have, except what developed functions need. The mockup file stays as the design reference and its own tests do not change. All data in tests is synthetic. All earlier screenshots of live pages are replaced on purpose. The new ones are not accepted by the owner, who judges the UI in the test app.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu | Every page has the mockup's menu button, seven entries in the same order with the same names and icons, and the pin. The current entry is marked. Menu, pin, hover and Escape behave as in the mockup. Keyboard focus shows the names, which the mockup intends but its `onfocusin` assignment never does in a browser. |
+| Frame | Rail width, page heading, date line, cards and tables have the same computed size, colour and type as in the mockup at 360 and 1024 pixels. |
+| I dag, Kalender, Træning, Bil | The four cards are present as in the mockup. No demo name, appointment, amount, exercise, route or city appears. Values are dashes and charts are empty. Card buttons navigate. |
+| Indstillinger | The mockup's folder control, disabled, and the link to Kvitteringer. Below it the developed functions: import from Drive, reading status, the Drive folder view and the bank connection. |
+| Konti | Real accounts with icon, name, balance and arrow in groups, the disabled refresh button, the Gruppér mode (see [the Gruppér mode](#the-gruppér-mode)) and the way back. Without accounts the frame stays and offers the bank connection. |
+| Account page | Total card, search, direction, four bounds, note, reset, errors and expandable rows as in the mockup. Filtering happens while typing. Older rows are paged. |
+| Bank connection | Connect, renew, expiry, failure and incomplete history notices appear inside the same design. The callback address is unchanged. |
+| Kvitteringer | The mockup's two tabs, filters, result count and table with its columns and caption. Filtering happens while typing, a row opens the receipt. |
+| Uidentificerede billeder | The mockup's grid, numbered selection order, viewer, button with count and confirmation. Reading status, reason and unconfirmed values stay visible. The receipt is created in the chosen order. |
+| Receipt and file pages | Lines, bank link and removal, corrections, ordering, removal, dissolving, approval and explicit sending keep working. |
+| Old addresses | `/live` and `/live/...` pages redirect to the new addresses with their query. |
+| Security | No inline script or style. Only the app's own script and style sheet load. A write from another origin is refused on every path. |
+
+`npx playwright test --config app.config.js` runs the host without a database and compares it with the mockup. The bank, saved bank and pipeline configs and `receipt-pages.test.js` cover the pages with data.
+
+## Account groups and own names
+
+Plan written before implementation. Baseline 7cfec04 passed `npm test` in both parts, the app, bank, import and pipeline configs, the host tests, `src/DataChecks`, `src/Receipt.Tests`, `src/ReceiptChecks`, `src/ReceiptTrial` and `src/Local.Tests`. All data in tests is synthetic. The owner asked to create account groups, assign accounts to them and rename both, so the list can look like the mockup.
+
+The mockup has group headings, white boxes of rows, a total card on the account page and reordering with handles. It has no editing of names or groups and no total per group. The additions are one button beside Ændr rækkefølge, the view behind it, a handle on each group heading while ordering, and a small total beside each group name.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Account list | Groups in the owner's order under mockup headings, each with the sum of its balances per currency. A group with an unknown balance shows a dash. Empty groups are left out. Own names replace the bank's everywhere. |
+| Navne og grupper | Create, rename and delete groups, choose each account's group and name, saved together. Every account shows the bank's name and balance, so equal names can be told apart. Keyboard only works. |
+| Delete and clear | Deleting a group returns its accounts to the default group and deletes no account. An emptied account name shows the bank's again, an emptied default group name shows Konti. |
+| Validation | A name over the limit, an empty or repeated group name, or an unknown account or group changes nothing and says why. A write from another origin is refused. |
+| Ordering | Accounts within a group as before. Groups by handle, arrow keys and dragging. A duplicate or unknown ID changes nothing. |
+| Names elsewhere | The total card, posting rows and a receipt's bank links show the own name. |
+| Sync and consent | A new consent, a new provider account ID or a changed identification hash keeps account, name, group and order. The default name is the account description when the bank sends one, then the product name. |
+| Local copy | Groups, names and order made in the local copy survive a refresh. A copy never organised locally takes the source's. |
+| Local synthetic data | A fresh database shows the mockup's groups. |
+
+`import.config.js` covers the pages and new screenshots at 360 and 1024 pixels, `src/DataChecks` the storage rules and consent, `src/Local.Tests` the copy and the synthetic groups. The saved account list, reordering and renewal screenshots change on purpose and need acceptance.
+
+## The Gruppér mode
+
+Plan written before implementation. Baseline 9936cb7 passed `npm test` except `receipts.spec.js`, and the app, bank and import configs. That test prints today's date and therefore failed on any day after its image was taken; its fixture now has a fixed clock and the image is unchanged. The owner approved the Gruppér mode in `design/index.html`, which is the specification. It replaces the Navne og grupper page, the Ændr rækkefølge mode and the sum beside each group name, so the rows about them under [account groups](#account-groups-and-own-names) no longer apply. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Account list | Groups with accounts under mockup headings, in the saved order, without sums. One right-aligned Gruppér button below the boxes. Without accounts it keeps its place and does nothing. |
+| Edit mode | The list gives way to the editor in place. Every group shows, also empty ones, with a white Gruppenavn field, ↑ and ↓, and Slet gruppe or Standardgruppe. Each account has a name field, a Gruppe list, its balance and the bank's name. + Tilføj gruppe is last. Annuller and Gem replace Gruppér, and the first field has focus. |
+| Add, rename, delete | A new group goes to the bottom and gets focus. A name shows in every Gruppe list and button label as it is typed. A deleted group's accounts go to the default group, which can be renamed and not deleted. |
+| Order and membership | A group moves by ↑, ↓, its handle's arrow keys and dragging, the default group too. An account moves by its handle within a group and by the Gruppe list between groups. A group with one account has no account handle. |
+| Gem | Saves names, groups, membership and order in one transaction and returns to the list with a confirmation and focus on Gruppér. Enter in a field does the same. A cleared account name shows the bank's, an emptied default group name shows Konti. |
+| Annuller and leaving | Nothing changes. |
+| Validation | An empty or repeated group name keeps the editor, says why and focuses the field, without a request. The server refuses the same, too long names, unknown, duplicate or missing IDs and deleting the default group, and changes nothing. A write from another origin is refused. |
+| Failed save | The editor stays with everything typed and says that nothing was saved. |
+| Persistence | A reload shows the same. Bank sync, consent renewal and a refresh of the local copy keep names, groups, group order and a renamed default group. |
+| Looks | Controls have the mockup's computed type, colour, corners and padding at 360 and 1024 pixels, without sideways scroll. |
+
+`accounts.spec.js` covers the mockup's mode, `accounts.test.js` the script against the app's markup, `import.config.js` the saved journey and compares it with the mockup, `src/DataChecks` the storage rules and `src/Local.Tests` the copy. New screenshots: `mockup-groups`. Replaced on purpose: `saved-accounts`, `saved-renewal`, `saved-groups`, `saved-organise`, `accounts-empty` and the `bank-accounts` images that change; `saved-reorder` is removed. None is accepted by the owner.
+
+## Mockup draft 29: matching, editing and the new lists
+
+Plan written before implementation. Baseline 3e7bff1 passed `src/DataChecks`, `src/Receipt.Tests`, `src/ReceiptChecks`, `src/ReceiptTrial`, `src/Local.Tests`, the host tests and the app, bank, import and pipeline configs. `grouping.test.js`, `grouping.spec.js` and `accounts.spec.js` failed against the approved, then uncommitted, draft: their assertions describe the earlier mockup. `design/index.html` draft 29 is the specification. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Spinner | A button that does work turns into a spinner until the server answers. Nothing else can be pressed meanwhile. |
+| Account numbers | The number from the bank is stored and shown in full under the account name in the list, the total card, the editor and the match dialog. An account imported before gets it at the next synchronization without a new consent. No number is logged. |
+| Account page | Total card, a collapsed Søg og filtrér box that names active filters, and a Posteringer box with one line per posting: date, name, category, receipt button, amount. Lines alternate in colour. |
+| Matching from a posting | + Kvittering lists receipts with the exact amount and sign, bought 0 to 7 days before booking. A taken receipt asks before it moves. ✓ Kvittering offers the receipt and removal. Opening the receipt returns to the same filters. |
+| Matching rules | Automatic only 0 to 4 days after purchase. A removed or moved match is never made automatically again, for the receipt or the posting. |
+| Receipt list | Collapsed filter box, one line per receipt with date, store, bank and picture count, status and total, colour per date. An unedited receipt whose lines do not add up shows Tjek beløb and no total, and is not matched. |
+| Unidentified pictures | Cards under date headings. A card opens its details; returning keeps the selection. |
+| Receipt page | Pictures with move, take out, add and dissolve, each confirmed where the mockup confirms. Store, date, total, currency, comment, lines with comments, adding and removing lines, and the match are saved together by Gem. Invalid fields are marked and nothing is saved. Leaving with changes asks. |
+| Keeping edits | Edited values, lines and comments survive added pictures, a new reading and a file replaced on Drive. An unedited receipt is read and matched as before. |
+| Deleting | Dissolving removes corrections, comments, match and readings for good. The same photos are read again and matched afresh, also when approved one by one. |
+| Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
+
+`src/Receipt.Tests` covers the matching, editing, keeping and deleting rules, `src/DataChecks` the account numbers and migrations, `receipt-pages.test.js` the markup, `pipeline.live.js` and `import.live.js` the journeys and looks, `grouping.test.js`, `grouping.spec.js` and `accounts.spec.js` the mockup. Screenshots that change are replaced on purpose and are not accepted by the owner.
+
+## Typing while something is saved
+
+Plan written before the fix. A save on the receipt page answers with a new page, which replaced what the owner had typed meanwhile. The requests are held back in the tests, so typing happens while they run.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Gem on a receipt | Store, comment, a line's text, note and amount, and a new line typed while the save runs stay on the page, keep focus and caret, and are saved before the spinner stops. The match cannot be changed meanwhile. |
+| A half-typed value | What cannot be saved yet stays on the page and is marked with the usual text. Leaving asks. |
+| Moving a picture | What is typed while it runs stays as an unsaved change, as what was typed before it does. |
+| Gruppér | The names cannot be edited while the save runs, so nothing typed can be lost. |
+
+`pipeline.live.js` covers the receipt page and `import.live.js` the Gruppér mode.
+
+## Mockup drafts 30 to 34: existing functions, the Drive folder and a required database
+
+Plan written before implementation. Baseline 17fb9ff passed all local suites against the committed draft 29. `design/index.html` draft 34 is the specification. The box "Mockup: vis tilstande" is not built. All data in tests is synthetic.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Database | The app does not start without `Alfred:Database` and says so. There is no temporary account preview and no page variant without a database. |
+| Bank connection | Connecting and renewing exist only under Indstillinger. Konti and the start page warn and link there. A refused or cancelled consent says so with Prøv igen. |
+| Sign-in state | The bank's callback needs the browser that started it and works once. |
+| Gå til posteringen | The posting is scrolled to the middle, has focus and flashes twice. With reduced motion it is highlighted without movement. Coming back from a receipt does not flash. |
+| Receipt list | Pictures and bank match in two columns under Billeder og bank. |
+| Unread file | With reading on there is only Send og aflæs, which sends that one file. With reading off there is the notice and no button. A request without the confirmation still sends nothing. |
+| Drive folder | The settings list the folders the service account can see. Choosing one is stored and used by the import and the folder view. A folder outside the list is refused. |
+| Earlier receipts | After a folder change receipts, pictures and matches stay. New imports come from the chosen folder. A picture is served only while its file is in the folder it was imported from. |
+| Folder view | The chosen folder, newest first, with PDF and HEIC named without preview, and pictures opening in the viewer. |
+| Account page | The total box has the larger name and number. Pages of postings are turned at the foot of the list. |
+| Looks | Every state has the mockup's computed looks at 360 and 1024 pixels without sideways scroll. |
+
+`src/Receipt.Tests` covers the folder rules, `src/host.test.mjs` startup with and without a database, `app.live.js` the app with an empty database, `import.live.js` the bank connection and postings, `pipeline.live.js` reading, matching and the folder. `bank.live.js` and its images tested only the removed preview and go with it.
+
+## The bank confirms a total the lines do not add up to
+
+Plan written before implementation. Baseline b735578 passed all local suites. The owner asked that bad item lines must not block the match. All data in tests is synthetic. No new mockup components are used: the receipt shows its total with the existing "Tjek beløb" mark and note. The mockup only shows that mark without a total.
+
+| Behaviour | Test |
+| --- | --- |
+| A picture held only because its lines do not add up becomes a matched receipt when exactly one posting has the amount, 0 to 4 days after the purchase, and its text does not name another shop. It shows the total, keeps "Tjek beløb" and is not read again. | `ConfirmChecks`, `pipeline.live.js` |
+| It stays held when the posting names another shop, when two postings fit, when the posting is 5 days later, or when two receipts claim the posting. | `ConfirmChecks` |
+| A posting that arrives later confirms it on the next round. | `ConfirmChecks` |
+| A removed match is never made again. The total stays, and the owner can match by hand. A second equal posting removes the automatic link but keeps the total. | `ConfirmChecks` |
+| Saving lines that add up removes "Tjek beløb". A dissolved receipt is not accepted again by itself. | `ConfirmChecks` |
+| Shop names are compared tolerantly: the first distinctive word of the shop name may be cut off (four letters or more), written together with the next word, shortened to three letters beside another word of the name (a chain and its branch), spelled with or without Danish letters, and stand beside a terminal or payment provider. A posting text with only a provider neither confirms nor contradicts. A clearly different name blocks. General words and places do not count on their own. | `ConfirmChecks` |
+
+## Second reading pass, rival claimants and mockup drafts 35 to 37
+
+Plan written before implementation. Baseline 71792aa passed all local suites against the committed draft 34. `design/index.html` draft 37 is the approved specification. All data in tests is synthetic.
+
+| Behaviour | Test |
+| --- | --- |
+| When Azure's lines do not add up, the stored words are read again: only the right-hand amount column above the total counts. The result is used only when it adds up; no line is picked away to force it. | `SecondPassChecks` |
+| In kroner, a total in whole 50 øre may differ by up to 0.25 from the lines, and the bank may show either the total or the line sum. | `SecondPassChecks` |
+| A held picture becomes a receipt from the stored reading, without another send. Other held reasons, accepted receipts, comments, edits and matches stay. | `SecondPassChecks` |
+| A held picture whose lines do not add up, and which fits amount, date and name, stops a new automatic match of another receipt. Existing matches stay. | `SecondPassChecks` |
+| Both match popups list only free items, the own match shown as chosen, with the empty texts of the mockup. The receipt's popup shows date, bank text, account and amount. | `pipeline.live.js` |
+| A receipt in foreign currency is matched only by the owner, to a kroner posting of the same sign 0 to 7 days after, any amount. The booked amount is shown. | `SecondPassChecks`, `pipeline.live.js` |
+| The receipt list filters on "Kun uden match" and "Kun ikke behandlede": everything without the green "Behandlet". | `pipeline.live.js`, `receipts.spec.js` |
+
+## Date boxes, receipt filters and table popups (mockup drafts 38 to 43)
+
+Plan written before implementation. Baseline 39a5b54 passed every suite (see the flaky note in PR #57). All data in tests is synthetic. `design/index.html` draft 43 is the specification.
+
+| Behaviour | Test |
+| --- | --- |
+| One box per date with its heading above it, no "Posteringer" heading, no date in the rows; shading restarts per box and a single row is white | `pipeline.live.js` |
+| A date that spans two pages has its heading on both; paging keeps the filters | `pipeline.live.js` |
+| Headings read "Tirs 6. jan.", with the year only for other years | `pipeline.live.js`, `SecondPassChecks` |
+| "Kun uden kvittering" and "Kun med kvittering" filter on the server, clear each other, show as active filters and are reset | `pipeline.live.js` |
+| Both popups list in the same table with weekday dates and no intro text; a row is chosen as a whole; a matched posting offers only "Fjern match" | `pipeline.live.js`, `receipt-pages.test.js` |
+| Compact rows and the same hover on "Søg og filtrér" on both pages | screenshot baselines |

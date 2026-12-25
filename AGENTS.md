@@ -6,4 +6,6 @@ Temporary workers perform only their assigned tasks and return evidence, limitat
 
 Follow [the delivery process](docs/delivery.md). The owner selects issues for development. Creating an issue does not select it.
 
+Follow the [UI testing requirements](docs/ui-testing.md). For every new UI feature and component, define tests before implementation and commit automated tests with the change. Establish passing behavior tests and reviewed visual baselines before refactoring. Never bypass failed checks or silently replace baselines. Workers may recover test deployments unattended within the documented limits. Production requires manual owner approval and initiation.
+
 Keep project artifacts in the repository. Use synthetic data for examples, screenshots and tests. Exclude credentials, private exports, location histories and real financial, health or calendar records from source control, issues, logs and PRs.

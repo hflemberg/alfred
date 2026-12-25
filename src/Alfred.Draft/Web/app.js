@@ -1,0 +1,1008 @@
+'use strict';
+// The behaviour of design/index.html over pages the server has filled with real data.
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const make = (tag, properties = {}, ...children) => {
+ const element = Object.assign(document.createElement(tag), properties);
+ element.append(...children);
+ return element;
+};
+
+// A button that does work turns into a spinner until the server answers. All other clicks wait meanwhile, so nothing
+// runs twice or overtakes it.
+let running = false;
+document.addEventListener('click', e => { if (running) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('cancel', e => { if (running) e.preventDefault(); }, true);
+function busy(button) {
+ running = true;
+ button.setAttribute('aria-busy', 'true');
+ button.setAttribute('aria-disabled', 'true');
+ const note = make('span', {className: 'busy-note'});
+ note.setAttribute('role', 'status');
+ (button.closest('dialog') || document.body).append(note);
+ note.textContent = 'Arbejder …';
+ return () => {
+  running = false;
+  button.removeAttribute('aria-busy');
+  button.removeAttribute('aria-disabled');
+  note.remove();
+ };
+}
+async function work(button, task) {
+ if (running) return;
+ const done = busy(button);
+ try { return await task(); } finally { done(); }
+}
+// Read aloud only: the screen already shows the result.
+function announce(text) {
+ const note = make('span', {className: 'busy-note'});
+ note.setAttribute('role', 'status');
+ (document.querySelector('dialog[open]') || document.body).append(note);
+ setTimeout(() => note.textContent = text, 50);
+ setTimeout(() => note.remove(), 3000);
+}
+// A form that leaves the page spins until the next one arrives.
+addEventListener('submit', e => { if (!e.defaultPrevented && e.submitter?.hasAttribute('data-op')) busy(e.submitter); });
+addEventListener('pageshow', e => { if (e.persisted && running) location.reload(); });
+// A post whose answer is a page, or a short text that says why it was refused.
+async function send(address, body) {
+ try {
+  const response = await fetch(address, {method: 'POST', body});
+  const text = await response.text();
+  const plain = response.headers.get('content-type')?.startsWith('text/plain');
+  return {ok: response.ok, text: plain ? text : '', page: plain || !text ? null : new DOMParser().parseFromString(text, 'text/html')};
+ } catch { return {ok: false, text: '', page: null}; }
+}
+const failure = 'Ændringerne kunne ikke gemmes. Prøv igen.';
+
+// The viewer shows one picture at full size.
+const viewer = $('#viewer');
+if (viewer) {
+ $('button', viewer).onclick = () => viewer.close();
+ document.addEventListener('click', e => {
+  const source = e.target.closest('[data-src]');
+  if (!source) return;
+  e.preventDefault();
+  source.focus();
+  $('h2', viewer).textContent = source.dataset.name;
+  const picture = $('img', viewer);
+  picture.src = source.dataset.src;
+  picture.alt = source.dataset.name;
+  viewer.showModal();
+  picture.parentElement.scrollTo(0, 0);
+ });
+}
+
+// Menu rail.
+const rail = $('aside'), pin = $('#pin'), menu = $('#menu');
+let pinned = false;
+try { pinned = localStorage.getItem('alfred.pin') === 'yes'; } catch {}
+function expand(open) {
+ const visible = open || (pinned && innerWidth >= 850);
+ rail.classList.toggle('open', visible);
+ menu.setAttribute('aria-expanded', String(visible));
+}
+function updatePin() {
+ document.body.classList.toggle('pinned', pinned);
+ pin.setAttribute('aria-pressed', String(pinned));
+ pin.setAttribute('aria-label', pinned ? 'Frigør menu' : 'Fastgør menu');
+ pin.title = pin.getAttribute('aria-label');
+ expand(pinned);
+}
+updatePin();
+matchMedia('(min-width:850px)').onchange = () => expand(pinned);
+pin.onclick = () => {
+ pinned = !pinned;
+ try { localStorage.setItem('alfred.pin', pinned ? 'yes' : 'no'); } catch {}
+ updatePin();
+};
+menu.onclick = () => expand(!rail.classList.contains('open'));
+rail.onpointerenter = e => { if (e.pointerType === 'mouse') expand(true); };
+rail.onpointerleave = () => { if (!rail.querySelector(':focus-visible')) expand(false); };
+// The mockup assigns onfocusin and onfocusout, which browsers ignore. Keyboard focus is meant to show the names.
+rail.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) expand(true); });
+rail.addEventListener('focusout', e => { if (!rail.contains(e.relatedTarget)) expand(false); });
+document.addEventListener('pointerdown', e => { if (!rail.contains(e.target)) expand(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') expand(false); });
+
+// The Gruppér mode, as in the mockup: groups, own names and order are edited in place on a draft of what the server
+// put on the form. Gem sends the whole draft; Annuller and leaving the page discard it.
+const editor = $('#group-editor');
+if (editor?.dataset.state) {
+ const list = $('#accounts'), notice = $('#notice'), groupButton = $('#group-button');
+ const cancelGroups = $('#cancel-groups'), saveGroups = $('#save-groups');
+ const defaultName = 'Konti';
+ let state = JSON.parse(editor.dataset.state), draft = null, drag = null, added = 0;
+ const bankName = id => state.accounts[id].bank;
+ const accountName = id => draft.names[id].trim() || bankName(id);
+ const shownName = group => group.name.trim() || (group.fallback ? defaultName : 'Ny gruppe');
+ // Reordering works on the draft, so Gem and Annuller cover the order too.
+ const reorder = (items, from, to) => {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return false;
+  items.splice(to, 0, ...items.splice(from, 1));
+  return true;
+ };
+ const focusHandle = selector => {
+  const handle = $(selector, editor);
+  handle.focus({preventScroll: true});
+  handle.scrollIntoView({block: 'nearest'});
+ };
+ const move = (section, from, to) => {
+  const group = draft.layout[section], id = group.ids[from];
+  if (!reorder(group.ids, from, to)) return;
+  notice.textContent = accountName(id) + ' er nu nr. ' + (to + 1) + ' af ' + group.ids.length + ' i ' + shownName(group) + '.';
+  draw();
+  focusHandle('.edit-row[data-id="' + id + '"] .handle');
+ };
+ const moveGroup = (from, to) => {
+  const group = draft.layout[from];
+  if (!reorder(draft.layout, from, to)) return;
+  notice.textContent = 'Gruppen ' + shownName(group) + ' er nu nr. ' + (to + 1) + ' af ' + draft.layout.length + '.';
+  draw();
+  focusHandle('.edit-group:nth-child(' + (to + 1) + ') .group-head .handle');
+ };
+ // One handle for accounts and groups: arrow keys, or drag it onto a sibling.
+ const moveHandle = (item, selector, label, moveBy, moveTo) => {
+  const handle = make('button', {type: 'button', className: 'handle', textContent: '⠿'});
+  handle.setAttribute('aria-label', label);
+  handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+  handle.onkeydown = e => {
+   if (!['ArrowUp', 'ArrowDown'].includes(e.key) || drag !== null) return;
+   e.preventDefault();
+   moveBy(e.key === 'ArrowDown' ? 1 : -1);
+  };
+  const destination = e => {
+   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(selector);
+   return target?.parentElement === item.parentElement ? target : null;
+  };
+  const cancel = e => {
+   if (drag !== e.pointerId) return;
+   $('.target', editor)?.classList.remove('target');
+   drag = null;
+  };
+  handle.onpointerdown = e => {
+   if (e.button !== 0 || drag !== null) return;
+   handle.setPointerCapture(e.pointerId);
+   drag = e.pointerId;
+  };
+  handle.onpointermove = e => {
+   if (drag !== e.pointerId) return;
+   // Scroll at the edges, so a long list can be dragged through.
+   if (e.clientY < 60) window.scrollBy(0, -20);
+   else if (e.clientY > innerHeight - 60) window.scrollBy(0, 20);
+   $('.target', editor)?.classList.remove('target');
+   destination(e)?.classList.add('target');
+  };
+  handle.onpointercancel = handle.onlostpointercapture = cancel;
+  handle.onpointerup = e => {
+   if (drag !== e.pointerId) return;
+   const target = destination(e);
+   cancel(e);
+   if (target) moveTo([...item.parentElement.children].filter(child => child.matches(selector)).indexOf(target));
+  };
+  return handle;
+ };
+ const draw = () => {
+  editor.replaceChildren();
+  if (!draft) return;
+  const groupList = make('div');
+  editor.append(groupList);
+  for (const [section, group] of draft.layout.entries()) {
+   const name = make('input', {value: group.name, maxLength: 60, placeholder: group.fallback ? defaultName : 'Navn på gruppen', className: 'group-name'});
+   const handleLabel = () => 'Flyt gruppen ' + shownName(group) + ' med pil op eller ned';
+   const stepLabel = step => 'Flyt gruppen ' + shownName(group) + (step < 0 ? ' op' : ' ned');
+   name.oninput = () => {
+    group.name = name.value;
+    for (const option of $$('option[value="' + section + '"]', editor)) option.textContent = shownName(group);
+    $('.handle', head)?.setAttribute('aria-label', handleLabel());
+    $('[aria-label^="Slet"]', head)?.setAttribute('aria-label', 'Slet gruppen ' + shownName(group));
+    for (const button of $$('[data-step]', head)) button.setAttribute('aria-label', stepLabel(Number(button.dataset.step)));
+   };
+   const controls = make('div', {className: 'group-controls'});
+   for (const step of [-1, 1]) {
+    const button = make('button', {type: 'button', textContent: step < 0 ? '↑' : '↓', disabled: !draft.layout[section + step]});
+    button.dataset.step = step;
+    button.setAttribute('aria-label', stepLabel(step));
+    button.onclick = () => {
+     moveGroup(section, section + step);
+     const moved = $$('.edit-group', editor)[section + step];
+     ($('[data-step="' + step + '"]:enabled', moved) || $('[data-step]:enabled', moved)).focus();
+    };
+    controls.append(button);
+   }
+   const head = make('div', {className: 'group-head'}, make('label', {}, 'Gruppenavn', name));
+   head.append(controls);
+   if (group.fallback) controls.append(make('small', {}, 'Standardgruppe'));
+   else {
+    const remove = make('button', {type: 'button', textContent: 'Slet gruppe'});
+    remove.setAttribute('aria-label', 'Slet gruppen ' + shownName(group));
+    remove.onclick = () => {
+     const fallback = draft.layout.find(other => other.fallback);
+     fallback.ids.push(...group.ids);
+     draft.layout.splice(section, 1);
+     if (!group.key.startsWith('new')) draft.deleted.push(group.key);
+     notice.textContent = shownName(group) + ' er slettet.' + (group.ids.length ? ' Kontiene er flyttet til ' + shownName(fallback) + '.' : '');
+     draw();
+     $$('.group-name', editor)[Math.min(section, draft.layout.length - 1)].focus();
+    };
+    controls.append(remove);
+   }
+   const box = make('div', {className: 'account-group'});
+   for (const [pos, id] of group.ids.entries()) {
+    const account = make('input', {value: draft.names[id], maxLength: 60, placeholder: bankName(id)});
+    account.setAttribute('aria-label', 'Navn på ' + bankName(id));
+    account.oninput = () => draft.names[id] = account.value;
+    const choice = make('select', {}, ...draft.layout.map((other, i) => make('option', {value: String(i), textContent: shownName(other), selected: i === section})));
+    choice.setAttribute('aria-label', 'Gruppe for ' + bankName(id));
+    choice.dataset.id = id;
+    choice.onchange = () => {
+     const target = draft.layout[Number(choice.value)];
+     group.ids.splice(group.ids.indexOf(id), 1);
+     target.ids.push(id);
+     notice.textContent = accountName(id) + ' er flyttet til ' + shownName(target) + '.';
+     draw();
+     $('select[data-id="' + id + '"]', editor).focus();
+    };
+    const row = make('div', {className: 'edit-row'}, account, choice, make('output', {textContent: state.accounts[id].balance}),
+     make('small', {}, 'Bankens navn: ' + bankName(id) + (state.accounts[id].number ? ' · Kontonr. ' + state.accounts[id].number : '')));
+    row.dataset.id = id;
+    if (group.ids.length > 1) row.prepend(moveHandle(row, '.edit-row', 'Flyt ' + bankName(id) + ' med pil op eller ned',
+     step => move(section, pos, pos + step), to => move(section, pos, to)));
+    box.append(row);
+   }
+   if (!group.ids.length) box.append(make('small', {className: 'edit-empty'}, 'Ingen konti i gruppen.'));
+   const block = make('div', {className: 'edit-group'}, head, box);
+   if (draft.layout.length > 1) head.prepend(moveHandle(block, '.edit-group', handleLabel(),
+    step => moveGroup(section, section + step), to => moveGroup(section, to)));
+   groupList.append(block);
+  }
+  const add = make('button', {type: 'button', id: 'add-group', textContent: '+ Tilføj gruppe'});
+  add.onclick = () => {
+   draft.layout.push({key: 'new' + ++added, name: '', ids: []});
+   draw();
+   $$('.group-name', editor).at(-1).focus();
+  };
+  editor.append(add);
+ };
+ const setGrouping = active => {
+  drag = null;
+  draft = active ? {
+   layout: state.groups.map(group => ({key: String(group.id), name: group.name, fallback: group.fallback, ids: [...group.ids]})),
+   names: Object.fromEntries(Object.entries(state.accounts).map(([id, account]) => [id, account.name])),
+   deleted: []
+  } : null;
+  editor.hidden = !active;
+  list.hidden = active;
+  groupButton.hidden = active;
+  cancelGroups.hidden = saveGroups.hidden = !active;
+  notice.textContent = active ? 'Træk i håndtaget, eller brug pilene til at flytte en gruppe eller en konto i gruppen. Ændringerne gemmes først, når du vælger Gem.' : '';
+  draw();
+ };
+ const closeGrouping = message => {
+  setGrouping(false);
+  notice.textContent = message;
+  groupButton.focus();
+ };
+ // Nothing can be changed while a save is on its way.
+ const lock = on => { editor.inert = on; cancelGroups.disabled = saveGroups.disabled = on; };
+ groupButton.onclick = () => {
+  setGrouping(true);
+  $('input', editor).focus();
+ };
+ cancelGroups.onclick = () => closeGrouping('');
+ editor.onsubmit = async e => {
+  e.preventDefault();
+  if (!draft || saveGroups.disabled) return;
+  const names = draft.layout.map(group => group.name.trim() || (group.fallback ? defaultName : ''));
+  const lower = names.map(name => name.toLocaleLowerCase('da-DK'));
+  const bad = names.findIndex((name, i) => !name || lower.indexOf(lower[i]) !== i);
+  if (bad >= 0) {
+   notice.textContent = names[bad] ? 'To grupper kan ikke begge hedde ' + names[bad] + '.' : 'Giv gruppen et navn, eller slet den.';
+   $$('.group-name', editor)[bad].focus();
+   return;
+  }
+  const body = new URLSearchParams();
+  for (const [i, group] of draft.layout.entries()) {
+   body.append('group', group.key);
+   body.append('group-' + group.key + '-name', names[i]);
+   for (const id of group.ids) {
+    body.append('members-' + group.key, id);
+    // The bank's name itself is sent as none, so a later change by the bank still shows.
+    const own = draft.names[id].trim();
+    body.append('account-' + id + '-name', own === bankName(id) ? '' : own);
+   }
+  }
+  for (const key of draft.deleted) body.append('deleted', key);
+  lock(true);
+  const done = busy(saveGroups);
+  let error = failure, saved = false;
+  try {
+   const response = await fetch('/konti/grupper', {method: 'POST', body});
+   if (response.status === 400) error = await response.text() || error;
+   saved = response.ok;
+  } catch {}
+  if (!saved) {
+   done();
+   lock(false);
+   notice.textContent = error;
+   return;
+  }
+  // The list is drawn from what the server now holds.
+  try {
+   const response = await fetch('/konti');
+   const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+   state = JSON.parse($('#group-editor', next).dataset.state);
+   list.replaceChildren(...$('#accounts', next).childNodes);
+  } catch { location.reload(); return; }
+  done();
+  lock(false);
+  closeGrouping('');
+  announce('Gemt');
+ };
+}
+
+// A search box that starts closed and, closed, still says what narrows the list.
+function filterBox(prefix, body, fields) {
+ const [term, flow, from, to, minimum, maximum, ...ticks] = fields;
+ const toggle = $('#' + prefix + '-toggle'), summary = $('#' + prefix + '-summary');
+ const box = {
+  isOpen: () => toggle.getAttribute('aria-expanded') === 'true',
+  open(open) {
+   toggle.setAttribute('aria-expanded', String(open));
+   $(body).hidden = !open;
+   box.summarise();
+  },
+  summarise() {
+   const active = [
+    term.value.trim() && '”' + term.value.trim() + '”',
+    flow?.value && flow.selectedOptions[0].textContent,
+    from.value.trim() && 'fra ' + from.value.trim(),
+    to.value.trim() && 'til ' + to.value.trim(),
+    minimum.value.trim() && 'min. ' + minimum.value.trim() + ' kr.',
+    maximum.value.trim() && 'maks. ' + maximum.value.trim() + ' kr.',
+    ...ticks.map(tick => tick.checked && tick.parentElement.textContent.trim())
+   ].filter(Boolean);
+   summary.hidden = !active.length || box.isOpen();
+   summary.textContent = active.length ? 'Filtre aktive: ' + active.join(' · ') : '';
+  }
+ };
+ toggle.onclick = () => box.open(!box.isOpen());
+ return box;
+}
+
+// Postings: the server filters, the page follows the fields while the owner types.
+const filters = $('#filters');
+if (filters) {
+ let timer, request;
+ const ticks = $$('.ticks input', filters);
+ const box = filterBox('filter', '#filter-body', [...['#query', '#flow', '#fromDate', '#toDate', '#minimum', '#maximum'].map(id => $(id)), ...ticks]);
+ // Together the two would show nothing, so ticking one clears the other.
+ for (const tick of ticks) tick.oninput = () => { for (const other of ticks) if (other !== tick) other.checked = false; };
+ const show = async address => {
+  request?.abort();
+  request = new AbortController();
+  try {
+   const response = await fetch(address, {signal: request.signal});
+   const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+   $('#results').replaceWith($('#results', next));
+   $('#errors').replaceWith($('#errors', next));
+   history.replaceState(null, '', address);
+  } catch (error) { if (error.name !== 'AbortError') location.assign(address); }
+ };
+ const load = () => {
+  const query = new URLSearchParams([...new FormData(filters)].filter(([, value]) => value));
+  box.summarise();
+  return show(filters.getAttribute('action') + (query.size ? '?' + query : ''));
+ };
+ filters.oninput = () => { clearTimeout(timer); box.summarise(); timer = setTimeout(load, 250); };
+ filters.onsubmit = e => { e.preventDefault(); clearTimeout(timer); load(); };
+ $('#reset').onclick = e => {
+  e.preventDefault();
+  for (const field of $$('input,select', filters))
+   if (field.type === 'checkbox') field.checked = false; else field.value = '';
+  clearTimeout(timer);
+  load();
+ };
+
+ // Coming back in the browser, the list stands where it was left.
+ const button = id => $('#entries button[data-tx="' + id + '"]');
+ const focused = /^#(show-)?tx-(\d+)$/.exec(location.hash);
+ if (focused && !focused[1]) button(focused[2])?.focus();
+ // Asked for from a receipt: the posting is brought to the middle and flashes. A reload does not do it again.
+ if (focused?.[1]) addEventListener('load', () => setTimeout(() => {
+  const found = button(focused[2]), row = found?.closest('li');
+  history.replaceState(null, '', location.pathname + location.search + '#tx-' + focused[2]);
+  if (!found) return;
+  found.focus({preventScroll: true});
+  row.scrollIntoView({block: 'center'});
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 1800);
+ }));
+
+ const dialog = $('#match-dialog');
+ let current = null;
+ const open = async id => {
+  const response = await fetch('/konti/postings/' + id + '/match');
+  if (!response.ok) return;
+  dialog.innerHTML = await response.text();
+  current = id;
+  if (!dialog.open) dialog.showModal();
+  $('.close', dialog).focus();
+ };
+ const change = async (control, action, fields, said) => {
+  const id = current;
+  const result = await work(control, async () => {
+   const answer = await send('/konti/postings/' + id + '/' + action, new URLSearchParams(fields));
+   // The list is read again as it was, so the page and its filters stay.
+   await show(location.pathname + location.search);
+   // A match closes the popup. A removed one leaves it open on the free receipts.
+   if (action !== 'match' || !answer.ok) await open(id);
+   return answer;
+  });
+  if (!result) return;
+  if (result.ok) {
+   if (action === 'match') dialog.close();
+   announce(said);
+  }
+  else dialog.append(make('p', {className: 'line-error', textContent: result.text || failure}));
+ };
+ document.addEventListener('click', e => {
+  const pick = e.target.closest('#entries button[data-tx]');
+  if (pick) work(pick, () => open(pick.dataset.tx));
+ });
+ // The row may have left a filtered list by the time the popup closes.
+ dialog.addEventListener('close', () => (button(current) || $('#filter-toggle')).focus());
+ dialog.addEventListener('click', e => {
+  // A row of the table is chosen as a whole.
+  const control = e.target.closest('button') || e.target.closest('.choose tbody tr')?.querySelector('button');
+  if (!control) return;
+  if (control.classList.contains('close')) { dialog.close(); return; }
+  const {receipt, revision} = control.dataset;
+  if (control.classList.contains('unlink')) {
+   change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
+  } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
+  else if (control.closest('tr.current')) dialog.close();
+ });
+}
+
+// The receipt folder is saved as soon as it is chosen. Nothing else is started until the server has answered.
+const folder = $('#folder');
+if (folder && !folder.disabled) {
+ let kept = folder.value;
+ folder.onchange = async () => {
+  const status = $('#folder-status');
+  running = folder.disabled = true;
+  status.textContent = 'Gemmer …';
+  const result = await send('/kvitteringer/folder', new URLSearchParams({folder: folder.value}));
+  running = folder.disabled = false;
+  if (result.ok) {
+   kept = folder.value;
+   status.textContent = 'Mappevalget er gemt.';
+  } else {
+   folder.value = kept;
+   status.textContent = result.text || failure;
+  }
+  folder.focus();
+ };
+}
+
+// Receipt tabs.
+const tabs = $$('#receipt-tabs [role=tab]');
+if (tabs.length) {
+ const select = index => {
+  tabs.forEach((tab, i) => {
+   tab.setAttribute('aria-selected', String(index === i));
+   tab.tabIndex = index === i ? 0 : -1;
+   document.getElementById(tab.getAttribute('aria-controls')).hidden = index !== i;
+  });
+  history.replaceState(null, '', tabs[index].getAttribute('href'));
+ };
+ tabs.forEach((tab, i) => {
+  tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+  tab.onclick = e => { e.preventDefault(); select(i); tab.focus(); };
+  tab.onkeydown = e => {
+   if (e.key === ' ') { e.preventDefault(); select(i); return; }
+   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+   e.preventDefault();
+   const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1 - i;
+   select(next);
+   tabs[next].focus();
+  };
+ });
+}
+
+// Amounts and dates as the mockup reads them.
+function amountBound(field, fallback) {
+ const raw = field.value.trim();
+ if (!raw) return fallback;
+ if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw)) return NaN;
+ const value = Number(raw.replaceAll('.', '').replace(',', '.'));
+ return Number.isFinite(value) ? value : NaN;
+}
+function dateBound(field, fallback) {
+ const raw = field.value.trim();
+ if (!raw) return fallback;
+ const parts = raw.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+ if (!parts) return NaN;
+ const [, day, month, year] = parts.map(Number);
+ const date = new Date(Date.UTC(year, month - 1, day));
+ return date.getUTCDate() === day && date.getUTCMonth() === month - 1 && date.getUTCFullYear() === year ? date.getTime() : NaN;
+}
+
+// Receipt list filters.
+const receiptFilters = $('#receipt-filters');
+if (receiptFilters) {
+ const rows = $$('#receipt-list tbody tr');
+ const fields = $$('.ranges input', receiptFilters);
+ const term = $('#receipt-term'), error = $('#receipt-error');
+ const ticks = $$('.ticks input', receiptFilters);
+ const box = filterBox('receipt', '#receipt-filter-body', [term, null, ...fields, ...ticks]);
+ // Rows of one date share a colour, which changes at every new date among the rows shown.
+ const band = () => {
+  let previous, colored = false;
+  for (const row of rows.filter(row => !row.hidden)) {
+   if (row.dataset.day !== previous) { colored = !colored; previous = row.dataset.day; }
+   row.classList.toggle('band', colored);
+  }
+ };
+ const filter = () => {
+  box.summarise();
+  const [from, to, minimum, maximum] = fields;
+  const min = amountBound(minimum, 0), max = amountBound(maximum, Infinity);
+  const start = dateBound(from, -Infinity), end = dateBound(to, Infinity);
+  error.textContent = Number.isNaN(start) || Number.isNaN(end) ? 'Angiv en gyldig dato, fx 19-12-2026.' :
+   start > end ? 'Fra-datoen må ikke ligge efter til-datoen.' :
+   Number.isNaN(min) || Number.isNaN(max) ? 'Brug beløb uden fortegn, fx 1.250,50.' :
+   min > max ? 'Minimumsbeløbet må ikke overstige maksimumsbeløbet.' : '';
+  const byDate = from.value.trim() || to.value.trim(), byAmount = minimum.value.trim() || maximum.value.trim();
+  const needle = term.value.trim().toLowerCase();
+  const [unmatched, unprocessed] = ticks.map(tick => tick.checked);
+  let count = 0;
+  for (const row of rows) {
+   const date = row.dataset.date ? Date.parse(row.dataset.date) : NaN;
+   const amount = row.dataset.amount ? Math.abs(Number(row.dataset.amount)) : NaN;
+   row.hidden = !!error.textContent || !row.dataset.text.toLowerCase().includes(needle) ||
+    (unmatched && 'matched' in row.dataset) || (unprocessed && 'done' in row.dataset) ||
+    (byDate && !(date >= start && date <= end)) || (byAmount && !(amount >= min && amount <= max));
+   if (!row.hidden) count++;
+  }
+  band();
+  $('#receipt-list').hidden = rows.length > 0 && !count;
+  $('#receipt-result').textContent = error.textContent ? '' : count ?
+   count + (count === 1 ? ' kvittering' : ' kvitteringer') : 'Ingen matchende kvitteringer.';
+ };
+ receiptFilters.oninput = filter;
+ $('#receipt-reset').onclick = () => {
+  for (const field of [term, ...fields]) field.value = '';
+  for (const tick of ticks) tick.checked = false;
+  filter();
+ };
+ for (const row of rows) row.onclick = e => { if (!e.target.closest('a')) $('a', row).click(); };
+ box.open(false);
+ filter();
+}
+
+// Unidentified pictures: the order of selection is the reading order of the receipt.
+const inbox = $('#inbox'), creation = $('#creation');
+if (inbox && creation) {
+ const collect = $('#collect');
+ const boxes = $$('input[type=checkbox]', inbox);
+ const kept = 'alfred.picked';
+ let chosen = [];
+ const update = () => {
+  for (const box of boxes) {
+   const rank = chosen.indexOf(box) + 1;
+   $('.rank', box.closest('li')).textContent = rank || '';
+   box.setAttribute('aria-description', rank ? 'Billede nummer ' + rank : 'Ikke valgt');
+  }
+  collect.disabled = !chosen.length;
+  collect.textContent = 'Opret kvittering (' + chosen.length + ')';
+ };
+ for (const box of boxes) box.onchange = () => {
+  chosen = box.checked ? [...chosen, box] : chosen.filter(item => item !== box);
+  update();
+ };
+ // A reload or the back button may keep boxes ticked. Only a look at a picture's details keeps the selection.
+ const restore = () => {
+  let ids = [];
+  try { ids = JSON.parse(sessionStorage.getItem(kept)) || []; sessionStorage.removeItem(kept); } catch {}
+  chosen = ids.map(id => boxes.find(box => box.value === id)).filter(Boolean);
+  for (const box of boxes) box.checked = chosen.includes(box);
+  update();
+ };
+ restore();
+ for (const link of $$('a.open, a.preview-photo:not([data-src])', inbox)) link.addEventListener('click', () => {
+  try { sessionStorage.setItem(kept, JSON.stringify(chosen.map(box => box.value))); } catch {}
+ });
+ addEventListener('pageshow', e => { if (e.persisted) restore(); });
+ collect.onclick = e => {
+  e.preventDefault();
+  if (chosen.length && !creation.open) creation.showModal();
+ };
+ $('#cancel-receipt').onclick = () => creation.close();
+ $('#submit-receipt').onclick = e => {
+  if (!creation.open || !chosen.length || running) return;
+  busy(e.currentTarget);
+  for (const box of boxes) box.disabled = true;
+  for (const box of chosen) inbox.append(make('input', {type: 'hidden', name: 'image', value: box.value}));
+  collect.disabled = true;
+  inbox.submit();
+ };
+}
+
+// Danish amounts, negative allowed: 1.250,50 or -10.
+function parseAmount(raw) {
+ const text = raw.trim().replace('−', '-');
+ return /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(text) ? Number(text.replaceAll('.', '').replace(',', '.')) : NaN;
+}
+const format = value => value.toLocaleString('da-DK', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+// One receipt: what is typed, the lines and the match are drafts until Gem saves them all. Changes to the pictures
+// take effect at once and leave the drafts as they are.
+if ($('#receipt-view[data-receipt]')) {
+ const view = () => $('#receipt-view');
+ const form = () => $('#receipt-form');
+ const id = view().dataset.receipt;
+ const home = '/kvitteringer/r/' + id;
+ if (location.pathname !== home) history.replaceState(null, '', home + location.search);
+ const matchDialog = $('#match-dialog'), pictureDialog = $('#picture-dialog'), unsaved = $('#unsaved');
+ const names = ['merchant', 'date', 'total', 'currency', 'comment', 'match'];
+ const rows = () => $$('tbody tr', $('table.lines', form()));
+ const lineValues = row => ['line', 'text', 'note', 'amount'].map(name => $('[name="' + name + '"]', row).value);
+ const filled = () => rows().filter(row => lineValues(row).slice(1).some(value => value.trim()));
+ const snapshot = () => !form() ? null : {
+  fields: Object.fromEntries(names.map(name => [name, form().elements[name].value.trim()])),
+  lines: JSON.stringify(filled().map(lineValues))
+ };
+ let saved = null, leaving = false;
+ const changed = () => {
+  const now = snapshot();
+  return !!now && !!saved && (now.lines !== saved.lines || names.some(name => now.fields[name] !== saved.fields[name]));
+ };
+
+ // The sum of the lines, and what the receipt says when that is something else.
+ const total = () => {
+  const cell = $('tfoot .amount', form());
+  const value = rows().reduce((all, row) => all + (parseAmount($('[name=amount]', row).value) || 0), 0);
+  cell.replaceChildren(format(value) + ' ' + cell.dataset.unit);
+  const stated = parseAmount(form().elements.total.value);
+  if (Math.abs(value - stated) >= 0.005) cell.append(make('small', {textContent: 'Kvitteringen: ' + format(stated) + ' ' + cell.dataset.unit}));
+ };
+ const label = row => {
+  const item = $('[name=text]', row).value.trim() || 'ny linje', remove = $('.remove', row);
+  $('[name=text]', row).setAttribute('aria-label', 'Vare: ' + item);
+  $('[name=note]', row).setAttribute('aria-label', 'Kommentar til ' + item);
+  $('[name=amount]', row).setAttribute('aria-label', 'Beløb for ' + item);
+  remove.setAttribute('aria-label', remove.dataset.sure ? 'Fjern linjen ' + item + ' og dens kommentar' : 'Fjern linjen ' + item);
+ };
+
+ // The match tag shows the draft: an account, or that there is none, and whether that is saved.
+ const tag = () => {
+  const area = $('.tags', form()), chosen = form().elements.match.value, before = form().elements['saved-match'].value;
+  const pending = chosen !== before;
+  const row = chosen && $('#choose').content.querySelector('tr[data-posting="' + chosen + '"]');
+  const account = row ? row.dataset.account : '';
+  const button = $('.tag', area);
+  button.className = 'tag' + (pending ? ' pending' : chosen ? ' matched' : '');
+  button.lastChild.textContent = (chosen ? account : pending ? 'Match fjernes' : '+ Match') + (pending ? ' · ikke gemt' : '');
+  button.setAttribute('aria-label', (chosen ? 'Match med en postering på ' + account + '. Skift eller fjern' :
+   pending ? 'Matchet fjernes' : 'Tilføj match med en bankpostering') + (pending ? '. Ikke gemt' : ''));
+  $('a', area)?.remove();
+  $('.booked', area)?.remove();
+  if (row?.dataset?.booked) area.append(make('span', {className: 'booked', textContent: 'Bogført ' + row.dataset.booked}));
+  if (chosen && !pending) area.append(make('a', {href: '/konti/postings/' + chosen, textContent: 'Gå til posteringen'}));
+ };
+ const choose = posting => {
+  form().elements.match.value = posting;
+  tag();
+  matchDialog.close();
+ };
+ // The receipt's side chooses from a table; Gem on the page saves.
+ const openChoices = () => {
+  const template = $('#choose'), current = form().elements.match.value;
+  const close = make('button', {type: 'button', textContent: 'Luk', autofocus: true});
+  close.onclick = () => matchDialog.close();
+  matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close));
+  const table = template.content.querySelector('table')?.cloneNode(true);
+  if (!table) matchDialog.append(make('p', {textContent: template.dataset.ready === 'yes' ? 'Ingen ledige posteringer passer.'
+   : 'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.'}));
+  else {
+   matchDialog.append(table);
+   for (const row of $$('tbody tr', table)) {
+    const {posting} = row.dataset;
+    const chosen = posting === current, pick = $('button', row);
+    if (chosen) {
+     row.className = 'current';
+     row.setAttribute('aria-current', 'true');
+     $('.account', row).append(make('small', {textContent: '✓ Valgt'}));
+    }
+    pick.setAttribute('aria-label', (chosen ? 'Valgt: ' : 'Vælg ') + row.dataset.label);
+    pick.onclick = () => chosen ? matchDialog.close() : choose(posting);
+    row.onclick = e => { if (!e.target.closest('button')) pick.click(); };
+   }
+  }
+  if (current) {
+   const remove = make('button', {type: 'button', className: 'unlink', textContent: 'Fjern match'});
+   remove.onclick = () => choose('');
+   matchDialog.append(make('p', {}, remove));
+  }
+  matchDialog.showModal();
+ };
+ matchDialog.addEventListener('close', () => $('.tag', view())?.focus());
+
+ // Every value that cannot be used is marked, says why and has focus. Nothing is saved while one is wrong.
+ const valid = (focus = true) => {
+  const [values, lines] = $$('.line-error', form());
+  $$('[aria-invalid]', form()).forEach(field => field.removeAttribute('aria-invalid'));
+  const {date, total, currency} = form().elements;
+  const day = dateBound(date, 0);
+  const wrong = [[date, Number.isNaN(day)], [total, !!total.value.trim() && Number.isNaN(parseAmount(total.value))],
+   [currency, !!currency.value.trim() && !/^[a-z]{3}$/i.test(currency.value.trim())]];
+  const messages = ['Skriv datoen som dd-mm-åååå, fx 17-12-2026.', 'Skriv totalen som et beløb, fx 119,90 eller -10,00.',
+   'Skriv valutaen som tre bogstaver, fx DKK eller EUR.'];
+  for (const [field, bad] of wrong) if (bad) field.setAttribute('aria-invalid', 'true');
+  values.textContent = messages.filter((_, i) => wrong[i][1]).join(' ');
+  const badLines = [];
+  for (const row of filled()) {
+   const text = $('[name=text]', row), amount = $('[name=amount]', row);
+   if (!text.value.trim()) badLines.push(text);
+   if (!(amount.hasAttribute('data-unread') && !amount.value.trim()) && Number.isNaN(parseAmount(amount.value))) badLines.push(amount);
+  }
+  for (const field of badLines) field.setAttribute('aria-invalid', 'true');
+  lines.textContent = badLines.length ? 'Udfyld vare og beløb, fx 24,50 eller -10,00.' : '';
+  const first = $('[aria-invalid]', form());
+  if (focus) first?.focus();
+  return !first;
+ };
+
+ // What the page holds now, and where the owner is typing. An answer replaces the page, so both are carried over.
+ const typedNow = () => ({
+  fields: Object.fromEntries(names.map(name => [name, form().elements[name].value])),
+  rows: rows().map(row => ({row, values: lineValues(row)}))
+ });
+ const typing = () => {
+  const field = document.activeElement;
+  return field?.name && form()?.contains(field) ? {name: field.name, row: field.closest('table.lines tbody tr'),
+   at: $$('[name="' + field.name + '"]', form()).indexOf(field), from: field.selectionStart, to: field.selectionEnd} : null;
+ };
+ const resume = (was, field) => {
+  if (!field) return false;
+  field.focus({preventScroll: true});
+  field.setSelectionRange(was.from, was.to);
+  return true;
+ };
+ // After a save: what differs from what was sent was typed since. The lines sent come back in the same order; a line
+ // that was still empty was not sent, so it is moved over as it is.
+ const carry = (sent, now, was) => {
+  for (const name of names) if (now.fields[name] !== sent.fields[name]) form().elements[name].value = now.fields[name];
+  const fresh = rows(), places = new Map();
+  let next = 0;
+  for (const [i, {row, values}] of sent.rows.entries()) {
+   const latest = now.rows[i].values;
+   if (values.slice(1).some(value => value.trim())) {
+    const place = fresh[next++];
+    for (const [at, name] of ['line', 'text', 'note', 'amount'].entries())
+     if (latest[at] !== values[at]) $('[name="' + name + '"]', place).value = latest[at];
+    label(place);
+    places.set(row, place);
+   } else if (latest.slice(1).some(value => value.trim()) || was?.row === row) {
+    $('table.lines tbody', form()).append(row);
+    places.set(row, row);
+   }
+  }
+  tag();
+  if (!was) return;
+  const place = places.get(was.row);
+  resume(was, was.row ? place && $('[name="' + was.name + '"]', place) : form().elements[was.name]);
+ };
+
+ // The page the server answers with replaces this one. Back stays where it led.
+ const redraw = (page, sent) => {
+  const next = $('#receipt-view', page);
+  if (!next) { location.assign('/kvitteringer'); return false; }
+  // The script reads the result aloud itself, so the server's copy is left empty.
+  $$('p.sr-only[role=status]', next).forEach(note => note.textContent = '');
+  const back = $('#receipt-back'), y = scrollY, now = sent && typedNow(), was = sent && typing();
+  $('#receipt-back', next).replaceWith(back.cloneNode(true));
+  view().replaceWith(next);
+  saved = snapshot();
+  scrollTo(0, y);
+  if (sent) carry(sent, now, was);
+  prepare();
+  return true;
+ };
+ // The spinner stays until everything on the page is saved, also what is typed while it spins.
+ const save = async control => {
+  if (running || !valid()) return false;
+  let done = busy(control);
+  try {
+   do {
+    const sent = typedNow();
+    const answer = await send(home + '/save', new URLSearchParams(new FormData(form())));
+    if (!answer.ok) {
+     $$('.line-error', form())[0].textContent = answer.text || failure;
+     return false;
+    }
+    if (!redraw(answer.page, sent)) return false;
+    // The new page has its own Gem button.
+    if (!control.isConnected) {
+     done();
+     control = $('.save', view());
+     done = busy(control);
+    }
+    // What cannot be saved yet is marked and stays, without taking the owner away from the field.
+    if (changed() && !valid(false)) return false;
+   } while (changed());
+  } finally { done(); }
+  if (!typing()) $('.save', view())?.focus({preventScroll: true});
+  announce('Gemt');
+  return true;
+ };
+ // A change to the pictures keeps what is typed and not yet saved; the rest follows the server.
+ const pictures = async (control, action, body, focus, said) => {
+  const answer = await work(control, () => send(action, body));
+  if (!answer) return;
+  pictureDialog.close();
+  if (!answer.page) { location.reload(); return; }
+  // Read after the answer, so what was typed while it was on its way is kept too.
+  const old = saved, draft = changed() ? typedNow() : null, was = typing();
+  const lines = draft && snapshot().lines !== old.lines ? $('table.lines tbody', form()) : null;
+  if (!redraw(answer.page)) return;
+  if (draft && form()) {
+   for (const name of names) if (draft.fields[name].trim() !== old.fields[name]) form().elements[name].value = draft.fields[name];
+   if (lines) $('table.lines tbody', form()).replaceWith(lines);
+   total();
+   tag();
+  }
+  if (!(was && form() && resume(was, $$('[name="' + was.name + '"]', form())[was.at])))
+   ($('[data-focus="' + focus + '"]', view()) || $('.add-picture', view()))?.focus({preventScroll: true});
+  if (answer.ok) announce(said);
+ };
+ const confirmPictures = (title, text, label, run) => {
+  const cancel = make('button', {type: 'button', textContent: 'Annuller', autofocus: true});
+  cancel.onclick = () => pictureDialog.close();
+  const go = make('button', {type: 'button', className: 'danger', textContent: label});
+  go.dataset.op = '';
+  go.onclick = () => run(go);
+  pictureDialog.replaceChildren(make('h2', {id: 'picture-title', textContent: title}), make('p', {textContent: text}),
+   make('div', {className: 'row'}, cancel, go));
+  pictureDialog.showModal();
+ };
+ const templateForm = name => $('#' + name).content.querySelector('form').cloneNode(true);
+ const take = control => {
+  const {take: image, name} = control.dataset;
+  confirmPictures('Tag ' + name + ' ud af kvitteringen?', 'Billedet lægges tilbage under Uidentificerede billeder.'
+   + (pictureDialog.dataset.edited === 'yes' ? ' Oplysninger, kommentarer og match på kvitteringen ændres ikke.' : ''), 'Tag ud', go => {
+   const body = templateForm('take-form');
+   body.elements.image.value = image;
+   pictures(go, body.getAttribute('action'), new URLSearchParams(new FormData(body)), 'add', 'Billedet er taget ud.');
+  });
+ };
+ const dissolve = () => confirmPictures('Opløs kvitteringen?',
+  'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.',
+  'Opløs kvitteringen', async go => {
+   const body = templateForm('dissolve-form');
+   const answer = await work(go, () => send(body.getAttribute('action'), new URLSearchParams(new FormData(body))));
+   if (!answer) return;
+   if (!answer.ok) { pictureDialog.close(); redraw(answer.page); return; }
+   leaving = true;
+   location.assign('/kvitteringer/uidentificerede?done=dissolved');
+  });
+ // The order of selection is the order the pictures are added in.
+ const add = () => {
+  const body = templateForm('add-form');
+  let picked = [];
+  const cancel = make('button', {type: 'button', textContent: 'Annuller', autofocus: true});
+  cancel.onclick = () => pictureDialog.close();
+  const go = make('button', {type: 'button', className: 'primary', textContent: 'Tilføj (0)', disabled: true});
+  go.dataset.op = '';
+  go.onclick = () => {
+   const fields = new URLSearchParams({revision: body.elements.revision.value});
+   for (const box of picked) fields.append('image', box.value);
+   pictures(go, body.getAttribute('action'), fields, 'add', picked.length === 1 ? 'Billedet er tilføjet.' : 'Billederne er tilføjet.');
+  };
+  const tiles = $$('input[type=checkbox]', body);
+  for (const tick of tiles) tick.onchange = () => {
+   picked = tick.checked ? [...picked, tick] : picked.filter(item => item !== tick);
+   go.disabled = !picked.length;
+   go.textContent = 'Tilføj (' + picked.length + ')';
+  };
+  body.onsubmit = e => e.preventDefault();
+  pictureDialog.replaceChildren(make('h2', {id: 'picture-title', textContent: 'Tilføj billeder til kvitteringen'}), body,
+   make('div', {className: 'row'}, cancel, ...(tiles.length ? [go] : [])));
+  pictureDialog.showModal();
+ };
+
+ // Every way out of a receipt asks before typed changes are lost.
+ let target = null;
+ const [stay, discard, keep] = $$('button', unsaved);
+ stay.onclick = () => unsaved.close();
+ discard.onclick = () => { unsaved.close(); leaving = true; location.assign(target); };
+ keep.onclick = async () => {
+  if (!valid()) { unsaved.close(); valid(); return; }
+  const done = await save(keep);
+  unsaved.close();
+  if (done && !changed()) { leaving = true; location.assign(target); }
+ };
+ document.addEventListener('click', e => {
+  const link = e.target.closest('a[href]');
+  if (!link || link.closest('[data-src]') || e.ctrlKey || e.metaKey || e.shiftKey || !changed()) return;
+  e.preventDefault();
+  target = link.href;
+  unsaved.showModal();
+ });
+ addEventListener('beforeunload', e => { if (!leaving && changed()) e.preventDefault(); });
+
+ document.addEventListener('click', e => {
+  const control = e.target.closest('#receipt-view button');
+  if (!control) return;
+  if (control.classList.contains('tag')) openChoices();
+  else if (control.dataset.take) take(control);
+  else if (control.hasAttribute('data-dissolve')) dissolve();
+  else if (control.classList.contains('add-picture')) add();
+  else if (control.classList.contains('add-line')) {
+   const row = $('#new-line').content.querySelector('tr').cloneNode(true);
+   $('table.lines tbody', form()).append(row);
+   $('[name=text]', row).focus();
+  } else if (control.classList.contains('remove')) {
+   const row = control.closest('tr');
+   // A line with a comment takes a second click.
+   if ($('[name=note]', row).value.trim() && !control.dataset.sure) {
+    control.dataset.sure = '1';
+    control.textContent = 'Fjern med kommentar?';
+    label(row);
+    return;
+   }
+   const at = rows().indexOf(row);
+   row.remove();
+   total();
+   (rows()[at] ? $('[name=text]', rows()[at]) : $('.add-line', form())).focus();
+  }
+ });
+ document.addEventListener('focusout', e => {
+  const remove = e.target.closest?.('.remove[data-sure]');
+  if (!remove) return;
+  delete remove.dataset.sure;
+  remove.textContent = '×';
+  label(remove.closest('tr'));
+ });
+ document.addEventListener('input', e => {
+  if (!e.target.closest('#receipt-form')) return;
+  e.target.removeAttribute('aria-invalid');
+  const row = e.target.closest('table.lines tbody tr');
+  if (row) label(row);
+  $$('.line-error', form()).forEach(error => error.textContent = '');
+  total();
+ });
+ document.addEventListener('submit', e => {
+  if (!e.target.closest('#receipt-view')) return;
+  e.preventDefault();
+  if (e.target.id === 'receipt-form') { save($('.save', e.target)); return; }
+  // Moving a picture earlier or later.
+  const [focus, step] = e.submitter.dataset.focus.split(':');
+  pictures(e.submitter, e.target.getAttribute('action'), new URLSearchParams(new FormData(e.target)), focus + ':' + step, 'Rækkefølgen er ændret.');
+ }, true);
+ function prepare() { if (form()) total(); }
+ saved = snapshot();
+ prepare();
+}
+
+// A receipt picture that cannot be fetched says why, once, instead of leaving only its file name.
+let explaining = false;
+async function explain(image) {
+ if (explaining || !image.getAttribute('src')?.startsWith('/kvitteringer/')) return;
+ explaining = true;
+ try {
+  const response = await fetch(image.getAttribute('src'));
+  if (response.ok) { explaining = false; return; }
+  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const notice = document.createElement('p');
+  notice.className = 'notice';
+  notice.setAttribute('role', 'alert');
+  notice.textContent = page.querySelector('.notice[role=alert]')?.textContent || 'Billederne kunne ikke hentes fra Google Drev.';
+  $('main .title').after(notice);
+ } catch { explaining = false; }
+}
+document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) explain(e.target); }, true);
+// Pictures that failed before this script ran.
+for (const image of $$('img[src]')) if (image.complete && !image.naturalWidth) explain(image);

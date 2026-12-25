@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The app on the owner's own PC with synthetic data. Never deployed: only Alfred.Draft is published for Azure. -->
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><UseAppHost>false</UseAppHost></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Alfred.Draft/Alfred.Draft.csproj" /></ItemGroup>
+  <ItemGroup>
+    <!-- The same stand-ins for Google Drive and Document Intelligence as the tests use. -->
+    <Compile Include="../Receipt.Tests/Fakes.cs" />
+    <None Include="../Receipt.Tests/Images/*.png" Link="Images/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

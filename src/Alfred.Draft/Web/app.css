@@ -1,0 +1,49 @@
+/* What the app needs beyond mockup.css: links that act as the mockup's buttons, controls of features
+   that are not developed, empty values, and the few developed functions the mockup does not show. */
+aside a{display:flex;align-items:center;font-weight:550;color:white;text-decoration:none}
+.button{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:15px;font-weight:550;font-size:13px;color:inherit;text-decoration:none}
+.button:hover{background:#173978;color:white}
+#accounts a{display:flex;align-items:center;color:inherit;text-decoration:none;font-weight:550}
+#back,#home,#receipt-back{width:max-content;max-width:100%}
+#back{display:flex}
+#home{display:flex}
+#reset,#receipt-back{display:inline-flex}
+#receipt-back{background:#e1eaff;color:#164796;margin-bottom:14px}
+
+/* Not developed: the control keeps its place and look and does nothing. */
+button:disabled{cursor:default}
+button:disabled:hover{background:none;color:inherit}
+#pin:disabled:hover{background:none}
+summary[aria-disabled=true]{cursor:default;pointer-events:none}
+select:disabled{opacity:1}
+
+/* The mockup sets these with style attributes, which the content security policy does not allow. */
+.bars i{min-height:4px}
+.item p{min-height:42px}
+.item small:first-child{min-height:1em}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* The mockup's buttons that are links in the app. */
+.source a.button{display:inline-flex}
+.pager a{display:inline-flex;align-items:center;padding:8px 13px;font-weight:550;font-size:13px;text-decoration:none}
+#receipts .next{display:inline-flex;margin-right:8px}
+
+#receipt-tabs a{display:flex;align-items:center;text-decoration:none;font-weight:550;font-size:13px}
+#receipt-tabs a[aria-selected=true]:hover{background:white}
+#inbox a.preview-photo{display:block;color:inherit;text-decoration:none}
+/* A picture not fetched yet holds its place, so lazy loading fetches only those near the view. */
+#inbox img{aspect-ratio:auto 3/4}
+
+/* The Gruppér button keeps its place without accounts. Long group names wrap under their heading. */
+#tools button:disabled,#tools button:disabled:hover{background:#e1eaff;color:#164796;cursor:default}
+#accounts h2{overflow-wrap:anywhere}
+
+/* Where the app uses a link, a form or a list for one of the mockup's controls, it looks like that control. */
+#inbox a.open{display:flex;align-items:center;font-weight:550;text-decoration:none}
+#receipts #receipt-list a.open{display:flex;align-items:center;text-decoration:none}
+a.picture{display:flex;align-items:center}
+.receipt-detail form .tags{margin-top:18px}
+.receipt-detail form>button,.shots form{display:flex}
+.picture-actions form{display:contents}
