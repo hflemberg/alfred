@@ -44,6 +44,13 @@ test('the section has four tabs and the start page card is as before',async({pag
  await expect(page.getByRole('tab',{name:'Pas'})).toBeVisible()
 })
 
+test('#traening opens the section directly',async({page})=>{
+ await page.goto('about:blank')
+ await page.goto(file+'#traening')
+ await expect(page.getByRole('heading',{level:1,name:'Træning'})).toBeVisible()
+ await expect(page.getByRole('tab',{name:'Pas'})).toBeVisible()
+})
+
 test('every exercise has two loaded pictures, a muscle drawing and its muscles in words',async({page})=>{
  await tab(page,'Øvelser')
  const cards=page.locator('.tr-card')
