@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alfred · I dag</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5fc;color:#142c52;font:15px/1.45 system-ui,sans-serif}main,header{max-width:1080px;margin:auto;padding:0 3%}header,nav,.row,.title,button{display:flex;align-items:center;justify-content:space-between}header{padding-block:21px;border-bottom:1px solid #daded6}b{font-size:27px;letter-spacing:-1.6px}b:before{content:"";display:inline-block;width:19px;height:19px;background:#1f755a;border-radius:60% 0;margin-right:8px;box-shadow:inset 6px 0 #99ca6f}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:9px 13px;border-radius:15px;font-weight:550;font-size:13px}button:hover,button[aria-pressed=true]{background:#173978;color:white}.avatar{border-radius:50%;background:#dbeaff;padding:10px;font-size:12px;font-weight:bold}.title{margin:32px 0 23px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;font-weight:550}h2{font-size:17px;font-weight:600;letter-spacing:-.4px}small,footer{font-size:12px;color:#536988}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border:1px solid #e3e7df;padding:22px;border-radius:11px;min-width:0}article:first-child{background:#13346d;color:white}article:first-child small{color:#c3d9fa}article:first-child button{color:#bfdeff}article:first-child button:hover{background:#254e88}.row{gap:10px}.row button{padding:7px}.item{margin-top:16px;display:grid;grid-template-columns:53px 1fr;align-items:center;font-size:14px}.item p{padding-left:14px;border-left:3px solid #8bbaff}.item:nth-child(3) p{border-color:#83d1ff}.item:last-of-type p{border-color:#b6c8ff}strong{font-size:30px;letter-spacing:-1px;font-weight:550;display:block;margin:10px 0 0}em{font-size:13px;letter-spacing:0;font-style:normal;color:#66746d}svg{display:block;width:100%;height:86px;margin:10px 0}.bars{display:flex;gap:7%;height:86px;align-items:end;margin:10px 0}.bars i{flex:1;background:#d4e4ff;border-radius:3px}.bars i:last-child{background:#2963cf}details{margin-top:18px;border-top:1px solid #89998e55;padding-top:13px;font-size:14px}summary{cursor:pointer}footer{padding:20px 0 36px}[hidden]{display:none}section:has(article[hidden]){grid-template-columns:1fr}section:has(article[hidden]) article{max-width:650px;width:100%;margin:auto}
+*{box-sizing:border-box}body{margin:0;background:#f1f5fc;color:#142c52;font:15px/1.45 system-ui,sans-serif}main,header{max-width:1080px;margin:auto;padding:0 3%}header,nav,.row,.title,button{display:flex;align-items:center;justify-content:space-between}header{padding-block:21px;border-bottom:1px solid #daded6}b{font-size:27px;letter-spacing:-1.6px}b:before{content:"";display:inline-block;width:19px;height:19px;background:#1f755a;border-radius:60% 0;margin-right:8px;box-shadow:inset 6px 0 #99ca6f}button{border:none;background:none;cursor:pointer;font:inherit;color:inherit;padding:9px 13px;border-radius:15px;font-weight:550;font-size:13px}button:hover,button[aria-pressed=true]{background:#173978;color:white}.avatar{border-radius:50%;background:#dbeaff;padding:10px;font-size:12px;font-weight:bold}.title{margin:32px 0 23px}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;font-weight:550}h2{font-size:17px;font-weight:600;letter-spacing:-.4px}small,footer{font-size:12px;color:#536988}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border:1px solid #e3e7df;padding:22px;border-radius:11px;min-width:0}article:first-child{background:#13346d;color:white}article:first-child small{color:#c3d9fa}article:first-child button{color:#bfdeff}article:first-child button:hover{background:#254e88}.row{gap:10px}.row button{padding:7px}.item{margin-top:16px;display:grid;grid-template-columns:53px 1fr;align-items:center;font-size:14px}.item p{padding-left:14px;border-left:3px solid #8bbaff}.item:nth-child(3) p{border-color:#83d1ff}.item:last-of-type p{border-color:#b6c8ff}strong{font-size:30px;letter-spacing:-1px;font-weight:550;display:block;margin:10px 0 0}em{font-size:13px;letter-spacing:0;font-style:normal;color:#66746d}/* The charts' size, not for the map's drawing layer. */
+svg:not(:where(.leaflet-zoom-animated)){display:block;width:100%;height:86px;margin:10px 0}.bars{display:flex;gap:7%;height:86px;align-items:end;margin:10px 0}.bars i{flex:1;background:#d4e4ff;border-radius:3px}.bars i:last-child{background:#2963cf}details{margin-top:18px;border-top:1px solid #89998e55;padding-top:13px;font-size:14px}summary{cursor:pointer}footer{padding:20px 0 36px}[hidden]{display:none}section:has(article[hidden]){grid-template-columns:1fr}section:has(article[hidden]) article{max-width:650px;width:100%;margin:auto}
 @media(max-width:780px){article{padding:16px}section{gap:12px}button{padding:8px 10px}}@media(max-width:640px){header{flex-wrap:wrap}nav{order:3;width:100%;margin-top:14px;overflow:auto}button{font-size:12px;padding:8px}section{grid-template-columns:1fr}.title{margin:18px 0}.title small{font-size:11px}main,header{padding-inline:4%}}
 .ledger{background:white;border-radius:9px;padding:18px;margin-top:16px}
 .filters{display:flex;gap:8px;margin:16px 0}
@@ -2371,14 +2372,38 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 .log-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Two short columns: the text wraps, so the actions stay in view. */
 #place-list table{width:100%}
-#place-list .listrow>td{white-space:normal;overflow-wrap:break-word}
-#place-list .listrow>td+td{overflow-wrap:anywhere}
+/* Narrow screens scroll the list sideways, like the trips, rather than break words. */
+#place-list .listrow>td{white-space:nowrap}
+#place-list .listrow>td:nth-child(2){white-space:normal;min-width:15em}
 #place-list .listrow>td.actions{text-align:right;width:1%;white-space:nowrap}
 #place-list .actions button{min-height:36px;margin:0;padding:4px 8px;border-radius:6px;background:transparent;color:#174eae;display:inline-flex}
 #place-list .actions button:hover{background:#e1eaff}
 #place-list .actions button.remove{color:#a52a2a}
 #place-list .actions button.remove:hover{background:#fdecec}
 #place-empty{margin:12px 8px;color:#536988}
+#place-list .listrow{cursor:pointer}
+#place-list .listrow>td.number{text-align:right}
+:is(#place-list,#log-list) .listrow button.link{display:inline;min-height:0;margin:0;padding:0;border:0;border-radius:3px;background:none;font:inherit;color:inherit;text-align:left;white-space:inherit}
+#log-list .listrow{cursor:pointer}
+/* Known places: the map, the form beneath it while a place is drawn, then the list. */
+#place-map{margin-top:10px;border-radius:9px;overflow:hidden}
+#car-map-box.places #car-menu{display:none}
+#car-map-box.places #car-search{right:10px;width:min(380px,calc(100% - 20px))}
+#car-map-box.places #car-map{height:clamp(300px,50vh,520px)}
+.car-site-name{font-size:12px;font-weight:700;color:#142c52;white-space:nowrap;background:none;border:0;box-shadow:none;text-shadow:0 0 3px white,0 0 3px white,0 0 3px white}
+.car-draft-size{font-size:12px;font-weight:700;color:#174eae}
+.car-handle::after{content:'';display:block;width:18px;height:18px;margin:13px;border-radius:50%;background:white;border:3px solid #285dc3;box-shadow:0 1px 5px #0005}
+.car-handle.middle::after{background:#285dc3;border-color:white}
+#place-draft{background:white;border-radius:9px;padding:14px;margin-top:10px}
+#place-draft h2{margin:0 0 4px;font-size:17px}
+#place-draft>p{margin:0 0 10px;font-size:13px;color:#536988}
+#place-draft #place-form{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:end}
+#place-draft #place-form :is(p,.dialog-buttons){grid-column:1/-1}
+#place-draft #place-onmap{display:none}
+#place-form .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+#trip-info h3{margin:12px 0 4px;font-size:14px}
+#trip-info p{margin:2px 0;font-size:13px}
+#trip-info small{display:block;color:#536988;font-variant-numeric:tabular-nums}
 </style>
 <template id="car-template">
 <div id="car" hidden>
@@ -2455,16 +2480,26 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
     <div class="dialog-buttons"><button type="button" id="trip-cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>
    </form>
   </dialog>
+  <dialog id="trip-info" aria-labelledby="trip-info-title">
+   <h2 id="trip-info-title"></h2>
+   <div id="trip-info-body"></div>
+   <div class="dialog-buttons"><button type="button" id="trip-info-close">Luk</button></div>
+  </dialog>
   <dialog id="trip-delete" aria-labelledby="trip-delete-title">
    <h2 id="trip-delete-title">Er du sikker på du vil slette turen?</h2>
    <div class="dialog-buttons"><button type="button" id="trip-keep">Annuller</button><button type="button" class="danger" id="trip-remove">Slet</button></div>
   </dialog>
  </div>
  <div id="car-places-panel" role="tabpanel" aria-labelledby="car-places-tab" hidden>
-  <div id="place-actions"><button type="button" id="place-new">Nyt sted</button></div>
-  <div class="ledger listbox" id="place-list">
+  <div id="place-actions"><button type="button" id="place-draw">Tegn på kortet</button><button type="button" id="place-new">Nyt sted</button></div>
+  <div id="place-map"></div>
+  <div id="place-draft" role="region" aria-label="Sted på kortet" hidden>
+   <h2 id="place-draft-title">Nyt sted på kortet</h2>
+   <p>Tryk på kortet der, hvor midten skal være. Træk i den yderste prik for størrelsen og i den midterste for at flytte.</p>
+  </div>
+  <div class="ledger listbox" id="place-list" role="region" aria-label="Stedliste" tabindex="0">
    <table aria-label="Kendte steder">
-    <thead><tr><th scope="col">Navn</th><th scope="col">Adresse</th><th scope="col"><span class="log-hidden">Handlinger</span></th></tr></thead>
+    <thead><tr><th scope="col">Vist navn</th><th scope="col">Adresse</th><th scope="col" class="number">Diameter (m)</th><th scope="col"><span class="log-hidden">Handlinger</span></th></tr></thead>
     <tbody></tbody>
    </table>
    <p id="place-empty" hidden>Ingen kendte steder endnu.</p>
@@ -2472,10 +2507,12 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
   <dialog id="place-dialog" aria-labelledby="place-title">
    <h2 id="place-title">Nyt sted</h2>
    <form id="place-form" novalidate>
-    <label>Navn<input name="label" required maxlength="60" placeholder="Hjem"></label>
-    <label>Adresse<input name="address" required maxlength="200" placeholder="Vejnavn 1, 0000 By"></label>
+    <label>Vist navn<input name="label" required maxlength="60" placeholder="Hjem"></label>
+    <div class="two"><label>Vej<input name="street" maxlength="100" placeholder="Vejnavn"></label><label>Husnummer<input name="number" maxlength="10"></label></div>
+    <div class="two"><label>By<input name="city" maxlength="60"></label><label>Postnummer<input name="zip" maxlength="10" inputmode="numeric"></label></div>
+    <label>Diameter (m)<input name="diameter" type="number" min="10" max="5000" step="1" inputmode="numeric"></label>
     <p id="place-error" role="alert"></p>
-    <div class="dialog-buttons"><button type="button" id="place-cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>
+    <div class="dialog-buttons"><button type="button" id="place-onmap" hidden>Placér på kortet</button><button type="button" id="place-cancel">Annuller</button><button type="submit" class="primary" id="place-save">Gem</button></div>
    </form>
   </dialog>
   <dialog id="place-delete" aria-labelledby="place-delete-title">
@@ -2492,7 +2529,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 6 · Fiktive ture, gemmes kun i denne browser','Kørebog-udkast 6 · Fiktive steder, gemmes kun i denne browser'];
+const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 7 · Fiktive ture, gemmes kun i denne browser','Kørebog-udkast 7 · Fiktive steder, gemmes kun i denne browser'];
 const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:drafts[0],hidden:true});
 heading.append(draftMark);
 
@@ -2570,7 +2607,7 @@ const load=([tag,url,integrity])=>new Promise((done,fail)=>{
  if(tag==='link'){element.rel='stylesheet';element.href=url}else element.src=url;
  document.head.append(element);
 });
-let map, loading, width=280;
+let map, loading, width=280, inPlaces=false, kept;
 // Each dataset is switched on by itself and clusters its own pins.
 const datasets=[
  {key:'clever',box:clever,count:'#car-count',noun:'ladepunkter',style:'',items:syntheticPoints(),popup,
@@ -2581,11 +2618,14 @@ const datasets=[
 const fromFile=location.protocol==='file:', served='http://localhost:8765/';
 function say(...text){status.replaceChildren(...text)}
 function hint(){
+ if(inPlaces){say('');return}
  if(fromFile)say('Kortet kan ikke vises, når siden åbnes som en fil. ',Object.assign(document.createElement('a'),{href:served,textContent:'Åbn '+served}));
  else say(own.checked||datasets.some(set=>set.box.checked)||found?.getLayers().length?'':'Vælg et datasæt i menuen ☰.');
 }
 function fit(){
- if(car.hidden||document.querySelector('#car-map-panel').hidden)return;
+ if(car.hidden)return;
+ if(inPlaces){box.style.height='';map?.invalidateSize();return}
+ if(document.querySelector('#car-map-panel').hidden)return;
  box.style.height=Math.max(320,innerHeight-(box.getBoundingClientRect().top+scrollY)-12)+'px';
  map?.invalidateSize();
 }
@@ -2596,6 +2636,7 @@ function start(){
   for(const library of libraries)await load(library);
   map=L.map(box,{center:[56.1,11.2],zoom:7,maxZoom:19,zoomControl:false});
   window.carMap=map;
+  dispatchEvent(new Event('carmapready'));
   // As on Google Maps, the zoom buttons sit at the bottom, out of the search field's way.
   L.control.zoom({position:'bottomright',zoomInTitle:'Zoom ind',zoomOutTitle:'Zoom ud'}).addTo(map);
   if(!fromFile)L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
@@ -2624,7 +2665,7 @@ function showSet(set){
  const on=set.box.checked;
  document.querySelector(set.count).textContent=on?set.items.length.toLocaleString('da-DK')+' '+set.noun:'';
  if(!map)return;
- if(on){set.layer??=pins(set);set.layer.addTo(map);if(set.credit)map.attributionControl.addAttribution(set.credit)}
+ if(on&&!inPlaces){set.layer??=pins(set);set.layer.addTo(map);if(set.credit)map.attributionControl.addAttribution(set.credit)}
  else if(set.layer&&map.hasLayer(set.layer)){map.closePopup();set.layer.remove();if(set.credit)map.attributionControl.removeAttribution(set.credit)}
 }
 // Charge points and restaurants can be far from where the map is zoomed in. Say so, never just show nothing.
@@ -2634,7 +2675,7 @@ function nearest(set){
  map.fitBounds([from,...near.map(item=>[item.lat,item.lng])],{maxZoom:14,padding:[50,70],animate:false});
 }
 function offerNearest(){
- const set=datasets.find(nothingHere);
+ const set=!inPlaces&&datasets.find(nothingHere);
  if(!set){say('');return}
  say('Ingen '+set.noun+' lige her. ',Object.assign(document.createElement('button'),{type:'button',textContent:'Vis de nærmeste',
   onclick:()=>{map.closePopup();nearest(set);say('')}}));
@@ -2658,6 +2699,22 @@ for(const set of datasets){
  showSet(set);
 }
 
+// Lookups for the log and the known places. An address's position is remembered, and asked for only once at a time.
+const pending=new Map();
+window.carGeocode=address=>{
+ const stored=known()[address];
+ if(stored)return Promise.resolve(stored);
+ if(!pending.has(address))pending.set(address,photon({q:address,limit:1}).then(([hit])=>{
+  const point=hit?[hit.lat,hit.lng]:null;
+  if(point)try{localStorage.setItem(PLACES,JSON.stringify({...known(),[address]:point}))}catch{}
+  return point;
+ }).finally(()=>pending.delete(address)));
+ return pending.get(address);
+};
+window.carFind=text=>photon({q:text,limit:1}).then(hits=>hits[0]||null);
+window.carReverse=(lat,lng)=>photon({lat:lat.toFixed(6),lon:lng.toFixed(6)},undefined,'reverse').then(hits=>hits[0]||null);
+window.carSay=text=>say(text);
+
 // My car: one position, where the latest trip ended. It follows the log while it is switched on.
 const own=document.querySelector('#car-own'), PLACES='alfred.car.places';
 let ownMarker, ownRun=0;
@@ -2666,14 +2723,12 @@ function dropOwn(){ownMarker?.remove();ownMarker=window.carMine=undefined}
 async function showOwn(){
  const mine=++ownRun, now=window.carPosition;
  document.querySelector('#car-own-note').textContent=own.checked&&now?now.address||'Afventer adresse':'';
- if(!own.checked||!now){dropOwn();return}
+ if(!own.checked||!now||inPlaces){dropOwn();return}
  if(!map)return;
  let point=now.point||known()[now.address];
  // A typed trip has only an address. It is looked up once, and the answer is kept in the browser.
- if(!point&&now.address)try{
-  const [hit]=await photon({q:now.address,limit:1});
-  if(hit){point=[hit.lat,hit.lng];try{localStorage.setItem(PLACES,JSON.stringify({...known(),[now.address]:point}))}catch{}}
- }catch{if(mine===ownRun){dropOwn();say('Bilens position kunne ikke slås op lige nu.')}return}
+ if(!point&&now.address)try{point=await window.carGeocode(now.address)}
+ catch{if(mine===ownRun){dropOwn();say('Bilens position kunne ikke slås op lige nu.')}return}
  if(mine!==ownRun)return;
  if(!point){dropOwn();say('Bilens position blev ikke fundet på kortet.');return}
  if(ownMarker)ownMarker.setLatLng(point);
@@ -2707,8 +2762,8 @@ const kinds={'tankstation':'amenity.fuel','tankstationer':'amenity.fuel','benzin
 const places=['shop','amenity','tourism','leisure','office','craft','healthcare'];
 const cache=new Map();
 let found, options=[], active=-1, timer, typing, run=0, last;
-async function photon(parameters,signal){
- const url='https://photon.komoot.io/api/?'+new URLSearchParams({lang:'default',...parameters});
+async function photon(parameters,signal,path='api/'){
+ const url='https://photon.komoot.io/'+path+'?'+new URLSearchParams({lang:'default',...parameters});
  if(cache.has(url))return cache.get(url);
  const response=await fetch(url,{signal});
  if(!response.ok)throw new Error();
@@ -2716,7 +2771,7 @@ async function photon(parameters,signal){
   const street=[p.street,p.housenumber].filter(Boolean).join(' '), town=[p.postcode,p.city].filter(Boolean).join(' ');
   const name=p.name||street||town||p.country||'';
   const address=[p.name?street:'',town===name?'':town,p.countrycode==='DK'?'':p.country].filter(Boolean).join(', ');
-  return {name,address,lat,lng,extent:p.extent,house:!p.name&&p.housenumber?street:'',poi:!!p.name&&places.includes(p.osm_key)};
+  return {name,address,lat,lng,extent:p.extent,street:p.street||(!p.housenumber&&p.osm_key==='highway'?p.name:'')||'',number:p.housenumber||'',zip:p.postcode||'',city:p.city||'',house:!p.name&&p.housenumber?street:'',poi:!!p.name&&places.includes(p.osm_key)};
  });
  cache.set(url,hits);
  return hits;
@@ -2872,7 +2927,23 @@ function choose(index){
  });
  openSets(false);
  closeList();
+ setPlaces(index===2);
  fit();
+}
+// Kendte steder borrows the map and its search. It shows the places instead of the datasets and the car,
+// and each of the two tabs keeps its own view.
+function setPlaces(on){
+ if(on===inPlaces)return;
+ const holder=document.querySelector('#car-map-box');
+ if(map){reset();map.closePopup()}
+ if(on&&map)kept={center:map.getCenter(),zoom:map.getZoom()};
+ inPlaces=on;
+ document.querySelector(on?'#place-map':'#car-map-panel').append(holder);
+ holder.classList.toggle('places',on);
+ datasets.forEach(showSet);showOwn();hint();
+ fit();
+ if(!on&&map)map.setView(kept?.center||[56.1,11.2],kept?.zoom||7,{animate:false});
+ dispatchEvent(new CustomEvent('carplaces',{detail:on}));
 }
 tabs.forEach((tab,i)=>{
  tab.onclick=()=>choose(i);
@@ -2907,23 +2978,60 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 </script>
 <script>
 // The car's log, typed by hand until the GPS unit is connected. All trips here are made up and nothing is sent anywhere.
-// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-6.md.
+// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-7.md.
 (()=>{
+// The known places. A trip that starts or ends inside one is recorded as being there.
+const SITES='alfred.car.sites';
+const site=(id,name,street,number,lat,lng,diameter)=>({id,name,street,number,zip:'4270',city:'Eksempelby',lat,lng,diameter});
+const seedSites=[
+ site(1,'Hjem','Eksempelvej','12',55.52,11.3,100),
+ site(2,'Arbejde','Prøvegade','4',55.5235,11.311,200),
+ site(3,'Supermarked','Testtorvet','1',55.518,11.306,150),
+ site(4,'Svømmehal','Badevej','2',55.5165,11.2945,120),
+ site(5,'Mors hus','Eksempelbakken','7',55.5245,11.2935,80),
+ site(6,'Fars hus','Prøvebakken','3',55.515,11.312,100)];
+window.carSites={
+ read(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(SITES));
+   if(Array.isArray(saved)&&saved.every(p=>typeof p.name==='string'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Number.isFinite(p.diameter)))return saved;
+  }catch{}
+  return structuredClone(seedSites);
+ },
+ write(all){try{localStorage.setItem(SITES,JSON.stringify(all))}catch{}},
+ address:p=>[[p.street,p.number].filter(Boolean).join(' '),[p.zip,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+};
+// Metres between two positions.
+function metres([lat1,lng1],[lat2,lng2]){
+ const rad=Math.PI/180, x=Math.sin((lat2-lat1)*rad/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin((lng2-lng1)*rad/2)**2;
+ return 12742000*Math.asin(Math.sqrt(x));
+}
+// The known place a position is inside, the one with the nearest centre if several. A copy, so it never changes.
+function match(point,sites){
+ if(!point)return null;
+ const [best]=sites.map(p=>({p,far:metres(point,[p.lat,p.lng])})).filter(x=>x.far<=x.p.diameter/2).sort((a,b)=>a.far-b.far);
+ return best?{name:best.p.name,address:window.carSites.address(best.p),at:[best.p.lat,best.p.lng]}:null;
+}
 const find=id=>document.getElementById(id);
 const form=find('trip-form'), dialog=find('trip-dialog'), sure=find('trip-delete'), body=document.querySelector('#log-trips tbody');
-const from=find('log-from'), to=find('log-to'), add=find('log-new'), KEY='alfred.car.trips';
-const home='Eksempelvej 12, 4270 Eksempelby', work='Prøvegade 4, 4200 Eksempelstad', shop='Testtorvet 1, 4200 Eksempelstad';
+const from=find('log-from'), to=find('log-to'), add=find('log-new'), KEY='alfred.car.log';
+const home='Eksempelvej 12, 4270 Eksempelby', work='Prøvegade 4, 4270 Eksempelby', neighbour='Prøvebakken 5, 4270 Eksempelby';
 const trip=(id,fromPlace,start,toPlace,end,km)=>({id,from:fromPlace,start,to:toPlace,end,km});
 // Made-up positions of the made-up addresses. A real trip from the car brings its own.
-const points={[home]:[55.52,11.3],[work]:[55.44,11.56],[shop]:[55.45,11.57]};
+const points={[home]:[55.52,11.3],[work]:[55.5235,11.311],[neighbour]:[55.5153,11.3122]};
 const seed=[
  trip(1,home,'2026-11-12T07:05',work,'2026-11-12T07:39',31.4),
  trip(2,home,'2026-12-14T07:02',work,'2026-12-14T07:36',31.2),
  trip(3,work,'2026-12-14T16:10',home,'2026-12-14T16:49',33.0),
  trip(4,'','2026-12-16T12:15','','2026-12-16T12:48',24.7),
- trip(5,home,'2026-12-18T17:20',shop,'2026-12-18T17:58',30.8),
- trip(6,shop,'2026-12-18T23:40',home,'2026-12-19T00:25',31.9),
+ trip(5,home,'2026-12-18T17:20',neighbour,'2026-12-18T17:58',30.8),
+ trip(6,neighbour,'2026-12-18T23:40',home,'2026-12-19T00:25',31.9),
  trip(7,home,'2026-12-19T08:01',home,'2026-12-19T08:12',4.3)];
+// Each end of a trip has the actual position and, when it was inside a known place then, that place.
+for(const t of seed)for(const end of ['from','to']){
+ t[end+'At']=points[t[end]]||(end==='from'?[55.53,11.33]:[55.531,11.332]);
+ t[end+'Known']=match(t[end+'At'],seedSites);
+}
 const isTime=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value);
 const read=()=>{
  try{
@@ -2937,6 +3045,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(trips))}catch{}};
 // The mockup's day is 19 December 2026.
 const standard=()=>{from.value='2026-11-19';to.value='2026-12-19'};
 standard();
+const recorded=(t,end)=>t[end+'Known']?.name||t[end]||'Afventer adresse';
 
 const at=value=>new Date(value+'Z');
 const day=value=>at(value).toLocaleDateString('da-DK',{day:'numeric',month:'short',timeZone:'UTC'})+(value.startsWith('2026')?'':' '+value.slice(0,4));
@@ -2953,9 +3062,10 @@ function cell(row,className,text){
 function status(){
  // Where the car is, is where the latest trip ended.
  const latest=[...trips].sort((a,b)=>b.end.localeCompare(a.end))[0];
- find('log-position').textContent=latest?latest.to||'Afventer adresse':'Ukendt';
- find('log-updated').textContent=latest?'Ved ankomst '+when(latest.end):'';
- window.carPosition=latest?{address:latest.to,point:points[latest.to]||null,when:when(latest.end)}:null;
+ find('log-position').textContent=latest?recorded(latest,'to'):'Ukendt';
+ find('log-updated').textContent=latest?(latest.toKnown?'Faktisk: '+(latest.to||'Afventer adresse')+' · ':'')+'Ved ankomst '+when(latest.end):'';
+ // The car is where it actually stands, also inside a known place.
+ window.carPosition=latest?{address:latest.to,point:latest.toAt||null,when:when(latest.end)}:null;
  dispatchEvent(new Event('carposition'));
 }
 function list(){
@@ -2966,9 +3076,17 @@ function list(){
  shown.forEach((t,i)=>{
   const row=body.insertRow();
   row.className=i%2?'listrow band':'listrow';
-  const place=value=>cell(row,value?'place':'place pending',value||'Afventer adresse');
-  place(t.from);cell(row,'time',when(t.start));
-  place(t.to);cell(row,'time',when(t.end));
+  const place=(end,open)=>{
+   const known=t[end+'Known'], text=recorded(t,end), td=cell(row,known||t[end]?'place':'place pending','');
+   if(!open){td.textContent=text;return}
+   const link=part('button','link',text);
+   link.type='button';
+   link.setAttribute('aria-label','Detaljer for turen '+when(t.start)+': '+text);
+   td.append(link);
+  };
+  place('from',true);cell(row,'time',when(t.start));
+  place('to');cell(row,'time',when(t.end));
+  row.onclick=e=>{if(!e.target.closest('.del'))show(t)};
   cell(row,'duration',duration(t.start,t.end));
   cell(row,'number',km(t.km));
   const button=part('button','','Slet');
@@ -2998,6 +3116,43 @@ find('log-reset').onclick=()=>{standard();list();summarise()};
 // Trips changed in another tab move the car here too.
 addEventListener('storage',e=>{if(e.key===KEY){trips=read();list()}});
 
+const coords=point=>point?point[0].toFixed(5)+', '+point[1].toFixed(5):'Koordinater afventer';
+function show(t){
+ find('trip-info-title').textContent='Turen '+when(t.start);
+ find('trip-info-body').replaceChildren(...[['from','Fra'],['to','Til']].map(([end,name])=>{
+  const group=part('div','',''), known=t[end+'Known'];
+  group.setAttribute('role','group');group.setAttribute('aria-label',name);
+  const line=(text,small)=>{const p=part('p','',text);for(const s of small)p.append(part('small','',s));return p};
+  group.append(part('h3','',name),
+   known?line('Registreret: '+known.name,[known.address,coords(known.at)]):line('Registreret: som faktisk',[]),
+   line('Faktisk: '+(t[end]||'Afventer adresse'),[t[end+'At']===null?'Adressen blev ikke fundet':coords(t[end+'At'])]));
+  return group;
+ }));
+ find('trip-info').showModal();
+}
+find('trip-info-close').onclick=()=>find('trip-info').close();
+// A typed trip has addresses only. Its positions are looked up and then matched, once, against the places
+// there were when it was made. If the lookup fails, the trip waits for the next time.
+const settling=new Set();
+async function settle(t){
+ if(settling.has(t.id)||(t.fromAt!==undefined&&t.toAt!==undefined))return;
+ settling.add(t.id);
+ let found=false;
+ for(const end of ['from','to']){
+  if(t[end+'At']!==undefined)continue;
+  try{
+   const point=points[t[end]]||await window.carGeocode(t[end]);
+   const now=trips.find(x=>x.id===t.id);
+   if(!now)break;
+   t=now;t[end+'At']=point;t[end+'Known']=match(point,t.sites||window.carSites.read());found=true;
+  }catch{}
+ }
+ settling.delete(t.id);
+ if(t.fromAt!==undefined&&t.toAt!==undefined)delete t.sites;
+ if(found){save();list()}
+}
+const settleAll=()=>trips.forEach(settle);
+addEventListener('online',settleAll);
 let doomed;
 function ask(t){
  doomed=t;
@@ -3031,73 +3186,194 @@ form.onsubmit=e=>{
  if(!isTime(value('end')))return fail('Vælg til tidspunkt.','end');
  if(value('end')<=value('start'))return fail('Til tidspunkt skal være efter fra tidspunkt.','end');
  if(!(distance>0&&distance<=3000))return fail('Skriv afstanden i km.','km');
- trips=[...trips,trip(Math.max(0,...trips.map(t=>t.id))+1,value('from'),value('start'),value('to'),value('end'),distance)];
+ const made=trip(Math.max(0,...trips.map(t=>t.id))+1,value('from'),value('start'),value('to'),value('end'),distance);
+ made.sites=window.carSites.read();
+ trips=[...trips,made];
  save();dialog.close();
  // A new trip is always shown, so the period is widened to its day.
  const date=value('start').slice(0,10);
  if(from.value&&date<from.value)from.value=date;
  if(to.value&&date>to.value)to.value=date;
  list();summarise();
+ settle(made);
 };
-list();summarise();
+list();summarise();settleAll();
 })();
 </script>
 <script>
-// Known places, kept in this browser. Nothing else reads them yet.
+// Known places: a form, or a circle drawn on the map. The log reads them when a trip is made.
 (()=>{
-const find=id=>document.getElementById(id), KEY='alfred.car.known';
-const form=find('place-form'), dialog=find('place-dialog'), sure=find('place-delete'), add=find('place-new');
-const body=document.querySelector('#place-list tbody');
-const read=()=>{
- try{
-  const saved=JSON.parse(localStorage.getItem(KEY));
-  if(Array.isArray(saved)&&saved.every(p=>typeof p.name==='string'&&typeof p.address==='string'))return saved;
- }catch{}
- return [{name:'Hjem',address:'Eksempelvej 12, 4270 Eksempelby'},{name:'Arbejde',address:'Prøvegade 4, 4200 Eksempelstad'}];
-};
-let places=read(), chosen;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(places))}catch{}};
-function button(text,place,act){
- const made=Object.assign(document.createElement('button'),{type:'button',textContent:text,onclick:()=>act(place)});
- made.setAttribute('aria-label',text+' '+place.name);
- return made;
+const find=id=>document.getElementById(id), sites=window.carSites, KEY='alfred.car.sites';
+const form=find('place-form'), dialog=find('place-dialog'), sure=find('place-delete'), draft=find('place-draft');
+const body=document.querySelector('#place-list tbody'), onmap=find('place-onmap'), gem=find('place-save');
+const field=name=>form.elements[name], parts=['street','number','zip','city'];
+let places=sites.read(), chosen, onMap=false, centre=null, layer, circle, handles=[], shown=false, fitted=false, run=0, typed=new Set();
+const save=()=>sites.write(places);
+const map=()=>window.carMap;
+const size=()=>{const n=field('diameter').valueAsNumber;return Number.isInteger(n)&&n>=10&&n<=5000?n:null};
+const fail=(text,name)=>{find('place-error').textContent=text;if(name)field(name).focus()};
+
+function draw(){
+ if(!layer)return;
+ layer.clearLayers();
+/* The labels come in the order of the list. */
+ for(const p of [...places].sort((a,b)=>a.name.localeCompare(b.name,'da')))if(!(onMap&&p===chosen))L.circle([p.lat,p.lng],{radius:p.diameter/2,interactive:false,weight:2,color:'#285dc3',fillOpacity:.14})
+  .bindTooltip(p.name,{permanent:true,direction:'center',className:'car-site-name'}).addTo(layer);
+}
+// The circles are on the map only while this tab has it.
+function place(){
+ if(!map())return;
+ layer??=window.carSiteLayer=L.layerGroup();
+ if(!layer.listening){layer.listening=true;map().on('click',tap)}
+ if(!shown){layer.remove();return}
+ layer.addTo(map());draw();
+ if(!fitted&&places.length){fitted=true;map().fitBounds(places.map(p=>L.latLng(p.lat,p.lng).toBounds(p.diameter)),{maxZoom:16,padding:[30,30],animate:false})}
 }
 function list(){
  body.replaceChildren();
- [...places].sort((a,b)=>a.name.localeCompare(b.name,'da')).forEach((place,i)=>{
+ [...places].sort((a,b)=>a.name.localeCompare(b.name,'da')).forEach((p,i)=>{
   const row=body.insertRow();
   row.className=i%2?'listrow band':'listrow';
-  row.insertCell().textContent=place.name;
-  row.insertCell().textContent=place.address;
-  const actions=row.insertCell(), remove=button('Slet',place,ask);
-  actions.className='actions';remove.className='remove';
-  actions.append(button('Ret',place,open),remove);
+  const name=Object.assign(document.createElement('button'),{type:'button',className:'link',textContent:p.name});
+  name.setAttribute('aria-label','Vis '+p.name+' på kortet');
+  row.insertCell().append(name);
+  row.insertCell().textContent=sites.address(p)||'Ingen adresse';
+  Object.assign(row.insertCell(),{className:'number',textContent:p.diameter});
+  const actions=row.insertCell();actions.className='actions';
+  for(const [text,act,kind] of [['Ret',open,''],['Slet',ask,'remove']]){
+   const button=Object.assign(document.createElement('button'),{type:'button',textContent:text,className:kind,onclick:()=>act(p)});
+   button.setAttribute('aria-label',text+' '+p.name);
+   actions.append(button);
+  }
+  row.onclick=e=>{if(!e.target.closest('.actions'))see(p)};
  });
  find('place-empty').hidden=places.length>0;
+ draw();
 }
-function open(place){
- chosen=place;
+function see(p){
+ if(!map())return;
+ map().fitBounds(L.latLng(p.lat,p.lng).toBounds(p.diameter*1.5),{maxZoom:17,animate:false});
+ find('place-map').scrollIntoView({block:'nearest'});
+}
+function fill(p){
  form.reset();find('place-error').textContent='';
- find('place-title').textContent=place?'Ret sted':'Nyt sted';
- if(place){form.elements.label.value=place.name;form.elements.address.value=place.address}
- dialog.showModal();form.elements.label.focus();
+ field('diameter').value=p?.diameter??100;
+ if(p){field('label').value=p.name;for(const name of parts)field(name).value=p[name]||''}
 }
-function ask(place){chosen=place;sure.showModal();find('place-keep').focus()}
-add.onclick=()=>open();
-find('place-cancel').onclick=()=>dialog.close();
-find('place-keep').onclick=()=>sure.close();
-find('place-remove').onclick=()=>{places=places.filter(p=>p!==chosen);save();sure.close();list();add.focus()};
-form.oninput=()=>{find('place-error').textContent=''};
-form.onsubmit=e=>{
- e.preventDefault();
- const name=form.elements.label.value.trim(), address=form.elements.address.value.trim();
- const fail=(text,field)=>{find('place-error').textContent=text;field.focus()};
- if(!name)return fail('Skriv et navn.',form.elements.label);
- if(!address)return fail('Skriv en adresse.',form.elements.address);
- places=chosen?places.map(p=>p===chosen?{name,address}:p):[...places,{name,address}];
- save();dialog.close();list();add.focus();
+// The one form stands in a dialog, or beneath the map while the circle is drawn.
+function open(p){
+ end();
+ chosen=p;fill(p);
+ find('place-title').textContent=p?'Ret sted':'Nyt sted';
+ dialog.append(form);
+ onmap.hidden=!p;onmap.textContent='Flyt på kortet';
+ dialog.showModal();field('label').focus();
+}
+function ask(p){chosen=p;sure.showModal();find('place-keep').focus()}
+function begin(){
+ onMap=true;centre=null;
+ typed=new Set(parts.filter(name=>field(name).value.trim()));
+ find('place-draft-title').textContent=chosen?'Flyt '+chosen.name:'Nyt sted på kortet';
+ find('place-error').textContent='';
+ draft.append(form);draft.hidden=false;
+ draw();
+}
+function end(){
+ run++;onMap=false;draft.hidden=true;
+ circle?.remove();handles.forEach(h=>h.remove());circle=undefined;handles=[];
+ draw();
+}
+const east=()=>L.latLng(centre.lat,centre.lng+(size()??100)/2/(111320*Math.cos(centre.lat*Math.PI/180)));
+function grow(){
+ const metres=size();
+ if(!circle||metres===null)return;
+ circle.setRadius(metres/2);
+ circle.setTooltipContent('Ø '+metres+' m');
+}
+async function lookUp(){
+ const turn=++run;
+ let hit;
+ try{hit=await window.carReverse(centre.lat,centre.lng)}catch{return}
+ if(turn!==run||!onMap||!hit)return;
+ for(const name of parts)if(!typed.has(name))field(name).value=hit[name]||'';
+}
+function setCentre(at,ask=true){
+ centre=L.latLng(at);
+ if(!circle){
+  circle=L.circle(centre,{radius:50,interactive:false,weight:2,color:'#174eae',dashArray:'6 4',fillOpacity:.2})
+   .bindTooltip('',{permanent:true,direction:'bottom',offset:[0,16],className:'car-draft-size'}).addTo(map());
+  const handle=(kind,title)=>L.marker(centre,{draggable:true,title,alt:title,zIndexOffset:2000,icon:L.divIcon({className:'car-handle '+kind,iconSize:[44,44]})}).addTo(map());
+  handles=[handle('middle','Træk for at flytte'),handle('edge','Træk for at ændre størrelsen')];
+  handles[0].on('drag',()=>{centre=handles[0].getLatLng();circle.setLatLng(centre);handles[1].setLatLng(east())}).on('dragend',lookUp);
+  handles[1].on('drag',()=>{
+   field('diameter').value=Math.min(5000,Math.max(10,Math.round(2*map().distance(centre,handles[1].getLatLng()))));grow();
+  }).on('dragend',()=>handles[1].setLatLng(east()));
+ }
+ circle.setLatLng(centre);handles[0].setLatLng(centre);handles[1].setLatLng(east());grow();
+ find('place-error').textContent='';
+ if(ask)lookUp();
+}
+// A tap or click, never a drag, chooses the middle. From far out it first zooms in, so the choice is exact.
+function tap(e){
+ if(!onMap||!shown)return;
+ if(map().getZoom()<15){map().setView(e.latlng,17,{animate:false});window.carSay('Tryk igen der, hvor midten skal være.');return}
+ window.carSay('');
+ setCentre(e.latlng);
+}
+find('place-new').onclick=()=>open();
+find('place-draw').onclick=()=>{end();chosen=undefined;fill();begin();find('place-map').scrollIntoView({block:'start'})};
+onmap.onclick=()=>{
+ dialog.close();begin();
+ find('place-map').scrollIntoView({block:'start'});
+ if(chosen&&map()){setCentre([chosen.lat,chosen.lng],false);map().setView(centre,17,{animate:false})}
 };
-addEventListener('storage',e=>{if(e.key===KEY){places=read();list()}});
+find('place-cancel').onclick=()=>{if(onMap)end();else{run++;dialog.close()}};
+dialog.addEventListener('close',()=>{if(!onMap)run++;gem.removeAttribute('aria-busy')});
+find('place-keep').onclick=()=>sure.close();
+find('place-remove').onclick=()=>{places=places.filter(p=>p!==chosen);save();sure.close();end();list();find('place-new').focus()};
+form.oninput=e=>{
+ find('place-error').textContent='';
+ if(parts.includes(e.target.name))typed.add(e.target.name);
+ if(e.target.name==='diameter'&&onMap&&centre){grow();handles[1].setLatLng(east())}
+};
+function keep(values){
+ const made={id:chosen?.id??Math.max(0,...places.map(p=>p.id))+1,...values};
+ places=chosen?places.map(p=>p===chosen?made:p):[...places,made];
+ save();
+ if(onMap)end();else dialog.close();
+ chosen=undefined;list();
+}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(gem.hasAttribute('aria-busy'))return;
+ const name=field('label').value.trim(), diameter=size(), address=Object.fromEntries(parts.map(key=>[key,field(key).value.trim()]));
+ if(!name)return fail('Skriv et vist navn.','label');
+ if(diameter===null)return fail('Diameteren skal være et helt tal fra 10 til 5000 m.','diameter');
+ const values={name,...address,diameter};
+ if(onMap){
+  if(!centre)return fail('Tryk på kortet for at vælge midten.');
+  return keep({...values,lat:centre.lat,lng:centre.lng});
+ }
+ if(chosen&&parts.every(key=>address[key]===(chosen[key]||'')))return keep({...values,lat:chosen.lat,lng:chosen.lng});
+ if(!parts.every(key=>address[key]))return fail('Skriv vej, husnummer, postnummer og by.',parts.find(key=>!address[key]));
+ const turn=++run;
+ gem.setAttribute('aria-busy','true');
+ let hit, broken=false;
+ try{hit=await window.carFind(sites.address(address))}catch{broken=true}
+ if(turn!==run)return;
+ gem.removeAttribute('aria-busy');
+ // Only the very house counts: a road or a neighbour is what the known places are there to avoid.
+ if(hit&&hit.number.toLowerCase()===address.number.toLowerCase()&&(!hit.zip||hit.zip===address.zip))return keep({...values,lat:hit.lat,lng:hit.lng});
+ onmap.hidden=false;onmap.textContent='Placér på kortet';
+ fail(broken?'Adressen kan ikke slås op lige nu. Prøv igen, eller placér stedet på kortet.':'Adressen blev ikke fundet. Ret den, eller placér stedet på kortet.');
+};
+addEventListener('carplaces',e=>{
+ shown=e.detail;
+ if(!shown)end();
+ place();
+});
+addEventListener('carmapready',()=>queueMicrotask(place));
+addEventListener('storage',e=>{if(e.key===KEY){places=sites.read();list()}});
 list();
 })();
 </script>

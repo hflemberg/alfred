@@ -336,7 +336,7 @@ test('my car moves when trips are added and deleted, and an address is looked up
 })
 
 test('an address that is not on the map leaves no car and says so',async({page})=>{
- await page.evaluate(()=>localStorage.setItem('alfred.car.trips',JSON.stringify([{id:1,from:'A',start:'2026-12-19T09:00',to:'findesikke 1',end:'2026-12-19T09:30',km:1}])))
+ await page.evaluate(()=>localStorage.setItem('alfred.car.log',JSON.stringify([{id:1,from:'A',start:'2026-12-19T09:00',to:'findesikke 1',end:'2026-12-19T09:30',km:1}])))
  await open(page)
  await activate(page,/Min bil/)
  await said(page,'Bilens position blev ikke fundet på kortet')

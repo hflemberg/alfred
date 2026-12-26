@@ -1,4 +1,4 @@
-# Kørebog-udkast 6
+# Kørebog-udkast 7
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -55,10 +55,57 @@ Kort (før "Lokationer"), Kørebog og Kendte steder. `#bil` og `#korebog` virker
 
 ## Kendte steder
 
-En liste med navn og adresse (fritekst), fx Hjem og Arbejde. Samme udseende som turlisten. "Nyt sted" og "Ret" bruger
-samme slags formular som en tur og kræver begge felter. "Slet" spørger "Er du sikker på du vil slette stedet?".
-Listen gemmes kun i browseren og har opdigtede eksempler. Den er ikke koblet til ture, turformularen eller kortet;
-det er der ikke bedt om.
+Steder man ofte kører til (hjem, arbejde, indkøb, svømmehal, mor, far). Formålet: starter eller slutter bilen ved et
+af dem, skal turen registreres dér og ikke hos naboen eller på vejen uden husnummer.
+
+Hvert sted har ét navn, **Vist navn** (påkrævet), en adresse, et midtpunkt og en diameter i meter. Vist navn er det,
+turlisten viser.
+
+**Fanen:** det samme kort som under Kort, med samme søgning, over en tabel. Hver cirkel har sin rigtige størrelse og
+sit Vist navn. Fanen viser hverken datasæt eller bilen; Kort beholder sit eget udsnit. Et tryk på en række viser
+stedet på kortet.
+
+**Tegn på kortet:** først efter knappen vælger et klik eller tryk midten, så almindelig panorering intet gør. Er man
+zoomet længere ud end zoom 15, zoomer det første tryk kun ind. Cirklen starter på 100 m. Den yderste prik trækkes for
+størrelsen, den midterste for at flytte; diameteren kan også tastes. Formularen står under kortet. Adressen foreslås
+ud fra punktet og kan rettes; felter man selv har skrevet i, overskrives ikke.
+
+**Nyt sted:** Vist navn, Vej, Husnummer, Postnummer, By og Diameter (100 m). Adressen slås op; kun et svar med samme
+husnummer (og postnummer) godtages. Ellers siger formularen det og tilbyder "Placér på kortet".
+
+**Ret** åbner samme formular. Koordinaterne slås kun op igen, hvis adressen ændres. "Flyt på kortet" flytter cirklen.
+**Slet** spørger kun "Er du sikker på du vil slette stedet?".
+
+## Ture og kendte steder
+
+- Hver ende af en tur har den **faktiske** position (indtastet eller målt) og den **registrerede**: det kendte sted,
+  hvis punktet ligger inden for dets cirkel (på kanten tæller med), ellers det faktiske. Ligger punktet i flere
+  cirkler, vinder det nærmeste midtpunkt.
+- Fra sted og Til sted viser det registrerede. Et tryk på rækken (eller på stedet med tastaturet) viser begge med
+  koordinater.
+- Der matches én gang, når turen oprettes. Senere rettelser og sletninger ændrer ikke gamle ture; navn, adresse og
+  midtpunkt er kopieret ind på turen.
+- Kendes koordinaterne ikke endnu, gemmes turen alligevel. De slås op senere (næste besøg, eller når forbindelsen
+  vender tilbage) og matches mod stederne, som de var, da turen blev oprettet.
+- "Min bil" og positionen på kortet er altid den faktiske. Øverst i Kørebogen står det registrerede sted og derunder
+  den faktiske adresse.
+
+## Valg der kan ændres, og uklarheder
+
+- Teksten "a certain diameter": grænserne 10 til 5000 m og forslaget 100 m er valgt her.
+- "Faktisk position" er for indtastede ture kun et opslag af den indtastede adresse. Den er ikke mere præcis end
+  Photons svar, og et opslag uden husnummer kan ramme en anden cirkel. Med GPS-enheden er den målt.
+- En adresse, der ikke findes, matches ikke mod noget sted, selv om teksten ligner stedets adresse.
+- Skal et nyt eller flyttet sted også kunne anvendes på gamle ture (en knap)? Ikke bygget.
+- I appen skal koordinater for hjem og familie behandles som personoplysninger. Mockuppen gemmer dem i browseren og
+  sender punktet til Photon, når en adresse foreslås, og adressen, når den slås op.
+
+## Prøv det
+
+Seks opdigtede steder ligger samlet omkring det opdigtede hjem. Turen 18. dec. 23:40 startede faktisk på
+Prøvebakken 5, inden for cirklen "Fars hus" (Prøvebakken 3), og står derfor som "Fars hus".
+
+Mockuppen har skiftet lagernøgler; ture, man har tastet i tidligere udkast, vises ikke længere.
 
 ## Omvendt geokodning (koordinat til adresse)
 

@@ -303,7 +303,7 @@ Plan written before implementation. Baseline 80dbb67 (the merged mockup, Analyse
 
 `npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser`. New screenshot: `analyse`. The screenshots of `/konti` change on purpose because of the tabs; the earlier images are in revision 80dbb67. None is accepted by the owner.
 
-## Mockup of the Kørebog tab (Kørebog-udkast 6)
+## Mockup of the Kørebog tab (Kørebog-udkast 7)
 
 Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup only, no app code exists. All trips are synthetic, and tests stand in a made-up picture for the car image, which is not in the repository.
 
@@ -311,7 +311,12 @@ Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup
 | --- | --- |
 | Trip list | A visible header row: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed, Afstand (km). One line per trip with each value under its header, without repeating the header in the value. The headers are bold and dark on a background of their own, without a line below, and all values, the places too, are in normal weight. Times show date and clock. Every other row is shaded. Slet asks before deleting. |
 | Tabs | Kort, Kørebog and Kendte steder. Arrow, Home and End keys move between all three. `#bil` and `#korebog` work as before. |
-| Known places | A list with Navn and Adresse in columns, looking like the trip list. Nyt sted and Ret use a form that requires both. Slet asks only "Er du sikker på du vil slette stedet?". Changes are kept in the browser. Nothing else reads the list. |
+| Known places, map | The Kort map with its search, above the table, with every place as a labelled circle of its size. The Kort tab keeps its own view, datasets and car. |
+| Known places, drawing | Tegn på kortet, then a tap or click sets the centre (from far out the first one only zooms in). The size is dragged or typed in metres, 10 to 5000. The address is filled from the position and stays editable. Moving the map chooses nothing. Works by touch. |
+| Known places, form | Nyt sted takes Vist navn, Vej, Husnummer, Postnummer, By and Diameter (100 m to begin with) and looks up the position. An address that is not found can be placed on the map. Ret updates the circle; Flyt på kortet moves it. Slet asks only "Er du sikker på du vil slette stedet?". |
+| Known places, table | Vist navn, Adresse, Diameter (m) and actions. Choosing a row shows the place on the map. |
+| Vist navn | The one name field of a place, required when drawing, typing and editing. The trip list shows it for a matched end. |
+| Trips and known places | Each end keeps the actual point and, when it lies inside a circle, the nearest such place as the recorded one, which the list shows. A row opens both with coordinates. Matching happens once, when the trip is created, or when its position arrives, against the places of its creation. Min bil stays at the actual point. |
 | Narrow screens | The columns stay apart. The list scrolls sideways, by touch and keyboard, and the page does not. |
 | Car on the map | Click or Enter on the car centres it at street level around it (zoom 15) and opens its details. A closer view is never zoomed out. |
 

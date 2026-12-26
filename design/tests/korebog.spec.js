@@ -32,7 +32,7 @@ const create=async(page,{from='Prøvevej 1, 1000 Prøveby',start,to='Prøvevej 2
 
 test('the car, its charge and position stand above the trips',async({page})=>{
  await expect(page.getByRole('tab',{name:'Kørebog'})).toHaveAttribute('aria-selected','true')
- await expect(page.getByText('Kørebog-udkast 6')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 7')).toBeVisible()
  const car=page.getByRole('img',{name:'Volvo XC40 Recharge, hvid'})
  await expect(car).toHaveAttribute('src','local/xc40.png')
  expect(await car.evaluate(img=>img.complete&&img.naturalWidth)).toBeGreaterThan(300)
@@ -44,7 +44,8 @@ test('the car, its charge and position stand above the trips',async({page})=>{
  const status=page.getByRole('group',{name:'Bilens status'})
  await expect(status).toContainText('64 %')
  await expect(status).toContainText('Opdigtet tal')
- await expect(status).toContainText('Eksempelvej 12, 4270 Eksempelby')
+ await expect(status).toContainText('Hjem')
+ await expect(status).toContainText('Faktisk: Eksempelvej 12, 4270 Eksempelby')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
  expect(outside).toEqual([])
 })
@@ -74,7 +75,7 @@ test('each trip is one line with every value under its own header',async({page})
  await expect(heads).toHaveText([...headers,'Slet'])
  for(const name of headers)await expect(table.getByRole('columnheader',{name})).toBeVisible()
  const cells=rows(page).first().getByRole('cell')
- await expect(cells).toHaveText(['Eksempelvej 12, 4270 Eksempelby','19. dec. 08:01','Eksempelvej 12, 4270 Eksempelby','19. dec. 08:12','00:11','4,3','Slet'])
+ await expect(cells).toHaveText(['Hjem','19. dec. 08:01','Hjem','19. dec. 08:12','00:11','4,3','Slet'])
  // Every value is set in the same type size.
  expect(new Set(await cells.evaluateAll(all=>all.slice(0,6).map(cell=>getComputedStyle(cell).fontSize)))).toEqual(new Set(['14px']))
  const boxes=async set=>Promise.all((await set.all()).map(cell=>cell.boundingBox()))
@@ -132,7 +133,7 @@ test('the period filters the trips by the day they began',async({page})=>{
 
 test('a trip over midnight has its duration, and one without addresses is listed',async({page})=>{
  const night=row(page,'00:25')
- await expect(night.getByRole('cell')).toContainText(['Testtorvet 1','18. dec. 23:40','Eksempelvej 12','19. dec. 00:25','00:45','31,9'])
+ await expect(night.getByRole('cell')).toContainText(['Fars hus','18. dec. 23:40','Hjem','19. dec. 00:25','00:45','31,9'])
  await expect(row(page,'Afventer adresse')).toHaveCount(1)
  await expect(row(page,'Afventer adresse').getByText('Afventer adresse')).toHaveCount(2)
  await expect(row(page,'Afventer adresse')).toContainText('00:33')
@@ -183,7 +184,7 @@ test('a trip is deleted only after confirmation, which asks just that',async({pa
 test('the map tab keeps its own mark',async({page})=>{
  await page.getByRole('tab',{name:'Kort'}).click()
  await expect(page.getByText('Bil-udkast 3')).toBeVisible()
- await expect(page.getByText('Kørebog-udkast 6')).toHaveCount(0)
+ await expect(page.getByText('Kørebog-udkast 7')).toHaveCount(0)
  await page.getByRole('tab',{name:'Kørebog'}).click()
- await expect(page.getByText('Kørebog-udkast 6')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 7')).toBeVisible()
 })
