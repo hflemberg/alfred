@@ -504,7 +504,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <button id="pin" aria-label="Fastgør menu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H17L15 5V11L19 15H5L9 11V5ZM12 15V22"/></svg></button>
 </aside>
 <main>
-<div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Alex</h1></div><small id="city">København</small>
+<div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Hildur</h1></div><small id="city">København</small>
 <button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
 <!-- Kalender-udkast 2 -->
 <div id="kalender" hidden aria-label="Kalender">
@@ -784,7 +784,7 @@ function show(n){
  card.querySelector('button').hidden=n!==0;
  card.querySelector('details').open=n!==0;
  });
- document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Alex';
+ document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Hildur';
  window.scrollTo(0,0);
 }
 tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>show(i)));

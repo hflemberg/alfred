@@ -5,7 +5,7 @@ const {livePage}=require('./live-layout')
 const {tiles,mapReady}=require('./tiles')
 const app='http://127.0.0.1:53217'
 const mockup=pathToFileURL(resolve('../index.html')).href
-const sections=[['I dag','/','Godmorgen','today'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
+const sections=[['I dag','/','Godmorgen, Hildur','today'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
  ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.
@@ -72,6 +72,17 @@ test('frame, cards and settings have the mockup measures and colours',async({pag
  await compare(page,async()=>{},['aside','main','.title h1','.title small:first-child','section','article','article h2','article strong','article details'])
  await compare(page,async(page,name)=>{ await page.getByRole(name==='app'?'link':'button',{name:'Indstillinger',exact:true}).click() },
   ['.title h1','#settings h2','#settings label','#folder'])
+})
+
+test('the mockup and the app greet the owner by first name, also after a visit to another section',async({page})=>{
+ for(const [address,role] of [[mockup,'button'],[app,'link']]){
+  await page.goto(address)
+  const greeting=page.getByRole('heading',{level:1,name:'Godmorgen, Hildur',exact:true})
+  await expect(greeting).toBeVisible()
+  await page.getByRole(role,{name:'Træning',exact:true}).click()
+  await page.getByRole(role,{name:'I dag',exact:true}).click()
+  await expect(greeting).toBeVisible()
+ }
 })
 
 test('nothing shows example data and undeveloped controls do nothing',async({page})=>{
