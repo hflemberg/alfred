@@ -222,22 +222,23 @@ test('the icon follows the receipt tag, the tags stay aligned and nothing is cov
     const other=box(at(part))
     return other.left<note.right&&end(at(part))>note.left&&other.top<note.bottom&&other.bottom>note.top
    }):[]
-   const tag=box(at('status').querySelector('button'))
-   return {after:note?note.left-tag.right:null,tag:Math.round(tag.left-row.left),name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
+   const link=box(at('status').querySelector('[data-link]')), tag=box(at('status').querySelector('[data-tx]'))
+   return {after:note?note.left-tag.right:null,tag:Math.round(tag.left-row.left),link:Math.round(link.left-row.left),order:link.right<=tag.left,name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
   }))
   expect(lines.some(line=>line.has)&&lines.some(line=>!line.has)).toBe(true)
   for(const line of lines){
    expect(line.name,width+' px').toBeCloseTo(8,0)
    expect(line.amount,width+' px').toBeCloseTo(8,0)
+   expect(line.order,width+' px').toBe(true)
    expect(line.hits,width+' px').toEqual([])
    if(line.has){
     expect(line.after,width+' px').toBeGreaterThanOrEqual(0)
     expect(line.after,width+' px').toBeLessThan(24)
    }
   }
-  expect(new Set(lines.map(line=>line.tag)).size,'tags at '+width+' px').toBe(1)
+  for(const part of ['link','tag'])expect(new Set(lines.map(line=>line[part])).size,part+' tags at '+width+' px').toBe(1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),width+' px').toBe(false)
   // A narrow line sizes its right column by its own content.
-  if(width>600)for(const part of ['meta','status'])expect(new Set(lines.map(line=>Math.round(line[part]))).size,part+' at '+width+' px').toBe(1)
+  if(width>700)for(const part of ['meta','status'])expect(new Set(lines.map(line=>Math.round(line[part]))).size,part+' at '+width+' px').toBe(1)
  }
 })
