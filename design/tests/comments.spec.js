@@ -49,8 +49,8 @@ test('the popup points at the icon, saves with a spinner, opens prefilled and an
  await expect(field(page)).toBeFocused()
  await expect(field(page)).toHaveValue('')
  const side=await pointsAt(page,'MobilePay fra Jonas')
- if(info.project.name==='1024')expect(side).toBe('right')
- else expect(['below','above']).toContain(side)
+ // Right of the receipt tag there is seldom room beside the icon, so it opens below or above.
+ expect(['below','above']).toContain(side)
  await field(page).fill('  Frokost, delt regning  ')
  await save(page).click()
  await expect(popup(page).locator('button[aria-busy=true]')).toBeVisible()
@@ -89,6 +89,15 @@ test('Escape, a click outside and the icon again close without saving; only one 
  await expect(field(page)).toHaveValue('Min del af gaven')
  await page.getByRole('button',{name:'← Alle konti'}).click()
  await expect(popup(page)).toHaveCount(0)
+})
+
+test('on a wide screen the popup opens to the right of the icon',async({page},info)=>{
+ test.skip(info.project.name!=='1024')
+ await page.setViewportSize({width:1920,height:900})
+ await open(page)
+ await icon(page,'MobilePay til Mette').click()
+ const room=await icon(page,'MobilePay til Mette').evaluate(button=>document.documentElement.clientWidth-button.getBoundingClientRect().right-20)
+ expect(await pointsAt(page,'MobilePay til Mette')).toBe(room>=240?'right':'below')
 })
 
 test('the popup stays on screen for the last line',async({page})=>{
@@ -199,8 +208,8 @@ test('the account page with an open comment looks as reviewed',async({page})=>{
  await expect(popup(page)).toHaveScreenshot('comment-popup.png')
 })
 
-// The icon takes no column of its own, so the lines are laid out as they were without it.
-test('the store name starts the line and the icon moves or covers nothing, at any width',async({page},info)=>{
+// The icon shares the receipt tag's column, so the lines keep their columns.
+test('the icon follows the receipt tag, the tags stay aligned and nothing is covered, at any width',async({page},info)=>{
  await open(page)
  for(const width of info.project.name==='360'?[320,360,600]:[601,800,1024,1600]){
   await page.setViewportSize({width,height:900})
@@ -213,15 +222,22 @@ test('the store name starts the line and the icon moves or covers nothing, at an
     const other=box(at(part))
     return other.left<note.right&&end(at(part))>note.left&&other.top<note.bottom&&other.bottom>note.top
    }):[]
-   return {name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
+   const tag=box(at('status').querySelector('button'))
+   return {after:note?note.left-tag.right:null,tag:Math.round(tag.left-row.left),name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
   }))
   expect(lines.some(line=>line.has)&&lines.some(line=>!line.has)).toBe(true)
   for(const line of lines){
    expect(line.name,width+' px').toBeCloseTo(8,0)
    expect(line.amount,width+' px').toBeCloseTo(8,0)
    expect(line.hits,width+' px').toEqual([])
+   if(line.has){
+    expect(line.after,width+' px').toBeGreaterThanOrEqual(0)
+    expect(line.after,width+' px').toBeLessThan(24)
+   }
   }
-  // Lines with and without the icon share their columns. A narrow line sizes its right column by its own content.
+  expect(new Set(lines.map(line=>line.tag)).size,'tags at '+width+' px').toBe(1)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),width+' px').toBe(false)
+  // A narrow line sizes its right column by its own content.
   if(width>600)for(const part of ['meta','status'])expect(new Set(lines.map(line=>Math.round(line[part]))).size,part+' at '+width+' px').toBe(1)
  }
 })

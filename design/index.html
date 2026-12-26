@@ -244,14 +244,16 @@ aside.open span{display:inline}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
 /* A posting without a receipt can have a comment. Its icon opens a popup that points back at it. */
-#entries .listrow>.note{grid-area:meta;justify-self:end;align-self:center}
-#entries .listrow:has(>.note)>.meta{padding-right:40px}
+#entries .listrow>.note{grid-area:status;justify-self:end;align-self:center}
+/* Every line keeps room for the icon after the receipt tag, so the tags stay in one column. */
+#entries .listrow>.status{padding-right:36px}
+/* The two tags differ by a few pixels, so a narrow line gets a fixed right column. */
+@media(max-width:600px){#entries .listbox .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) 124px}}
 #entries .note button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8fb3;cursor:pointer}
 #entries .note button:hover,#entries .note button[aria-expanded=true]{background:white;color:#154cb4}
 #entries .note button.filled{color:#285dc3}
 #entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #entries .note .filled svg{fill:currentColor}
-@media(max-width:600px){#entries .listrow>.note{grid-area:name}#entries .listrow:has(>.note)>.name{padding-right:36px}#entries .listrow:has(>.note)>.meta{padding-right:0}}
 .note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
 .note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
 .note-pop[data-side=right] .arrow{left:-7px}
@@ -1237,7 +1239,7 @@ function renderTransactions(){
   }
   // The colour changes at every second line and starts over under each date.
   const cell=make('span',{className:'status'},button);
-  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),...(receipt?[]:[noteCell(tx)]),cell,
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),cell,...(receipt?[]:[noteCell(tx)]),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
  for(const section of sections){

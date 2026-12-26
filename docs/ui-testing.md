@@ -7,13 +7,13 @@ Plan written before the mockup change. `design/tests/comments.spec.js` runs at 3
 | Component or state | Observable outcome |
 | --- | --- |
 | Icon | Only transactions without a receipt have it. It is filled when a comment exists. No horizontal scrolling. |
-| Popup | Opens to the right of the icon and points at it; where there is no room it opens below or above, on screen and still pointing. Opens prefilled. |
+| Popup | Opens to the right of the icon on a screen wide enough, otherwise below or above, on screen and pointing at the icon. Opens prefilled. |
 | Saving | Gem shows the spinner, nothing closes the popup meanwhile, and an empty field removes the comment. |
 | Closing | Escape, a click outside, the icon again and leaving the page discard the text. One popup at a time. |
 | Receipts | Attaching by any route (transaction popup, receipt page, automatic) moves the comment to the receipt's comment, on a new line under an existing one. Removing the match leaves it on the receipt and brings the icon back empty. |
 | Automatic match | The mockup-only control under "vis tilstande" matches sure pairs and leaves removed matches alone. |
 | Open receipt | A matched transaction's popup opens the receipt. Back returns to the line on the account. |
-| Layout | The store name starts the line, and the icon takes no column and covers nothing at any width. |
+| Layout | The icon sits right of the receipt tag, the tags stay aligned with and without it, the store name starts the line and nothing is covered at any width. |
 
 ## Google Kalender
 
