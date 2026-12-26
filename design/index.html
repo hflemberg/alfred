@@ -4462,6 +4462,18 @@ main:has(#aula:not([hidden]))>#demo{display:none}
 .aula-grid td:first-child{width:108px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .aula-grid .break td{color:#536988}
 @media(max-width:640px){.aula-grid{grid-template-columns:1fr;gap:12px}}
+.aula-grid[hidden]{display:none}
+.aula-off{margin-top:10px;max-width:650px}
+.aula-off h2{margin:0}
+.aula-off p{margin:10px 0 16px}
+/* Kortet er sidens første og derfor mørkt. */
+#aula .aula-off button{background:white;color:#174eae;border-radius:6px;min-height:44px}
+#aula-next-bar{gap:10px;flex-wrap:wrap;margin-top:10px}
+#aula-next-bar h2{margin:0}
+#aula-next-bar button{background:#e1eaff;color:#164796;border-radius:6px;min-height:44px}
+#aula-demo{margin-top:28px;border:1px dashed #9fb4dd;border-radius:9px;padding:10px 14px;font-size:13px;color:#47608a}
+#aula-demo label{display:block;margin-top:8px}
+#aula-demo select{font:inherit;width:100%;max-width:420px;display:block;padding:10px;margin:5px 0 8px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
 </style>
 <template id="aula-template">
 <div id="aula" hidden>
@@ -4471,46 +4483,47 @@ main:has(#aula:not([hidden]))>#demo{display:none}
   <button id="aula-calendar-tab" type="button" role="tab" aria-controls="aula-calendar" aria-selected="false" tabindex="-1">Kalender</button>
  </div>
  <div id="aula-dashboard" role="tabpanel" aria-labelledby="aula-dashboard-tab">
-  <small>Aula-udkast 1 · Opdigtede oplysninger</small>
-  <div class="aula-grid">
+  <small>Aula-udkast 2 · Opdigtede oplysninger</small>
+  <div id="aula-off" class="aula-off">
+   <article>
+    <h2 id="aula-off-title"></h2>
+    <p id="aula-off-next"></p>
+    <button id="aula-show-next" type="button">Vis næste skoledag</button>
+   </article>
+  </div>
+  <div id="aula-next-bar" class="row" hidden>
+   <h2 id="aula-next-title"></h2>
+   <button id="aula-back" type="button">Tilbage til i dag</button>
+  </div>
+  <div id="aula-day" class="aula-grid" hidden>
    <article role="region" aria-labelledby="aula-today">
-    <h2 id="aula-today">I dag i skolen</h2>
-    <ul>
-     <li>Sidste skoledag før juleferien</li>
-     <li>Juleafslutning i klassen<small>Kl. 11:30 · Klasselokalet</small></li>
-     <li>Tidligt fri<small>Skoledagen slutter kl. 12:00</small></li>
-    </ul>
+    <h2 id="aula-today"></h2>
+    <ul></ul>
    </article>
    <article role="region" aria-labelledby="aula-bring">
-    <h2 id="aula-bring">Det skal <span id="aula-child">Nora</span> have med</h2>
-    <ul>
-     <li>Idrætstøj til udendørs idræt<small>Varmt tøj og sko, der må blive våde</small></li>
-     <li>Drikkedunk og madpakke</li>
-     <li>Biblioteksbog<small>Skal afleveres i dag</small></li>
-    </ul>
+    <h2 id="aula-bring"></h2>
+    <ul></ul>
    </article>
    <article role="region" aria-labelledby="aula-homework">
-    <h2 id="aula-homework">Lektier</h2>
-    <ul>
-     <li>Dansk · Læs 15 minutter om dagen i frilæsningsbogen<small>Til mandag 4. januar</small></li>
-     <li>Matematik · Regnehæftet <span style="white-space:nowrap">side 12–13</span><small>Til mandag 4. januar</small></li>
-    </ul>
+    <h2 id="aula-homework"></h2>
+    <ul></ul>
    </article>
    <article role="region" aria-labelledby="aula-schedule">
-    <h2 id="aula-schedule">Dagens skema</h2>
+    <h2 id="aula-schedule"></h2>
     <table aria-labelledby="aula-schedule">
      <thead><tr><th scope="col">Tid</th><th scope="col">Fag</th></tr></thead>
-     <tbody>
-      <tr><td>08:00–08:45</td><td>Dansk</td></tr>
-      <tr><td>08:45–09:30</td><td>Matematik</td></tr>
-      <tr class="break"><td>09:30–10:00</td><td>Frikvarter</td></tr>
-      <tr><td>10:00–10:45</td><td>Engelsk</td></tr>
-      <tr><td>10:45–11:30</td><td>Idræt</td></tr>
-      <tr><td>11:30–12:00</td><td>Juleafslutning</td></tr>
-     </tbody>
+     <tbody></tbody>
     </table>
    </article>
   </div>
+  <details id="aula-demo">
+   <summary>Mockup: vis tilstande (findes ikke i appen)</summary>
+   <label>Aula-dag<select>
+    <option value="weekend">Weekend · lørdag 19. december</option>
+    <option value="school">Skoledag · mandag 21. december</option>
+    <option value="holiday">Ferie · torsdag 24. december</option>
+   </select></label>
+  </details>
  </div>
  <div id="aula-messages" role="tabpanel" aria-labelledby="aula-messages-tab" hidden><p>Beskeder kommer senere.</p></div>
  <div id="aula-calendar" role="tabpanel" aria-labelledby="aula-calendar-tab" hidden><p>Kalender kommer senere.</p></div>
@@ -4520,10 +4533,63 @@ main:has(#aula:not([hidden]))>#demo{display:none}
 <script src="local/aula.js"></script>
 <script>
 (()=>{
-// Aula-udkast 1. Alt indhold er opdigtet. Se docs/aula.md.
+// Aula-udkast 2. Alt indhold er opdigtet. Se docs/aula.md.
+const lessons=['08:00–08:45','08:45–09:30','09:30–10:00','10:00–10:45','10:45–11:30','11:30–12:00'];
+const homework=[['Dansk · Læs 15 minutter om dagen i frilæsningsbogen','Til mandag 4. januar'],['Matematik · Regnehæftet side\u00a012\u2060–\u206013','Til mandag 4. januar']];
+// To mandage: før og efter juleferien.
+const schooldays={
+ december:{label:'mandag 21. december',
+  today:[['Sidste skoledag før juleferien'],['Juleafslutning i klassen','Kl. 11:30 · Klasselokalet'],['Tidligt fri','Skoledagen slutter kl. 12:00']],
+  bring:[['Idrætstøj til udendørs idræt','Varmt tøj og sko, der må blive våde'],['Drikkedunk og madpakke'],['Biblioteksbog','Skal afleveres inden juleferien']],
+  homework,
+  schedule:['Dansk','Matematik','Frikvarter','Engelsk','Idræt','Juleafslutning'].map((subject,i)=>[lessons[i],subject])},
+ january:{label:'mandag 4. januar',
+  today:[['Første skoledag efter juleferien'],['Fælles morgensamling','Kl. 08:00 · Aulaen'],['Almindelig skoledag','Skoledagen slutter kl. 12:00']],
+  bring:[['Skiftesko'],['Drikkedunk og madpakke'],['Frilæsningsbogen']],
+  homework,
+  schedule:['Morgensamling','Dansk','Frikvarter','Matematik','Engelsk','Natur/teknologi'].map((subject,i)=>[lessons[i],subject])}
+};
+// Mockuppens dage. En dag uden skole har en besked og den næste skoledag.
+const days={
+ weekend:{date:'LØRDAG · 19. DECEMBER 2026',off:'Det er weekend, ingen skole i dag',day:schooldays.december},
+ school:{date:'MANDAG · 21. DECEMBER 2026',day:schooldays.december},
+ holiday:{date:'TORSDAG · 24. DECEMBER 2026',off:'Det er juleferie, ingen skole i dag',day:schooldays.january}
+};
 const page=document.querySelector('#aula-template').content.firstElementChild, date=document.querySelector('.title small');
-const usualDate=date.textContent;
-if(window.alfredChild)page.querySelector('#aula-child').textContent=window.alfredChild;
+const usualDate=date.textContent, child=window.alfredChild||'Nora';
+const find=id=>page.querySelector('#aula-'+id);
+let current='weekend', ahead=false;
+function render(){
+ const {off,day}=days[current], next=!!off&&ahead;
+ date.textContent=days[current].date;
+ find('off').hidden=!off||next;
+ find('next-bar').hidden=!next;
+ find('day').hidden=!!off&&!next;
+ find('off-title').textContent=off||'';
+ find('off-next').textContent='Næste skoledag er '+day.label+'.';
+ find('next-title').textContent='Næste skoledag: '+day.label;
+ const weekday=day.label.split(' ')[0];
+ find('today').textContent=next?'I skolen '+weekday:'I dag i skolen';
+ find('bring').textContent='Det skal '+child+' have med'+(next?' '+weekday:'');
+ find('homework').textContent='Lektier';
+ find('schedule').textContent=next?'Skemaet '+weekday:'Dagens skema';
+ for(const key of ['today','bring','homework'])
+  find(key).parentElement.querySelector('ul').replaceChildren(...day[key].map(([text,note])=>{
+   const item=document.createElement('li');
+   item.textContent=text;
+   if(note)item.append(Object.assign(document.createElement('small'),{textContent:note}));
+   return item;
+  }));
+ page.querySelector('tbody').replaceChildren(...day.schedule.map(([time,subject])=>{
+  const row=document.createElement('tr');
+  row.className=subject==='Frikvarter'?'break':'';
+  for(const text of [time,subject])row.insertCell().textContent=text;
+  return row;
+ }));
+}
+find('show-next').onclick=()=>{ahead=true;render();find('back').focus()};
+find('back').onclick=()=>{ahead=false;render();find('show-next').focus()};
+page.querySelector('select').onchange=e=>{current=e.target.value;ahead=false;render()};
 document.querySelector('main').insertBefore(page,document.querySelector('footer'));
 
 const item=document.createElement('button');
@@ -4546,8 +4612,8 @@ function showAula(){
  tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));
  item.setAttribute('aria-pressed','true');
  page.hidden=false;
- // Mockuppens øvrige sider viser en lørdag; her vises en skoledag.
- date.textContent='FREDAG · 18. DECEMBER 2026';
+ ahead=false;
+ render();
  document.querySelector('h1').textContent='Aula';
  document.title='Alfred · Aula';
 }

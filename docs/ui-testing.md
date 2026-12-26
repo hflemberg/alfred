@@ -350,10 +350,11 @@ Plan written before implementation. Baseline b9aba3e: 23 component tests and 162
 | Component or state | Observable outcome |
 | --- | --- |
 | Menu and tabs | "Aula" opens the page with Dashboard selected, then Beskeder and Kalender. Arrow keys, Home and End move between the tabs. `#aula` opens it directly. |
-| Dashboard | Today at school, what to bring, homework and today's timetable, in that order, on a marked draft with a school day's date. |
+| School day | Today at school, what to bring, homework and today's timetable, in that order, on a marked draft. |
+| No school (draft 2) | The mockup's Saturday is the default: "Det er weekend, ingen skole i dag" and a button for the next school day. That view names the day and date and leads back, with focus following. A holiday has its own message and leads to the first day after it. The mockup-only selector switches between the three days. |
 | Empty tabs | Beskeder and Kalender only say they come later. |
 | Name | The optional local file sets the child's name; without it an invented one is shown. |
-| Layout | One column at 360, two at 1024, no sideways scroll. New reference images of the Dashboard await review. |
+| Layout | One column at 360, two at 1024, no sideways scroll. New reference images of the weekend and the next school day await review. |
 | Other pages | Leaving Aula restores their heading, date and menu state. |
 
 The new menu entry moves the icons below it, so ten mockup reference images change: `mockup-groups` in `accounts.spec.js-snapshots`, and `badge-confirmation`, `badge-inbox`, `badge-receipts` and `badge-viewer` in `grouping.spec.js-snapshots`, each at both widths. A pixel comparison with b9aba3e found the changes in the menu rail, apart from patches of at most 13 by 9 dimmed pixels in three images taken behind a dialog. The previous images are in revision b9aba3e. The proposed references need reviewer acceptance.

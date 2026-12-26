@@ -1,8 +1,10 @@
 # Aula
 
-Status: a UI suggestion in `design/index.html` (Aula-udkast 1). Nothing is built in the app, and nothing connects to Aula. All content in the mockup and the tests is invented.
+Status: a UI suggestion in `design/index.html` (Aula-udkast 2). Nothing is built in the app, and nothing connects to Aula. All content in the mockup and the tests is invented.
 
 The child's name in the mockup is read from the optional, git-ignored file `design/local/aula.js`, holding one line: `window.alfredChild='Navn'`. Without it an invented name is shown.
+
+The owner has decided: there is one child, so there is no child switcher. With no school, the Dashboard says so and offers the next school day's content. The weekend message is the owner's wording; the holiday message, "Det er juleferie, ingen skole i dag", is a proposal.
 
 ## Feasibility check, 26 December 2026
 
