@@ -1,4 +1,4 @@
-# Træning-udkast 2
+# Træning-udkast 3
 
 Design for the Træning section in `design/index.html`. Mockup only. The goal is to follow progress in the strength exercises, on a phone in the gym.
 
@@ -12,11 +12,18 @@ Design for the Træning section in `design/index.html`. Mockup only. The goal is
 - Templates are sorted alphabetically. None is suggested.
 - The owner can add own exercises.
 - Unilateral exercises are weighed per hand, arm or leg, all others in total.
-- No pictures or drawings for now.
+- No pictures or drawings for now, and no muscle lines.
+- Repetitions are recorded per set, without a visible heading above them.
+- Own exercises can be edited and deleted. Deleting asks first and keeps recorded sessions and progression.
+- Numbers can be changed with plus and minus buttons on every screen size, and with arrow up and down.
+- "kg" stands right after every weight value.
+- The gym view is a carousel that shows the previous and next exercise.
 
 ## Chosen in the mockup, open to change
 
-- Repetitions are recorded per set.
 - Skift mål never changes the running session, and a weight typed after it does not replace the new target.
 - Dumbbell shoulder press counts as per hand.
-- Own exercises cannot be edited or removed yet.
+- Deleting an exercise removes it from the templates that use it. Planned sessions keep it.
+- Whether an exercise is per hand, arm or leg is locked once it is trained, so recorded weights keep their meaning.
+- Weight steps 2,5 kg, repetitions and sets 1.
+- On phones the gym view hides the side menu to make room. "← Alle pas" leads back.
