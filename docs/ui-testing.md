@@ -302,3 +302,15 @@ Plan written before implementation. Baseline 80dbb67 (the merged mockup, Analyse
 | Widths | No sideways scroll at 360 and 1024 pixels. | `analyse.live.js` |
 
 `npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser`. New screenshot: `analyse`. The screenshots of `/konti` change on purpose because of the tabs; the earlier images are in revision 80dbb67. None is accepted by the owner.
+
+## Mockup of the Kørebog tab (Kørebog-udkast 4)
+
+Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup only, no app code exists. All trips are synthetic, and tests stand in a made-up picture for the car image, which is not in the repository.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Trip list | A visible header row: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed, Afstand (km). One line per trip with each value under its header, without repeating the header in the value. Times show date and clock. Every other row is shaded. Slet asks before deleting. |
+| Narrow screens | The columns stay apart. The list scrolls sideways, by touch and keyboard, and the page does not. |
+| Car on the map | Click or Enter on the car centres it at street level around it (zoom 15) and opens its details. A closer view is never zoomed out. |
+
+`korebog.spec.js` and `car.spec.js` cover this, at 360 and 1024 pixels. There are no image comparisons.

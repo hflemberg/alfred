@@ -342,3 +342,23 @@ test('an address that is not on the map leaves no car and says so',async({page})
  await said(page,'Bilens position blev ikke fundet på kortet')
  await expect(mine(page)).toHaveCount(0)
 })
+
+const zoom=page=>page.evaluate(()=>carMap.getZoom())
+for(const [how,press] of [['clicking',car=>car.click()],['Enter on',car=>car.press('Enter')]]){
+ test(`${how} my car zooms in on the streets around it and shows its details`,async({page})=>{
+  await activate(page,/Min bil/)
+  await page.keyboard.press('Escape')
+  expect(await zoom(page)).toBeLessThan(10)
+  await press(mine(page))
+  await expect.poll(()=>center(page)).toEqual([55.52,11.3,15])
+  await expect(page.locator('.car-popup')).toContainText('Eksempelvej 12, 4270 Eksempelby')
+ })
+}
+
+test('clicking my car never zooms out',async({page})=>{
+ await activate(page,/Min bil/)
+ await page.keyboard.press('Escape')
+ await page.evaluate(()=>carMap.setView([55.521,11.301],17,{animate:false}))
+ await mine(page).click()
+ await expect.poll(()=>center(page)).toEqual([55.52,11.3,17])
+})

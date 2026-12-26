@@ -32,7 +32,7 @@ const create=async(page,{from='Prøvevej 1, 1000 Prøveby',start,to='Prøvevej 2
 
 test('the car, its charge and position stand above the trips',async({page})=>{
  await expect(page.getByRole('tab',{name:'Kørebog'})).toHaveAttribute('aria-selected','true')
- await expect(page.getByText('Kørebog-udkast 3')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 4')).toBeVisible()
  const car=page.getByRole('img',{name:'Volvo XC40 Recharge, hvid'})
  await expect(car).toHaveAttribute('src','local/xc40.png')
  expect(await car.evaluate(img=>img.complete&&img.naturalWidth)).toBeGreaterThan(300)
@@ -62,11 +62,46 @@ test('the search box is collapsed and apart from the table, which looks like the
  const shades=await rows(page).evaluateAll(all=>all.map(row=>getComputedStyle(row).backgroundColor))
  expect(shades[0]).not.toBe(shades[1])
  shades.forEach((shade,i)=>expect(shade).toBe(shades[i%2]))
- const first=rows(page).first()
- for(const text of ['Fra Eksempelvej 12','Til Eksempelvej 12','kl. 08:01–08:12','Varighed 00:11','4,3 km'])
-  await expect(first).toContainText(text,{useInnerText:true})
  await page.getByRole('button',{name:'Nulstil filtre'}).click()
  await expect(page.getByLabel('Fra dato')).toHaveValue('2026-11-19')
+})
+
+const headers=['Fra sted','Fra tidspunkt','Til sted','Til tidspunkt','Varighed','Afstand (km)']
+
+test('each trip is one line with every value under its own header',async({page})=>{
+ const table=page.getByRole('table',{name:'Ture'})
+ const heads=table.getByRole('columnheader')
+ await expect(heads).toHaveText([...headers,'Slet'])
+ for(const name of headers)await expect(table.getByRole('columnheader',{name})).toBeVisible()
+ const cells=rows(page).first().getByRole('cell')
+ await expect(cells).toHaveText(['Eksempelvej 12, 4270 Eksempelby','19. dec. 08:01','Eksempelvej 12, 4270 Eksempelby','19. dec. 08:12','00:11','4,3','Slet'])
+ // Every value is set in the same type size.
+ expect(new Set(await cells.evaluateAll(all=>all.slice(0,6).map(cell=>getComputedStyle(cell).fontSize)))).toEqual(new Set(['14px']))
+ const boxes=async set=>Promise.all((await set.all()).map(cell=>cell.boundingBox()))
+ const above=await boxes(heads), below=await boxes(cells)
+ below.forEach((cell,i)=>{
+  expect(cell.x).toBeCloseTo(above[i].x,0);expect(cell.width).toBeCloseTo(above[i].width,0)
+  expect(cell.y).toBeCloseTo(below[0].y,0)
+  expect(cell.height).toBeLessThan(60)
+ })
+ // The text of a value starts, or for the distance ends, where its header does.
+ const edge=(set,side)=>set.evaluate((cell,side)=>{const range=document.createRange();range.selectNodeContents(cell);return range.getBoundingClientRect()[side]},side)
+ for(const [i,side] of [[0,'left'],[1,'left'],[2,'left'],[3,'left'],[4,'left'],[5,'right']])
+  expect(await edge(cells.nth(i),side)).toBeCloseTo(await edge(heads.nth(i),side),0)
+})
+
+test('a narrow screen scrolls the list, not the page',async({page})=>{
+ const list=page.getByRole('region',{name:'Turliste'})
+ const [wide,shown]=await list.evaluate(e=>[e.scrollWidth,e.clientWidth])
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
+ if(page.viewportSize().width>400)return
+ expect(wide).toBeGreaterThan(shown)
+ await list.focus()
+ await expect(list).toBeFocused()
+ await page.keyboard.press('ArrowRight')
+ await expect.poll(()=>list.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0)
+ await rows(page).first().getByRole('button',{name:/Slet turen/}).click()
+ await expect(page.getByRole('dialog')).toBeVisible()
 })
 
 test('the period filters the trips by the day they began',async({page})=>{
@@ -87,9 +122,7 @@ test('the period filters the trips by the day they began',async({page})=>{
 
 test('a trip over midnight has its duration, and one without addresses is listed',async({page})=>{
  const night=row(page,'00:25')
- await expect(night).toContainText('18. dec.')
- await expect(night).toContainText('kl. 23:40–19. dec. 00:25')
- await expect(night).toContainText('Varighed 00:45')
+ await expect(night.getByRole('cell')).toContainText(['Testtorvet 1','18. dec. 23:40','Eksempelvej 12','19. dec. 00:25','00:45','31,9'])
  await expect(row(page,'Afventer adresse')).toHaveCount(1)
  await expect(row(page,'Afventer adresse').getByText('Afventer adresse')).toHaveCount(2)
  await expect(row(page,'Afventer adresse')).toContainText('00:33')
@@ -140,7 +173,7 @@ test('a trip is deleted only after confirmation, which asks just that',async({pa
 test('the map tab keeps its own mark',async({page})=>{
  await page.getByRole('tab',{name:'Lokationer'}).click()
  await expect(page.getByText('Bil-udkast 3')).toBeVisible()
- await expect(page.getByText('Kørebog-udkast 3')).toHaveCount(0)
+ await expect(page.getByText('Kørebog-udkast 4')).toHaveCount(0)
  await page.getByRole('tab',{name:'Kørebog'}).click()
- await expect(page.getByText('Kørebog-udkast 3')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 4')).toBeVisible()
 })

@@ -1,4 +1,4 @@
-# Kørebog-udkast 3
+# Kørebog-udkast 4
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -18,20 +18,22 @@ Tallene er tredjepartstal og ikke bekræftet hos Volvo.
 - Øverst: bilen, ladestand og position. Positionen er ankomststedet for den seneste tur.
 - "Søg og filtrér" er en boks for sig, lukket fra start, som på bank og kvitteringer. Perioden filtrerer på turens
   startdag, begge dage medregnet. Standard er den seneste måned.
-- Turene vises med samme listeudseende som kvitteringerne (fælles CSS), uden kolonneoverskrifter. Derfor står der
-  "Fra" og "Til" ved adresserne, "kl." ved tidspunkterne, "Varighed" ved varigheden og "km" ved afstanden.
-  Hver anden række er farvet. Nyeste tur øverst. Slutter turen en anden dag, står datoen ved sluttidspunktet.
+- Turene vises i samme boks og udseende som kvitteringerne, men som en tabel med overskrifter og en kolonne til hver
+  værdi: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed (hh:mm), Afstand (km) og Slet. Én linje pr. tur.
+  Tidspunkter har dato og klokkeslæt. Hver anden række er farvet. Nyeste tur øverst.
+- På smalle skærme ruller tabellen vandret. Siden gør ikke.
 - En tur uden adresser står i listen med "Afventer adresse".
 
 ## Ladestand i mockuppen
 
-Ladestanden tastes ikke længere på turen. Uden GPS-enhed eller Volvos API er der ingen kilde, så mockuppen viser et
-fast, opdigtet tal (64 %) og siger det. Åbent spørgsmål: skal appen skjule ladestanden, indtil der er en kilde?
+Ladestanden tastes ikke på turen. Uden GPS-enhed eller Volvos API er der ingen kilde, så mockuppen viser et fast,
+opdigtet tal (64 %) og siger det. Besluttet af ejeren: tallet bliver stående.
 
 ## Min bil på kortet (fanen Lokationer)
 
 "Min bil" i ☰-menuen er et datasæt med ét punkt: ankomststedet for den seneste tur, vist med et lille billede af
-bilen. Valget huskes i browseren. Markøren flytter sig, når ture oprettes eller slettes (også i en anden fane).
+bilen. Et klik (eller Enter) på bilen centrerer den og zoomer ind på kvarteret omkring den (zoom 15), uden at zoome
+ud fra et tættere udsnit, og viser adresse og ankomsttid. Valget huskes i browseren. Markøren flytter sig, når ture oprettes eller slettes (også i en anden fane).
 
 En indtastet tur har kun en adresse. Den slås op hos Photon (samme tjeneste som søgningen), første gang den skal
 vises, og svaret gemmes i browseren. Kun adressen sendes. Photon gætter: en forkert stavet adresse kan give et forkert

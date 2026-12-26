@@ -2338,19 +2338,25 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 #log-filter .ranges{grid-template-columns:repeat(2,minmax(0,220px));margin-bottom:12px}
 #trip-form label{display:block;font-size:13px;color:#536988}
 #trip-form input{display:block;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px;padding:8px;min-height:44px;margin-top:3px}
-/* The trips share the list look of the receipts. Every other row is shaded. */
-#log-list{margin-top:10px}
-#log-list .listrow:not([hidden]){grid-template-columns:64px minmax(0,1.6fr) minmax(0,1fr) 112px 76px auto;grid-template-areas:'date name meta status amount del';padding-block:6px}
-#log-list .listrow>.del{grid-area:del}
-#log-list .leg{display:block}
-#log-list .leg small{display:inline-block;min-width:26px;color:#536988;font-weight:400;font-size:12px}
+/* The trips share the list look of the receipts, but as a table: a header row and a column for each value.
+   Narrow screens scroll it sideways. Every other row is shaded. */
+/* The table must not widen the page: the list is as wide as its place and scrolls inside it. */
+#car,#car-later-panel,#log-list{min-width:0;max-width:100%}
+#log-list{position:relative;margin-top:10px;overflow-x:auto}
+#log-list:focus-visible{outline:2px solid #285dc3}
+#log-list table{display:table;border-collapse:collapse}
+#log-list thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+#log-list tbody{display:table-row-group}
+#log-list th{text-align:left;font-size:12px;font-weight:600;color:#536988;padding:6px 8px;white-space:nowrap;border-bottom:1px solid #c8d6ea}
+#log-list .listrow:not([hidden]){display:table-row;font-size:14px}
+#log-list .listrow>td{display:table-cell;height:44px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
+#log-list .listrow>.place{font-weight:550}
+#log-list :is(th,td).number{text-align:right}
+#log-list .listrow>td.number{font-size:14px;color:inherit;font-variant-numeric:tabular-nums}
 #log-list .pending{color:#536988;font-style:italic;font-weight:400}
 #log-list .del button{min-height:36px;margin:0;padding:4px 8px;border-radius:6px;background:transparent;color:#a52a2a}
 #log-list .del button:hover{background:#fdecec}
-@media(max-width:600px){
- #log-filter .ranges{grid-template-columns:1fr}
- #log-list .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'name name name' 'date meta amount' 'status status del'}
-}
+@media(max-width:600px){#log-filter .ranges{grid-template-columns:1fr}}
 #car-later-panel dialog{width:min(440px,calc(100% - 24px));border:0;border-radius:10px;padding:18px;box-shadow:0 8px 40px #0006;color:#142c52}
 #car-later-panel dialog::backdrop{background:#0b1a3380}
 #car-later-panel dialog h2{margin:0 0 10px;font-size:19px}
@@ -2419,9 +2425,9 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
     <button type="button" id="log-reset">Nulstil filtre</button>
    </div>
   </div>
-  <div class="ledger listbox" id="log-list">
+  <div class="ledger listbox" id="log-list" role="region" aria-label="Turliste" tabindex="0">
    <table id="log-trips" aria-label="Ture">
-    <thead><tr><th scope="col">Dato</th><th scope="col">Fra og til sted</th><th scope="col">Tidspunkt</th><th scope="col">Varighed</th><th scope="col">Afstand</th><th scope="col">Slet</th></tr></thead>
+    <thead><tr><th scope="col">Fra sted</th><th scope="col">Fra tidspunkt</th><th scope="col">Til sted</th><th scope="col">Til tidspunkt</th><th scope="col">Varighed</th><th scope="col" class="number">Afstand (km)</th><th scope="col"><span class="log-hidden">Slet</span></th></tr></thead>
     <tbody></tbody>
    </table>
   </div>
@@ -2452,7 +2458,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 3 · Fiktive ture, gemmes kun i denne browser'];
+const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 4 · Fiktive ture, gemmes kun i denne browser'];
 const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:drafts[0],hidden:true});
 heading.append(draftMark);
 
@@ -2637,9 +2643,15 @@ async function showOwn(){
  if(mine!==ownRun)return;
  if(!point){dropOwn();say('Bilens position blev ikke fundet på kortet.');return}
  if(ownMarker)ownMarker.setLatLng(point);
- else ownMarker=window.carMine=L.marker(point,{title:'Min bil',alt:'Min bil',zIndexOffset:1000,
+ else{
+  ownMarker=window.carMine=L.marker(point,{title:'Min bil',alt:'Min bil',zIndexOffset:1000,
   icon:L.divIcon({className:'car-mine',html:'<img src="local/xc40.png" alt="">',iconSize:[66,30],iconAnchor:[33,15],popupAnchor:[0,-16]})})
-  .bindPopup(()=>details('Min bil',[['Adresse',window.carPosition.address,'Afventer adresse'],['Ved ankomst',window.carPosition.when]]),{maxWidth:width}).addTo(map);
+  .bindPopup(()=>details('Min bil',[['Adresse',window.carPosition.address,'Afventer adresse'],['Ved ankomst',window.carPosition.when]]),{maxWidth:width})
+  .addTo(map);
+  // A click, or Enter, shows the streets around the car. A closer view is kept.
+  const near=()=>map.setView(ownMarker.getLatLng(),Math.max(map.getZoom(),15),{animate:false});
+  ownMarker.on('click',near).on('keypress',e=>{if(e.originalEvent.key==='Enter')near()});
+ }
  if(box.offsetParent&&!map.getBounds().contains(point))map.setView(point,Math.max(map.getZoom(),12),{animate:false});
 }
 try{own.checked=localStorage.getItem('alfred.car.own')==='yes'}catch{}
@@ -2861,7 +2873,7 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 </script>
 <script>
 // The car's log, typed by hand until the GPS unit is connected. All trips here are made up and nothing is sent anywhere.
-// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-3.md.
+// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-4.md.
 (()=>{
 const find=id=>document.getElementById(id);
 const form=find('trip-form'), dialog=find('trip-dialog'), sure=find('trip-delete'), body=document.querySelector('#log-trips tbody');
@@ -2904,11 +2916,6 @@ function cell(row,className,text){
  const td=row.insertCell();td.className=className;td.textContent=text||'';
  return td;
 }
-function leg(label,place){
- const line=part('span','leg','');
- line.append(part('small','',label),' ',part('span',place?'':'pending',place||'Afventer adresse'));
- return line;
-}
 function status(){
  // Where the car is, is where the latest trip ended.
  const latest=[...trips].sort((a,b)=>b.end.localeCompare(a.end))[0];
@@ -2925,11 +2932,11 @@ function list(){
  shown.forEach((t,i)=>{
   const row=body.insertRow();
   row.className=i%2?'listrow band':'listrow';
-  cell(row,'date',day(t.start));
-  cell(row,'name').append(leg('Fra',t.from),leg('Til',t.to));
-  cell(row,'meta','kl. '+t.start.slice(11)+'–'+(t.end.slice(0,10)===t.start.slice(0,10)?t.end.slice(11):when(t.end)));
-  cell(row,'status','Varighed '+duration(t.start,t.end));
-  cell(row,'amount',km(t.km)+' km');
+  const place=value=>cell(row,value?'place':'place pending',value||'Afventer adresse');
+  place(t.from);cell(row,'time',when(t.start));
+  place(t.to);cell(row,'time',when(t.end));
+  cell(row,'duration',duration(t.start,t.end));
+  cell(row,'number',km(t.km));
   const button=part('button','','Slet');
   button.type='button';
   button.setAttribute('aria-label','Slet turen '+when(t.start));
