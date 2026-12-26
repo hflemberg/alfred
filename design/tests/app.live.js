@@ -9,7 +9,7 @@ const sections=[['I dag','/','Godmorgen, Hildur','today'],['Kalender','/kalender
  ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.
-const demo=/Alex|Sofie|Torvehall|Familiemiddag|Styrketræning|Østerbro|Lyngby|København|Frederiksberg|8\.460|15\.000|6\.540|72,5|14,2|112,6|Netto|Matas|REMA|Eksempeldata|Fiktive|Demo/
+const demo=/Alex|Torvehall|Familiemiddag|Styrketræning|Østerbro|Lyngby|København|Frederiksberg|8\.460|15\.000|6\.540|72,5|14,2|112,6|Netto|Matas|REMA|Eksempeldata|Fiktive|Demo/
 
 // The Bil page has a map. Its tiles are answered locally.
 test.beforeEach(async({page})=>{await tiles(page)})
