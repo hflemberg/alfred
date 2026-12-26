@@ -101,36 +101,127 @@ test('the popup stays on screen for the last line',async({page})=>{
  expect(box.y+box.height).toBeLessThanOrEqual(size.height)
 })
 
-test('matching a receipt on the transaction deletes its comment, and removing the match does not bring it back',async({page})=>{
- await open(page)
- await expect(icon(page,'Kvickly')).toHaveClass(/filled/)
+const match=page=>page.locator('#match-dialog')
+const note=page=>page.getByRole('textbox',{name:'Kommentar til kvitteringen'})
+const kvittering=page=>row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/})
+async function attach(page){
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await page.locator('#match-dialog').getByRole('button',{name:/^Vælg /}).first().click()
- await expect(row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/})).toBeVisible()
+ await match(page).getByRole('button',{name:/^Vælg /}).first().click()
+ await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
- await row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/}).click()
- await page.locator('#match-dialog').getByRole('button',{name:'Fjern match'}).click()
- await expect(page.locator('#match-dialog').getByRole('button',{name:'Fjern match'})).toHaveCount(0)
- await page.locator('#match-dialog').getByRole('button',{name:'Luk'}).click()
+}
+async function detach(page){
+ await kvittering(page).click()
+ await match(page).getByRole('button',{name:'Fjern match'}).click()
+ await expect(match(page).getByRole('button',{name:'Fjern match'})).toHaveCount(0)
+ await match(page).getByRole('button',{name:'Luk'}).click()
+}
+async function see(page){
+ await kvittering(page).click()
+ await match(page).getByRole('link',{name:'Åbn kvittering'}).click()
+}
+async function receiptPage(page){
+ await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
+ await page.locator('#receipt-list').getByRole('button',{name:/Kvickly/}).first().click()
+}
+const toAccount=page=>page.getByRole('button',{name:'← Tilbage til kontoen'}).click()
+
+test('attaching on the transaction moves its comment to the receipt, and it stays there when the match is removed',async({page})=>{
+ await open(page)
+ await attach(page)
+ await see(page)
+ await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
+ await toAccount(page)
+ await detach(page)
  await expect(icon(page,'Kvickly')).not.toHaveClass(/filled/)
  await icon(page,'Kvickly').click()
  await expect(field(page)).toHaveValue('')
+ await receiptPage(page)
+ await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
 })
 
-test('matching from the receipt page deletes the comment when the receipt is saved',async({page})=>{
+test('the moved comment is added under what the receipt says, also when typed and matched in one save',async({page})=>{
  await open(page)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
- await page.locator('#receipt-list').getByRole('button',{name:/Kvickly/}).first().click()
+ await receiptPage(page)
+ await note(page).fill('Til gæsterne')
  await page.getByRole('button',{name:'Tilføj match med en bankpostering'}).click()
- await page.locator('#match-dialog').getByRole('button',{name:/^Vælg /}).first().click()
+ await match(page).getByRole('button',{name:/^Vælg /}).first().click()
  await page.locator('.receipt-detail .save').click()
+ await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag')
  await page.getByRole('link',{name:'Gå til posteringen'}).click()
- await expect(row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/})).toBeVisible()
+ await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
+ // A second comment on the freed transaction is added too, not replacing the first.
+ await detach(page)
+ await icon(page,'Kvickly').click()
+ await field(page).fill('Delt med Mette')
+ await save(page).click()
+ await expect(popup(page)).toHaveCount(0)
+ await attach(page)
+ await see(page)
+ await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag\nDelt med Mette')
+})
+
+test('the mockup control matches automatically, moves the comment and leaves removed matches alone',async({page})=>{
+ await open(page)
+ await page.getByText('Mockup: vis tilstande').click()
+ const run=page.getByRole('button',{name:'Kør automatisk match'})
+ await run.click()
+ await expect(page.locator('#demo-matched')).toHaveText(/kvitteringer blev matchet/)
+ await expect(kvittering(page)).toBeVisible()
+ await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
+ await see(page)
+ await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
+ await toAccount(page)
+ await detach(page)
+ await run.click()
+ await expect(page.locator('#demo-matched')).toHaveText('Der var ingen sikre match.')
+ await expect(icon(page,'Kvickly')).toBeVisible()
+})
+
+test('a matched transaction opens its receipt, and back returns to the line on the account',async({page})=>{
+ await open(page)
+ await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
+ await expect(match(page).getByRole('link',{name:'Åbn kvittering'})).toHaveCount(0)
+ await match(page).getByRole('button',{name:'Luk'}).click()
+ await attach(page)
+ await see(page)
+ await expect(match(page)).toBeHidden()
+ await expect(page.locator('.receipt-detail')).toBeVisible()
+ await toAccount(page)
+ await expect(page.locator('#entries')).toBeVisible()
+ await expect(kvittering(page)).toBeFocused()
 })
 
 test('the account page with an open comment looks as reviewed',async({page})=>{
  await open(page)
  await icon(page,'MobilePay til Mette').click()
  await expect(popup(page)).toHaveScreenshot('comment-popup.png')
+})
+
+// The icon takes no column of its own, so the lines are laid out as they were without it.
+test('the store name starts the line and the icon moves or covers nothing, at any width',async({page},info)=>{
+ await open(page)
+ for(const width of info.project.name==='360'?[320,360,600]:[601,800,1024,1600]){
+  await page.setViewportSize({width,height:900})
+  const lines=await page.locator('#entries .listrow').evaluateAll(all=>all.map(line=>{
+   const at=name=>line.querySelector(':scope>.'+name), box=element=>element.getBoundingClientRect(), row=box(line)
+   // Where a part's own content may reach: its box without the room kept for the icon.
+   const end=element=>box(element).right-parseFloat(getComputedStyle(element).paddingRight)
+   const note=at('note')&&box(at('note'))
+   const hits=note?['name','meta','status','amount'].filter(part=>{
+    const other=box(at(part))
+    return other.left<note.right&&end(at(part))>note.left&&other.top<note.bottom&&other.bottom>note.top
+   }):[]
+   return {name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
+  }))
+  expect(lines.some(line=>line.has)&&lines.some(line=>!line.has)).toBe(true)
+  for(const line of lines){
+   expect(line.name,width+' px').toBeCloseTo(8,0)
+   expect(line.amount,width+' px').toBeCloseTo(8,0)
+   expect(line.hits,width+' px').toEqual([])
+  }
+  // Lines with and without the icon share their columns. A narrow line sizes its right column by its own content.
+  if(width>600)for(const part of ['meta','status'])expect(new Set(lines.map(line=>Math.round(line[part]))).size,part+' at '+width+' px').toBe(1)
+ }
 })

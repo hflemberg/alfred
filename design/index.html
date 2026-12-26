@@ -244,14 +244,14 @@ aside.open span{display:inline}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
 /* A posting without a receipt can have a comment. Its icon opens a popup that points back at it. */
-#entries .listbox .listrow:not([hidden]){grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) 32px 132px 100px;grid-template-areas:'date name meta note status amount'}
-#entries .listrow>.note{grid-area:note}
+#entries .listrow>.note{grid-area:meta;justify-self:end;align-self:center}
+#entries .listrow:has(>.note)>.meta{padding-right:40px}
 #entries .note button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8fb3;cursor:pointer}
 #entries .note button:hover,#entries .note button[aria-expanded=true]{background:white;color:#154cb4}
 #entries .note button.filled{color:#285dc3}
 #entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #entries .note .filled svg{fill:currentColor}
-@media(max-width:600px){#entries .listbox .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) 32px auto;grid-template-areas:'name name note amount' 'date meta meta status'}}
+@media(max-width:600px){#entries .listrow>.note{grid-area:name}#entries .listrow:has(>.note)>.name{padding-right:36px}#entries .listrow:has(>.note)>.meta{padding-right:0}}
 .note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
 .note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
 .note-pop[data-side=right] .arrow{left:-7px}
@@ -486,6 +486,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #receipts .next{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 #demo{margin-top:28px;border:1px dashed #9fb4dd;border-radius:9px;padding:10px 14px;font-size:13px;color:#47608a}
 #demo label{display:block;margin-top:8px}
+#demo-match{background:white;border:1px solid #b4c4e4;border-radius:6px;padding:7px 12px;color:inherit;font-size:13px;cursor:pointer}
+.matched-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 /* The number of pictures first and the bank match second, each in its own column. */
 .listbox .listrow>.meta.pictures{display:grid;grid-template-columns:76px auto;gap:0 8px;white-space:nowrap}
 @media(max-width:600px){
@@ -717,6 +719,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <label>Aflæsning<select id="demo-reading"><option value="">Slået til</option><option value="off">Slået fra</option><option value="status">Status kan ikke hentes</option></select></label>
  <label>Næste "Send og aflæs"<select id="demo-result"><option value="">Lykkes</option><option value="failed">Mislykkes</option><option value="quota">Månedens grænse er nået</option><option value="refused">Azure afviser</option></select></label>
  <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
+ <p><button type="button" id="demo-match" data-op>Kør automatisk match</button> <span id="demo-matched" role="status"></span></p>
  <label><input type="checkbox" id="demo-pages"> Vis sideskift på posteringer (mockuppen viser 5 pr. side, appen 50)</label>
 </details>
 <footer>Designudkast 43 · Fiktive data · Illustrativ rute</footer>
@@ -1469,14 +1472,33 @@ document.addEventListener('keydown',e=>{
 });
 // One transaction has exactly one receipt and one receipt has one transaction.
 function link(receipt,tx){
- // What the comment said belongs on the receipt from now on.
+ // The posting's comment moves to the receipt, under what the receipt already says.
+ if(tx.comment)receipt.comment=[receipt.comment,tx.comment].filter(Boolean).join('\n');
  delete tx.comment;
+ receipt.unlinked=false;
  const other=receiptFor(tx);
  if(other)other.tx=null;
  receipt.tx=tx.id;
  for(const item of [other,receipt])if(item)drawCard(item);
 }
-function unlink(receipt){receipt.tx=null;drawCard(receipt)}
+function unlink(receipt){receipt.tx=null;receipt.unlinked=true;drawCard(receipt)}
+// Stands in for the app's automatic matching: only a sure pair, and never one the owner has removed.
+function autoMatch(){
+ const free=transactions.filter(tx=>!receiptFor(tx)), open=receipts.filter(receipt=>receipt.tx==null&&!receipt.unlinked);
+ const pairs=open.flatMap(receipt=>{
+  const found=free.filter(tx=>fits(receipt,tx));
+  return found.length===1&&open.filter(other=>fits(other,found[0])).length===1?[[receipt,found[0]]]:[];
+ });
+ for(const [receipt,tx] of pairs)link(receipt,tx);
+ return pairs.length;
+}
+document.querySelector('#demo-match').onclick=()=>leave(()=>{
+ // An open receipt page would still hold the comment from before the match.
+ if(!receiptView.hidden&&!document.querySelector('#receipts').hidden)showReceipts();
+ const found=autoMatch();
+ if(selected)renderTransactions();
+ document.querySelector('#demo-matched').textContent=found?found+(found===1?' kvittering':' kvitteringer')+' blev matchet.':'Der var ingen sikre match.';
+});
 // Both match popups list their candidates in this table. A row is chosen as a whole.
 function chooseTable(heads,items){
  const body=make('tbody');
@@ -1517,7 +1539,15 @@ function openMatch(tx){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
-  matchDialog.append(make('p',{},remove));
+  const see=make('a',{href:'#',textContent:'Åbn kvittering'});
+  see.onclick=e=>{
+   e.preventDefault();
+   matchDialog.returnFocus=null;
+   matchDialog.close();
+   show(5);
+   openReceipt(receipt,'← Tilbage til kontoen',()=>openTransaction(tx));
+  };
+  matchDialog.append(make('p',{className:'matched-actions'},see,remove));
  }else{
   const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
   if(candidates.length)matchDialog.append(chooseTable(heads,candidates.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')}))));
@@ -1828,6 +1858,8 @@ function openReceipt(receipt,backLabel,goBack){
   drafts.push(values.draft);
   column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
   drafts.push(settleDraft(receipt));
+  // Saved last, so a moved comment lands under the one typed here instead of being overwritten by it.
+  drafts.push(...drafts.splice(drafts.indexOf(draft),1));
   if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
   column.append(matchArea(receipt,draft),saveRow(redraw));
   boxes.push(column);
