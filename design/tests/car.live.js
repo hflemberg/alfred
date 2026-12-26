@@ -426,6 +426,9 @@ test('the places are circles of their size over a table, and the map tab keeps i
  await expect(burger(page)).toBeHidden()
  const map=await page.getByRole('region',{name:'Kort',exact:true}).boundingBox()
  expect(map.height).toBeGreaterThan(250)
+ // The buttons stand clear of the map.
+ for(const name of ['Anvend på tidligere ture','Tegn på kortet','Nyt sted'])
+  expect((await page.getByRole('button',{name}).boundingBox()).y-(map.y+map.height)).toBeGreaterThanOrEqual(28)
  expect((await page.locator('#car-map .leaflet-overlay-pane svg').boundingBox()).width).toBeGreaterThanOrEqual(map.width)
  expect(await pageWidth(page)).toBe(page.viewportSize().width)
  await page.getByRole('button',{name:'Vis Fars hus på kortet'}).click()
@@ -497,7 +500,7 @@ test('a place is drawn by tapping, sized by dragging and gets its address from t
  await draft.getByLabel('Vist navn').fill('Sommerhus')
  await draft.getByRole('button',{name:'Gem'}).click()
  await expect(draft).toBeHidden()
- expect(await radius(page,'Sommerhus')).toBe(30)
+ await expect.poll(()=>radius(page,'Sommerhus')).toBe(30)
 })
 
 test('a place is renamed, and deleted only after a short question',async({page})=>{

@@ -356,7 +356,8 @@ test('the buttons stand between the map and the table',async({page})=>{
  const map=await page.getByRole('region',{name:'Kort',exact:true}).boundingBox(), list=await table(page).boundingBox()
  for(const name of ['Tegn på kortet','Nyt sted','Anvend på tidligere ture']){
   const button=await page.getByRole('button',{name}).boundingBox()
-  expect(button.y).toBeGreaterThanOrEqual(map.y+map.height)
+  // Clear of the map, not crowding it.
+  expect(button.y-(map.y+map.height)).toBeGreaterThanOrEqual(28)
   expect(button.y+button.height).toBeLessThanOrEqual(list.y)
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
