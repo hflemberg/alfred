@@ -32,7 +32,7 @@ const create=async(page,{from='Prøvevej 1, 1000 Prøveby',start,to='Prøvevej 2
 
 test('the car, its charge and position stand above the trips',async({page})=>{
  await expect(page.getByRole('tab',{name:'Kørebog'})).toHaveAttribute('aria-selected','true')
- await expect(page.getByText('Kørebog-udkast 7')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 8')).toBeVisible()
  const car=page.getByRole('img',{name:'Volvo XC40 Recharge, hvid'})
  await expect(car).toHaveAttribute('src','local/xc40.png')
  expect(await car.evaluate(img=>img.complete&&img.naturalWidth)).toBeGreaterThan(300)
@@ -184,7 +184,7 @@ test('a trip is deleted only after confirmation, which asks just that',async({pa
 test('the map tab keeps its own mark',async({page})=>{
  await page.getByRole('tab',{name:'Kort'}).click()
  await expect(page.getByText('Bil-udkast 3')).toBeVisible()
- await expect(page.getByText('Kørebog-udkast 7')).toHaveCount(0)
+ await expect(page.getByText('Kørebog-udkast 8')).toHaveCount(0)
  await page.getByRole('tab',{name:'Kørebog'}).click()
- await expect(page.getByText('Kørebog-udkast 7')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 8')).toBeVisible()
 })

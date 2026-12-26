@@ -2381,6 +2381,10 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 #place-list .actions button.remove{color:#a52a2a}
 #place-list .actions button.remove:hover{background:#fdecec}
 #place-empty{margin:12px 8px;color:#536988}
+#place-actions{flex-wrap:wrap;align-items:center;gap:8px}
+#place-applied{margin-right:auto;color:#536988}
+#place-apply,#place-draw{min-height:44px;border-radius:6px;background:#e4eeff;color:#174eae;justify-content:center}
+#place-apply:hover,#place-draw:hover{background:#285dc3;color:white}
 #place-list .listrow{cursor:pointer}
 #place-list .listrow>td.number{text-align:right}
 :is(#place-list,#log-list) .listrow button.link{display:inline;min-height:0;margin:0;padding:0;border:0;border-radius:3px;background:none;font:inherit;color:inherit;text-align:left;white-space:inherit}
@@ -2491,12 +2495,12 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
   </dialog>
  </div>
  <div id="car-places-panel" role="tabpanel" aria-labelledby="car-places-tab" hidden>
-  <div id="place-actions"><button type="button" id="place-draw">Tegn på kortet</button><button type="button" id="place-new">Nyt sted</button></div>
   <div id="place-map"></div>
   <div id="place-draft" role="region" aria-label="Sted på kortet" hidden>
    <h2 id="place-draft-title">Nyt sted på kortet</h2>
    <p>Tryk på kortet der, hvor midten skal være. Træk i den yderste prik for størrelsen og i den midterste for at flytte.</p>
   </div>
+  <div id="place-actions"><small id="place-applied" role="status"></small><button type="button" id="place-apply">Anvend på tidligere ture</button><button type="button" id="place-draw">Tegn på kortet</button><button type="button" id="place-new">Nyt sted</button></div>
   <div class="ledger listbox" id="place-list" role="region" aria-label="Stedliste" tabindex="0">
    <table aria-label="Kendte steder">
     <thead><tr><th scope="col">Vist navn</th><th scope="col">Adresse</th><th scope="col" class="number">Diameter (m)</th><th scope="col"><span class="log-hidden">Handlinger</span></th></tr></thead>
@@ -2515,6 +2519,10 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
     <div class="dialog-buttons"><button type="button" id="place-onmap" hidden>Placér på kortet</button><button type="button" id="place-cancel">Annuller</button><button type="submit" class="primary" id="place-save">Gem</button></div>
    </form>
   </dialog>
+  <dialog id="place-apply-dialog" aria-labelledby="place-apply-text">
+   <h2 id="place-apply-text"></h2>
+   <div class="dialog-buttons"><button type="button" id="place-apply-no">Annuller</button><button type="button" class="primary" id="place-apply-yes" data-op>Anvend</button></div>
+  </dialog>
   <dialog id="place-delete" aria-labelledby="place-delete-title">
    <h2 id="place-delete-title">Er du sikker på du vil slette stedet?</h2>
    <div class="dialog-buttons"><button type="button" id="place-keep">Annuller</button><button type="button" class="danger" id="place-remove">Slet</button></div>
@@ -2529,7 +2537,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 7 · Fiktive ture, gemmes kun i denne browser','Kørebog-udkast 7 · Fiktive steder, gemmes kun i denne browser'];
+const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 8 · Fiktive ture, gemmes kun i denne browser','Kørebog-udkast 8 · Fiktive steder, gemmes kun i denne browser'];
 const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:drafts[0],hidden:true});
 heading.append(draftMark);
 
@@ -2978,7 +2986,7 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 </script>
 <script>
 // The car's log, typed by hand until the GPS unit is connected. All trips here are made up and nothing is sent anywhere.
-// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-7.md.
+// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-8.md.
 (()=>{
 // The known places. A trip that starts or ends inside one is recorded as being there.
 const SITES='alfred.car.sites';
@@ -3152,6 +3160,28 @@ async function settle(t){
  if(found){save();list()}
 }
 const settleAll=()=>trips.forEach(settle);
+// Matching again, against the places as they are now. Only what is recorded changes, never where the car was.
+function rematched(){
+ const sites=window.carSites.read();
+ return trips.map(t=>{
+  const known={};
+  for(const end of ['from','to'])if(t[end+'At']!==undefined)known[end+'Known']=match(t[end+'At'],sites);
+  return {t,known,sites,changed:Object.entries(known).some(([key,value])=>JSON.stringify(value)!==JSON.stringify(t[key]??null))};
+ });
+}
+window.carRematch={
+ count:()=>rematched().filter(x=>x.changed).length,
+ // A trip that still waits for its positions will be matched against these places too.
+ apply(){
+  const all=rematched();
+  for(const {t,known,sites} of all){
+   Object.assign(t,known);
+   if(t.fromAt===undefined||t.toAt===undefined)t.sites=sites;
+  }
+  save();list();
+  return all.filter(x=>x.changed).length;
+ }
+};
 addEventListener('online',settleAll);
 let doomed;
 function ask(t){
@@ -3330,6 +3360,23 @@ onmap.onclick=()=>{
 find('place-cancel').onclick=()=>{if(onMap)end();else{run++;dialog.close()}};
 dialog.addEventListener('close',()=>{if(!onMap)run++;gem.removeAttribute('aria-busy')});
 find('place-keep').onclick=()=>sure.close();
+const asking=find('place-apply-dialog'), applied=find('place-applied');
+const trips=n=>n+(n===1?' tur':' ture');
+find('place-apply').onclick=()=>{
+ end();
+ const n=window.carRematch.count();
+ applied.textContent='';
+ // Nothing recorded changes, so there is nothing to ask. Trips that wait still get the places of now.
+ if(!n){window.carRematch.apply();applied.textContent='Ingen ture ændres.';return}
+ find('place-apply-text').textContent=trips(n)+' ændres. Vil du anvende de kendte steder?';
+ asking.showModal();find('place-apply-no').focus();
+};
+find('place-apply-no').onclick=()=>asking.close();
+find('place-apply-yes').onclick=()=>{
+ const n=window.carRematch.apply();
+ asking.close();applied.textContent=trips(n)+' er ændret.';
+ find('place-apply').focus();
+};
 find('place-remove').onclick=()=>{places=places.filter(p=>p!==chosen);save();sure.close();end();list();find('place-new').focus()};
 form.oninput=e=>{
  find('place-error').textContent='';

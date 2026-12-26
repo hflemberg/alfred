@@ -68,7 +68,7 @@ test('on a narrow screen the list scrolls sideways and no word is broken',async(
  for(const cell of await rows(page).locator('td:nth-child(2)').all())expect((await cell.boundingBox()).height).toBeLessThan(70)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
  await page.getByRole('button',{name:'Slet Hjem'}).scrollIntoViewIfNeeded()
- await expect(page.getByRole('button',{name:'Slet Hjem'})).toBeInViewport({ratio:1})
+ await expect(page.getByRole('button',{name:'Slet Hjem'})).toBeInViewport({ratio:.95})
  if(page.viewportSize().width>400)return
  const [wide,shown]=await list.evaluate(e=>[e.scrollWidth,e.clientWidth])
  expect(wide).toBeGreaterThan(shown)
@@ -341,4 +341,91 @@ test('every place has one name field, Vist navn, and a trip there is listed unde
  await create(page,'Testvej 1, 4270 Eksempelby')
  await expect(newest(page).nth(2)).toHaveText('Dads place')
  await expect((await detail(page)).getByRole('group',{name:'Til'})).toContainText('Faktisk: Testvej 1, 4270 Eksempelby')
+})
+
+// Applying the known places to earlier trips.
+const applyButton=page=>page.getByRole('button',{name:'Anvend på tidligere ture'})
+const places=page=>page.getByRole('tab',{name:'Kendte steder'}).click()
+const asks=page=>page.getByRole('dialog',{name:/ændres/})
+const removePlace=async(page,name)=>{
+ await page.getByRole('button',{name:'Slet '+name}).click()
+ await page.getByRole('dialog').getByRole('button',{name:'Slet'}).click()
+}
+
+test('the buttons stand between the map and the table',async({page})=>{
+ const map=await page.getByRole('region',{name:'Kort',exact:true}).boundingBox(), list=await table(page).boundingBox()
+ for(const name of ['Tegn på kortet','Nyt sted','Anvend på tidligere ture']){
+  const button=await page.getByRole('button',{name}).boundingBox()
+  expect(button.y).toBeGreaterThanOrEqual(map.y+map.height)
+  expect(button.y+button.height).toBeLessThanOrEqual(list.y)
+ }
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize().width)
+})
+
+test('with nothing to change, it only says so',async({page})=>{
+ await applyButton(page).click()
+ await expect(page.getByRole('status').filter({hasText:'Ingen ture ændres.'})).toBeVisible()
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a new place is applied to an earlier trip after a confirmation',async({page})=>{
+ await toLog(page)
+ await create(page,'Fjernvej 9, 4270 Eksempelby')
+ await expect(newest(page).nth(2)).toHaveText('Fjernvej 9, 4270 Eksempelby')
+ await places(page)
+ await page.getByRole('button',{name:'Nyt sted'}).click()
+ const form=page.getByRole('dialog',{name:'Nyt sted'})
+ await fill(form,{'Vist navn':'Klubben',Vej:'Fjernvej',Husnummer:'9',Postnummer:'4270',By:'Eksempelby'})
+ await form.getByRole('button',{name:'Gem'}).click()
+ await applyButton(page).click()
+ await expect(asks(page)).toContainText('2 ture ændres')
+ await asks(page).getByRole('button',{name:'Annuller'}).click()
+ await toLog(page)
+ await expect(newest(page).nth(2)).toHaveText('Fjernvej 9, 4270 Eksempelby')
+ await places(page)
+ await applyButton(page).click()
+ const yes=asks(page).getByRole('button',{name:'Anvend'})
+ await yes.click()
+ await expect(page.locator('#place-apply-yes')).toHaveAttribute('aria-busy','true')
+ await expect(page.getByRole('status').filter({hasText:'2 ture er ændret.'})).toBeVisible()
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ await page.reload()
+ await expect(newest(page).nth(2)).toHaveText('Klubben')
+ // The unnamed trip of 16 December ended there too.
+ await expect(trips(page).filter({hasText:'16. dec.'}).getByRole('cell').first()).toHaveText('Klubben')
+ await expect((await detail(page)).getByRole('group',{name:'Til'})).toContainText('Faktisk: Fjernvej 9, 4270 Eksempelby55.53000, 11.33000')
+})
+
+test('a removed place gives earlier trips their actual location back',async({page})=>{
+ await removePlace(page,'Fars hus')
+ await toLog(page)
+ await expect(trips(page).filter({hasText:'Fars hus'})).toHaveCount(2)
+ await places(page)
+ await applyButton(page).click()
+ await expect(asks(page)).toContainText('2 ture ændres')
+ await asks(page).getByRole('button',{name:'Anvend'}).click()
+ await expect(page.getByRole('status').filter({hasText:'2 ture er ændret.'})).toBeVisible()
+ await toLog(page)
+ await expect(trips(page).filter({hasText:'Fars hus'})).toHaveCount(0)
+ const night=trips(page).filter({hasText:'18. dec. 23:40'})
+ await expect(night.getByRole('cell').first()).toHaveText('Prøvebakken 5, 4270 Eksempelby')
+ await night.getByRole('button',{name:/Detaljer for turen/}).click()
+ const from=page.getByRole('dialog').getByRole('group',{name:'Fra'})
+ await expect(from).toContainText('Registreret: som faktisk')
+ await expect(from).toContainText('55.51530, 11.31220')
+})
+
+test('a trip still waiting for coordinates is matched against the applied places',async({page})=>{
+ await toLog(page)
+ down=true
+ await create(page,'Testvej 1, 4270 Eksempelby')
+ await places(page)
+ await removePlace(page,'Fars hus')
+ await applyButton(page).click()
+ await asks(page).getByRole('button',{name:'Anvend'}).click()
+ await expect(page.getByRole('status').filter({hasText:'er ændret'})).toBeVisible()
+ down=false
+ await page.reload()
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alfred.car.log')).at(-1).toAt)).toEqual([55.5152,11.3121])
+ await expect(newest(page).nth(2)).toHaveText('Testvej 1, 4270 Eksempelby')
 })

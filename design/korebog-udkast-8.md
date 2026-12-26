@@ -1,4 +1,4 @@
-# Kørebog-udkast 7
+# Kørebog-udkast 8
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -65,6 +65,8 @@ turlisten viser.
 sit Vist navn. Fanen viser hverken datasæt eller bilen; Kort beholder sit eget udsnit. Et tryk på en række viser
 stedet på kortet.
 
+Knapperne "Anvend på tidligere ture", "Tegn på kortet" og "Nyt sted" står mellem kortet og tabellen.
+
 **Tegn på kortet:** først efter knappen vælger et klik eller tryk midten, så almindelig panorering intet gør. Er man
 zoomet længere ud end zoom 15, zoomer det første tryk kun ind. Cirklen starter på 100 m. Den yderste prik trækkes for
 størrelsen, den midterste for at flytte; diameteren kan også tastes. Formularen står under kortet. Adressen foreslås
@@ -83,12 +85,24 @@ husnummer (og postnummer) godtages. Ellers siger formularen det og tilbyder "Pla
   cirkler, vinder det nærmeste midtpunkt.
 - Fra sted og Til sted viser det registrerede. Et tryk på rækken (eller på stedet med tastaturet) viser begge med
   koordinater.
-- Der matches én gang, når turen oprettes. Senere rettelser og sletninger ændrer ikke gamle ture; navn, adresse og
+- Der matches, når turen oprettes. Senere rettelser og sletninger ændrer ikke af sig selv gamle ture; navn, adresse og
   midtpunkt er kopieret ind på turen.
 - Kendes koordinaterne ikke endnu, gemmes turen alligevel. De slås op senere (næste besøg, eller når forbindelsen
   vender tilbage) og matches mod stederne, som de var, da turen blev oprettet.
 - "Min bil" og positionen på kortet er altid den faktiske. Øverst i Kørebogen står det registrerede sted og derunder
   den faktiske adresse.
+
+## Anvend på tidligere ture
+
+Besluttet af ejeren. Knappen matcher alle ture mod de kendte steder, som de er nu (nærmeste midtpunkt vinder). Kun det
+registrerede sted ændres, også tilbage til det faktiske, hvor intet sted længere dækker punktet. Faktiske adresser og
+koordinater ændres aldrig.
+
+- Først vises, hvor mange ture der ændres, og man bekræfter. Ændres ingen, står der blot "Ingen ture ændres.".
+- "Anvend" i bekræftelsen viser en spinner, mens den kører.
+- Ture, der venter på koordinater, tælles ikke med, men matches derefter mod stederne, som de var ved "Anvend".
+  Uden "Anvend" matches de fortsat mod stederne, da turen blev oprettet.
+- Alle ture matches, ikke kun dem i Kørebogens valgte periode. Der er ingen fortryd.
 
 ## Valg der kan ændres, og uklarheder
 
@@ -96,7 +110,6 @@ husnummer (og postnummer) godtages. Ellers siger formularen det og tilbyder "Pla
 - "Faktisk position" er for indtastede ture kun et opslag af den indtastede adresse. Den er ikke mere præcis end
   Photons svar, og et opslag uden husnummer kan ramme en anden cirkel. Med GPS-enheden er den målt.
 - En adresse, der ikke findes, matches ikke mod noget sted, selv om teksten ligner stedets adresse.
-- Skal et nyt eller flyttet sted også kunne anvendes på gamle ture (en knap)? Ikke bygget.
 - I appen skal koordinater for hjem og familie behandles som personoplysninger. Mockuppen gemmer dem i browseren og
   sender punktet til Photon, når en adresse foreslås, og adressen, når den slås op.
 

@@ -303,7 +303,7 @@ Plan written before implementation. Baseline 80dbb67 (the merged mockup, Analyse
 
 `npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser`. New screenshot: `analyse`. The screenshots of `/konti` change on purpose because of the tabs; the earlier images are in revision 80dbb67. None is accepted by the owner.
 
-## Mockup of the Kørebog tab (Kørebog-udkast 7)
+## Mockup of the Kørebog tab (Kørebog-udkast 8)
 
 Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup only, no app code exists. All trips are synthetic, and tests stand in a made-up picture for the car image, which is not in the repository.
 
@@ -317,6 +317,7 @@ Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup
 | Known places, table | Vist navn, Adresse, Diameter (m) and actions. Choosing a row shows the place on the map. |
 | Vist navn | The one name field of a place, required when drawing, typing and editing. The trip list shows it for a matched end. |
 | Trips and known places | Each end keeps the actual point and, when it lies inside a circle, the nearest such place as the recorded one, which the list shows. A row opens both with coordinates. Matching happens once, when the trip is created, or when its position arrives, against the places of its creation. Min bil stays at the actual point. |
+| Apply to earlier trips | Tegn på kortet, Nyt sted and Anvend på tidligere ture stand between the map and the table. Applying first says how many trips change and asks, or only says that none do. It changes the recorded location alone, back to the actual one where no place covers it. The confirming button shows a spinner. Trips waiting for coordinates then match the applied places. |
 | Narrow screens | The columns stay apart. The list scrolls sideways, by touch and keyboard, and the page does not. |
 | Car on the map | Click or Enter on the car centres it at street level around it (zoom 15) and opens its details. A closer view is never zoomed out. |
 
