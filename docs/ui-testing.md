@@ -342,3 +342,18 @@ Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approv
 | Widths | No sideways scroll of the page at 360 and 1024 pixels. | `car.live.js` |
 
 Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.
+
+## Aula page in the mockup (Aula-udkast 1)
+
+Plan written before implementation. Baseline b9aba3e: 23 component tests and 162 mockup browser tests passed. Mockup only; nothing in the app. All data is invented, and the tests answer `design/local/aula.js` themselves, so the owner's own name file never reaches a test or screenshot. `design/tests/aula.spec.js` runs at 360 and 1024 pixels.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu and tabs | "Aula" opens the page with Dashboard selected, then Beskeder and Kalender. Arrow keys, Home and End move between the tabs. `#aula` opens it directly. |
+| Dashboard | Today at school, what to bring, homework and today's timetable, in that order, on a marked draft with a school day's date. |
+| Empty tabs | Beskeder and Kalender only say they come later. |
+| Name | The optional local file sets the child's name; without it an invented one is shown. |
+| Layout | One column at 360, two at 1024, no sideways scroll. New reference images of the Dashboard await review. |
+| Other pages | Leaving Aula restores their heading, date and menu state. |
+
+The new menu entry moves the icons below it, so ten mockup reference images change: `mockup-groups` in `accounts.spec.js-snapshots`, and `badge-confirmation`, `badge-inbox`, `badge-receipts` and `badge-viewer` in `grouping.spec.js-snapshots`, each at both widths. A pixel comparison with b9aba3e found the changes in the menu rail, apart from patches of at most 13 by 9 dimmed pixels in three images taken behind a dialog. The previous images are in revision b9aba3e. The proposed references need reviewer acceptance.

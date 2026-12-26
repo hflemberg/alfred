@@ -4440,4 +4440,138 @@ if(location.hash==='#analyse'){show(2);choose(1)}
 })();
 </script>
 <!-- Analyse: end -->
+<!-- Aula: start -->
+<style>
+main:has(#aula:not([hidden]))>#demo{display:none}
+#aula-tabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;background:#dfeafa;border-radius:9px;max-width:420px}
+#aula-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#aula-tabs button:hover{background:#edf4ff}
+#aula-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+.aula-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.aula-grid h2{margin:0 0 6px;overflow-wrap:anywhere}
+.aula-grid ul{list-style:none;margin:0;padding:0}
+.aula-grid li{padding:11px 0;border-top:1px solid #e1e9fa}
+.aula-grid li:first-child{border-top:0}
+.aula-grid li small{display:block;color:#536988}
+/* Første kort er mørkt, som på I dag. */
+.aula-grid article:first-child li{border-color:#ffffff33}
+.aula-grid article:first-child small{color:#c3d9fa}
+.aula-grid table{width:100%;border-collapse:collapse;text-align:left}
+.aula-grid th,.aula-grid td{padding:9px 0;border-top:1px solid #e1e9fa;text-align:left;vertical-align:top}
+.aula-grid th{border-top:0;font-size:12px;font-weight:600;color:#536988}
+.aula-grid td:first-child{width:108px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aula-grid .break td{color:#536988}
+@media(max-width:640px){.aula-grid{grid-template-columns:1fr;gap:12px}}
+</style>
+<template id="aula-template">
+<div id="aula" hidden>
+ <div id="aula-tabs" role="tablist" aria-label="Aula">
+  <button id="aula-dashboard-tab" type="button" role="tab" aria-controls="aula-dashboard" aria-selected="true">Dashboard</button>
+  <button id="aula-messages-tab" type="button" role="tab" aria-controls="aula-messages" aria-selected="false" tabindex="-1">Beskeder</button>
+  <button id="aula-calendar-tab" type="button" role="tab" aria-controls="aula-calendar" aria-selected="false" tabindex="-1">Kalender</button>
+ </div>
+ <div id="aula-dashboard" role="tabpanel" aria-labelledby="aula-dashboard-tab">
+  <small>Aula-udkast 1 · Opdigtede oplysninger</small>
+  <div class="aula-grid">
+   <article role="region" aria-labelledby="aula-today">
+    <h2 id="aula-today">I dag i skolen</h2>
+    <ul>
+     <li>Sidste skoledag før juleferien</li>
+     <li>Juleafslutning i klassen<small>Kl. 11:30 · Klasselokalet</small></li>
+     <li>Tidligt fri<small>Skoledagen slutter kl. 12:00</small></li>
+    </ul>
+   </article>
+   <article role="region" aria-labelledby="aula-bring">
+    <h2 id="aula-bring">Det skal <span id="aula-child">Nora</span> have med</h2>
+    <ul>
+     <li>Idrætstøj til udendørs idræt<small>Varmt tøj og sko, der må blive våde</small></li>
+     <li>Drikkedunk og madpakke</li>
+     <li>Biblioteksbog<small>Skal afleveres i dag</small></li>
+    </ul>
+   </article>
+   <article role="region" aria-labelledby="aula-homework">
+    <h2 id="aula-homework">Lektier</h2>
+    <ul>
+     <li>Dansk · Læs 15 minutter om dagen i frilæsningsbogen<small>Til mandag 4. januar</small></li>
+     <li>Matematik · Regnehæftet <span style="white-space:nowrap">side 12–13</span><small>Til mandag 4. januar</small></li>
+    </ul>
+   </article>
+   <article role="region" aria-labelledby="aula-schedule">
+    <h2 id="aula-schedule">Dagens skema</h2>
+    <table aria-labelledby="aula-schedule">
+     <thead><tr><th scope="col">Tid</th><th scope="col">Fag</th></tr></thead>
+     <tbody>
+      <tr><td>08:00–08:45</td><td>Dansk</td></tr>
+      <tr><td>08:45–09:30</td><td>Matematik</td></tr>
+      <tr class="break"><td>09:30–10:00</td><td>Frikvarter</td></tr>
+      <tr><td>10:00–10:45</td><td>Engelsk</td></tr>
+      <tr><td>10:45–11:30</td><td>Idræt</td></tr>
+      <tr><td>11:30–12:00</td><td>Juleafslutning</td></tr>
+     </tbody>
+    </table>
+   </article>
+  </div>
+ </div>
+ <div id="aula-messages" role="tabpanel" aria-labelledby="aula-messages-tab" hidden><p>Beskeder kommer senere.</p></div>
+ <div id="aula-calendar" role="tabpanel" aria-labelledby="aula-calendar-tab" hidden><p>Kalender kommer senere.</p></div>
+</div>
+</template>
+<!-- Valgfrit: local/aula.js sætter barnets navn (window.alfredChild='…'). Filen er ikke i Git. -->
+<script src="local/aula.js"></script>
+<script>
+(()=>{
+// Aula-udkast 1. Alt indhold er opdigtet. Se docs/aula.md.
+const page=document.querySelector('#aula-template').content.firstElementChild, date=document.querySelector('.title small');
+const usualDate=date.textContent;
+if(window.alfredChild)page.querySelector('#aula-child').textContent=window.alfredChild;
+document.querySelector('main').insertBefore(page,document.querySelector('footer'));
+
+const item=document.createElement('button');
+item.setAttribute('aria-label','Aula');
+item.setAttribute('aria-pressed','false');
+item.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V11Q6 6 12 6T18 11V21ZM9 6V4Q9 3 12 3T15 4V6M9 21V15H15V21M9 11H15"/></svg><span>Aula</span>';
+document.querySelector('nav [aria-label=Kalender]').after(item);
+
+const showBefore=show;
+show=n=>{
+ page.hidden=true;
+ item.setAttribute('aria-pressed','false');
+ date.textContent=usualDate;
+ showBefore(n);
+};
+function showAula(){
+ show(0);
+ document.querySelector('section').hidden=true;
+ document.querySelector('#city').hidden=true;
+ tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));
+ item.setAttribute('aria-pressed','true');
+ page.hidden=false;
+ // Mockuppens øvrige sider viser en lørdag; her vises en skoledag.
+ date.textContent='FREDAG · 18. DECEMBER 2026';
+ document.querySelector('h1').textContent='Aula';
+ document.title='Alfred · Aula';
+}
+item.onclick=()=>leave(showAula);
+
+const own=[...page.querySelectorAll('[role=tab]')];
+function choose(n){
+ own.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',String(i===n));
+  tab.tabIndex=i===n?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=i!==n;
+ });
+}
+own.forEach((tab,i)=>{
+ tab.onclick=()=>choose(i);
+ tab.onkeydown=e=>{
+  const n={ArrowRight:(i+1)%own.length,ArrowLeft:(i+own.length-1)%own.length,Home:0,End:own.length-1}[e.key];
+  if(n===undefined)return;
+  e.preventDefault();choose(n);own[n].focus();
+ };
+});
+// http://localhost:8765/#aula åbner direkte på siden.
+if(location.hash==='#aula')showAula();
+})();
+</script>
+<!-- Aula: end -->
 </html>
