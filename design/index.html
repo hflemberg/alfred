@@ -4440,4 +4440,431 @@ if(location.hash==='#analyse'){show(2);choose(1)}
 })();
 </script>
 <!-- Analyse: end -->
+<!-- Træning: start. One self-contained block: styles and script for the Træning page. -->
+<style>
+#training{--tr-blue:#2159b6;--tr-line:#dce5f2;--tr-muted:#536988;max-width:760px;margin:0 auto 24px}
+#tr-tabs{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:#dfeafa;border-radius:9px}
+#tr-tabs[hidden]{display:none}
+#tr-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778;padding:7px 4px}
+#tr-tabs button:hover{background:#edf4ff}
+#tr-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#training h2,#tr-dialog h2{margin:0}
+#training button,#tr-dialog button{min-height:40px;border-radius:7px;justify-content:center}
+#training .tr-box{background:white;border-radius:9px;padding:14px;margin-bottom:12px}
+#training .primary,#tr-dialog .primary{background:var(--tr-blue);color:white}
+#training .primary:hover,#tr-dialog .primary:hover{background:#173978}
+#training .plain,#tr-dialog .plain{background:#e1e9fa;color:#174eae}
+#training .plain:hover,#tr-dialog .plain:hover{background:#285dc3;color:white}
+#training .danger,#tr-dialog .danger{background:#fdecea;color:#8c1d17}
+#training .danger:hover,#tr-dialog .danger:hover{background:#8c1d17;color:white}
+#training button:disabled{opacity:.4;cursor:default}
+.tr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tr-list{list-style:none;margin:0;padding:6px;background:white;border-radius:9px}
+.tr-list li{display:flex;align-items:center;gap:8px}
+.tr-list li+li{border-top:1px solid var(--tr-line)}
+#training .tr-list .tr-open{flex:1;min-width:0;justify-content:space-between;text-align:left;padding:10px;gap:10px;font-size:14px}
+#training .tr-list .tr-open:hover{background:#edf4ff;color:#154cb4}
+.tr-open small{display:block}
+.tr-state{font-size:12px;white-space:nowrap}
+#training img,#tr-dialog img{display:block;width:100%;object-fit:contain;background:white}
+#training svg.tr-body,#tr-dialog svg.tr-body{display:block;width:100%;margin:0}
+.tr-body .skin{fill:#d9e0ec}.tr-body .second{fill:#f7b58d}.tr-body .main{fill:#c2410c}
+.tr-key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--tr-muted)}
+.tr-key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:#c2410c}
+.tr-key span+span::before{background:#f7b58d}
+.tr-pictures{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center}
+.tr-pictures img{height:104px}
+.tr-pictures svg.tr-body{height:104px}
+.tr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;list-style:none;margin:0;padding:0}
+#training .tr-card{display:block;width:100%;height:100%;background:white;padding:10px;text-align:left;border-radius:9px}
+#training .tr-card:hover{background:#edf4ff;color:#154cb4}
+.tr-card .tr-two{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+.tr-card img,#training .tr-card svg.tr-body{height:92px}
+.tr-name{display:block;font-size:15px;font-weight:600}
+.tr-card small{display:block}
+/* Gym view: made for a phone held in one hand. */
+.tr-gym{max-width:440px;margin:auto}
+.tr-gym .tr-head{margin-bottom:8px}
+.tr-gym .tr-box{text-align:center}
+.tr-gym .tr-muscles{display:block;margin:2px 0 6px}
+.tr-weight{font-size:clamp(52px,17vw,76px);font-weight:700;line-height:1;margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.tr-weight em{font-size:22px;font-style:normal;font-weight:600;letter-spacing:0;margin-left:6px}
+.tr-reps{font-size:19px;font-weight:600}
+.tr-adjust,.tr-step{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.tr-step>button{flex:1}
+#training .tr-tick{width:100%;min-height:72px;margin-top:10px;font-size:23px;border-radius:12px;background:#1f755a;color:white}
+#training .tr-tick:hover{background:#155440}
+#training .tr-tick[aria-pressed=true]{background:#e3f3ec;color:#155440;border:2px solid #1f755a}
+.tr-done{font-weight:600;color:#155440}
+#training .tr-list .tr-open[aria-current]{background:#edf4ff;box-shadow:inset 3px 0 var(--tr-blue)}
+.tr-check{width:22px;height:22px;flex:0 0 22px;border:2px solid #9aabc6;border-radius:50%;display:grid;place-items:center;font-size:13px;color:white}
+.tr-check.on{background:#1f755a;border-color:#1f755a}
+/* Template editor */
+#training input,#training select,#tr-dialog input,#tr-dialog select{font:inherit;font-size:16px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:9px;border-radius:5px;min-width:0;width:100%}
+#training label,#tr-dialog label{display:block;font-size:12px;color:var(--tr-muted)}
+#training [aria-invalid=true],#tr-dialog [aria-invalid=true]{border-color:#b42318;background:#fdecea}
+.tr-error{color:#8c1d17;margin:8px 0}.tr-error:empty{display:none}
+.tr-row{display:grid;grid-template-columns:56px 1fr auto;gap:8px 10px;align-items:center}
+#training .tr-row img{height:52px}
+.tr-numbers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tr-moves{display:flex;gap:4px}
+.tr-moves button{min-width:40px}
+.tr-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.tr-actions .left{margin-right:auto}
+#tr-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;border:0;border-radius:12px;color:#142c52}
+#tr-dialog::backdrop{background:#102849bb}
+#tr-dialog label{margin-top:10px}
+#tr-dialog .tr-pictures img,#tr-dialog .tr-pictures svg.tr-body{height:150px}
+#tr-dialog .tr-list{padding:0}
+#tr-dialog .tr-list img{width:52px;height:46px;flex:0 0 52px}
+#tr-dialog .tr-list button{flex:1;justify-content:flex-start;gap:10px;text-align:left}
+/* Progression */
+.tr-stat{font-size:34px;font-weight:600;display:block}
+#training .tr-chart{display:block;width:100%;height:auto;margin:10px 0 0;overflow:visible;font-size:11px;fill:var(--tr-muted)}
+.tr-chart .grid{stroke:#e3e9f4}.tr-chart .series{fill:none;stroke:#2963cf;stroke-width:2;stroke-linejoin:round}
+.tr-chart .dot{fill:#2963cf;stroke:white;stroke-width:2}.tr-chart .hit{fill:transparent}
+.tr-readout{min-height:22px;font-size:13px;text-align:center}
+.tr-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tr-table th,.tr-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--tr-line)}
+.tr-table th{font-size:12px;color:var(--tr-muted)}
+@media(max-width:600px){#training .tr-box{padding:10px}#tr-tabs button{font-size:12px}}
+</style>
+<script>
+(()=>{
+// Træning-udkast 1. Alle pas, skabeloner og vægte er opdigtet og gemmes ikke: en genindlæsning starter forfra.
+const today='2026-12-19';
+const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node};
+const button=(text,cls,run,props={})=>el('button',{type:'button',textContent:text,className:cls,onclick:run,...props});
+// Knapper med data-op viser en spinner, mens handlingen "udføres", som resten af mockup'en.
+const working=node=>{node.dataset.op='';return node};
+
+const names={skuldre:'skuldre',bryst:'bryst',biceps:'biceps',triceps:'triceps',underarme:'underarme',mave:'mave',ryg:'brede rygmuskel',
+ nakke:'øvre ryg',laend:'lænd',balder:'balder',laar:'forlår',baglaar:'baglår',laeg:'lægge'};
+// slug: navn, primære muskler, sekundære muskler, filtype
+const exercises=Object.fromEntries([
+ ['lat-pulldown','Lat pulldown',['ryg'],['biceps','nakke'],'svg'],
+ ['seated-row','Siddende roning',['ryg','nakke'],['biceps','underarme'],'svg'],
+ ['bench-press','Bænkpres',['bryst'],['triceps','skuldre'],'png'],
+ ['shoulder-press','Skulderpres med håndvægte',['skuldre'],['triceps','nakke'],'svg','shoulder-press-2.png'],
+ ['front-squat','Front squat',['laar'],['balder','mave'],'png'],
+ ['leg-press','Benpres',['laar','balder'],['baglaar'],'png'],
+ ['leg-extension','Ben-ekstension',['laar'],[],'png'],
+ ['leg-curl','Siddende ben-curl',['baglaar'],['laeg'],'png'],
+ ['deadlift','Dødløft',['baglaar','balder','laend'],['nakke','underarme'],'png'],
+ ['biceps-curl','Biceps curl',['biceps'],['underarme'],'png'],
+ ['triceps-pushdown','Triceps pushdown',['triceps'],[],'png']
+].map(([id,name,main,second,type,other])=>[id,{id,name,main,second,
+ pictures:['exercises/'+id+'-1.'+type,'exercises/'+(other||id+'-2.'+type)]}]));
+const list=keys=>keys.map(key=>names[key]).join(', ');
+const sentence=text=>text.charAt(0).toUpperCase()+text.slice(1);
+const muscleText=x=>sentence(list(x.main))+(x.second.length?' · også '+list(x.second):'');
+
+// Kroppen set forfra (venstre) og bagfra (højre). Kun simple former.
+const shapes={
+ skuldre:'<circle cx="17" cy="31" r="5.5"/><circle cx="43" cy="31" r="5.5"/><circle cx="87" cy="31" r="5.5"/><circle cx="113" cy="31" r="5.5"/>',
+ bryst:'<rect x="20" y="29" width="9.5" height="12" rx="4"/><rect x="30.5" y="29" width="9.5" height="12" rx="4"/>',
+ biceps:'<ellipse cx="14.5" cy="43" rx="3.6" ry="8"/><ellipse cx="45.5" cy="43" rx="3.6" ry="8"/>',
+ triceps:'<ellipse cx="84.5" cy="43" rx="3.6" ry="8"/><ellipse cx="115.5" cy="43" rx="3.6" ry="8"/>',
+ underarme:'<ellipse cx="11.5" cy="60" rx="3" ry="9"/><ellipse cx="48.5" cy="60" rx="3" ry="9"/><ellipse cx="81.5" cy="60" rx="3" ry="9"/><ellipse cx="118.5" cy="60" rx="3" ry="9"/>',
+ mave:'<rect x="23.5" y="42" width="13" height="22" rx="4"/>',
+ nakke:'<path d="M100 22L111 30 104 34 100 45 96 34 89 30Z"/>',
+ ryg:'<path d="M90 36L99 46 98 60 93 54Z"/><path d="M110 36L101 46 102 60 107 54Z"/>',
+ laend:'<rect x="94" y="56" width="12" height="11" rx="3"/>',
+ balder:'<ellipse cx="94.5" cy="73" rx="5.8" ry="6.5"/><ellipse cx="105.5" cy="73" rx="5.8" ry="6.5"/>',
+ laar:'<ellipse cx="24" cy="85" rx="5" ry="14"/><ellipse cx="36" cy="85" rx="5" ry="14"/>',
+ baglaar:'<ellipse cx="94" cy="92" rx="5" ry="11"/><ellipse cx="106" cy="92" rx="5" ry="11"/>',
+ laeg:'<ellipse cx="94" cy="116" rx="4" ry="10"/><ellipse cx="106" cy="116" rx="4" ry="10"/>'
+};
+const figure=x=>'<circle cx="X" cy="12" r="8"/><rect x="L" y="24" width="22" height="50" rx="8"/><rect x="A" y="28" width="7" height="46" rx="3.5"/><rect x="B" y="28" width="7" height="46" rx="3.5"/><rect x="C" y="68" width="10" height="68" rx="5"/><rect x="D" y="68" width="10" height="68" rx="5"/>'
+ .replace(/"([XLABCD])"/g,(_,key)=>'"'+(x+{X:0,L:-11,A:-19,B:12,C:-11,D:1}[key])+'"');
+function body(x){
+ const holder=el('div');
+ const part=(keys,cls)=>keys.map(key=>'<g class="'+cls+'">'+shapes[key]+'</g>').join('');
+ holder.innerHTML='<svg class="tr-body" viewBox="0 0 130 140" role="img"><g class="skin">'+figure(30)+figure(100)+'</g>'+part(x.second,'second')+part(x.main,'main')+'</svg>';
+ holder.firstChild.setAttribute('aria-label','Muskler, forfra og bagfra. Primært: '+list(x.main)+(x.second.length?'. Sekundært: '+list(x.second):''));
+ return holder.firstChild;
+}
+const picture=(x,i,alt=x.name+', stilling '+(i+1))=>el('img',{src:x.pictures[i],alt});
+const pictures=x=>el('div',{className:'tr-pictures'},picture(x,0),picture(x,1),body(x));
+const key=()=>el('div',{className:'tr-key'},el('span',{textContent:'Primær muskel'}),el('span',{textContent:'Hjælpemuskel'}));
+
+const kg=n=>n.toLocaleString('da-DK',{maximumFractionDigits:2});
+const day=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('da-DK',{day:'numeric',month:'short',timeZone:'UTC'});
+const written=iso=>iso.split('-').reverse().join('-');
+const item=(id,sets,reps,weight)=>({id,sets,reps,weight});
+let serial=0;
+const templates=[
+ {id:++serial,name:'Helkrop A',items:[item('bench-press',3,8,72.5),item('front-squat',3,5,95),item('seated-row',3,10,55),item('lat-pulldown',3,10,50),item('shoulder-press',3,10,18),item('leg-curl',3,12,40)]},
+ {id:++serial,name:'Helkrop B',items:[item('deadlift',3,5,100),item('leg-press',3,10,140),item('leg-extension',3,12,45),item('biceps-curl',3,10,30),item('triceps-pushdown',3,12,27.5)]}
+];
+// Historikken: hvert pas har skabelonens øvelser; "back" trækker vægten fra, så den stiger frem mod i dag.
+const sessions=[];
+const past=(template,dates,steps)=>dates.forEach((date,n)=>sessions.push({id:++serial,date,name:template.name,template:template.id,
+ items:template.items.map(x=>({...x,weight:x.weight-(steps[x.id]?.[n]??0),done:true}))}));
+past(templates[0],['2026-11-30','2026-12-03','2026-12-07','2026-12-10','2026-12-14','2026-12-16'],{
+ 'bench-press':[7.5,5,5,2.5,2.5,0],'front-squat':[10,7.5,5,5,2.5,0],'seated-row':[5,5,2.5,2.5,0,0],
+ 'lat-pulldown':[5,2.5,2.5,2.5,0,0],'shoulder-press':[2,2,2,0,0,0],'leg-curl':[5,5,2.5,0,0,0]});
+past(templates[1],['2026-12-01','2026-12-05','2026-12-09','2026-12-12'],{
+ deadlift:[10,7.5,2.5,0],'leg-press':[20,10,10,0],'leg-extension':[5,2.5,0,0],'biceps-curl':[2.5,2.5,0,0],'triceps-pushdown':[2.5,0,0,0]});
+
+const main=document.querySelector('main');
+const root=el('div',{id:'training',hidden:true});
+const tabsBar=el('div',{id:'tr-tabs',role:'tablist'});
+tabsBar.setAttribute('aria-label','Træning');
+const panel=el('div',{id:'tr-panel',role:'tabpanel'});
+const status=el('p',{className:'busy-note',role:'status'});
+const dialog=el('dialog',{id:'tr-dialog'});
+dialog.setAttribute('aria-labelledby','tr-dialog-title');
+const draftNote=el('small',{textContent:'Træning-udkast 1 · Fiktive data, gemmes ikke'});
+root.append(draftNote,tabsBar,panel,status,dialog);
+main.querySelector('section').before(root);
+const say=text=>{status.textContent='';status.textContent=text};
+
+let tab=0, open=null, current=0, draft=null, chosen='bench-press';
+const tabNames=['Pas','Skabeloner','Øvelser','Udvikling'];
+const tabButtons=tabNames.map((name,i)=>{
+ const node=button(name,'',()=>{tab=i;open=null;render()},{role:'tab',id:'tr-tab-'+i});
+ node.setAttribute('aria-controls','tr-panel');
+ node.onkeydown=e=>{
+  const to={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];
+  if(to===undefined)return;
+  e.preventDefault();tabButtons[to].click();tabButtons[to].focus();
+ };
+ return node;
+});
+tabsBar.append(...tabButtons);
+
+function render(){
+ tabButtons.forEach((node,i)=>{node.setAttribute('aria-selected',String(i===tab));node.tabIndex=i===tab?0:-1});
+ panel.setAttribute('aria-labelledby','tr-tab-'+tab);
+ tabsBar.hidden=draftNote.hidden=!!open;
+ panel.replaceChildren(open?gym():[sessionList,templateTab,catalogue,progress][tab]());
+}
+function show_(title,...content){
+ dialog.replaceChildren(el('h2',{id:'tr-dialog-title',textContent:title}),...content);
+ if(!dialog.open)dialog.showModal();
+}
+const cancel=(text='Annuller')=>button(text,'plain',()=>dialog.close(),{autofocus:true});
+function ask(title,text,run){
+ show_(title,el('p',{textContent:text}),el('div',{className:'tr-actions'},cancel(),working(button('Slet','danger',()=>{dialog.close();run()}))));
+}
+
+// --- Pas ---
+const done=s=>s.items.filter(x=>x.done).length;
+function sessionList(){
+ const ordered=[...sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const rows=ordered.map(s=>{
+  const finished=done(s)===s.items.length;
+  const state=finished?'✓ Færdigt':done(s)+' af '+s.items.length+' udført';
+  return el('li',{},
+   el('button',{type:'button',className:'tr-open',onclick:()=>openSession(s)},el('span',{},s.name,el('small',{textContent:day(s.date)+' · '+s.items.length+' øvelser'})),el('span',{className:'tr-state',textContent:state})),
+   button('Slet','danger',()=>ask('Slet passet?',s.name+' den '+written(s.date)+' slettes.',()=>{sessions.splice(sessions.indexOf(s),1);render();say('Passet er slettet.')}),{ariaLabel:'Slet '+s.name+' '+day(s.date)}));
+ });
+ return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Træningspas'}),button('Nyt træningspas','primary',newSession)),
+  rows.length?el('ul',{className:'tr-list'},...rows):el('p',{textContent:'Ingen træningspas endnu.'}));
+}
+function newSession(){
+ if(!templates.length){
+  show_('Nyt træningspas',el('p',{textContent:'Lav først en skabelon under Skabeloner.'}),el('div',{className:'tr-actions'},cancel('Luk')));
+  return;
+ }
+ const pick=el('select',{},...templates.map(t=>el('option',{value:t.id,textContent:t.name+' ('+t.items.length+' øvelser)'})));
+ // Foreslå den skabelon, der er trænet længst tid siden.
+ const last=t=>sessions.filter(s=>s.template===t.id).map(s=>s.date).sort().pop()||'';
+ pick.value=[...templates].sort((a,b)=>last(a).localeCompare(last(b)))[0].id;
+ const date=el('input',{value:written(today),inputMode:'numeric',maxLength:10,placeholder:'dd-mm-åååå'});
+ const error=el('p',{className:'tr-error',role:'alert'});
+ const create=working(button('Opret pas','primary',()=>{
+  const m=/^(\d\d)-(\d\d)-(\d{4})$/.exec(date.value.trim()), iso=m&&m[3]+'-'+m[2]+'-'+m[1];
+  const real=iso&&!Number.isNaN(Date.parse(iso))&&new Date(iso).toISOString().startsWith(iso);
+  date.setAttribute('aria-invalid',String(!real));
+  if(!real){error.textContent='Skriv datoen som dd-mm-åååå.';date.focus();return}
+  const t=templates.find(t=>t.id===+pick.value);
+  const session={id:++serial,date:iso,name:t.name,template:t.id,items:t.items.map(x=>({...x,done:false}))};
+  sessions.push(session);dialog.close();openSession(session);say('Passet er oprettet.');
+ }));
+ show_('Nyt træningspas',el('label',{},'Skabelon',pick),el('label',{},'Dato',date),error,el('div',{className:'tr-actions'},cancel(),create));
+}
+function openSession(s){
+ open=s;tab=0;
+ current=Math.max(0,s.items.findIndex(x=>!x.done));
+ render();window.scrollTo(0,0);
+}
+
+// --- I centret ---
+function gym(){
+ const s=open, x=s.items[current], exercise=exercises[x.id], count=done(s);
+ const go=(to,focus)=>{current=to;render();window.scrollTo(0,0);if(focus)panel.querySelector(focus)?.focus({preventScroll:true})};
+ const adjust=change=>{
+  x.weight=Math.max(0,x.weight+change);
+  // Den nye vægt skrives også i skabelonen, så næste pas starter med den.
+  const target=templates.find(t=>t.id===s.template)?.items.find(i=>i.id===x.id);
+  if(target)target.weight=x.weight;
+  go(current,change>0?'.tr-up':'.tr-down');
+  say(kg(x.weight)+' kg');
+ };
+ const tick=working(button(x.done?'✓ Udført – fortryd':'✓ Udført','tr-tick',()=>{
+  x.done=!x.done;
+  if(x.done){
+   const next=[...s.items.keys()].map(i=>(current+1+i)%s.items.length).find(i=>!s.items[i].done);
+   go(next??current,'.tr-tick');
+   say(exercise.name+' er udført.'+(next===undefined?' Passet er færdigt.':''));
+  }else{go(current,'.tr-tick');say(exercise.name+' er ikke udført.')}
+ }));
+ tick.setAttribute('aria-pressed',String(x.done));
+ const weight=el('div',{className:'tr-weight'},kg(x.weight),el('em',{textContent:'kg'}));
+ const overview=el('ol',{className:'tr-list'},...s.items.map((item,i)=>{
+  const row=el('button',{type:'button',className:'tr-open',onclick:()=>go(i,'.tr-tick')},
+   el('span',{className:'tr-check'+(item.done?' on':''),textContent:item.done?'✓':''}),
+   el('span',{style:'flex:1'},exercises[item.id].name),el('span',{className:'tr-state',textContent:kg(item.weight)+' kg'}));
+  row.setAttribute('aria-label',(i+1)+'. '+exercises[item.id].name+', '+kg(item.weight)+' kg, '+(item.done?'udført':'ikke udført'));
+  if(i===current)row.setAttribute('aria-current','step');
+  return el('li',{},row);
+ }));
+ return el('div',{className:'tr-gym'},
+  el('div',{className:'tr-head'},button('← Alle pas','plain',()=>{open=null;render()}),el('small',{textContent:s.name+' · '+day(s.date)+' · '+count+' af '+s.items.length+' udført'})),
+  ...(count===s.items.length?[el('p',{className:'tr-box tr-done',textContent:'Passet er færdigt. Godt klaret!'})]:[]),
+  el('div',{className:'tr-box'},
+   el('small',{textContent:'Øvelse '+(current+1)+' af '+s.items.length}),
+   el('h2',{textContent:exercise.name}),el('small',{className:'tr-muscles',textContent:muscleText(exercise)}),
+   pictures(exercise),weight,
+   el('div',{className:'tr-reps',textContent:x.sets+' sæt × '+x.reps+' gentagelser'}),
+   el('div',{className:'tr-adjust'},button('− 2,5 kg','plain tr-down',()=>adjust(-2.5),{disabled:!x.weight}),button('+ 2,5 kg','plain tr-up',()=>adjust(2.5))),
+   tick,
+   el('div',{className:'tr-step'},button('‹ Forrige','plain',()=>go(current-1,'.tr-tick'),{disabled:current===0}),button('Næste ›','plain',()=>go(current+1,'.tr-tick'),{disabled:current===s.items.length-1}))),
+  overview);
+}
+
+// --- Skabeloner ---
+function templateTab(){
+ if(draft)return editor();
+ const edit=t=>{draft=t?{id:t.id,name:t.name,items:t.items.map(x=>({id:x.id,sets:String(x.sets),reps:String(x.reps),weight:kg(x.weight)}))}:{name:'',items:[]};render();panel.querySelector('input').focus()};
+ const rows=templates.map(t=>el('li',{},el('button',{type:'button',className:'tr-open',onclick:()=>edit(t)},
+  el('span',{},t.name,el('small',{textContent:t.items.map(x=>exercises[x.id].name).join(' · ')})),el('span',{className:'tr-state',textContent:t.items.length+' øvelser'}))));
+ return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Skabeloner'}),button('Ny skabelon','primary',()=>edit())),
+  rows.length?el('ul',{className:'tr-list'},...rows):el('p',{textContent:'Ingen skabeloner endnu.'}));
+}
+function editor(){
+ const name=el('input',{value:draft.name,maxLength:40,oninput:e=>draft.name=e.target.value});
+ const error=el('p',{className:'tr-error',role:'alert'});
+ const fields=[];
+ const rows=draft.items.map((x,i)=>{
+  const exercise=exercises[x.id];
+  const field=(label,prop,mode)=>{
+   const input=el('input',{value:x[prop],inputMode:mode,maxLength:6,oninput:e=>x[prop]=e.target.value});
+   input.setAttribute('aria-label',label+', '+exercise.name);
+   fields.push([input,prop]);
+   return el('label',{},label,input);
+  };
+  const move=to=>{draft.items.splice(to,0,...draft.items.splice(i,1));render();
+   const moved=panel.querySelectorAll('.tr-moves')[to];(moved.children[to<i?0:1].disabled?moved.children[to<i?1:0]:moved.children[to<i?0:1]).focus()};
+  return el('div',{className:'tr-box tr-row',role:'group',ariaLabel:(i+1)+'. '+exercise.name},
+   picture(exercise,0,''),el('span',{className:'tr-name',textContent:exercise.name}),
+   el('div',{className:'tr-moves'},
+    button('↑','plain',()=>move(i-1),{disabled:!i,ariaLabel:'Flyt '+exercise.name+' op'}),
+    button('↓','plain',()=>move(i+1),{disabled:i===draft.items.length-1,ariaLabel:'Flyt '+exercise.name+' ned'}),
+    button('✕','danger',()=>{draft.items.splice(i,1);render();panel.querySelector('.tr-add').focus()},{ariaLabel:'Fjern '+exercise.name})),
+   el('div',{className:'tr-numbers'},field('Sæt','sets','numeric'),field('Gentagelser','reps','numeric'),field('Vægt (kg)','weight','decimal')));
+ });
+ const save=working(button('Gem','primary',()=>{
+  const number=text=>/^\d+([.,]\d{1,2})?$/.test(text.trim())?Number(text.trim().replace(',','.')):NaN;
+  const bad=fields.filter(([input,prop])=>{
+   const n=number(input.value), ok=prop==='weight'?n>=0&&n<=999:Number.isInteger(n)&&n>0&&n<=99;
+   input.setAttribute('aria-invalid',String(!ok));return !ok;
+  });
+  const title=draft.name.trim(), taken=templates.some(t=>t.id!==draft.id&&t.name.toLowerCase()===title.toLowerCase());
+  name.setAttribute('aria-invalid',String(!title||taken));
+  const why=!title?'Giv skabelonen et navn.':taken?'Der er allerede en skabelon med det navn.':!draft.items.length?'Tilføj mindst én øvelse.':bad.length?'Sæt og gentagelser skal være hele tal fra 1 til 99, vægten et tal fra 0 til 999.':'';
+  if(why){error.textContent=why;(!title||taken?name:bad[0]?.[0]||panel.querySelector('.tr-add')).focus();return}
+  const saved={id:draft.id||++serial,name:title,items:draft.items.map(x=>item(x.id,number(x.sets),number(x.reps),number(x.weight)))};
+  const at=templates.findIndex(t=>t.id===saved.id);
+  if(at<0)templates.push(saved);else templates[at]=saved;
+  draft=null;render();say('Skabelonen er gemt.');
+ }));
+ const remove=draft.id?[button('Slet skabelon','danger left',()=>ask('Slet skabelonen?','"'+templates.find(t=>t.id===draft.id).name+'" slettes. Gamle træningspas beholdes.',()=>{
+  templates.splice(templates.findIndex(t=>t.id===draft.id),1);draft=null;render();say('Skabelonen er slettet.');
+ }))]:[];
+ return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:draft.id?'Rediger skabelon':'Ny skabelon'})),
+  el('label',{className:'tr-box'},'Skabelonens navn',name),...rows,
+  button('+ Tilføj øvelse','plain tr-add',chooseExercise),error,
+  el('div',{className:'tr-actions'},...remove,button('Annuller','plain',()=>{draft=null;render()}),save));
+}
+function chooseExercise(){
+ const free=Object.values(exercises).filter(x=>!draft.items.some(i=>i.id===x.id));
+ const rows=free.map(x=>el('li',{},el('button',{type:'button',className:'tr-pick',onclick:()=>{
+  // Sidst brugte vægt foreslås, hvis øvelsen har været trænet.
+  const last=history(x.id).at(-1);
+  draft.items.push({id:x.id,sets:'3',reps:'10',weight:kg(last?.weight??0)});
+  dialog.close();render();panel.querySelector('[aria-label="Vægt (kg), '+x.name+'"]').focus();
+ }},picture(x,0,''),el('span',{},x.name,el('small',{textContent:muscleText(x),style:'display:block'})))));
+ show_('Tilføj øvelse',rows.length?el('ul',{className:'tr-list'},...rows):el('p',{textContent:'Alle øvelser er allerede med.'}),el('div',{className:'tr-actions'},cancel('Luk')));
+}
+
+// --- Øvelser ---
+function catalogue(){
+ const cards=Object.values(exercises).map(x=>el('li',{},el('button',{type:'button',className:'tr-card',onclick:()=>
+   show_(x.name,pictures(x),key(),el('p',{textContent:muscleText(x)}),el('div',{className:'tr-actions'},
+    button('Se udvikling','plain',()=>{dialog.close();chosen=x.id;tab=3;render();tabButtons[3].focus()}),cancel('Luk')))},
+  el('span',{className:'tr-two'},picture(x,0),body(x)),el('span',{className:'tr-name',textContent:x.name}),el('small',{textContent:muscleText(x)}))));
+ const link=(href,textContent)=>el('a',{href,textContent,target:'_blank',rel:'noopener'});
+ return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Øvelser'}),key()),el('ul',{className:'tr-grid'},...cards),
+  el('details',{},el('summary',{textContent:'Billedkreditering'}),el('p',{},'Øvelsestegninger: Everkinetic, via ',link('https://commons.wikimedia.org/','Wikimedia Commons'),', ',
+   link('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0'),'. Tegningerne er ikke ændret.')));
+}
+
+// --- Udvikling ---
+const history=id=>sessions.flatMap(s=>s.items.filter(x=>x.done&&x.id===id).map(x=>({date:s.date,weight:x.weight,sets:x.sets,reps:x.reps})))
+ .sort((a,b)=>a.date.localeCompare(b.date));
+function chart(points,readout,title){
+ const W=600,H=220,left=40,right=16,top=18,bottom=24;
+ const times=points.map(p=>Date.parse(p.date)), first=times[0], span=times.at(-1)-first;
+ let low=Math.min(...points.map(p=>p.weight)), high=Math.max(...points.map(p=>p.weight));
+ const step=[1,2.5,5,10,20,50,100,200].find(s=>(high-low)/s<=4)||500;
+ low=Math.max(0,Math.floor(low/step)*step-(low%step?0:step));high=Math.ceil(high/step)*step+(high%step?0:step);
+ const x=i=>span?left+(W-left-right)*(times[i]-first)/span:(W+left-right)/2;
+ const y=w=>top+(H-top-bottom)*(1-(w-low)/(high-low));
+ let out='';
+ for(let w=low;w<=high+.001;w+=step)out+=`<line class="grid" x1="${left}" x2="${W-right}" y1="${y(w)}" y2="${y(w)}"/><text x="${left-6}" y="${y(w)+4}" text-anchor="end">${kg(w)}</text>`;
+ out+=`<polyline class="series" points="${points.map((p,i)=>x(i)+','+y(p.weight)).join(' ')}"/>`;
+ points.forEach((p,i)=>out+=`<circle class="dot" cx="${x(i)}" cy="${y(p.weight)}" r="4.5"/><circle class="hit" data-i="${i}" cx="${x(i)}" cy="${y(p.weight)}" r="16"/>`);
+ out+=`<text x="${left}" y="${H-6}">${day(points[0].date)}</text>`;
+ if(span)out+=`<text x="${W-right}" y="${H-6}" text-anchor="end">${day(points.at(-1).date)}</text>`;
+ const holder=el('div');
+ holder.innerHTML=`<svg class="tr-chart" viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
+ const svg=holder.firstChild;
+ svg.setAttribute('aria-label',title);
+ svg.onpointerover=svg.onclick=e=>{const p=points[e.target.dataset?.i];if(p)readout.textContent=day(p.date)+' · '+kg(p.weight)+' kg · '+p.sets+' × '+p.reps};
+ return svg;
+}
+function progress(){
+ const pick=el('select',{},...Object.values(exercises).map(x=>el('option',{value:x.id,textContent:x.name})));
+ pick.value=chosen;
+ pick.onchange=()=>{chosen=pick.value;render();panel.querySelector('select').focus()};
+ const x=exercises[chosen], points=history(chosen);
+ const head=el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Udvikling'})),el('label',{className:'tr-box'},'Øvelse',pick));
+ if(!points.length){head.append(el('p',{textContent:'Ingen udførte pas med denne øvelse endnu.'}));return head}
+ const first=points[0], last=points.at(-1), change=last.weight-first.weight;
+ const changed=(change>0?'+':change<0?'−':'±')+kg(Math.abs(change))+' kg siden '+day(first.date);
+ const readout=el('div',{className:'tr-readout',textContent:'Peg eller tryk på et punkt for at se passet.'});
+ const rows=[...points].reverse().map(p=>el('tr',{},el('td',{textContent:written(p.date)}),el('td',{textContent:kg(p.weight)+' kg'}),el('td',{textContent:p.sets+' × '+p.reps})));
+ head.append(el('div',{className:'tr-box'},el('small',{textContent:'Senest, '+day(last.date)}),el('strong',{className:'tr-stat',textContent:kg(last.weight)+' kg'}),el('small',{textContent:changed}),
+   chart(points,readout,x.name+', vægt i kg fra '+day(first.date)+' til '+day(last.date)),readout),
+  el('div',{className:'tr-box'},el('table',{className:'tr-table'},el('thead',{},el('tr',{},...['Dato','Vægt','Sæt × gentagelser'].map(t=>el('th',{scope:'col',textContent:t})))),el('tbody',{},...rows))));
+ return head;
+}
+
+const before=show;
+show=n=>{
+ before(n);
+ root.hidden=n!==3;
+ dialog.close();
+ if(n===3){
+  document.querySelector('section').hidden=true;
+  document.querySelector('#city').hidden=true;
+  render();
+ }
+};
+})();
+</script>
+<!-- Træning: end -->
 </html>

@@ -342,3 +342,20 @@ Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approv
 | Widths | No sideways scroll of the page at 360 and 1024 pixels. | `car.live.js` |
 
 Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.
+
+## Mockup of the Træning section (Træning-udkast 1)
+
+Plan written before implementation. Baseline b9aba3e. Mockup only, no app code exists. All sessions, templates and weights are synthetic. Pictures and their licences are listed in [exercise images](exercise-images.md).
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Frame | The Træning menu entry shows Pas, Skabeloner, Øvelser and Udvikling. Arrow, Home and End keys move between them. The I dag card is unchanged and leads there. No sideways scroll at 360 and 1024 pixels. |
+| Catalogue | Every exercise has a start and an end picture that load, a muscle drawing and the target muscles as text. Choosing one shows it larger. Picture credits are behind a closed disclosure. |
+| Template | Create and edit a name and exercises with order, sets, repetitions and weight. A missing name, no exercises or an invalid number says why and saves nothing. Annuller changes nothing. Slet asks first. Gem shows a spinner. |
+| New session | Choosing a template and a date inserts its exercises in order with their weights. An invalid date says why. Later template changes do not change an existing session. |
+| Gym view | One exercise at a time with its weight in large digits and a large tick, both visible without scrolling on a phone. Ticking moves to the next unfinished exercise, can be undone, and the last one finishes the session. Any exercise can be opened from the list. |
+| Weight correction | Changing the weight in the gym is stored in the session and in the template, so the next session starts there. |
+| Session list | Newest first with progress. Slet asks first. |
+| Progression | Weight per session over time for one exercise, as a line and a table. Only ticked exercises count. Without any it says so. |
+
+`training.spec.js` covers this. There are no image comparisons.
