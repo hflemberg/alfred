@@ -343,19 +343,20 @@ Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approv
 
 Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.
 
-## Mockup of the Træning section (Træning-udkast 1)
+## Mockup of the Træning section (Træning-udkast 2)
 
-Plan written before implementation. Baseline b9aba3e. Mockup only, no app code exists. All sessions, templates and weights are synthetic. Pictures and their licences are listed in [exercise images](exercise-images.md).
+Plan written before implementation. Baseline 164d245 (Træning-udkast 1). Mockup only, no app code exists. All sessions, templates, exercises and weights are synthetic. The decisions are in [Træning-udkast 2](../design/traening-udkast-2.md).
 
 | Component or state | Observable outcome |
 | --- | --- |
-| Frame | The Træning menu entry shows Pas, Skabeloner, Øvelser and Udvikling. Arrow, Home and End keys move between them. The I dag card is unchanged and leads there. No sideways scroll at 360 and 1024 pixels. |
-| Catalogue | Every exercise has a start and an end picture that load, a muscle drawing and the target muscles as text. Choosing one shows it larger. Picture credits are behind a closed disclosure. |
+| Frame | The Træning menu entry and `#traening` show Pas, Skabeloner, Øvelser and Udvikling. Arrow, Home and End keys move between them. The I dag card leads there. No sideways scroll at 360 and 1024 pixels. No pictures, drawings or picture credits. |
+| Exercises | Each says whether its weight is in total or per hand, arm or leg. Ny øvelse adds one with a name, that choice and optional muscles. An empty or repeated name says why. An own exercise can be put in a template. |
 | Template | Create and edit a name and exercises with order, sets, repetitions and weight. A missing name, no exercises or an invalid number says why and saves nothing. Annuller changes nothing. Slet asks first. Gem shows a spinner. |
-| New session | Choosing a template and a date inserts its exercises in order with their weights. An invalid date says why. Later template changes do not change an existing session. |
-| Gym view | One exercise at a time with its weight in large digits and a large tick, both visible without scrolling on a phone. Ticking moves to the next unfinished exercise, can be undone, and the last one finishes the session. Any exercise can be opened from the list. |
-| Weight correction | Changing the weight in the gym is stored in the session and in the template, so the next session starts there. |
+| New session | Templates are listed alphabetically, also in the Skabeloner list, without any suggestion. The session takes the exercises, order and targets. Later template changes do not change it. |
+| Gym view | One exercise at a time with its target, the weight and the repetitions of each set prefilled, and a large tick. Weight and tick are visible without scrolling on a phone, and one tick is enough when all matches. A ticked exercise is locked until undone. |
+| Actual values | Any weight from 0 to 999 can be typed and also becomes the template's target weight. Fewer repetitions are recorded and leave the target unchanged. An invalid value blocks the tick. |
+| Target | Skift mål changes weight, repetitions and sets in the template for the next session. What the session recorded stays, and a weight typed afterwards does not replace the new target. Nothing raises a target by itself. |
 | Session list | Newest first with progress. Slet asks first. |
-| Progression | Weight per session over time for one exercise, as a line and a table. Only ticked exercises count. Without any it says so. |
+| Progression | Weight used per session as a line, and a table with repetitions done and the target of that day. Sessions under the repetition target are marked in both. Only ticked exercises count. Without any it says so. |
 
 `training.spec.js` covers this. There are no image comparisons.
