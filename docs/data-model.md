@@ -66,6 +66,10 @@ The Analyse tab beside the account list shows spending per group, category and e
 - **Account names.** A group names the account it is paid from only when exactly one account has the mockup's name for it: Mad & husholdning, Budget, Opsparing (bil), Anskaffelser, Periodiske udg., Opsparing (ferie) or Diverse.
 - **Periods.** Calendar days, Monday to Sunday weeks, months and years of the Europe/Copenhagen date, each compared with the previous one. A running period is compared with the same part of the previous one, and chosen dates with the same number of days before.
 
+## Trips and known places
+
+`Trip` has its start and end in UTC and the distance. `TripEnd` is one row for departure and one for arrival: the actual address and position, and the recorded name, address and position, which are those of the known place the actual position was inside when the trip was made (nearest centre wins, the edge counts), else the actual ones. `KnownPlace` has a display name, address, centre and diameter. Recorded values are copies, so changing a place rewrites no trip; "Anvend på tidligere ture" does that on request. While a position is unknown, the end keeps the places of the trip's creation and is retried. `GeocodeCache` holds lookup answers. All of it is location history of the owner: keep it out of logs, exports and source control.
+
 ## Receipt workflow
 
 [Open the receipt diagram](er-receipts.html)

@@ -963,6 +963,51 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("ExtractionInput", (string)null);
                 });
 
+            modelBuilder.Entity("GeocodeEntry", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<DateTime>("FoundUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Zip")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("GeocodeCache", (string)null);
+                });
+
             modelBuilder.Entity("ImageExtraction", b =>
                 {
                     b.Property<long>("ImageExtractionId")
@@ -996,6 +1041,53 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasIndex("ReceiptImageId");
 
                     b.ToTable("ImageExtraction", (string)null);
+                });
+
+            modelBuilder.Entity("KnownPlace", b =>
+                {
+                    b.Property<long>("KnownPlaceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("KnownPlaceId"));
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int>("Diameter")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Zip")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("KnownPlaceId");
+
+                    b.ToTable("KnownPlace", (string)null);
                 });
 
             modelBuilder.Entity("LineClassification", b =>
@@ -1559,6 +1651,81 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("SourceConnection", (string)null);
                 });
 
+            modelBuilder.Entity("Trip", b =>
+                {
+                    b.Property<long>("TripId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("TripId"));
+
+                    b.Property<DateTime>("EndUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Km")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTime>("StartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TripId");
+
+                    b.HasIndex("StartUtc");
+
+                    b.ToTable("Trip", (string)null);
+                });
+
+            modelBuilder.Entity("TripEnd", b =>
+                {
+                    b.Property<long>("TripId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Arrival")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime?>("NextLookupUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("NotFound")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PlacesJson")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RecordedAddress")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<double?>("RecordedLatitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RecordedLongitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("RecordedName")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("TripId", "Arrival");
+
+                    b.ToTable("TripEnd", (string)null);
+                });
+
             modelBuilder.Entity("Account", b =>
                 {
                     b.HasOne("AccountGroup", null)
@@ -1724,6 +1891,15 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasOne("AppUser", null)
                         .WithMany()
                         .HasForeignKey("ViewerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TripEnd", b =>
+                {
+                    b.HasOne("Trip", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

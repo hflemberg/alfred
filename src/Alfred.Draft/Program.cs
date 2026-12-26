@@ -18,6 +18,7 @@ builder.Services.AddAlfredData(builder.Configuration, azure);
 CalendarCredentials.Register(builder.Services, builder.Configuration);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
 builder.Services.AddChargePoints(builder.Configuration);
+builder.Services.AddTripLog(builder.Configuration);
 if (new EnableBanking(builder.Configuration).Configured)
 {
     builder.Services.AddSingleton<EnableBanking>(_ => new EnableBanking(builder.Configuration));

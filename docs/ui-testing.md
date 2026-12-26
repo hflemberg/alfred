@@ -322,3 +322,23 @@ Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup
 | Car on the map | Click or Enter on the car centres it at street level around it (zoom 15) and opens its details. A closer view is never zoomed out. |
 
 `korebog.spec.js`, `steder.spec.js` and `car.spec.js` cover this, at 360 and 1024 pixels. There are no image comparisons.
+
+## Kort, Kørebog and Kendte steder in the app
+
+Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approved by the owner for the app. The app shows only stored data: the mockup's example trips and places never appear, and the charge level stays the mockup's fixed made-up number. All data in tests is made up, with the clock fixed at 5 January 2026 and a stand-in for Photon. The car picture in tests is a stand-in.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Tabs | Kort, Kørebog and Kendte steder. Arrow, Home and End keys. `/bil#korebog` and `/bil#steder` open their tab. | `car.live.js` |
+| Trip list | The mockup's columns, one line per trip, newest first, the last month by default. Period filter with its errors. Detail dialog with recorded and actual locations and coordinates. | `car.live.js` |
+| New and deleted trips | Kept in the database across reloads. Missing values say why. Delete asks first. | `car.live.js`, `Car.Tests` |
+| Matching | On the server, against the places of the trip's creation, nearest centre wins, the edge counts. Actual locations never change. | `Car.Tests` |
+| Geocoding | Through the app, cached. A trip is saved when the service fails, waits, and is retried with growing pauses. Reverse lookup for positions without an address. Nothing of it is logged. | `Car.Tests`, `car.live.js` |
+| Known places | Table and circles. Drawing by click and touch, typed diameter, filled address. Nyt sted by address with house number check, Ret, Slet. | `car.live.js`, `Car.Tests` |
+| Apply to earlier trips | Says how many change, asks, then changes only recorded locations. | `car.live.js`, `Car.Tests` |
+| Min bil | A dataset with the car at the latest actual arrival. Click or Enter zooms to it. The choice is remembered. | `car.live.js` |
+| Car picture | Served by the app from a file outside git, and its text without one. | `Car.Tests`, `car.live.js` |
+| Local copy | Trips and places typed locally survive a new copy. | `Local.Tests` |
+| Widths | No sideways scroll of the page at 360 and 1024 pixels. | `car.live.js` |
+
+Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.

@@ -28,6 +28,10 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<ChargePointImport> ChargePointImports => Set<ChargePointImport>();
     public DbSet<Restaurant> Restaurants => Set<Restaurant>();
     public DbSet<RestaurantImport> RestaurantImports => Set<RestaurantImport>();
+    public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<TripEnd> TripEnds => Set<TripEnd>();
+    public DbSet<KnownPlace> KnownPlaces => Set<KnownPlace>();
+    public DbSet<GeocodeEntry> GeocodeCache => Set<GeocodeEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -192,6 +196,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         });
         ChargePoint.Configure(model);
         Restaurant.Configure(model);
+        TripLog.Configure(model);
         model.Entity<DataProtectionKey>(e => { e.ToTable("DataProtectionKey"); e.Property(x => x.Xml).HasColumnType("nvarchar(max)"); });
         foreach (var key in model.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             key.DeleteBehavior = DeleteBehavior.Restrict;

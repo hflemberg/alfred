@@ -17,6 +17,15 @@ sealed class FakePhoton : HttpMessageHandler
         return new { type = "Feature", geometry = new { type = "Point", coordinates = new[] { lng, lat } }, properties };
     }
 
+    // Whole addresses of the trips and places in the tests, each on its own house.
+    static readonly Dictionary<string, (double Lat, double Lng, string Street, string Number)> Houses = new()
+    {
+        ["eksempelvej 12, 4270 eksempelby"] = (55.52, 11.3, "Eksempelvej", "12"),
+        ["prøvegade 4, 4270 eksempelby"] = (55.5235, 11.311, "Prøvegade", "4"),
+        ["prøvebakken 5, 4270 eksempelby"] = (55.5153, 11.3122, "Prøvebakken", "5"),
+        ["testtorvet 1, 4270 eksempelby"] = (55.518, 11.306, "Testtorvet", "1"),
+    };
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         Requests.Add((request.RequestUri!, request.Headers.UserAgent.ToString()));
@@ -26,7 +35,13 @@ sealed class FakePhoton : HttpMessageHandler
         var found = new List<(double Lng, double Lat, object Feature)>();
         void Add(string? name, string key, string value, double lng, double lat, Dictionary<string, object>? more = null) =>
             found.Add((lng, lat, Place(name, key, value, lng, lat, more)));
-        if (query["include"] == "osm.amenity.pharmacy") Add("Eksempel Apotek", "amenity", "pharmacy", 11.0, 55.9);
+        if (request.RequestUri!.AbsolutePath == "/reverse")
+            Add(null, "building", "yes", 11.4, 55.601,
+                new() { ["street"] = "Prøvevej", ["housenumber"] = "9", ["postcode"] = "4270", ["city"] = "Eksempelby" });
+        else if (Houses.TryGetValue(q, out var house))
+            Add(null, "building", "yes", house.Lng, house.Lat,
+                new() { ["street"] = house.Street, ["housenumber"] = house.Number, ["postcode"] = "4270", ["city"] = "Eksempelby" });
+        else if (query["include"] == "osm.amenity.pharmacy") Add("Eksempel Apotek", "amenity", "pharmacy", 11.0, 55.9);
         else if (q.StartsWith("eksempelvej"))
             Add(null, "place", "house", 11.296, 55.507,
                 new() { ["street"] = "Eksempelvej", ["housenumber"] = "5", ["postcode"] = "4270", ["city"] = "Eksempelby" });

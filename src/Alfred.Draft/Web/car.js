@@ -1,4 +1,4 @@
-// The Bil page: the map, its datasets and the two tabs, as in design/index.html.
+// The Bil page: the map, its datasets, the car and the tabs, as in design/index.html.
 (() => {
 const car = document.querySelector('#car'), box = document.querySelector('#car-map'), status = document.querySelector('#car-status');
 const menu = document.querySelector('#car-menu'), burger = document.querySelector('#car-burger');
@@ -7,6 +7,9 @@ const panel = document.querySelector('#car-map-panel');
 const q = document.querySelector('#car-q'), clear = document.querySelector('#car-clear'), list = document.querySelector('#car-suggest');
 const area = document.querySelector('#car-area'), search = document.querySelector('#car-search');
 const speeds = { Standard: 'Standard', Fast: 'Hurtig', Rapid: 'Lyn' };
+const own = document.querySelector('#car-own');
+// Kendte steder borrows the map and its search; the map then shows the places instead of the datasets and the car.
+let inPlaces = false, kept, ownMarker;
 
 const map = L.map(box, { center: [56.1, 11.2], zoom: 7, maxZoom: 19, zoomControl: false });
 window.carMap = map;
@@ -59,7 +62,7 @@ function cluster(set) {
 
 const say = (...text) => status.replaceChildren(...text);
 let found, last, run = 0;
-const hint = () => say(datasets.some(set => set.box.checked) || found?.getLayers().length ? '' : 'Vælg et datasæt i menuen ☰.');
+const hint = () => say(inPlaces || own.checked || datasets.some(set => set.box.checked) || found?.getLayers().length ? '' : 'Vælg et datasæt i menuen ☰.');
 const count = set => document.querySelector(set.count).textContent =
   set.box.checked && set.items ? set.items.length.toLocaleString('da-DK') + ' ' + set.noun : '';
 
@@ -72,7 +75,7 @@ async function load(set) {
 }
 
 async function showSet(set) {
-  if (!set.box.checked) {
+  if (!set.box.checked || inPlaces) {
     if (set.layer && map.hasLayer(set.layer)) {
       map.closePopup();
       set.layer.remove();
@@ -87,7 +90,7 @@ async function showSet(set) {
       return;
     }
   }
-  if (set.box.checked && set.layer && !map.hasLayer(set.layer)) {
+  if (set.box.checked && !inPlaces && set.layer && !map.hasLayer(set.layer)) {
     set.layer.addTo(map);
     if (set.credit) map.attributionControl.addAttribution(set.credit);
   }
@@ -102,13 +105,15 @@ function nearest(set) {
   map.fitBounds([from, ...near.map(item => [item.lat, item.lng])], { maxZoom: 14, padding: [50, 70], animate: false });
 }
 function offerNearest() {
-  const set = datasets.find(nothingHere);
+  const set = !inPlaces && datasets.find(nothingHere);
   if (!set) { say(''); return; }
   say('Ingen ' + set.noun + ' lige her. ', Object.assign(document.createElement('button'), { type: 'button', textContent: 'Vis de nærmeste',
     onclick: () => { map.closePopup(); nearest(set); say(''); } }));
 }
 
 function fit() {
+  // On the places tab the map has the style sheet's height.
+  if (inPlaces) { box.style.height = ''; map.invalidateSize(); return; }
   if (panel.hidden) return;
   box.style.height = Math.max(320, innerHeight - (box.getBoundingClientRect().top + scrollY) - 12) + 'px';
   map.invalidateSize();
@@ -135,6 +140,39 @@ for (const set of datasets) {
     if (nothingHere(set)) { nearest(set); say('Ingen ' + set.noun + ' lige her, så de nærmeste vises.'); }
   };
 }
+
+// My car: one position, where the latest trip ended. It follows the log while it is switched on.
+function dropOwn() { ownMarker?.remove(); ownMarker = window.carMine = undefined; }
+function showOwn() {
+  const now = window.carPosition;
+  document.querySelector('#car-own-note').textContent = own.checked && now ? now.address || 'Afventer adresse' : '';
+  if (!own.checked || !now || inPlaces) { dropOwn(); return; }
+  if (!now.point) {
+    dropOwn();
+    say(now.notFound ? 'Bilens position blev ikke fundet på kortet.' : 'Bilens position kunne ikke slås op lige nu.');
+    return;
+  }
+  if (ownMarker) ownMarker.setLatLng(now.point);
+  else {
+    ownMarker = window.carMine = L.marker(now.point, { title: 'Min bil', alt: 'Min bil', zIndexOffset: 1000,
+      icon: L.divIcon({ className: 'car-mine', html: '<img src="/bil/bil.png" alt="">', iconSize: [66, 30], iconAnchor: [33, 15], popupAnchor: [0, -16] }) })
+      .bindPopup(() => details('Min bil', [['Adresse', window.carPosition.address, 'Afventer adresse'], ['Ved ankomst', window.carPosition.when]]), { maxWidth: width() })
+      .addTo(map);
+    const picture = ownMarker.getElement().querySelector('img');
+    picture.onerror = () => picture.replaceWith('Bil');
+    // A click, or Enter, shows the streets around the car. A closer view is kept.
+    const near = () => map.setView(ownMarker.getLatLng(), Math.max(map.getZoom(), 15), { animate: false });
+    ownMarker.on('click', near).on('keypress', e => { if (e.originalEvent.key === 'Enter') near(); });
+  }
+  if (box.offsetParent && !map.getBounds().contains(now.point)) map.setView(now.point, Math.max(map.getZoom(), 12), { animate: false });
+}
+try { own.checked = localStorage.getItem('alfred.car.own') === 'yes'; } catch {}
+own.onchange = () => {
+  try { localStorage.setItem('alfred.car.own', own.checked ? 'yes' : 'no'); } catch {}
+  hint(); showOwn();
+};
+addEventListener('carposition', showOwn);
+window.carSay = text => say(text);
 
 // Search. The app asks the search service, so the service never sees the owner.
 let pause, asking, options = [], active = -1;
@@ -318,12 +356,28 @@ function choose(index) {
   });
   openSets(false);
   closeList();
+  setPlaces(index === 2);
   fit();
+  if (index === 1) dispatchEvent(new Event('carlog'));
+}
+// Each of the two map tabs keeps its own view.
+function setPlaces(on) {
+  if (on === inPlaces) return;
+  const holder = document.querySelector('#car-map-box');
+  reset();
+  if (on) kept = { center: map.getCenter(), zoom: map.getZoom() };
+  inPlaces = on;
+  document.querySelector(on ? '#place-map' : '#car-map-panel').append(holder);
+  holder.classList.toggle('places', on);
+  datasets.forEach(showSet); showOwn(); hint();
+  fit();
+  if (!on) map.setView(kept.center, kept.zoom, { animate: false });
+  dispatchEvent(new CustomEvent('carplaces', { detail: on }));
 }
 tabs.forEach((tab, i) => {
   tab.onclick = () => choose(i);
   tab.onkeydown = e => {
-    const to = { ArrowRight: (i + 1) % 2, ArrowLeft: (i + 1) % 2, Home: 0, End: 1 }[e.key];
+    const to = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault(); choose(to); tabs[to].focus();
   };
@@ -334,4 +388,9 @@ addEventListener('resize', fit);
 new ResizeObserver(() => map.invalidateSize()).observe(box);
 fit();
 datasets.forEach(showSet);
+// The addresses of the two other tabs. The log's script listens before it is opened.
+document.addEventListener('DOMContentLoaded', () => {
+  const at = { '#korebog': 1, '#steder': 2 }[location.hash];
+  if (at) choose(at);
+});
 })();

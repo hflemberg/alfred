@@ -61,6 +61,8 @@ drive.Folders = [("folder", "Syntetisk mappe", null), ("trip", "Rejser", "folder
 var analyzer = new FakeAnalyzer();
 drive.Files = SyntheticFiles();
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
+builder.Services.AddTripLog(builder.Configuration);
+builder.Configuration["Car:Image"] = CopiedData.CarPicture;
 if (args.Contains("--calendar")) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
 SyntheticBank.Add(builder.Services, builder.Configuration);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));

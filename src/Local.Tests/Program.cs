@@ -224,6 +224,26 @@ try
     await RealCopy.Run(sourceConnection, null, copyName);
     await using (var db = Copy()) Require(await db.Categories.CountAsync() > 30 && await db.CategoryRules.AnyAsync());
 
+    // Trips and known places typed in the copy are kept by a refresh. A copy without any takes the source's.
+    await using (var db = Source())
+    {
+        db.Add(new KnownPlace { Name = "Fra kilden", Latitude = 55.5, Longitude = 11.3, Diameter = 100 });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.KnownPlaces.SingleAsync()).Name == "Fra kilden");
+        await db.KnownPlaces.ExecuteUpdateAsync(u => u.SetProperty(p => p.Name, "Lokalt sted"));
+        var trip = db.Add(new Trip { StartUtc = new(2026, 1, 4, 7, 0, 0), EndUtc = new(2026, 1, 4, 8, 0, 0), Km = 5 }).Entity;
+        await db.SaveChangesAsync();
+        db.Add(new TripEnd { TripId = trip.TripId, Address = "Eksempelvej 1" });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+        Require((await db.KnownPlaces.SingleAsync()).Name == "Lokalt sted" && await db.Trips.CountAsync() == 1 && await db.TripEnds.CountAsync() == 1);
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

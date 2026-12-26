@@ -2,9 +2,11 @@
 
 ## Find a charge point
 
-Open Bil. The Lokationer tab shows a map. Switch on Clever ladepunkter in the menu in its upper right corner; the choice is remembered in the browser. Zoom in on a cluster and select a pin to see address (or "Adresse ikke oplyst"), provider, charger types with their number of connectors, plugs and maximum power. No free or occupied status is shown. The data is at most a few days old, see [charge points](../charge-points.md).
+Open Bil. The Kort tab shows a map. Switch on Clever ladepunkter in the menu in its upper right corner; the choice is remembered in the browser. Zoom in on a cluster and select a pin to see address (or "Adresse ikke oplyst"), provider, charger types with their number of connectors, plugs and maximum power. No free or occupied status is shown. The data is at most a few days old, see [charge points](../charge-points.md). "Min bil" in the same menu shows the car where the latest trip ended.
 
-The Kørebog tab is empty. What goes there is not decided, and the drive review below has no place in the app yet.
+## Log trips and known places
+
+Kørebog lists trips typed by hand until a GPS unit is connected. Kendte steder holds places with a display name and a circle on the map; a trip that starts or ends inside one is recorded there, and keeps the actual address too. The charge level shown is a made-up fixed number. The behaviour is that of [Kørebog-udkast 8](../../design/korebog-udkast-8.md), and [how addresses are looked up](../place-search.md) applies.
 
 ## Review the latest drive
 

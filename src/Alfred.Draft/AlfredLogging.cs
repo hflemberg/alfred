@@ -5,5 +5,5 @@ public static class AlfredLogging
     public static bool Allows(string? category, LogLevel level) => category == "Microsoft.Hosting.Lifetime"
         || ((category == typeof(BankStore).FullName || category == BankRoutes.LogCategory
             || category == typeof(ReceiptPipeline).FullName || category == typeof(ChargePointStore).FullName
-            || category == typeof(RestaurantStore).FullName) && level >= LogLevel.Information);
+            || category == typeof(RestaurantStore).FullName || category == typeof(TripStore).FullName || category == typeof(TripLookupWorker).FullName) && level >= LogLevel.Information);
 }

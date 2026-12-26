@@ -1,6 +1,6 @@
 # Kørebog-udkast 8
 
-Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
+Mockup, godkendt af ejeren og bygget i appen. I appen gemmes ture og steder i databasen, matching og adresseopslag sker på serveren, og bilbilledet leveres uden om git (se [preview](../docs/preview.md)). Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
 
 ## Bilen

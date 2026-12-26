@@ -8,8 +8,10 @@ public sealed record PlaceQuery(string? Q, string? Include, double? Lat, double?
 
 // Searches go through the app, so the search service sees neither the owner's address nor the browser. The service is
 // Photon or one that answers like it. No text is logged. See docs/place-search.md.
-public sealed class PlaceSearch(HttpClient http, Uri service)
+public sealed class PlaceSearch(HttpClient http, Uri service, Uri? reverse = null)
 {
+    // The service answers positions beside its search: /api/ and /reverse.
+    readonly Uri reverse = reverse ?? new Uri(service, "../reverse");
     const int Remembered = 200, LargestAnswer = 2_000_000;
     static readonly TimeSpan Kept = TimeSpan.FromHours(1);
     // Fair use of the public service: at most two questions a second over time, with room for a short burst.
@@ -22,7 +24,8 @@ public sealed class PlaceSearch(HttpClient http, Uri service)
 
     public static PlaceSearch Create(IConfiguration config) => new(new HttpClient
         { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = LargestAnswer },
-        new Uri(config["Search:Url"] is { Length: > 0 } url ? url : "https://photon.komoot.io/api/"));
+        new Uri(config["Search:Url"] is { Length: > 0 } url ? url : "https://photon.komoot.io/api/"),
+        config["Search:ReverseUrl"] is { Length: > 0 } other ? new Uri(other) : null);
 
     public static bool Valid(PlaceQuery query)
     {
@@ -36,7 +39,7 @@ public sealed class PlaceSearch(HttpClient http, Uri service)
     }
 
     // The service's answer, or the status to give the page instead.
-    public async Task<(byte[]? Answer, int Status)> Ask(PlaceQuery query, CancellationToken ct)
+    public Task<(byte[]? Answer, int Status)> Ask(PlaceQuery query, CancellationToken ct)
     {
         var parameters = new (string Name, object? Value)[]
         {
@@ -45,6 +48,16 @@ public sealed class PlaceSearch(HttpClient http, Uri service)
         };
         var asked = string.Join("&", parameters.Where(p => p.Value != null)
             .Select(p => p.Name + "=" + Uri.EscapeDataString(Convert.ToString(p.Value, CultureInfo.InvariantCulture)!)));
+        return Fetch(new UriBuilder(service) { Query = asked }.Uri, ct);
+    }
+
+    // What stands at a position.
+    public Task<(byte[]? Answer, int Status)> Reverse(double lat, double lon, CancellationToken ct) =>
+        Fetch(new UriBuilder(reverse) { Query = string.Create(CultureInfo.InvariantCulture, $"lat={lat:F6}&lon={lon:F6}&lang=default") }.Uri, ct);
+
+    async Task<(byte[]? Answer, int Status)> Fetch(Uri address, CancellationToken ct)
+    {
+        var asked = address.AbsoluteUri;
         lock (answers)
             if (answers.TryGetValue(asked, out var known) && DateTime.UtcNow - known.At < Kept) return (known.Answer, 200);
 
@@ -52,7 +65,7 @@ public sealed class PlaceSearch(HttpClient http, Uri service)
         if (!lease.IsAcquired) return (null, StatusCodes.Status429TooManyRequests);
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new UriBuilder(service) { Query = asked }.Uri);
+            using var request = new HttpRequestMessage(HttpMethod.Get, address);
             request.Headers.UserAgent.ParseAdd("alfred-search/1.0");
             using var response = await http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode) return (null, StatusCodes.Status502BadGateway);

@@ -131,6 +131,7 @@ try
     Require(clever.Requests.Count > 0);
 
     await RestaurantChecks.Run(factory, clock, provider.GetRequiredService<ILogger<RestaurantStore>>());
+    await TripChecks.Run(factory, clock, provider.GetRequiredService<ILogger<TripStore>>());
     await RouteChecks.Run(connection, clever);
     Console.WriteLine("Car checks passed.");
 }

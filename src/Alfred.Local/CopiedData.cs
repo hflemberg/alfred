@@ -9,6 +9,10 @@ using Microsoft.EntityFrameworkCore;
 // the public charge points of the Bil map, which send nothing of the owner's.
 public static class CopiedData
 {
+    // The picture of the car, kept outside the checkout because the repository is public.
+    public static readonly string CarPicture = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alfred", "Local", "xc40.png");
+
     const string Disabled = "Slået fra: her vises en lokal kopi af dine data. Intet blev sendt til banken.";
 
     public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address, bool calendar = false,
@@ -27,7 +31,13 @@ public static class CopiedData
 
         builder.Services.AddAlfredData(builder.Configuration, cloud: false);
         if (calendar) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
-        if (chargePoints) builder.Services.AddChargePoints(builder.Configuration);
+        // The owner's own start also fetches the map's datasets and retries address lookups; the checks do not.
+        if (chargePoints)
+        {
+            builder.Services.AddChargePoints(builder.Configuration);
+            builder.Services.AddTripLog(builder.Configuration);
+        }
+        builder.Configuration["Car:Image"] = CarPicture;
         builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, new Offline()));
         builder.Services.AddSingleton<BankStore>();
         builder.Services.AddSingleton(drive);

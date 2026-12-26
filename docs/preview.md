@@ -48,6 +48,9 @@ There is no production environment, so your data is in Azure Test. It is copied 
 .\start-local.ps1 -Real -Background     # https://localhost:7443
 ```
 
+- The car's picture is read from `%LOCALAPPDATA%\Alfred\Local\xc40.png`, outside every checkout.
+- Trips and known places typed here are kept by a new copy: once the local copy has any, those of Azure Test are ignored.
+- Addresses of trips and places, and points drawn on the map, are sent to the [search service](place-search.md) to be looked up.
 - The copy needs the Azure sign-in used for deployment. It only reads the Azure database, inside one snapshot, adds a firewall rule for this PC and removes it again. No export file is written.
 - The bank session, the data protection keys and the sign-in tables are not copied. Only row counts are printed.
 - Corrections made locally stay in `AlfredReal`. **Running `Copy-RealData.ps1` again overwrites them**, except account groups, own account names, order, category choices and rules. Nothing is ever written back.
@@ -100,6 +103,8 @@ Keep the reviewed reference images unchanged.
 ## Publish a test preview
 
 This is a manual preview until the full release pipeline exists. Use the same tested output. Run the following from the repository root with Azure CLI and Bicep installed. The signed-in deployment account becomes the only permitted viewer. Use the intended owner's account and verify the subscription locally.
+
+The picture of the car on the Bil page belongs to Volvo and the repository is public, so it is not committed. To show it, copy the file into the published folder before zipping: `Copy-Item "$env:LOCALAPPDATA\Alfred\Local\xc40.png" artifacts/host/xc40.png`. The app serves it only behind the sign-in, as `/bil/bil.png`; `Car__Image` names another file. Without it the page shows the picture's text. Each ZIP replaces the folder, so copy it at every deploy.
 
 ```powershell
 # Use POSIX paths for the Linux worker, including nested runtime assemblies.

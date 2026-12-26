@@ -2,6 +2,12 @@
 
 The browser asks the app (`POST /bil/soeg`), and the app asks the search service. The service therefore never sees the owner's IP address or browser. The request is a post, so the search text is in no address and no access log. The app logs no search text.
 
+## Addresses of trips and places
+
+The Kørebog and Kendte steder tabs use the same service and rate limit, also through the app: the typed address of a trip or place is looked up (`q`), and a point drawn on the map, or a position the car will later report, is turned into an address (`/reverse`, `Search__ReverseUrl` to override). These are the owner's home, family and movements. The service sees them with the server's address only, and the app logs none of them.
+
+Answers are kept in the database (`GeocodeCache`) for 30 days, positions rounded to four decimals (about 11 m). A trip is saved even when the service does not answer. Its addresses then wait in the database, and a job tries them one at a time after 1, 5, 25 minutes, 2 and 10 hours and then every 12 hours. An address the service does not know is marked so and not asked for again. The service guesses: a misspelt address can give a wrong position.
+
 ## Service
 
 The default is [Photon](https://photon.komoot.io) by komoot, built on OpenStreetMap. It allows search while typing under fair use, gives no uptime guarantee and returns at most 50 places. `Search__Url` points the app at another server that answers like Photon, for example a self-hosted one.
