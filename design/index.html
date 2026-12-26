@@ -2320,7 +2320,7 @@ body.car-page footer,body.car-page #demo{display:none}
 .car-popup dd{margin:0}
 .car-popup .missing{color:#536988;font-style:italic}
 body.car-page main>.title>.car-draft{display:block;text-align:right}
-#car-later-panel{margin-inline:16px;padding-bottom:16px}
+:is(#car-later-panel,#car-places-panel){margin-inline:16px;padding-bottom:16px}
 #log-car{display:flex;flex-wrap:wrap;align-items:center;gap:24px 56px;background:white;border-radius:9px;padding:32px 40px}
 #log-car img{width:min(440px,100%);height:auto;margin:8px 0}
 @media(max-width:600px){#log-car{padding:28px 24px}}
@@ -2330,51 +2330,63 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 #log-charge{font-size:34px}
 #log-status meter{display:block;width:min(220px,100%);height:14px}
 #log-status small{display:block;font-size:12px;font-weight:400;color:#536988}
-#log-actions{display:flex;justify-content:flex-end;margin-top:12px}
-#log-new{min-height:44px;background:#285dc3;color:white;border-radius:6px;justify-content:center}
-#log-new:hover{background:#174eae;color:white}
+:is(#log-actions,#place-actions){display:flex;justify-content:flex-end;margin-top:12px}
+:is(#log-new,#place-new){min-height:44px;background:#285dc3;color:white;border-radius:6px;justify-content:center}
+:is(#log-new,#place-new):hover{background:#174eae;color:white}
 #log-filter{margin-top:10px}
 #log-summary{display:block;margin:0 0 6px;color:#536988}
 #log-filter .ranges{grid-template-columns:repeat(2,minmax(0,220px));margin-bottom:12px}
-#trip-form label{display:block;font-size:13px;color:#536988}
-#trip-form input{display:block;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px;padding:8px;min-height:44px;margin-top:3px}
+:is(#trip-form,#place-form) label{display:block;font-size:13px;color:#536988}
+:is(#trip-form,#place-form) input{display:block;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px;padding:8px;min-height:44px;margin-top:3px}
 /* The trips share the list look of the receipts, but as a table: a header row and a column for each value.
    Narrow screens scroll it sideways. Every other row is shaded. */
 /* The table must not widen the page: the list is as wide as its place and scrolls inside it. */
-#car,#car-later-panel,#log-list{min-width:0;max-width:100%}
-#log-list{position:relative;margin-top:10px;overflow-x:auto}
-#log-list:focus-visible{outline:2px solid #285dc3}
-#log-list table{display:table;border-collapse:collapse}
-#log-list thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
-#log-list tbody{display:table-row-group}
-#log-list th{text-align:left;font-size:13px;font-weight:700;color:#142c52;padding:6px 8px;white-space:nowrap;border-bottom:2px solid #9fb4dd}
-#log-list .listrow:not([hidden]){display:table-row;font-size:14px}
-#log-list .listrow>td{display:table-cell;height:44px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
-#log-list .listrow>.place{font-weight:400}
-#log-list :is(th,td).number{text-align:right}
-#log-list .listrow>td.number{font-size:14px;color:inherit;font-variant-numeric:tabular-nums}
-#log-list .pending{color:#536988;font-style:italic;font-weight:400}
-#log-list .del button{min-height:36px;margin:0;padding:4px 8px;border-radius:6px;background:transparent;color:#a52a2a}
-#log-list .del button:hover{background:#fdecec}
+#car,:is(#car-later-panel,#car-places-panel),:is(#log-list,#place-list){min-width:0;max-width:100%}
+:is(#log-list,#place-list){position:relative;margin-top:10px;overflow-x:auto}
+:is(#log-list,#place-list):focus-visible{outline:2px solid #285dc3}
+:is(#log-list,#place-list) table{display:table;border-collapse:collapse}
+:is(#log-list,#place-list) thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+:is(#log-list,#place-list) tbody{display:table-row-group}
+:is(#log-list,#place-list) th{text-align:left;font-size:13px;font-weight:700;color:#142c52;padding:8px;white-space:nowrap;background:#c5d6f4}
+:is(#log-list,#place-list) .listrow:not([hidden]){display:table-row;font-size:14px}
+:is(#log-list,#place-list) .listrow>td{display:table-cell;height:44px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
+:is(#log-list,#place-list) .listrow>.place{font-weight:400}
+:is(#log-list,#place-list) :is(th,td).number{text-align:right}
+:is(#log-list,#place-list) .listrow>td.number{font-size:14px;color:inherit;font-variant-numeric:tabular-nums}
+:is(#log-list,#place-list) .pending{color:#536988;font-style:italic;font-weight:400}
+:is(#log-list,#place-list) .del button{min-height:36px;margin:0;padding:4px 8px;border-radius:6px;background:transparent;color:#a52a2a}
+:is(#log-list,#place-list) .del button:hover{background:#fdecec}
 @media(max-width:600px){#log-filter .ranges{grid-template-columns:1fr}}
-#car-later-panel dialog{width:min(440px,calc(100% - 24px));border:0;border-radius:10px;padding:18px;box-shadow:0 8px 40px #0006;color:#142c52}
-#car-later-panel dialog::backdrop{background:#0b1a3380}
-#car-later-panel dialog h2{margin:0 0 10px;font-size:19px}
-#trip-form{display:grid;gap:10px}
-#trip-form input{width:100%}
-#trip-form p{margin:0;font-size:13px}
-#trip-error{color:#a52a2a}
-#car-later-panel .dialog-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-#car-later-panel .dialog-buttons button{min-height:44px;border-radius:6px;background:#e4eeff;color:#174eae;justify-content:center;min-width:96px}
-#car-later-panel .dialog-buttons .primary{background:#285dc3;color:white}
-#car-later-panel .dialog-buttons .danger{background:#a52a2a;color:white}
+:is(#car-later-panel,#car-places-panel) dialog{width:min(440px,calc(100% - 24px));border:0;border-radius:10px;padding:18px;box-shadow:0 8px 40px #0006;color:#142c52}
+:is(#car-later-panel,#car-places-panel) dialog::backdrop{background:#0b1a3380}
+:is(#car-later-panel,#car-places-panel) dialog h2{margin:0 0 10px;font-size:19px}
+:is(#trip-form,#place-form){display:grid;gap:10px}
+:is(#trip-form,#place-form) input{width:100%}
+:is(#trip-form,#place-form) p{margin:0;font-size:13px}
+:is(#trip-error,#place-error){color:#a52a2a}
+:is(#car-later-panel,#car-places-panel) .dialog-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+:is(#car-later-panel,#car-places-panel) .dialog-buttons button{min-height:44px;border-radius:6px;background:#e4eeff;color:#174eae;justify-content:center;min-width:96px}
+:is(#car-later-panel,#car-places-panel) .dialog-buttons .primary{background:#285dc3;color:white}
+:is(#car-later-panel,#car-places-panel) .dialog-buttons .danger{background:#a52a2a;color:white}
 .log-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Two short columns: the text wraps, so the actions stay in view. */
+#place-list table{width:100%}
+#place-list .listrow>td{white-space:normal;overflow-wrap:break-word}
+#place-list .listrow>td+td{overflow-wrap:anywhere}
+#place-list .listrow>td.actions{text-align:right;width:1%;white-space:nowrap}
+@media(max-width:600px){#place-list .actions button{display:flex;margin-left:auto}}
+#place-list .actions button{min-height:36px;margin:0;padding:4px 8px;border-radius:6px;background:transparent;color:#174eae;display:inline-flex}
+#place-list .actions button:hover{background:#e1eaff}
+#place-list .actions button.remove{color:#a52a2a}
+#place-list .actions button.remove:hover{background:#fdecec}
+#place-empty{margin:12px 8px;color:#536988}
 </style>
 <template id="car-template">
 <div id="car" hidden>
  <div id="car-tabs" role="tablist" aria-label="Bil">
-  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Lokationer</button>
+  <button id="car-map-tab" type="button" role="tab" aria-controls="car-map-panel" aria-selected="true">Kort</button>
   <button id="car-later-tab" type="button" role="tab" aria-controls="car-later-panel" aria-selected="false" tabindex="-1">Kørebog</button>
+  <button id="car-places-tab" type="button" role="tab" aria-controls="car-places-panel" aria-selected="false" tabindex="-1">Kendte steder</button>
  </div>
  <div id="car-map-panel" role="tabpanel" aria-labelledby="car-map-tab">
   <div id="car-map-box">
@@ -2449,6 +2461,29 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
    <div class="dialog-buttons"><button type="button" id="trip-keep">Annuller</button><button type="button" class="danger" id="trip-remove">Slet</button></div>
   </dialog>
  </div>
+ <div id="car-places-panel" role="tabpanel" aria-labelledby="car-places-tab" hidden>
+  <div id="place-actions"><button type="button" id="place-new">Nyt sted</button></div>
+  <div class="ledger listbox" id="place-list">
+   <table aria-label="Kendte steder">
+    <thead><tr><th scope="col">Navn</th><th scope="col">Adresse</th><th scope="col"><span class="log-hidden">Handlinger</span></th></tr></thead>
+    <tbody></tbody>
+   </table>
+   <p id="place-empty" hidden>Ingen kendte steder endnu.</p>
+  </div>
+  <dialog id="place-dialog" aria-labelledby="place-title">
+   <h2 id="place-title">Nyt sted</h2>
+   <form id="place-form" novalidate>
+    <label>Navn<input name="label" required maxlength="60" placeholder="Hjem"></label>
+    <label>Adresse<input name="address" required maxlength="200" placeholder="Vejnavn 1, 0000 By"></label>
+    <p id="place-error" role="alert"></p>
+    <div class="dialog-buttons"><button type="button" id="place-cancel">Annuller</button><button type="submit" class="primary">Gem</button></div>
+   </form>
+  </dialog>
+  <dialog id="place-delete" aria-labelledby="place-delete-title">
+   <h2 id="place-delete-title">Er du sikker på du vil slette stedet?</h2>
+   <div class="dialog-buttons"><button type="button" id="place-keep">Annuller</button><button type="button" class="danger" id="place-remove">Slet</button></div>
+  </dialog>
+ </div>
 </div>
 </template>
 <script>
@@ -2458,7 +2493,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 5 · Fiktive ture, gemmes kun i denne browser'];
+const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 6 · Fiktive ture, gemmes kun i denne browser','Kørebog-udkast 6 · Fiktive steder, gemmes kun i denne browser'];
 const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:drafts[0],hidden:true});
 heading.append(draftMark);
 
@@ -2843,7 +2878,7 @@ function choose(index){
 tabs.forEach((tab,i)=>{
  tab.onclick=()=>choose(i);
  tab.onkeydown=e=>{
-  const to={ArrowRight:(i+1)%2,ArrowLeft:(i+1)%2,Home:0,End:1}[e.key];
+  const to={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
   if(to===undefined)return;
   e.preventDefault();choose(to);tabs[to].focus();
  };
@@ -2873,7 +2908,7 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 </script>
 <script>
 // The car's log, typed by hand until the GPS unit is connected. All trips here are made up and nothing is sent anywhere.
-// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-5.md.
+// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-6.md.
 (()=>{
 const find=id=>document.getElementById(id);
 const form=find('trip-form'), dialog=find('trip-dialog'), sure=find('trip-delete'), body=document.querySelector('#log-trips tbody');
@@ -3006,6 +3041,65 @@ form.onsubmit=e=>{
  list();summarise();
 };
 list();summarise();
+})();
+</script>
+<script>
+// Known places, kept in this browser. Nothing else reads them yet.
+(()=>{
+const find=id=>document.getElementById(id), KEY='alfred.car.known';
+const form=find('place-form'), dialog=find('place-dialog'), sure=find('place-delete'), add=find('place-new');
+const body=document.querySelector('#place-list tbody');
+const read=()=>{
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY));
+  if(Array.isArray(saved)&&saved.every(p=>typeof p.name==='string'&&typeof p.address==='string'))return saved;
+ }catch{}
+ return [{name:'Hjem',address:'Eksempelvej 12, 4270 Eksempelby'},{name:'Arbejde',address:'Prøvegade 4, 4200 Eksempelstad'}];
+};
+let places=read(), chosen;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(places))}catch{}};
+function button(text,place,act){
+ const made=Object.assign(document.createElement('button'),{type:'button',textContent:text,onclick:()=>act(place)});
+ made.setAttribute('aria-label',text+' '+place.name);
+ return made;
+}
+function list(){
+ body.replaceChildren();
+ [...places].sort((a,b)=>a.name.localeCompare(b.name,'da')).forEach((place,i)=>{
+  const row=body.insertRow();
+  row.className=i%2?'listrow band':'listrow';
+  row.insertCell().textContent=place.name;
+  row.insertCell().textContent=place.address;
+  const actions=row.insertCell(), remove=button('Slet',place,ask);
+  actions.className='actions';remove.className='remove';
+  actions.append(button('Ret',place,open),remove);
+ });
+ find('place-empty').hidden=places.length>0;
+}
+function open(place){
+ chosen=place;
+ form.reset();find('place-error').textContent='';
+ find('place-title').textContent=place?'Ret sted':'Nyt sted';
+ if(place){form.elements.label.value=place.name;form.elements.address.value=place.address}
+ dialog.showModal();form.elements.label.focus();
+}
+function ask(place){chosen=place;sure.showModal();find('place-keep').focus()}
+add.onclick=()=>open();
+find('place-cancel').onclick=()=>dialog.close();
+find('place-keep').onclick=()=>sure.close();
+find('place-remove').onclick=()=>{places=places.filter(p=>p!==chosen);save();sure.close();list();add.focus()};
+form.oninput=()=>{find('place-error').textContent=''};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const name=form.elements.label.value.trim(), address=form.elements.address.value.trim();
+ const fail=(text,field)=>{find('place-error').textContent=text;field.focus()};
+ if(!name)return fail('Skriv et navn.',form.elements.label);
+ if(!address)return fail('Skriv en adresse.',form.elements.address);
+ places=chosen?places.map(p=>p===chosen?{name,address}:p):[...places,{name,address}];
+ save();dialog.close();list();add.focus();
+};
+addEventListener('storage',e=>{if(e.key===KEY){places=read();list()}});
+list();
 })();
 </script>
 <!-- Bil: end -->

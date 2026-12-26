@@ -104,9 +104,9 @@ test('a pin opens from the keyboard',async({page})=>{
 })
 
 test('the second tab holds the log and the other pages are unchanged',async({page})=>{
- await expect(page.getByRole('tab').first()).toHaveText('Lokationer')
- await expect(page.getByRole('tab',{name:'Lokationer'})).toHaveAttribute('aria-selected','true')
- await page.getByRole('tab',{name:'Lokationer'}).press('ArrowRight')
+ await expect(page.getByRole('tab').first()).toHaveText('Kort')
+ await expect(page.getByRole('tab',{name:'Kort'})).toHaveAttribute('aria-selected','true')
+ await page.getByRole('tab',{name:'Kort'}).press('ArrowRight')
  await expect(page.getByRole('tab',{name:'Kørebog'})).toBeFocused()
  await expect(page.getByRole('tabpanel').getByRole('table',{name:'Ture'})).toBeVisible()
  await page.getByRole('button',{name:'I dag'}).click()
@@ -321,7 +321,7 @@ test('my car moves when trips are added and deleted, and an address is looked up
  await form.getByLabel('Til tidspunkt').fill('2026-12-19T10:30')
  await form.getByLabel('Afstand (km)').fill('3')
  await form.getByRole('button',{name:'Gem'}).click()
- await page.getByRole('tab',{name:'Lokationer'}).click()
+ await page.getByRole('tab',{name:'Kort'}).click()
  await expect.poll(()=>at(page)).toEqual([55.507,11.296])
  expect(asked.length).toBe(1)
  expect(asked[0].q).toBe('Eksempelvej 5, 4270 Eksempelby')
@@ -331,7 +331,7 @@ test('my car moves when trips are added and deleted, and an address is looked up
  await page.getByRole('tab',{name:'Kørebog'}).click()
  await page.getByRole('button',{name:/Slet turen 19\. dec\. 10:00/}).click()
  await page.getByRole('button',{name:'Slet',exact:true}).click()
- await page.getByRole('tab',{name:'Lokationer'}).click()
+ await page.getByRole('tab',{name:'Kort'}).click()
  await expect.poll(()=>at(page)).toEqual([55.52,11.3])
 })
 

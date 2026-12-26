@@ -1,4 +1,4 @@
-# Kørebog-udkast 5
+# Kørebog-udkast 6
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -20,7 +20,7 @@ Tallene er tredjepartstal og ikke bekræftet hos Volvo.
   startdag, begge dage medregnet. Standard er den seneste måned.
 - Turene vises i samme boks og udseende som kvitteringerne, men som en tabel med overskrifter og en kolonne til hver
   værdi: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed (hh:mm), Afstand (km) og Slet. Én linje pr. tur.
-  Overskrifterne er fede og mørke med en tydeligere streg under; alle værdier, også stederne, står i normal skrift.
+  Overskrifterne er fede og mørke på en blå baggrund uden streg under; alle værdier, også stederne, står i normal skrift.
   Tidspunkter har dato og klokkeslæt. Hver anden række er farvet. Nyeste tur øverst.
 - På smalle skærme ruller tabellen vandret. Siden gør ikke.
 - En tur uden adresser står i listen med "Afventer adresse".
@@ -30,7 +30,7 @@ Tallene er tredjepartstal og ikke bekræftet hos Volvo.
 Ladestanden tastes ikke på turen. Uden GPS-enhed eller Volvos API er der ingen kilde, så mockuppen viser et fast,
 opdigtet tal (64 %) og siger det. Besluttet af ejeren: tallet bliver stående.
 
-## Min bil på kortet (fanen Lokationer)
+## Min bil på kortet (fanen Kort)
 
 "Min bil" i ☰-menuen er et datasæt med ét punkt: ankomststedet for den seneste tur, vist med et lille billede af
 bilen. Et klik (eller Enter) på bilen centrerer den og zoomer ind på kvarteret omkring den (zoom 15), uden at zoome
@@ -48,6 +48,17 @@ Varigheden beregnes, også over midnat. Afstanden taster man selv: uden GPS-spor
 Sletning spørger "Er du sikker på du vil slette turen?". En ny tur uden for perioden udvider perioden.
 
 Mockuppen regner i lokal tid uden hensyn til sommertid. I appen skal tidspunkter gemmes i UTC.
+
+## Faner
+
+Kort (før "Lokationer"), Kørebog og Kendte steder. `#bil` og `#korebog` virker som før.
+
+## Kendte steder
+
+En liste med navn og adresse (fritekst), fx Hjem og Arbejde. Samme udseende som turlisten. "Nyt sted" og "Ret" bruger
+samme slags formular som en tur og kræver begge felter. "Slet" spørger "Er du sikker på du vil slette stedet?".
+Listen gemmes kun i browseren og har opdigtede eksempler. Den er ikke koblet til ture, turformularen eller kortet;
+det er der ikke bedt om.
 
 ## Omvendt geokodning (koordinat til adresse)
 

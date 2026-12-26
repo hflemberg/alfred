@@ -303,14 +303,16 @@ Plan written before implementation. Baseline 80dbb67 (the merged mockup, Analyse
 
 `npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser`. New screenshot: `analyse`. The screenshots of `/konti` change on purpose because of the tabs; the earlier images are in revision 80dbb67. None is accepted by the owner.
 
-## Mockup of the Kørebog tab (Kørebog-udkast 5)
+## Mockup of the Kørebog tab (Kørebog-udkast 6)
 
 Plan written before implementation. Baseline d685e68 (Kørebog-udkast 3). Mockup only, no app code exists. All trips are synthetic, and tests stand in a made-up picture for the car image, which is not in the repository.
 
 | Component or state | Observable outcome |
 | --- | --- |
-| Trip list | A visible header row: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed, Afstand (km). One line per trip with each value under its header, without repeating the header in the value. The headers are bold, dark and underlined by a firmer line, and all values, the places too, are in normal weight. Times show date and clock. Every other row is shaded. Slet asks before deleting. |
+| Trip list | A visible header row: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed, Afstand (km). One line per trip with each value under its header, without repeating the header in the value. The headers are bold and dark on a background of their own, without a line below, and all values, the places too, are in normal weight. Times show date and clock. Every other row is shaded. Slet asks before deleting. |
+| Tabs | Kort, Kørebog and Kendte steder. Arrow, Home and End keys move between all three. `#bil` and `#korebog` work as before. |
+| Known places | A list with Navn and Adresse in columns, looking like the trip list. Nyt sted and Ret use a form that requires both. Slet asks only "Er du sikker på du vil slette stedet?". Changes are kept in the browser. Nothing else reads the list. |
 | Narrow screens | The columns stay apart. The list scrolls sideways, by touch and keyboard, and the page does not. |
 | Car on the map | Click or Enter on the car centres it at street level around it (zoom 15) and opens its details. A closer view is never zoomed out. |
 
-`korebog.spec.js` and `car.spec.js` cover this, at 360 and 1024 pixels. There are no image comparisons.
+`korebog.spec.js`, `steder.spec.js` and `car.spec.js` cover this, at 360 and 1024 pixels. There are no image comparisons.
