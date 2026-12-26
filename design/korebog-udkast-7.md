@@ -36,10 +36,10 @@ opdigtet tal (64 %) og siger det. Besluttet af ejeren: tallet bliver stående.
 bilen. Et klik (eller Enter) på bilen centrerer den og zoomer ind på kvarteret omkring den (zoom 15), uden at zoome
 ud fra et tættere udsnit, og viser adresse og ankomsttid. Valget huskes i browseren. Markøren flytter sig, når ture oprettes eller slettes (også i en anden fane).
 
-En indtastet tur har kun en adresse. Den slås op hos Photon (samme tjeneste som søgningen), første gang den skal
-vises, og svaret gemmes i browseren. Kun adressen sendes. Photon gætter: en forkert stavet adresse kan give et forkert
-sted, og findes adressen ikke, vises ingen bil, og kortet siger det. De opdigtede ture har faste, opdigtede positioner.
-I appen går opslaget gennem Alfreds server med cache.
+En indtastet tur har kun adresser. De slås op hos Photon (samme tjeneste som søgningen), når turen oprettes, og
+svaret gemmes i browseren. Kun adressen sendes. Photon gætter: en forkert stavet adresse kan give et forkert sted, og
+findes adressen ikke, vises ingen bil, og kortet siger det. De opdigtede ture har faste, opdigtede positioner. I appen
+går opslaget gennem Alfreds server med cache.
 
 ## Manuel indtastning (midlertidig, fjernes når GPS'en kobles på)
 
@@ -109,7 +109,8 @@ Mockuppen har skiftet lagernøgler; ture, man har tastet i tidligere udkast, vis
 
 ## Omvendt geokodning (koordinat til adresse)
 
-Til adresser på ture kalder mockuppen ingen tjeneste (det modsatte opslag til "Min bil" er beskrevet ovenfor).
+Mockuppen kalder Photon direkte fra browseren for at finde en indtastet adresses position og for at foreslå en adresse til
+et punkt på kortet.
 
 Besluttet af ejeren ("If it works and is free, then yes"): Photon, kaldt fra Alfreds server, med cache og en kø for
 punkter der venter. Byggeriet af siden er ikke godkendt endnu.
