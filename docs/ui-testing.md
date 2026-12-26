@@ -1,5 +1,17 @@
 # UI testing requirements
 
+## Kommentarer på posteringer (mockup)
+
+Plan written before the mockup change. `design/tests/comments.spec.js` runs at 360 and 1024 pixels on the mockup's own data.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Icon | Only transactions without a receipt have it. It is filled when a comment exists. No horizontal scrolling. |
+| Popup | Opens to the right of the icon and points at it; where there is no room it opens below or above, on screen and still pointing. Opens prefilled. |
+| Saving | Gem shows the spinner, nothing closes the popup meanwhile, and an empty field removes the comment. |
+| Closing | Escape, a click outside, the icon again and leaving the page discard the text. One popup at a time. |
+| Receipts | Matching from the transaction or the receipt page deletes the transaction's comment. Removing the match brings the icon back empty. |
+
 ## Google Kalender
 
 Plan written against the approved Kalender-udkast 2 at 2de70c6. Use a fixed Copenhagen clock, synthetic Google responses, and the locked Chromium at 360 and 1024 pixels. Capture the connected week and editor as new visual references for review.
