@@ -32,7 +32,7 @@ const create=async(page,{from='Prøvevej 1, 1000 Prøveby',start,to='Prøvevej 2
 
 test('the car, its charge and position stand above the trips',async({page})=>{
  await expect(page.getByRole('tab',{name:'Kørebog'})).toHaveAttribute('aria-selected','true')
- await expect(page.getByText('Kørebog-udkast 4')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 5')).toBeVisible()
  const car=page.getByRole('img',{name:'Volvo XC40 Recharge, hvid'})
  await expect(car).toHaveAttribute('src','local/xc40.png')
  expect(await car.evaluate(img=>img.complete&&img.naturalWidth)).toBeGreaterThan(300)
@@ -88,6 +88,14 @@ test('each trip is one line with every value under its own header',async({page})
  const edge=(set,side)=>set.evaluate((cell,side)=>{const range=document.createRange();range.selectNodeContents(cell);return range.getBoundingClientRect()[side]},side)
  for(const [i,side] of [[0,'left'],[1,'left'],[2,'left'],[3,'left'],[4,'left'],[5,'right']])
   expect(await edge(cells.nth(i),side)).toBeCloseTo(await edge(heads.nth(i),side),0)
+})
+
+test('the headers stand out and the places are in normal weight',async({page})=>{
+ const look=set=>set.evaluateAll(all=>all.map(cell=>{const c=getComputedStyle(cell);return [c.fontWeight,c.fontSize,c.color,c.borderBottomWidth].join(' ')}))
+ const table=page.getByRole('table',{name:'Ture'})
+ expect(new Set(await look(table.getByRole('columnheader').filter({hasNotText:'Slet'})))).toEqual(new Set(['700 13px rgb(20, 44, 82) 2px']))
+ const weights=await rows(page).first().getByRole('cell').evaluateAll(all=>all.slice(0,6).map(cell=>getComputedStyle(cell).fontWeight))
+ expect(weights).toEqual(Array(6).fill('400'))
 })
 
 test('a narrow screen scrolls the list, not the page',async({page})=>{
@@ -173,7 +181,7 @@ test('a trip is deleted only after confirmation, which asks just that',async({pa
 test('the map tab keeps its own mark',async({page})=>{
  await page.getByRole('tab',{name:'Lokationer'}).click()
  await expect(page.getByText('Bil-udkast 3')).toBeVisible()
- await expect(page.getByText('Kørebog-udkast 4')).toHaveCount(0)
+ await expect(page.getByText('Kørebog-udkast 5')).toHaveCount(0)
  await page.getByRole('tab',{name:'Kørebog'}).click()
- await expect(page.getByText('Kørebog-udkast 4')).toBeVisible()
+ await expect(page.getByText('Kørebog-udkast 5')).toBeVisible()
 })

@@ -2347,10 +2347,10 @@ body.car-page main>.title>.car-draft{display:block;text-align:right}
 #log-list table{display:table;border-collapse:collapse}
 #log-list thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 #log-list tbody{display:table-row-group}
-#log-list th{text-align:left;font-size:12px;font-weight:600;color:#536988;padding:6px 8px;white-space:nowrap;border-bottom:1px solid #c8d6ea}
+#log-list th{text-align:left;font-size:13px;font-weight:700;color:#142c52;padding:6px 8px;white-space:nowrap;border-bottom:2px solid #9fb4dd}
 #log-list .listrow:not([hidden]){display:table-row;font-size:14px}
 #log-list .listrow>td{display:table-cell;height:44px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
-#log-list .listrow>.place{font-weight:550}
+#log-list .listrow>.place{font-weight:400}
 #log-list :is(th,td).number{text-align:right}
 #log-list .listrow>td.number{font-size:14px;color:inherit;font-variant-numeric:tabular-nums}
 #log-list .pending{color:#536988;font-style:italic;font-weight:400}
@@ -2458,7 +2458,7 @@ main.insertBefore(document.querySelector('#car-template').content.cloneNode(true
 const car=document.querySelector('#car'), box=document.querySelector('#car-map'), status=document.querySelector('#car-status');
 const burger=document.querySelector('#car-burger'), sets=document.querySelector('#car-sets'), clever=document.querySelector('#car-clever');
 const heading=document.querySelector('main>.title');
-const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 4 · Fiktive ture, gemmes kun i denne browser'];
+const drafts=['Bil-udkast 3 · Fiktive ladepunkter og restauranter · søgningen er rigtig','Kørebog-udkast 5 · Fiktive ture, gemmes kun i denne browser'];
 const draftMark=Object.assign(document.createElement('small'),{className:'car-draft',textContent:drafts[0],hidden:true});
 heading.append(draftMark);
 
@@ -2873,7 +2873,7 @@ new ResizeObserver(()=>map?.invalidateSize()).observe(box);
 </script>
 <script>
 // The car's log, typed by hand until the GPS unit is connected. All trips here are made up and nothing is sent anywhere.
-// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-4.md.
+// An address that is empty stands for a position that still waits to be looked up. See design/korebog-udkast-5.md.
 (()=>{
 const find=id=>document.getElementById(id);
 const form=find('trip-form'), dialog=find('trip-dialog'), sure=find('trip-delete'), body=document.querySelector('#log-trips tbody');

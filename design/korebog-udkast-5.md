@@ -1,4 +1,4 @@
-# Kørebog-udkast 4
+# Kørebog-udkast 5
 
 Kun mockup. Intet er bygget i appen. Alle ture, adresser og ladetal er opdigtede, og ture du selv taster gemmes kun i din browser.
 Mockuppens dag er 19. december 2026.
@@ -20,6 +20,7 @@ Tallene er tredjepartstal og ikke bekræftet hos Volvo.
   startdag, begge dage medregnet. Standard er den seneste måned.
 - Turene vises i samme boks og udseende som kvitteringerne, men som en tabel med overskrifter og en kolonne til hver
   værdi: Fra sted, Fra tidspunkt, Til sted, Til tidspunkt, Varighed (hh:mm), Afstand (km) og Slet. Én linje pr. tur.
+  Overskrifterne er fede og mørke med en tydeligere streg under; alle værdier, også stederne, står i normal skrift.
   Tidspunkter har dato og klokkeslæt. Hver anden række er farvet. Nyeste tur øverst.
 - På smalle skærme ruller tabellen vandret. Siden gør ikke.
 - En tur uden adresser står i listen med "Afventer adresse".
