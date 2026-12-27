@@ -4,9 +4,10 @@ param(
     [switch]$Apply,
     [switch]$DeployModel,
     [switch]$ConfigureApp,
-    [string]$ModelName = 'gpt-6-luna',
-    [string]$ModelVersion = '2026-09-22',
-    [ValidateSet('DataZoneStandard','Standard','GlobalStandard')][string]$DeploymentType = 'DataZoneStandard'
+    [string]$ModelName = 'gpt-oss-120b',
+    [string]$ModelVersion = '4',
+    [ValidateSet('OpenAI','OpenAI-OSS')][string]$ModelFormat = 'OpenAI-OSS',
+    [ValidateSet('GlobalStandard','DataZoneStandard','Standard')][string]$DeploymentType = 'GlobalStandard'
 )
 $ErrorActionPreference = 'Stop'
 if (!$env:AZURE_CONFIG_DIR) { $env:AZURE_CONFIG_DIR = "$env:LOCALAPPDATA\Alfred\AzureCLI" }
@@ -27,7 +28,7 @@ $name = 'alfred-test-' + $SubscriptionId.ToString('N').Substring(0,12)
 $site = Invoke-AzureCli webapp list -g $group --query "[?name=='$name'].name" -o tsv
 $parameters = @('--resource-group',$group,'--name','alfred-assistant','--template-file',(Join-Path $PSScriptRoot 'assistant.bicep'),
     '--parameters',"ownerPrincipalId=$owner","siteName=$site","deployModel=$("$DeployModel".ToLower())",
-    "configureApp=$("$ConfigureApp".ToLower())","modelName=$ModelName","modelVersion=$ModelVersion","deploymentType=$DeploymentType")
+    "configureApp=$("$ConfigureApp".ToLower())","modelName=$ModelName","modelVersion=$ModelVersion","modelFormat=$ModelFormat","deploymentType=$DeploymentType")
 if (!$Apply) {
     Invoke-AzureCli deployment group what-if @parameters --result-format ResourceIdOnly
     return

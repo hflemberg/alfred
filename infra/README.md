@@ -13,7 +13,7 @@ The app does not start without the database setting this adds, so a new site nee
 
 `receipt-intelligence.bicep` adds the F0 Document Intelligence account, the app identity's role and the settings `ALFRED_DOCUMENT_ENDPOINT` and `ALFRED_RECEIPT_ANALYSIS`. Reading stays `disabled` unless the owner turns it on and deploys with `analysisEnabled=true`. Enabled, the app imports and sends every receipt photo and PDF in the folder in the background, existing and new, up to the monthly page limit. Deploying it restarts the app, so avoid doing so during a bank consent.
 
-`assistant.bicep` adds the Azure AI Foundry account for Alfred's chat (Sweden Central, Entra ID only, no keys), the role that lets the owner and the app call it, a monthly budget warning on the account and, on request, the model deployment and the app settings `ALFRED_FOUNDRY_ENDPOINT` and `ALFRED_FOUNDRY_DEPLOYMENT`. The model is paid per use. The default deployment type is Data Zone Standard, which processes in the EU; the subscription needs quota for it (request at https://aka.ms/oai/stuquotarequest). Do not deploy a Global type without the owner's decision.
+`assistant.bicep` adds the Azure AI Foundry account for Alfred's chat (Sweden Central, Entra ID only, no keys), the role that lets the owner and the app call it, a monthly budget warning on the account and, on request, the model deployment and the app settings `ALFRED_FOUNDRY_ENDPOINT` and `ALFRED_FOUNDRY_DEPLOYMENT`. The model is paid per use. On 27 December 2026 the owner chose the cheapest capable option without a requirement on where it processes, so the default is `gpt-oss-120b`, version 4, as Global Standard: questions and tool results may be processed outside the EU. It costs $0.15 per million input tokens and $0.60 per million output tokens (Sweden Central retail), takes text only and retires on 15 September 2027. `gpt-6-luna` is cheaper ($0.10 and $0.50), reads images and files and retires in March 2028, but the subscription has no quota for it in any deployment type; request it at https://aka.ms/oai/stuquotarequest and then deploy with `-ModelName gpt-6-luna -ModelVersion 2026-09-22 -ModelFormat OpenAI`, and remove the old deployment.
 
 ```powershell
 ./infra/Deploy-Assistant.ps1 -SubscriptionId <id>                              # what-if
@@ -21,6 +21,8 @@ The app does not start without the database setting this adds, so a new site nee
 ./infra/Deploy-Assistant.ps1 -SubscriptionId <id> -Apply -DeployModel          # also the model; notes it for the local app
 ./infra/Deploy-Assistant.ps1 -SubscriptionId <id> -Apply -DeployModel -ConfigureApp   # also the app settings; restarts the app
 ```
+
+On Test the chat also needs the database migrations and the build that has the chat: run `Deploy-TestData.ps1 -Apply`, release the ZIP with `Deploy-Test.ps1`, then run the last command above.
 
 With `-DeployModel` the script writes `%LOCALAPPDATA%\Alfred\Local\foundry.json` (address and deployment name), which the local app reads. The local app calls the model with the Azure CLI sign-in in `%LOCALAPPDATA%\Alfred\AzureCLI`.
 

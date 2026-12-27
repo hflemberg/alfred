@@ -85,6 +85,10 @@ The current [free tier FAQ](https://learn.microsoft.com/en-us/azure/azure-sql/da
 
 The combined $41.13 already includes both paid SQL Basic databases. With the text classification example below and free receipt extraction, plan for **$41.38/month**, leaving about **$8.62** before the $50 target. Prices exclude tax and credits. No model deployment or paid usage is approved by this estimate.
 
+### Alfred chat
+
+The chat uses `gpt-oss-120b` as Global Standard at $0.15 per million input and $0.60 per million output tokens (Sweden Central retail, 27 December 2026). A question that reads the database takes two or more model calls, each carrying the instructions and tool descriptions, so assume about 10,000 input and 1,000 output tokens: about $0.002 a question, or $2 for 1,000 questions. A budget on the model account warns at 50 and 100 percent of 75 a month; it stops nothing.
+
 ### Text classification
 
 Use [West Europe Azure OpenAI retail meters](https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27westeurope%27%20and%20contains%28meterName%2C%20%275.4%20nano%27%29%20and%20contains%28meterName%2C%20%27Dz%27%29) for GPT-5.4 nano (2026-03-17), EU Data Zone Standard, as a pricing benchmark checked 21 December 2026. Data Zone processing can occur elsewhere in the EU. [Microsoft lists this model as generally available](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule). Verify deployment availability, quota and current pricing before implementation.

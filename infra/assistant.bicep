@@ -8,11 +8,14 @@ param ownerPrincipalId string
 param location string = 'swedencentral'
 @description('Adds the model deployment. It needs quota for the deployment type in the region.')
 param deployModel bool = false
-param modelName string = 'gpt-6-luna'
-param modelVersion string = '2026-09-22'
-@description('Data Zone Standard processes the questions in the EU and is paid per use. Never change to a Global type without the owner knowing.')
-@allowed(['DataZoneStandard', 'Standard', 'GlobalStandard'])
-param deploymentType string = 'DataZoneStandard'
+param modelName string = 'gpt-oss-120b'
+param modelVersion string = '4'
+@description('The publisher group of the model: OpenAI-OSS for gpt-oss, OpenAI for GPT models.')
+@allowed(['OpenAI', 'OpenAI-OSS'])
+param modelFormat string = 'OpenAI-OSS'
+@description('Paid per use. The owner allows Global types, which may process the questions anywhere.')
+@allowed(['GlobalStandard', 'DataZoneStandard', 'Standard'])
+param deploymentType string = 'GlobalStandard'
 @description('Thousands of tokens per minute.')
 param capacity int = 50
 @description('Monthly budget for the account, in the billing currency. The subscription owners get a mail at 50 and 100 percent.')
@@ -52,7 +55,7 @@ resource model 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = i
   }
   properties: {
     model: {
-      format: 'OpenAI'
+      format: modelFormat
       name: modelName
       version: modelVersion
     }
