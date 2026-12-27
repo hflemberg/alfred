@@ -342,3 +342,20 @@ Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approv
 | Widths | No sideways scroll of the page at 360 and 1024 pixels. | `car.live.js` |
 
 Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.
+
+## Mockup of the Alfred chat (Alfred-udkast 1)
+
+Plan written before implementation. Baseline 4e63c73 passed `npm test` in `design/tests`. Mockup only, no app code and no AI calls. Answers are fixed and made up. Alfred only answers; it does not act, and it does not search the web.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu and page | Alfred is the second entry. The page holds the chat and nothing else, also when opened as `#alfred`. Other sections are restored on leaving. |
+| Layout | The input stays at the bottom, the messages scroll above it and follow new text. No sideways scroll at 360 and 1024 pixels. |
+| Writing | Enter and the send button send, Shift+Enter makes a new line, empty text is not sent. Typed markup shows as text. |
+| Answering | A thinking indicator, then the answer word by word. Nothing else can be sent in that chat meanwhile. An answer finishes in its own chat. |
+| Scripted answers | Supermarket spending (summed from the mockup's postings), 2+2, Arnold Schwarzenegger, and a fallback saying this is a mockup. There is no weather feature. |
+| Overview | Earlier chats are titled by their first message, last used first, under I dag, I går, Seneste 7 dage, Seneste 30 dage and then the month. The open one is marked. |
+| Chats | Ny chat starts over. Earlier chats can be reopened and are kept in the browser. Deleting asks first, with a spinner on Slet. |
+| List of chats | Can be closed. Starts closed on a narrow screen, where Escape or choosing a chat closes it. |
+
+`alfred.spec.js` covers this. There are no new image comparisons. The new menu entry changes every mockup reference image that shows the menu.

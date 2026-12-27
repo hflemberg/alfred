@@ -494,6 +494,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <button id="menu" aria-label="Vis eller skjul menu" aria-expanded="false">☰ <span>Alfred</span></button>
 <nav aria-label="Hovedmenu">
 <button aria-label="I dag" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg><span>I dag</span></button>
+<button id="nav-alfred" aria-label="Alfred" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H10L5 21V17H3ZM8 10.5H8.1M12 10.5H12.1M16 10.5H16.1"/></svg><span>Alfred</span></button>
 <button aria-label="Kalender" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM3 11H21M8 3V8M16 3V8"/></svg><span>Kalender</span></button>
 <button aria-label="Økonomi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21"/></svg><span>Økonomi</span></button>
 <button aria-label="Træning" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16"/></svg><span>Træning</span></button>
@@ -734,7 +735,7 @@ document.addEventListener('click',e=>{
  },delay);
 },true);
 document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
-const tabs=[...document.querySelectorAll('aside nav button')], cards=[...document.querySelectorAll('article')];
+const tabs=[...document.querySelectorAll('aside nav button:not(#nav-alfred)')], cards=[...document.querySelectorAll('article')];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;
 try{pinned=localStorage.getItem('alfred.pin')==='yes'}catch{}
@@ -4439,4 +4440,279 @@ if(location.hash==='#analyse'){show(2);choose(1)}
 })();
 </script>
 <!-- Analyse: end -->
+<!-- Alfred-chat: start. Kun mockup: svarene er faste og opdigtede, intet sendes nogen steder. -->
+<style>
+main.chatting{max-width:none;padding:0}
+main.chatting>:not(#alfred){display:none!important}
+#alfred{display:flex;position:relative;height:100vh;height:100dvh;background:white;overflow:hidden}
+#alfred[hidden],#alfred [hidden]{display:none}
+#alfred button{margin:0;justify-content:center}
+#alfred svg{width:20px;height:20px;margin:0;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#alfred :focus-visible{outline:2px solid #285dc3;outline-offset:-2px}
+#alfred .hidden-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#chat-list{display:block;order:0;margin:0;width:250px;flex:none;overflow:auto;background:#f1f5fc;border-right:1px solid #dce5f2;padding:10px 8px}
+#chat-list h2{font-size:14px;letter-spacing:0;padding:4px 8px}
+#chat-list h3{font-size:12px;font-weight:600;color:#536988;margin:14px 0 4px;padding:0 8px}
+#chat-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+#chat-list li{display:flex;gap:2px;border-radius:8px}
+#chat-list li.current,#chat-list li:hover{background:#dfeafa}
+#alfred #chat-list .open-chat{display:block;flex:1;min-width:0;min-height:44px;text-align:left;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:8px}
+#alfred #chat-list .open-chat:hover{background:none;color:#154cb4}
+#alfred #chat-list .remove-chat{width:44px;flex:none;border-radius:8px;color:#536988}
+#alfred #chat-list .remove-chat:hover{background:#a12722;color:white}
+#chat-main{flex:1;min-width:0;display:flex;flex-direction:column}
+#chat-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #e1e9fa}
+#chat-top h1{flex:1;min-width:0;font-size:17px;letter-spacing:-.4px;text-align:center}
+#alfred #chat-top button{min-height:44px;min-width:44px;border-radius:8px;gap:8px;background:#e1eaff;color:#164796}
+#alfred #chat-top button:hover{background:#285dc3;color:white}
+#chat-log{flex:1;min-height:0;overflow-y:auto;padding:16px}
+#chat-log>*{max-width:720px;margin:0 auto 20px}
+#chat-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(22px,3vw,30px);margin-block:0!important}
+#chat-log .message{display:flex;gap:12px;font-size:15px;line-height:1.6}
+#chat-log .text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#chat-log .from-user{justify-content:flex-end}
+#chat-log .from-user .text{background:#dfeafa;border-radius:18px;padding:9px 16px;max-width:85%}
+#chat-log .face{width:30px;height:30px;flex:none;border-radius:50%;background:#13346d;color:white;display:grid;place-items:center;font-weight:700;font-size:14px}
+#chat-log .who{display:block;font-weight:650;font-size:13px}
+#chat-log .dots{display:flex;gap:5px;height:24px;align-items:center}
+#chat-log .dots i{width:8px;height:8px;border-radius:50%;background:#5b7bb4;animation:chat-dot 1s infinite}
+#chat-log .dots i:nth-child(2){animation-delay:.15s}
+#chat-log .dots i:nth-child(3){animation-delay:.3s}
+@keyframes chat-dot{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#chat-log .dots i{animation:none}}
+#chat-form{width:100%;max-width:752px;margin:auto;padding:4px 16px 8px;text-align:center}
+#chat-form .composer{display:flex;align-items:flex-end;gap:8px;border:1px solid #c8d6ea;border-radius:26px;padding:6px 6px 6px 18px;box-shadow:0 2px 10px #1437721a}
+#chat-form .composer:focus-within{border-color:#285dc3}
+#chat-input{flex:1;min-width:0;border:0;resize:none;font:inherit;font-size:16px;line-height:24px;color:inherit;background:none;padding:8px 0;max-height:160px}
+#alfred #chat-input:focus-visible{outline:none}
+#alfred #chat-send{width:40px;height:40px;flex:none;padding:0;border-radius:50%;background:#285dc3;color:white}
+#alfred #chat-send:hover{background:#173978}
+#alfred #chat-send:disabled{background:#c8d6ea;cursor:default}
+#chat-delete{border:1px solid #c8d6ea;border-radius:11px;color:#142c52;max-width:min(420px,92vw)}
+#chat-delete .row{justify-content:flex-end;margin-top:16px}
+#alfred #chat-delete button{background:#e1eaff;color:#164796;min-height:44px}
+#alfred #chat-delete button:last-child{background:#a12722;color:white}
+@media(max-width:700px){
+ #chat-list{position:absolute;inset:61px auto 0 0;width:min(260px,100%);height:auto;z-index:1;box-shadow:4px 0 16px #1437722e}
+ #alfred #chat-new span{display:none}
+}
+</style>
+<script>
+(()=>{
+const main=document.querySelector('main');
+const nav=document.querySelector('#nav-alfred');
+const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+const root=make('div',{id:'alfred',hidden:true});
+root.innerHTML='<nav id="chat-list" aria-label="Tidligere chats"><h2>Tidligere chats</h2><div></div></nav>'+
+ '<div id="chat-main"><div id="chat-top">'+
+ '<button type="button" id="chat-toggle" aria-label="Tidligere chats" aria-controls="chat-list">'+icon('M4 5H20V19H4ZM10 5V19')+'</button>'+
+ '<h1>Alfred</h1>'+
+ '<button type="button" id="chat-new" aria-label="Ny chat">'+icon('M12 5V19M5 12H19')+'<span>Ny chat</span></button></div>'+
+ '<div id="chat-log" role="log" aria-label="Samtale" aria-live="off" data-busy="false" tabindex="0"></div>'+
+ '<form id="chat-form"><div class="composer">'+
+ '<textarea id="chat-input" rows="1" aria-label="Besked til Alfred" placeholder="Spørg Alfred"></textarea>'+
+ '<button type="submit" id="chat-send" aria-label="Send" disabled>'+icon('M12 19V5M6 11L12 5 18 11')+'</button></div>'+
+ '<small>Alfred-udkast 1 · Mockup med opdigtede svar</small></form>'+
+ '<p class="hidden-text" id="chat-said" role="status"></p></div>'+
+ '<dialog id="chat-delete" aria-labelledby="chat-delete-title"><h2 id="chat-delete-title">Vil du slette chatten?</h2><p></p>'+
+ '<div class="row"><button type="button" autofocus>Annuller</button><button type="button" data-op>Slet</button></div></dialog>';
+main.append(root);
+const $=selector=>root.querySelector(selector);
+const side=$('#chat-list'), overview=side.querySelector('div'), sideToggle=$('#chat-toggle'), log=$('#chat-log');
+const form=$('#chat-form'), input=$('#chat-input'), send=$('#chat-send'), said=$('#chat-said'), dialog=$('#chat-delete');
+
+// Faste svar. Forbruget regnes ud af de samme opdigtede posteringer, som kontiene viser.
+function supermarkets(){
+ const shops=['Netto','Føtex','REMA 1000','Kvickly'];
+ const bought=transactions.filter(t=>t.day>0&&shops.includes(t.name));
+ const total=list=>format(-list.reduce((sum,t)=>sum+t.value,0))+' kr.';
+ return 'I december har du brugt '+total(bought)+' i supermarkeder, fordelt på '+bought.length+' køb:\n'+
+  shops.map(shop=>[shop,bought.filter(t=>t.name===shop)]).filter(([,list])=>list.length)
+   .map(([shop,list])=>'• '+shop+': '+total(list)+' ('+list.length+' køb)').join('\n');
+}
+function answerTo(question){
+ const q=question.toLowerCase();
+ if(/supermarked|dagligvare|supermarket|grocer/.test(q))return supermarkets();
+ if(/(^|[^\d.,])2\s*(\+|plus)\s*2($|[^\d])/.test(q))return '2 + 2 = 4.';
+ if(/schwarzenegger/.test(q))return 'Arnold Schwarzeneggers seneste store hverv var som guvernør i Californien fra 2003 til 2011. Derefter vendte han tilbage til arbejdet som skuespiller. Jeg søger ikke på nettet, så der kan være sket noget nyere.';
+ return 'Det her er kun en mockup, så jeg kan endnu ikke svare på det. Prøv at spørge om dit forbrug i supermarkeder, 2+2 eller Arnold Schwarzenegger.';
+}
+
+// Chats gemmes kun i denne browser.
+const store='alfred.chats.v1';
+// Mockuppens dags dato. Titlen er den første besked.
+const today='2026-12-19';
+const titleOf=question=>question.replace(/\s+/g,' ').slice(0,60);
+const example=(id,day,question)=>({id,day,title:titleOf(question),messages:[{from:'user',text:question},{from:'alfred',text:answerTo(question)}]});
+let chats;
+try{
+ const saved=JSON.parse(localStorage.getItem(store));
+ if(Array.isArray(saved)&&saved.every(c=>typeof c?.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(c.day)&&Array.isArray(c.messages)))chats=saved;
+}catch{}
+chats??=[
+ example(4,today,'Hvor meget har jeg brugt i supermarkeder i december?'),
+ example(3,'2026-12-18','Hvad er 2+2?'),
+ example(2,'2026-12-15','Hvem er Arnold Schwarzenegger?'),
+ example(1,'2026-11-03','Hvad kan du hjælpe med?')
+];
+// Overskrifterne i oversigten, nyeste først.
+function groupOf(day){
+ const age=Math.round((Date.parse(today)-Date.parse(day))/86400000);
+ if(age<1)return 'I dag';
+ if(age===1)return 'I går';
+ if(age<=7)return 'Seneste 7 dage';
+ if(age<=30)return 'Seneste 30 dage';
+ const month=new Intl.DateTimeFormat('da-DK',{timeZone:'UTC',month:'long',...(day.slice(0,4)!==today.slice(0,4)&&{year:'numeric'})}).format(Date.parse(day));
+ return month[0].toUpperCase()+month.slice(1);
+}
+function save(){
+ const done=chats.map(c=>({...c,messages:c.messages.map(m=>({from:m.from,text:m.full??m.text}))}));
+ try{localStorage.setItem(store,JSON.stringify(done))}catch{}
+}
+let current=null;
+const timers=new Map();
+const narrow=matchMedia('(max-width:700px)');
+function showList(open){
+ side.hidden=!open;
+ sideToggle.setAttribute('aria-expanded',String(open));
+}
+showList(!narrow.matches);
+narrow.onchange=()=>showList(!narrow.matches);
+function ready(){send.disabled=!input.value.trim()||timers.has(current?.id)}
+function fit(){
+ input.style.height='auto';
+ input.style.height=input.scrollHeight+'px';
+}
+function bubble(message){
+ const user=message.from==='user';
+ const text=make('div',{className:'text',textContent:message.text});
+ if(user)return make('div',{className:'message from-user'},make('span',{className:'hidden-text',textContent:'Du: '}),text);
+ const face=make('span',{className:'face',textContent:'A'});
+ face.setAttribute('aria-hidden','true');
+ let body=text;
+ if(!message.text){
+  body=make('span',{className:'dots'},make('i'),make('i'),make('i'));
+  body.setAttribute('role','img');
+  body.setAttribute('aria-label','Alfred tænker');
+ }
+ return make('div',{className:'message from-alfred'},face,make('div',{},make('span',{className:'who',textContent:'Alfred'}),body));
+}
+function drawLog(){
+ log.replaceChildren(...(current?current.messages.map(bubble):[make('h2',{id:'chat-empty',textContent:'Hvad kan jeg hjælpe med?'})]));
+ log.setAttribute('data-busy',String(timers.has(current?.id)));
+ log.scrollTop=log.scrollHeight;
+ ready();
+}
+function drawList(){
+ const groups=new Map();
+ for(const chat of chats){
+  const label=groupOf(chat.day);
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push(chat);
+ }
+ overview.replaceChildren(...[...groups].flatMap(([label,members])=>{
+  const rows=make('ul',{},...members.map(row));
+  rows.setAttribute('aria-label',label);
+  return [make('h3',{textContent:label}),rows];
+ }));
+}
+function row(chat){
+  const open=make('button',{type:'button',className:'open-chat',textContent:chat.title,title:chat.title});
+  if(chat===current)open.setAttribute('aria-current','true');
+  open.onclick=()=>{
+   current=chat;said.textContent='';drawList();drawLog();
+   if(narrow.matches)showList(false);
+   input.focus();
+  };
+  const remove=make('button',{type:'button',className:'remove-chat',innerHTML:icon('M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17')});
+  remove.setAttribute('aria-label','Slet chatten '+chat.title);
+  remove.onclick=()=>{
+   dialog.querySelector('p').textContent=chat.title;
+   dialog.querySelector('[data-op]').onclick=()=>{
+    clearTimeout(timers.get(chat.id));timers.delete(chat.id);
+    chats=chats.filter(c=>c!==chat);
+    if(current===chat)current=null;
+    save();drawList();drawLog();dialog.close();input.focus();
+   };
+   dialog.showModal();
+  };
+  return make('li',{className:chat===current?'current':''},open,remove);
+}
+dialog.querySelector('button').onclick=()=>dialog.close();
+function reply(chat,question){
+ const message={from:'alfred',text:'',full:answerTo(question)};
+ chat.messages.push(message);
+ const words=message.full.match(/\S+\s*/g);
+ let shown=0;
+ const step=()=>{
+  message.text+=words[shown++];
+  const done=shown===words.length;
+  if(done){delete message.full;timers.delete(chat.id);save()}
+  else timers.set(chat.id,setTimeout(step,45));
+  if(chat!==current)return;
+  // Følg med nedad, medmindre der er rullet op for at læse.
+  const follow=log.scrollHeight-log.scrollTop-log.clientHeight<60, top=log.scrollTop;
+  drawLog();
+  if(!follow)log.scrollTop=top;
+  if(done)said.textContent='Alfred: '+message.text;
+ };
+ timers.set(chat.id,setTimeout(step,900));
+}
+form.onsubmit=e=>{
+ e.preventDefault();
+ const question=input.value.trim();
+ if(!question||timers.has(current?.id))return;
+ if(!current){
+  current={id:Date.now(),title:titleOf(question),messages:[]};
+  chats.unshift(current);
+ }
+ // Den sidst brugte chat står øverst.
+ current.day=today;
+ chats=[current,...chats.filter(c=>c!==current)];
+ current.messages.push({from:'user',text:question});
+ input.value='';fit();
+ said.textContent='Alfred tænker';
+ reply(current,question);
+ save();drawList();drawLog();
+ input.focus();
+};
+input.oninput=()=>{fit();ready()};
+input.onkeydown=e=>{
+ if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
+ e.preventDefault();
+ form.requestSubmit();
+};
+sideToggle.onclick=()=>showList(side.hidden);
+root.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&narrow.matches&&!side.hidden&&!dialog.open){showList(false);sideToggle.focus()}
+});
+$('#chat-new').onclick=()=>{
+ current=null;said.textContent='';drawList();drawLog();
+ if(narrow.matches)showList(false);
+ input.focus();
+};
+drawList();drawLog();
+
+function close(){
+ root.hidden=true;
+ main.classList.remove('chatting');
+ nav.setAttribute('aria-pressed','false');
+}
+const showBefore=show;
+show=n=>{close();showBefore(n)};
+function open(){
+ show(0);
+ tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));
+ nav.setAttribute('aria-pressed','true');
+ main.classList.add('chatting');
+ root.hidden=false;
+ document.title='Alfred · Alfred';
+ log.scrollTop=log.scrollHeight;
+ input.focus({preventScroll:true});
+}
+nav.onclick=()=>leave(open);
+if(location.hash==='#alfred')open();
+})();
+</script>
+<!-- Alfred-chat: end -->
 </html>
