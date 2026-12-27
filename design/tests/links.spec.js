@@ -97,7 +97,7 @@ test('the link popup looks as reviewed',async({page})=>{
 
 test('every popup that lists receipts or postings shades every second line, and hover and choice stay visible',async({page})=>{
  await open(page)
- const shade='rgb(237, 244, 255)', plain='rgba(0, 0, 0, 0)', hover='rgb(217, 230, 251)', chosen='rgb(223, 244, 239)'
+ const shade='rgb(220, 232, 252)', plain='rgba(0, 0, 0, 0)', hover='rgb(197, 216, 248)', chosen='rgb(223, 244, 239)'
  const lines=dialog(page).locator('tbody tr')
  const check=async()=>{
   await page.mouse.move(0,0)
@@ -124,15 +124,12 @@ test('every popup that lists receipts or postings shades every second line, and 
  await page.mouse.move(0,0)
  await expect(lines.first()).toHaveCSS('background-color',chosen)
  await close(page)
- // Two receipts to choose between, and then two postings for one receipt.
- await page.evaluate(()=>{
-  unlink(receipts.find(receipt=>receipt.file==='IMG_0401.jpg'))
-  transactions.push({id:transactions.length,day:14,name:'Bageren',category:'Dagligvarer',value:-61,account:2})
-  renderTransactions()
- })
- await row(page,'Bageren').first().getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await check()
- await close(page)
+ // The example data gives two receipts to choose between, and two postings for one receipt.
+ for(const name of ['Magasin','Bageren']){
+  await row(page,name).getByRole('button',{name:/^Tilknyt kvittering til/}).click()
+  await check()
+  await close(page)
+ }
  await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
  await page.locator('#receipt-list').getByRole('button',{name:/Bageren/}).last().click()
  await page.getByRole('button',{name:/Tilføj match|Skift eller fjern/}).click()

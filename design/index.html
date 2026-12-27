@@ -362,8 +362,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
 .choose tbody tr{cursor:pointer}
 /* Every second line is shaded as in the account list; one line alone is not. */
-.choose tbody tr:where(:nth-child(odd):not(:only-child)){background:#edf4ff}
-.choose tbody tr:hover{background:#d9e6fb}
+.choose tbody tr:where(:nth-child(odd):not(:only-child)){background:#dce8fc}
+.choose tbody tr:hover{background:#c5d8f8}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
 .choose td button,.choose td button:hover{min-height:36px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap}
@@ -1288,6 +1288,12 @@ const receipts=[
  ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]],
  ['IMG_0440.jpg',17,'Café Berlin','Aflæst',[['Kaffee',4.50],['Kuchen',6]],'#f4dcc7']
 ];
+// The account with the comments and links gets more than one candidate to choose between in its popups.
+if(location.hash==='#konto'){
+ receipts.push(['IMG_0406.jpg',16,'Magasin','Aflæst',[['Retur: bukser',-295]],'#cbdff6'],
+  ['IMG_0398.jpg',13,'Bageren','Aflæst',[['Rugbrød',40],['Boller',21]],'#e6d9f8']);
+ transactions.push({id:transactions.length,day:14,name:'Bageren',category:'Dagligvarer',value:-61,account:1});
+}
 const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
 const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
 const receiptFilters=document.querySelector('#receipt-filters');

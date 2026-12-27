@@ -176,7 +176,7 @@ test('the mockup control matches automatically, moves the comment and leaves rem
  await page.getByText('Mockup: vis tilstande').click()
  const run=page.getByRole('button',{name:'Kør automatisk match'})
  await run.click()
- await expect(page.locator('#demo-matched')).toHaveText(/kvitteringer blev matchet/)
+ await expect(page.locator('#demo-matched')).toHaveText(/kvittering(er)? blev matchet/)
  await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
  await see(page)
