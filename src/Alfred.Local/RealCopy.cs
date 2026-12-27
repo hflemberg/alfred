@@ -11,6 +11,7 @@ public static class RealCopy
     // Not needed to show the data: the keys that protect provider sessions, and the sign-in tables.
     static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant)];
     static readonly Type[] TripLogTables = [typeof(Trip), typeof(TripEnd), typeof(KnownPlace), typeof(GeocodeEntry)];
+    static readonly Type[] ChatTables = [typeof(ChatThread), typeof(ChatMessage)];
     // The bank session and the state of the synchronization are never read.
     static readonly string[] Withheld = ["ProtectedSession", "LeaseId", "LeaseUntilUtc", "NextDueUtc"];
 
@@ -130,7 +131,13 @@ public static class RealCopy
         await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM Trip) OR EXISTS (SELECT 1 FROM KnownPlace) THEN 1 ELSE 0 END", copy, write))
             logged = (int)(await command.ExecuteScalarAsync(ct))! > 0;
 
-        var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))).ToList();
+        // Likewise the chats held in this copy.
+        bool chatted;
+        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM ChatThread) THEN 1 ELSE 0 END", copy, write))
+            chatted = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+
+        var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))
+            && !(chatted && ChatTables.Contains(t.ClrType))).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] NOCHECK CONSTRAINT ALL");
         foreach (var type in tables) await Execute($"DELETE FROM [{type.GetTableName()}]");

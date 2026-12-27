@@ -32,6 +32,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<TripEnd> TripEnds => Set<TripEnd>();
     public DbSet<KnownPlace> KnownPlaces => Set<KnownPlace>();
     public DbSet<GeocodeEntry> GeocodeCache => Set<GeocodeEntry>();
+    public DbSet<ChatThread> ChatThreads => Set<ChatThread>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -197,6 +199,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         ChargePoint.Configure(model);
         Restaurant.Configure(model);
         TripLog.Configure(model);
+        ChatThread.Configure(model);
         model.Entity<DataProtectionKey>(e => { e.ToTable("DataProtectionKey"); e.Property(x => x.Xml).HasColumnType("nvarchar(max)"); });
         foreach (var key in model.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             key.DeleteBehavior = DeleteBehavior.Restrict;

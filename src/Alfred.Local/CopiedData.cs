@@ -16,7 +16,7 @@ public static class CopiedData
     const string Disabled = "Slået fra: her vises en lokal kopi af dine data. Intet blev sendt til banken.";
 
     public static async Task<WebApplication> Build(string database, ReceiptDrive drive, string address, bool calendar = false,
-        bool chargePoints = false)
+        bool chargePoints = false, bool assistant = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.AddFilter(AlfredLogging.Allows);
@@ -38,6 +38,8 @@ public static class CopiedData
             builder.Services.AddTripLog(builder.Configuration);
         }
         builder.Configuration["Car:Image"] = CarPicture;
+        // Questions about the copy go to the model, when one is set up. The checks leave it out.
+        if (assistant) LocalAssistant.Add(builder.Services);
         builder.Services.AddSingleton(_ => new EnableBanking(builder.Configuration, new Offline()));
         builder.Services.AddSingleton<BankStore>();
         builder.Services.AddSingleton(drive);

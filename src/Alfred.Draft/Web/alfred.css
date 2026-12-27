@@ -1,0 +1,56 @@
+/* The Alfred chat, as in design/index.html. */
+main.chatting{max-width:none;padding:0}
+main.chatting>:not(#alfred){display:none!important}
+#alfred{display:flex;position:relative;height:100vh;height:100dvh;background:white;overflow:hidden}
+#alfred[hidden],#alfred [hidden]{display:none}
+#alfred button{margin:0;justify-content:center}
+#alfred svg{width:20px;height:20px;margin:0;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#alfred :focus-visible{outline:2px solid #285dc3;outline-offset:-2px}
+#alfred .hidden-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#chat-list{display:block;order:0;margin:0;width:250px;flex:none;overflow:auto;background:#f1f5fc;border-right:1px solid #dce5f2;padding:10px 8px}
+#chat-list h2{font-size:14px;letter-spacing:0;padding:4px 8px}
+#chat-list h3{font-size:12px;font-weight:600;color:#536988;margin:14px 0 4px;padding:0 8px}
+#chat-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+#chat-list li{display:flex;gap:2px;border-radius:8px}
+#chat-list li.current,#chat-list li:hover{background:#dfeafa}
+#alfred #chat-list .open-chat{display:block;flex:1;min-width:0;min-height:44px;text-align:left;font-weight:400;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:8px}
+#alfred #chat-list .open-chat:hover{background:none;color:#154cb4}
+#alfred #chat-list .remove-chat{width:44px;flex:none;border-radius:8px;color:#536988}
+#alfred #chat-list .remove-chat:hover{background:#a12722;color:white}
+#chat-main{flex:1;min-width:0;display:flex;flex-direction:column}
+#chat-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #e1e9fa}
+#chat-top h1{flex:1;min-width:0;font-size:17px;letter-spacing:-.4px;text-align:center}
+#alfred #chat-top button{min-height:44px;min-width:44px;border-radius:8px;gap:8px;background:#e1eaff;color:#164796}
+#alfred #chat-top button:hover{background:#285dc3;color:white}
+#chat-log{flex:1;min-height:0;overflow-y:auto;padding:16px}
+#chat-log>*{max-width:720px;margin:0 auto 20px}
+#chat-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(22px,3vw,30px);margin-block:0!important}
+#chat-log .message{display:flex;gap:12px;font-size:15px;line-height:1.6}
+#chat-log .text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#chat-log .from-user{justify-content:flex-end}
+#chat-log .from-user .text{background:#dfeafa;border-radius:18px;padding:9px 16px;max-width:85%}
+#chat-log .face{width:30px;height:30px;flex:none;border-radius:50%;background:#13346d;color:white;display:grid;place-items:center;font-weight:700;font-size:14px}
+#chat-log .who{display:block;font-weight:650;font-size:13px}
+#chat-log .dots{display:flex;gap:5px;height:24px;align-items:center}
+#chat-log .dots i{width:8px;height:8px;border-radius:50%;background:#5b7bb4;animation:chat-dot 1s infinite}
+#chat-log .dots i:nth-child(2){animation-delay:.15s}
+#chat-log .dots i:nth-child(3){animation-delay:.3s}
+@keyframes chat-dot{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#chat-log .dots i{animation:none}}
+#chat-form{width:100%;max-width:752px;margin:auto;padding:4px 16px 8px;text-align:center}
+#chat-form .composer{display:flex;align-items:flex-end;gap:8px;border:1px solid #c8d6ea;border-radius:26px;padding:6px 6px 6px 18px;box-shadow:0 2px 10px #1437721a}
+#chat-form .composer:focus-within{border-color:#285dc3}
+#chat-input{flex:1;min-width:0;border:0;resize:none;font:inherit;font-size:16px;line-height:24px;color:inherit;background:none;padding:8px 0;max-height:160px}
+#alfred #chat-input:focus-visible{outline:none}
+#alfred #chat-send{width:40px;height:40px;flex:none;padding:0;border-radius:50%;background:#285dc3;color:white}
+#alfred #chat-send:hover{background:#173978}
+#alfred #chat-send:disabled{background:#c8d6ea;cursor:default}
+#chat-delete{border:1px solid #c8d6ea;border-radius:11px;color:#142c52;max-width:min(420px,92vw)}
+#chat-delete .row{justify-content:flex-end;margin-top:16px}
+#alfred #chat-delete button{background:#e1eaff;color:#164796;min-height:44px}
+#alfred #chat-delete button:last-child{background:#a12722;color:white}
+@media(max-width:700px){
+ #chat-list{position:absolute;inset:61px auto 0 0;width:min(260px,100%);height:auto;z-index:1;box-shadow:4px 0 16px #1437722e}
+ #alfred #chat-new span{display:none}
+}
+#chat-note:empty{display:none}

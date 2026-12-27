@@ -244,6 +244,18 @@ try
     await using (var db = Copy())
         Require((await db.KnownPlaces.SingleAsync()).Name == "Lokalt sted" && await db.Trips.CountAsync() == 1 && await db.TripEnds.CountAsync() == 1);
 
+    // Chats with Alfred made in the copy are kept by a refresh.
+    await using (var db = Copy())
+    {
+        var chat = db.Add(new ChatThread { Title = "Lokal chat", CreatedUtc = new(2026, 1, 5), UpdatedUtc = new(2026, 1, 5) }).Entity;
+        await db.SaveChangesAsync();
+        db.Add(new ChatMessage { ChatId = chat.ChatId, Role = ChatMessage.User, Text = "Lokalt spørgsmål", CreatedUtc = new(2026, 1, 5) });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+        Require((await db.ChatThreads.SingleAsync()).Title == "Lokal chat" && (await db.ChatMessages.SingleAsync()).Text == "Lokalt spørgsmål");
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 
-public enum Area { Today, Calendar, Finance, Training, Car, Receipts, Settings }
+public enum Area { Today, Alfred, Calendar, Finance, Training, Car, Receipts, Settings }
 
 // The frame of every page, as in design/index.html: menu rail, heading and footer.
 // The content security policy allows only the app's own style sheet and script.
@@ -16,6 +16,7 @@ public static class Shell
     static readonly (Area Area, string Name, string Path, string Icon)[] Rail =
     [
         (Area.Today, "I dag", "/", "<path d=\"M3 10L12 3 21 10V21H15V14H9V21H3Z\"/>"),
+        (Area.Alfred, "Alfred", "/alfred", "<path d=\"M3 4H21V17H10L5 21V17H3ZM8 10.5H8.1M12 10.5H12.1M16 10.5H16.1\"/>"),
         (Area.Calendar, "Kalender", "/kalender", "<path d=\"M3 6H21V21H3ZM3 11H21M8 3V8M16 3V8\"/>"),
         (Area.Finance, "Økonomi", "/konti", "<path d=\"M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21\"/>"),
         (Area.Training, "Træning", "/traening", "<path d=\"M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16\"/>"),
@@ -64,7 +65,9 @@ public static class Shell
             + "<aside><button id=\"menu\" aria-label=\"Vis eller skjul menu\" aria-expanded=\"false\">☰ <span>Alfred</span></button>"
             + $"<nav aria-label=\"Hovedmenu\">{links}</nav>"
             + "<button id=\"pin\" aria-label=\"Fastgør menu\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 3H17L15 5V11L19 15H5L9 11V5ZM12 15V22\"/></svg></button></aside>"
-            + $"<main><div class=\"title\"><div><small>{date}</small><h1>{H(title)}</h1></div>{city}{tool}</div>{body}<footer></footer></main></html>";
+            // The chat fills the window and has its own heading.
+            + (area == Area.Alfred ? $"<main class=\"chatting\">{body}</main></html>"
+                : $"<main><div class=\"title\"><div><small>{date}</small><h1>{H(title)}</h1></div>{city}{tool}</div>{body}<footer></footer></main></html>");
     }
 
     public static IResult Page(Area area, string body, int status = 200, string tool = "", string? heading = null) =>
@@ -83,5 +86,9 @@ public static class Shell
         var script = Asset("app.js") + Asset("analysis.js");
         app.MapGet("/app.css", () => Results.Content(style, "text/css; charset=utf-8"));
         app.MapGet("/app.js", () => Results.Content(script, "text/javascript; charset=utf-8"));
+        var chatStyle = Asset("alfred.css");
+        var chatScript = Asset("alfred.js");
+        app.MapGet("/alfred.css", () => Results.Content(chatStyle, "text/css; charset=utf-8"));
+        app.MapGet("/alfred.js", () => Results.Content(chatScript, "text/javascript; charset=utf-8"));
     }
 }
