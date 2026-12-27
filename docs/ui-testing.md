@@ -1,5 +1,29 @@
 # UI testing requirements
 
+## Comments and links in the app
+
+Written before the feature was built. All data is synthetic.
+
+- Database (`Receipt.Tests`, `NoteChecks.cs`): a comment on a posting without a receipt is saved, trimmed, limited to 500 characters and removed when empty; a posting with a receipt refuses one. Automatic matching, matching from the posting and matching on the receipt page move the comment to the receipt on a new line without shortening or overwriting anything, and removing the match leaves it there. A link is set on both postings, one for each, across accounts, narrowed by account and direction, and removed from either; dissolving a receipt leaves it.
+- Bank synchronisation (`DataChecks`): reading the bank again keeps comments and links.
+- Browser (`design/tests/pipeline.live.js`, 360 and 1024): write, close and reopen a comment; attach a receipt and read the words on its page through "Åbn kvittering" and back; link across accounts, follow "Gå til posteringen" and remove the link; the narrow layout. Screenshot baselines cover the comment box, the link popups and the account list.
+
+## Kommentarer på posteringer (mockup)
+
+Plan written before the mockup change. `design/tests/comments.spec.js` runs at 360 and 1024 pixels on the mockup's own data.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Icon | Only transactions without a receipt have it. It is filled when a comment exists. No horizontal scrolling. |
+| Popup | Opens to the right of the icon on a screen wide enough, otherwise below or above, on screen and pointing at the icon. Opens prefilled. |
+| Saving | Gem shows the spinner, nothing closes the popup meanwhile, and an empty field removes the comment. |
+| Closing | Escape, a click outside, the icon again and leaving the page discard the text. One popup at a time. |
+| Receipts | Attaching by any route (transaction popup, receipt page, automatic) moves the comment to the receipt's comment, on a new line under an existing one. Removing the match leaves it on the receipt and brings the icon back empty. |
+| Automatic match | The mockup-only control under "vis tilstande" matches sure pairs and leaves removed matches alone. |
+| Open receipt | A matched transaction's popup opens the receipt. Back returns to the line on the account. |
+| Links | Every line has the link tag before the receipt tag. The popup lists the line's own account, another on request, never the line itself or a linked one, and can show only money in or out. A link shows filled on both lines, can be visited and is removed from both. |
+| Layout | The icon sits right of the receipt tag, the tags stay aligned with and without it, the store name starts the line and nothing is covered at any width. |
+
 ## Google Kalender
 
 Plan written against the approved Kalender-udkast 2 at 2de70c6. Use a fixed Copenhagen clock, synthetic Google responses, and the locked Chromium at 360 and 1024 pixels. Capture the connected week and editor as new visual references for review.

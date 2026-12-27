@@ -243,6 +243,28 @@ aside.open span{display:inline}
 .listbox .listrow>.status{grid-area:status}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
+/* A posting without a receipt can have a comment. Its icon opens a popup that points back at it. */
+#entries .listrow>.note{grid-area:status;justify-self:end;align-self:center}
+/* Every line keeps room for the icon after the receipt tag, so the tags stay in one column. */
+#entries .listrow>.status{display:flex;align-items:center;gap:6px;padding-right:36px}
+/* Both link tags take the same room, so the receipt tags after them line up. */
+#entries .status button[data-link]{width:64px;padding-inline:0}
+.choose-filters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.choose-account{display:block;flex:1 1 150px;max-width:320px;font-size:13px}
+.choose-account select{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+#entries .note button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8fb3;cursor:pointer}
+#entries .note button:hover,#entries .note button[aria-expanded=true]{background:white;color:#154cb4}
+#entries .note button.filled{color:#285dc3}
+#entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#entries .note .filled svg{fill:currentColor}
+.note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
+.note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
+.note-pop[data-side=right] .arrow{left:-7px}
+.note-pop[data-side=below] .arrow{top:-7px;border-width:1px 0 0 1px}
+.note-pop[data-side=above] .arrow{bottom:-7px;border-width:0 1px 1px 0}
+.note-pop textarea{display:block;box-sizing:border-box;width:100%;resize:vertical;font:400 14px/1.45 system-ui,sans-serif;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:8px}
+.note-pop .save-row{margin-top:8px}
+.note-pop .save-row button{background:#2159b6;color:white;border:0;border-radius:6px;min-height:36px;padding:6px 18px;cursor:pointer}
 /* A receipt row opens the receipt; a posting row has only its receipt button. */
 #receipt-list .listrow{cursor:pointer}
 #receipts #receipt-list .open{padding:0;min-height:30px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
@@ -340,7 +362,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .choose th{font-size:12px;color:#536988}
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
 .choose tbody tr{cursor:pointer}
-.choose tbody tr:hover{background:#edf4ff}
+/* Every second line is shaded as in the account list; one line alone is not. */
+.choose tbody tr:where(:nth-child(odd):not(:only-child)){background:#dce8fc}
+.choose tbody tr:hover{background:#c5d8f8}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
 .choose td button,.choose td button:hover{min-height:36px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap}
@@ -351,7 +375,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 @media(max-width:600px){
  .choose,.choose tbody{display:block}
  .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 0}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 6px}
  .choose tbody td{border:0;padding:0}
  .choose .date{grid-area:date}
  .choose .what{grid-area:text;width:auto}
@@ -359,6 +383,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .choose tr:has(.account) .date button{white-space:normal;max-width:7ch;text-align:left;line-height:1.3}
  .choose .account{grid-area:account;font-size:12px;color:#536988}
  .choose tbody .amount{grid-area:amount}
+ /* A posting to link to is one line. */
+ .choose.single tbody tr{grid-template-areas:'date text amount'}
 }
 .receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .lines tfoot td{font-weight:600}
@@ -469,6 +495,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #receipts .next{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 #demo{margin-top:28px;border:1px dashed #9fb4dd;border-radius:9px;padding:10px 14px;font-size:13px;color:#47608a}
 #demo label{display:block;margin-top:8px}
+#demo-match{background:white;border:1px solid #b4c4e4;border-radius:6px;padding:7px 12px;color:inherit;font-size:13px;cursor:pointer}
+.matched-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
 /* The number of pictures first and the bank match second, each in its own column. */
 .listbox .listrow>.meta.pictures{display:grid;grid-template-columns:76px auto;gap:0 8px;white-space:nowrap}
 @media(max-width:600px){
@@ -483,8 +511,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #entries .day h2{margin:0 0 6px;padding:0 18px;font-size:17px;font-weight:600}
 #entries .day .ledger{margin-top:0}
 @media(max-width:600px){#entries .day h2{padding:0 12px}}
-#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 132px 100px;grid-template-areas:'name meta status amount'}
-@media(max-width:600px){#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status'}}
+#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 196px 100px;grid-template-areas:'name meta status amount'}
+/* On a narrow screen the tags and the comment icon have a line of their own. */
+@media(max-width:700px){#entries .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta meta' 'status status'}#entries .listrow>.status{justify-self:end;width:196px}#entries .listrow>.amount{grid-area:amount}}
 .listbox .listrow.flash{animation:flash .8s ease-in-out 2}
 @keyframes flash{50%{background:#ffe08f}}
 @media(prefers-reduced-motion:reduce){.listbox .listrow.flash{animation:none;background:#ffe9ad}}
@@ -700,6 +729,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <label>Aflæsning<select id="demo-reading"><option value="">Slået til</option><option value="off">Slået fra</option><option value="status">Status kan ikke hentes</option></select></label>
  <label>Næste "Send og aflæs"<select id="demo-result"><option value="">Lykkes</option><option value="failed">Mislykkes</option><option value="quota">Månedens grænse er nået</option><option value="refused">Azure afviser</option></select></label>
  <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
+ <p><button type="button" id="demo-match" data-op>Kør automatisk match</button> <span id="demo-matched" role="status"></span></p>
  <label><input type="checkbox" id="demo-pages"> Vis sideskift på posteringer (mockuppen viser 5 pr. side, appen 50)</label>
 </details>
 <footer>Designudkast 43 · Fiktive data · Illustrativ rute</footer>
@@ -827,8 +857,18 @@ const transactions=[
  [1,'Bolig','Husleje',-5000,1],
  [18,'Café Berlin','Restaurant',-78.62,7],
  [-345,'Netto','Dagligvarer',-142,7],
- [-364,'Ørsted','El',-498,1]
+ [-364,'Ørsted','El',-498,1],
+ [18,'MobilePay fra Jonas','MobilePay',120,7],
+ [15,'MobilePay til Mette','MobilePay',-200,7],
+ [16,'Gavebutikken','Gave',-100,7],
+ [17,'MobilePay fra Mette','MobilePay',50,2]
 ].map(([day,name,category,value,account],id)=>({id,day,name,category,value,account}));
+// A posting can be linked to one other, both ways. The savings transfer starts linked; the gift is left to try.
+const linkPair=(a,b)=>{a.link=b.id;b.link=a.id};
+linkPair(transactions.find(tx=>tx.name==='Til opsparing'),transactions.find(tx=>tx.name==='Fra lønkonto'&&tx.account===3));
+// Example comments on postings; one of them has a receipt waiting to be matched.
+for(const [name,day,text] of [['MobilePay til Mette',15,'Min del af gaven'],['Kvickly',13,'Indkøb til fredagsmiddag']])
+ transactions.find(tx=>tx.name===name&&tx.day===day).comment=text;
 // The text as a bank sends it, before any tidying. Synthetic.
 const bankText=tx=>tx.name==='Føtex'?'DANKORT-KØB FØTEX FOOD FREDERIKSBERG CENTRET KØBENHAVN '+(4410+tx.id):
  (tx.value<0?'DANKORT-KØB ':'OVERFØRSEL ')+tx.name.toUpperCase()+' '+(1234+tx.id*37);
@@ -1174,6 +1214,7 @@ function readRange([fromDate,toDate,minimum,maximum],errors){
  return {min,max,start,end};
 }
 function renderTransactions(){
+ closeNote();
  postingFilters.summarise();
  const {min,max,start,end}=readRange([fromDate,toDate,minimum,maximum],errors);
  if(errors.textContent){entries.textContent='';return}
@@ -1210,8 +1251,8 @@ function renderTransactions(){
    sections.push(make('div',{className:'day'},make('h2',{textContent:sectionTitle(tx.day)}),make('div',{className:'ledger listbox'},rows)));
   }
   // The colour changes at every second line and starts over under each date.
-  const cell=make('span',{className:'status'},button);
-  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),cell,
+  const cell=make('span',{className:'status'},linkTag(tx),button);
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta',textContent:tx.category}),cell,...(receipt?[]:[noteCell(tx)]),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
  for(const section of sections){
@@ -1248,6 +1289,12 @@ const receipts=[
  ['IMG_0430.jpg',13,'Kvickly','Aflæst',[['Oksekød',89],['Kartofler',25],['Løg',12],['Fløde',18.50],['Rødvin',79]],'#cce7e5','main',['IMG_0431.jpg',3]],
  ['IMG_0440.jpg',17,'Café Berlin','Aflæst',[['Kaffee',4.50],['Kuchen',6]],'#f4dcc7']
 ];
+// The account with the comments and links gets more than one candidate to choose between in its popups.
+if(location.hash==='#konto'){
+ receipts.push(['IMG_0406.jpg',16,'Magasin','Aflæst',[['Retur: bukser',-295]],'#cbdff6'],
+  ['IMG_0398.jpg',13,'Bageren','Aflæst',[['Rugbrød',40],['Boller',21]],'#e6d9f8']);
+ transactions.push({id:transactions.length,day:14,name:'Bageren',category:'Dagligvarer',value:-61,account:1});
+}
 const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
 const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
 const receiptFilters=document.querySelector('#receipt-filters');
@@ -1354,14 +1401,125 @@ const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
 const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
 const foreign=receipt=>(receipt.currency||'DKK')!=='DKK';
 const choosable=(receipt,tx)=>foreign(receipt)?receipt.total!=null&&receipt.day!=null&&Math.sign(tx.value)===-Math.sign(receipt.total)&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7:fits(receipt,tx);
+// A comment on a posting is for one without a receipt. The popup is not modal: a click elsewhere just closes it.
+let notePop=null;
+function closeNote(){
+ if(!notePop)return;
+ const {box,icon}=notePop;
+ notePop=null;
+ icon.setAttribute('aria-expanded','false');
+ box.remove();
+}
+function noteCell(tx){
+ const icon=make('button',{type:'button',className:tx.comment?'filled':''});
+ icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V16H10L5 20V16H4Z"/></svg>';
+ icon.setAttribute('aria-label',(tx.comment?'Kommentar til ':'Tilføj kommentar til ')+txText(tx));
+ icon.setAttribute('aria-haspopup','dialog');
+ icon.setAttribute('aria-expanded','false');
+ icon.dataset.note=tx.id;
+ if(tx.comment)icon.title=tx.comment;
+ icon.onclick=()=>{
+  const same=notePop?.icon===icon;
+  closeNote();
+  if(!same)openNote(tx,icon);
+ };
+ return make('span',{className:'note'},icon);
+}
+function openNote(tx,icon){
+ const arrow=make('span',{className:'arrow'});
+ const area=make('textarea',{rows:3,maxLength:500,value:tx.comment||'',placeholder:'Skriv en kommentar'});
+ area.setAttribute('aria-label','Kommentar');
+ const save=make('button',{type:'button',textContent:'Gem'});
+ save.dataset.op='';
+ save.onclick=()=>{
+  const text=area.value.trim();
+  if(text)tx.comment=text;else delete tx.comment;
+  renderTransactions();
+  entries.querySelector('button[data-note="'+tx.id+'"]')?.focus();
+  announce(text?'Kommentaren er gemt.':'Kommentaren er fjernet.');
+ };
+ const box=make('dialog',{className:'note-pop'},arrow,area,make('div',{className:'save-row'},save));
+ box.setAttribute('aria-label','Kommentar til '+txText(tx));
+ box.addEventListener('focusout',e=>{
+  if(!running&&e.relatedTarget&&!box.contains(e.relatedTarget)&&!e.relatedTarget.closest('.note'))closeNote();
+ });
+ // Showing a dialog scrolls to it, so it starts inside the view.
+ box.style.left=scrollX+'px';
+ box.style.top=scrollY+'px';
+ document.body.append(box);
+ box.show();
+ icon.setAttribute('aria-expanded','true');
+ notePop={box,icon,arrow};
+ placeNote();
+ area.focus({preventScroll:true});
+ area.setSelectionRange(area.value.length,area.value.length);
+}
+// To the right of the icon where there is room, otherwise below it or above it, always on screen.
+function placeNote(){
+ if(!notePop)return;
+ const {box,icon,arrow}=notePop, at=icon.getBoundingClientRect(), view=document.documentElement.clientWidth;
+ const room=view-at.right-20, side=room>=240;
+ const width=Math.min(300,side?room:view-16);
+ box.style.width=width+'px';
+ const height=box.offsetHeight, x=at.left+at.width/2, y=at.top+at.height/2;
+ const clamp=(value,low,high)=>Math.max(low,Math.min(value,high));
+ let left, top;
+ if(side){
+  left=at.right+12;
+  top=clamp(y-36,8,innerHeight-height-8);
+  arrow.style.left='';
+  arrow.style.top=clamp(y-top-7,8,height-22)+'px';
+  box.dataset.side='right';
+ }else{
+  const over=at.bottom+10+height>innerHeight-8&&at.top-10-height>=8;
+  left=clamp(x-width/2,8,view-width-8);
+  top=over?at.top-10-height:at.bottom+10;
+  arrow.style.top='';
+  arrow.style.left=clamp(x-left-7,8,width-22)+'px';
+  box.dataset.side=over?'above':'below';
+ }
+ box.style.left=Math.round(left+scrollX)+'px';
+ box.style.top=Math.round(top+scrollY)+'px';
+}
+addEventListener('resize',placeNote);
+document.addEventListener('pointerdown',e=>{
+ if(notePop&&!running&&!notePop.box.contains(e.target)&&!e.target.closest?.('#entries .note'))closeNote();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!notePop||running)return;
+ const icon=notePop.icon;
+ closeNote();
+ icon.focus();
+});
 // One transaction has exactly one receipt and one receipt has one transaction.
 function link(receipt,tx){
+ // The posting's comment moves to the receipt, under what the receipt already says.
+ if(tx.comment)receipt.comment=[receipt.comment,tx.comment].filter(Boolean).join('\n');
+ delete tx.comment;
+ receipt.unlinked=false;
  const other=receiptFor(tx);
  if(other)other.tx=null;
  receipt.tx=tx.id;
  for(const item of [other,receipt])if(item)drawCard(item);
 }
-function unlink(receipt){receipt.tx=null;drawCard(receipt)}
+function unlink(receipt){receipt.tx=null;receipt.unlinked=true;drawCard(receipt)}
+// Stands in for the app's automatic matching: only a sure pair, and never one the owner has removed.
+function autoMatch(){
+ const free=transactions.filter(tx=>!receiptFor(tx)), open=receipts.filter(receipt=>receipt.tx==null&&!receipt.unlinked);
+ const pairs=open.flatMap(receipt=>{
+  const found=free.filter(tx=>fits(receipt,tx));
+  return found.length===1&&open.filter(other=>fits(other,found[0])).length===1?[[receipt,found[0]]]:[];
+ });
+ for(const [receipt,tx] of pairs)link(receipt,tx);
+ return pairs.length;
+}
+document.querySelector('#demo-match').onclick=()=>leave(()=>{
+ // An open receipt page would still hold the comment from before the match.
+ if(!receiptView.hidden&&!document.querySelector('#receipts').hidden)showReceipts();
+ const found=autoMatch();
+ if(selected)renderTransactions();
+ document.querySelector('#demo-matched').textContent=found?found+(found===1?' kvittering':' kvitteringer')+' blev matchet.':'Der var ingen sikre match.';
+});
 // Both match popups list their candidates in this table. A row is chosen as a whole.
 function chooseTable(heads,items){
  const body=make('tbody');
@@ -1383,6 +1541,59 @@ function chooseTable(heads,items){
   make('th',{scope:'col',textContent:head,className:head.startsWith('Beløb')?'amount':''})))),body);
 }
 const matchDialog=document.querySelector('#match-dialog');
+function linkTag(tx){
+ const other=transactions[tx.link];
+ const tag=make('button',{type:'button',className:'state '+(other?'matched':'none'),textContent:other?'✓ Link':'+ Link'});
+ tag.dataset.link=tx.id;
+ tag.setAttribute('aria-label',other?'Linket med '+txText(other)+'. Vis linket fra '+txText(tx):'Link posteringen '+txText(tx));
+ tag.setAttribute('aria-haspopup','dialog');
+ tag.onclick=()=>openLink(tx);
+ return tag;
+}
+// The linked posting, or the ones that can be linked, in the same popup look as the receipt match.
+function openLink(tx){
+ matchDialog.returnFocus=()=>entries.querySelector('button[data-link="'+tx.id+'"]')||document.querySelector('#filter-toggle');
+ const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
+ close.onclick=()=>matchDialog.close();
+ const other=transactions[tx.link];
+ matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:other?'Linket postering':'Tilknyt postering'}),close));
+ const line=(item,current,pick)=>({date:weekdayDate(item.day),what:item.name,amount:signed(item.value),amountClass:item.value>0?'pos':'neg',current,pick,
+  label:weekdayDate(item.day)+', '+item.name+', '+accounts[item.account]+', '+signed(item.value)+' kr.'});
+ if(other){
+  matchDialog.append(chooseTable(['Dato','Tekst','Konto','Beløb'],[{...line(other,true,()=>matchDialog.close()),account:accounts[other.account]}]));
+  const go=make('a',{href:'#',textContent:'Gå til posteringen'});
+  go.onclick=e=>{
+   e.preventDefault();
+   matchDialog.returnFocus=null;
+   matchDialog.close();
+   openTransaction(other,'link');
+  };
+  const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern link'});
+  remove.dataset.op='';
+  remove.onclick=()=>{delete tx.link;delete other.link;renderTransactions();openLink(tx);announce('Linket er fjernet.')};
+  matchDialog.append(make('p',{className:'matched-actions'},go,remove));
+ }else{
+  const select=make('select',{},...accounts.map((name,index)=>make('option',{value:index,textContent:name})).slice(1));
+  select.value=tx.account;
+  const flow=make('select',{},...[['','Alle posteringer'],['1','Indbetalinger'],['-1','Udbetalinger']].map(([value,textContent])=>make('option',{value,textContent})));
+  const found=make('div');
+  const list=()=>{
+   const items=transactions.filter(item=>item!==tx&&item.account===Number(select.value)&&item.link==null&&(!flow.value||Math.sign(item.value)===Number(flow.value))).sort((a,b)=>b.day-a.day);
+   found.replaceChildren(items.length?chooseTable(['Dato','Tekst','Beløb'],items.map(item=>line(item,false,()=>{
+    linkPair(tx,item);
+    renderTransactions();
+    matchDialog.close();
+    announce('Linket er gemt.');
+   }))):make('p',{textContent:flow.value?'Ingen '+(flow.value>0?'indbetalinger':'udbetalinger')+' at vælge på kontoen.':'Ingen ledige posteringer på kontoen.'}));
+   found.querySelector('table')?.classList.add('single');
+  };
+  select.onchange=flow.onchange=list;
+  list();
+  matchDialog.append(make('div',{className:'choose-filters'},make('label',{className:'choose-account'},'Konto',select),make('label',{className:'choose-account'},'Vis',flow)),found);
+ }
+ if(!matchDialog.open)matchDialog.showModal();
+ else close.focus();
+}
 function openMatch(tx){
  // The row may have left a filtered list by the time the popup closes.
  matchDialog.returnFocus=()=>entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle');
@@ -1402,7 +1613,15 @@ function openMatch(tx){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
-  matchDialog.append(make('p',{},remove));
+  const see=make('a',{href:'#',textContent:'Åbn kvittering'});
+  see.onclick=e=>{
+   e.preventDefault();
+   matchDialog.returnFocus=null;
+   matchDialog.close();
+   show(5);
+   openReceipt(receipt,'← Tilbage til kontoen',()=>openTransaction(tx));
+  };
+  matchDialog.append(make('p',{className:'matched-actions'},see,remove));
  }else{
   const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
   if(candidates.length)matchDialog.append(chooseTable(heads,candidates.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')}))));
@@ -1672,14 +1891,14 @@ function openBank(receipt,draft,area){
  }
  matchDialog.showModal();
 }
-function openTransaction(tx){
+function openTransaction(tx,tag='tx'){
  show(2);
  openAccount(tx.account);
  const size=demo.pages?5:50;
  const ordered=transactions.filter(item=>item.account===tx.account).sort((a,b)=>b.day-a.day);
  page=Math.floor(ordered.findIndex(item=>item.id===tx.id)/size)+1;
  renderTransactions();
- const button=entries.querySelector('button[data-tx="'+tx.id+'"]'), row=button.closest('li');
+ const button=entries.querySelector('button[data-'+tag+'="'+tx.id+'"]'), row=button.closest('li');
  button.focus({preventScroll:true});
  row.scrollIntoView({block:'center'});
  row.classList.add('flash');
@@ -1713,6 +1932,8 @@ function openReceipt(receipt,backLabel,goBack){
   drafts.push(values.draft);
   column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
   drafts.push(settleDraft(receipt));
+  // Saved last, so a moved comment lands under the one typed here instead of being overwritten by it.
+  drafts.push(...drafts.splice(drafts.indexOf(draft),1));
   if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
   column.append(matchArea(receipt,draft),saveRow(redraw));
   boxes.push(column);
@@ -4436,6 +4657,8 @@ openAccount=index=>{openBefore(index);tabsBar.hidden=!!index};
 const groupingBefore=setGrouping;
 setGrouping=active=>{groupingBefore(active);tabsBar.hidden=active||!!selected||!tabs[2].matches('[aria-pressed=true]')};
 if(location.hash==='#analyse'){show(2);choose(1)}
+// The account with the posting comments.
+if(location.hash==='#konto'){show(2);openAccount(7)}
 })();
 </script>
 <!-- Analyse: end -->

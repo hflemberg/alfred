@@ -86,6 +86,18 @@ if (browser)
         await db.SaveChangesAsync();
         return Results.Ok();
     });
+    // A posting on a second account, to link across.
+    app.MapPost("/test/other/{amount:int}/{day:int}", async (int amount, int day) =>
+    {
+        await using var db = Db();
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Name == "Syntetisk opsparing");
+        if (account == null) db.Add(account = new Account { Name = "Syntetisk opsparing", Position = 1 });
+        await db.SaveChangesAsync();
+        db.Add(new Posting
+        { AccountId = account.AccountId, Amount = amount, BookingDate = new(2026, 1, day), Description = "Syntetisk overførsel" });
+        await db.SaveChangesAsync();
+        return Results.Ok();
+    });
     // The account page of the saved bank data, for matching from the posting's side.
     app.MapGet("/konti/{id:long}", async (HttpContext context, long id) =>
     {
@@ -117,6 +129,7 @@ try
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await SecondPassChecks.Run(factory, pipeline, options, drive, azure, Reset);
+    await NoteChecks.Run(client, factory, pipeline, options, drive, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");
 }

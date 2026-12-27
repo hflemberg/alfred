@@ -1188,6 +1188,10 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<long?>("CategoryRuleId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -1196,6 +1200,9 @@ namespace Alfred.Draft.Data.Migrations
                     b.Property<string>("ExternalPostingId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<long?>("LinkedPostingId")
+                        .HasColumnType("bigint");
 
                     b.Property<bool>("ManualCategory")
                         .HasColumnType("bit");
@@ -1224,6 +1231,10 @@ namespace Alfred.Draft.Data.Migrations
 
                     b.HasIndex("CategoryRuleId");
 
+                    b.HasIndex("LinkedPostingId")
+                        .IsUnique()
+                        .HasFilter("[LinkedPostingId] IS NOT NULL");
+
                     b.HasIndex("AccountId", "ExternalPostingId")
                         .IsUnique()
                         .HasFilter("[ExternalPostingId] IS NOT NULL");
@@ -1243,8 +1254,8 @@ namespace Alfred.Draft.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseSequence(b.Property<long>("ReceiptId"), "ReceiptSequence");
 
                     b.Property<string>("Comment")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(-1)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<long?>("CurrentExtractionId")
                         .HasColumnType("bigint");
@@ -1819,6 +1830,11 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasOne("CategoryRule", null)
                         .WithMany()
                         .HasForeignKey("CategoryRuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Posting", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedPostingId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

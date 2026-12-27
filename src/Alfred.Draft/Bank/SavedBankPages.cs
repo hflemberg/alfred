@@ -107,18 +107,29 @@ public static class SavedBankPages
         return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, editor, connections.Count == 0 ? ConnectLink : "");
     }
 
-    // One line of the postings box.
-    static string Entry(string name, DateOnly date, decimal amount, string? currency, string category, long posting,
-        ReceiptSummary? receipt, bool band)
+    static string PostingText(Posting p, string? currency) =>
+        $"{p.Description} {Shell.Short(p.BookingDate)} {Shell.Signed(p.Amount)} {Shell.Unit(currency)}";
+
+    static string Tag(string kind, long posting, bool set, string label, string name) =>
+        $"<button type=\"button\" class=\"state {(set ? "matched" : "none")}\" data-{kind}=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(set ? "✓" : "+")} {name}</button>";
+
+    // One line of the postings box. The comment is the posting's own only while it has no receipt.
+    static string Entry(Posting p, string? currency, string category, ReceiptSummary? receipt, string? linked, bool band)
     {
         var code = currency?.Trim() is null or "DKK" ? "" : " " + H(currency);
-        var text = $"{name} {Shell.Short(date)} {Shell.Signed(amount)} {Shell.Unit(currency)}";
-        var button = $"<button type=\"button\" class=\"state {(receipt == null ? "none" : "matched")}\" data-tx=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\""
-              + H((receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text)
-              + $"\">{(receipt == null ? "+" : "✓")} Kvittering</button>";
-        return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{posting}\">"
-            + $"<span class=\"name\">{H(name)}</span><span class=\"meta\">{(category.Length == 0 ? "" : H(category))}</span><span class=\"status\">{button}</span>"
-            + $"<span class=\"amount {(amount > 0 ? "pos" : "neg")}\">{Shell.Signed(amount)}{code}</span></li>";
+        var text = PostingText(p, currency);
+        var link = Tag("link", p.PostingId, linked != null,
+            linked == null ? $"Link posteringen {text}" : $"Linket med {linked}. Vis linket fra {text}", "Link");
+        var button = Tag("tx", p.PostingId, receipt != null,
+            (receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text, "Kvittering");
+        var note = receipt != null ? "" : $"<span class=\"note\"><button type=\"button\" data-note=\"{p.PostingId}\""
+            + (p.Comment == null ? "" : $" class=\"filled\" title=\"{H(p.Comment)}\" data-comment=\"{H(p.Comment)}\"")
+            + $" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"{H((p.Comment == null ? "Tilføj kommentar til " : "Kommentar til ") + text)}\" data-text=\"{H(text)}\">"
+            + "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4H20V16H10L5 20V16H4Z\"/></svg></button></span>";
+        return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{p.PostingId}\">"
+            + $"<span class=\"name\">{H(p.Description)}</span><span class=\"meta\">{(category.Length == 0 ? "" : H(category))}</span>"
+            + $"<span class=\"status\">{link}{button}</span>{note}"
+            + $"<span class=\"amount {(p.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(p.Amount)}{code}</span></li>";
     }
 
     public static string Total(string name, string? number, decimal? balance, string? currency) =>
@@ -127,7 +138,7 @@ public static class SavedBankPages
         + $"</div><strong>{(balance is { } value ? $"{H(Shell.Unit(currency))} {Shell.Amount(value)}" : "—")}</strong></div>";
 
     // The account page, at the page of the list that holds this posting.
-    public static async Task<string?> Address(IDbContextFactory<AlfredDb> factory, long postingId, CancellationToken ct)
+    public static async Task<string?> Address(IDbContextFactory<AlfredDb> factory, long postingId, string tag, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var posting = await db.Postings.AsNoTracking().SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
@@ -135,7 +146,7 @@ public static class SavedBankPages
         var before = await db.Postings.CountAsync(p => p.AccountId == posting.AccountId && (p.BookingDate > posting.BookingDate
             || p.BookingDate == posting.BookingDate && p.PostingId > postingId), ct);
         var page = before / PageSize + 1;
-        return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#show-tx-{postingId}";
+        return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#show-{tag}-{postingId}";
     }
 
     static string Money(decimal? total, string? currency) => (total is { } t ? Shell.Amount(t) : "—") + " " + Shell.Unit(currency);
@@ -156,13 +167,72 @@ public static class SavedBankPages
         "<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butik</th><th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>"
         + string.Concat(receipts.Select(r => Choice(r, current))) + "</tbody></table>";
 
-    // The design's dialog for one posting: its receipt, or the receipts that fit it.
-    public static string MatchDialog(PostingMatch match)
+    static string DialogHead(string title) =>
+        $"<div class=\"row\"><h2 id=\"match-title\">{title}</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
+
+    // The design's dialog for one posting's link: the other posting, or the ones of an account that can be linked.
+    public static async Task<string?> LinkDialog(IDbContextFactory<AlfredDb> factory, long postingId, long? accountId, string? type,
+        CancellationToken ct)
     {
-        const string head = "<div class=\"row\"><h2 id=\"match-title\">Kvittering til posteringen</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var posting = await db.Postings.AsNoTracking().SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
+        if (posting == null) return null;
+        var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
+
+        // With an account named, the rows show the linked posting. Without, they are choices.
+        string Table(IEnumerable<Posting> rows, Account? shown)
+        {
+            var html = new StringBuilder($"<table class=\"choose{(shown == null ? " single" : "")}\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th>")
+                .Append(shown == null ? "" : "<th scope=\"col\">Konto</th>").Append("<th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>");
+            foreach (var row in rows)
+            {
+                var account = accounts.First(a => a.AccountId == row.AccountId);
+                var day = Shell.Weekday(row.BookingDate);
+                var label = $"{(shown == null ? "Vælg " : "Valgt: ")}{day}, {row.Description}, {account.DisplayName}, {Shell.Signed(row.Amount)} {Shell.Unit(account.Currency)}";
+                var code = account.Currency?.Trim() is null or "DKK" ? "" : " " + account.Currency;
+                html.Append($"<tr{(shown == null ? "" : " class=\"current\" aria-current=\"true\"")}><td class=\"date\"><button type=\"button\" aria-label=\"{H(label)}\"")
+                    .Append(shown == null ? $" data-op data-other=\"{row.PostingId}\"" : "")
+                    .Append($">{H(day)}</button></td><td class=\"what\">{H(row.Description)}</td>")
+                    .Append(shown == null ? "" : $"<td class=\"account\">{H(shown.DisplayName)}<small>✓ Valgt</small></td>")
+                    .Append($"<td class=\"amount {(row.Amount > 0 ? "pos" : "neg")}\">{H(Shell.Signed(row.Amount) + code)}</td></tr>");
+            }
+            return html.Append("</tbody></table>").ToString();
+        }
+
+        if (posting.LinkedPostingId is { } linkedId)
+        {
+            var other = await db.Postings.AsNoTracking().SingleAsync(p => p.PostingId == linkedId, ct);
+            return DialogHead("Linket postering") + Table([other], accounts.First(a => a.AccountId == other.AccountId))
+                + $"<p class=\"matched-actions\"><a href=\"/konti/postings/{linkedId}?tag=link\" data-go=\"{linkedId}\">Gå til posteringen</a>"
+                + "<button type=\"button\" class=\"unlink\" data-op>Fjern link</button></p>";
+        }
+
+        var chosen = accounts.Any(a => a.AccountId == accountId) ? accountId!.Value : posting.AccountId;
+        var free = db.Postings.AsNoTracking().Where(p => p.AccountId == chosen && p.PostingId != postingId && p.LinkedPostingId == null);
+        if (type == "in") free = free.Where(p => p.Amount > 0);
+        if (type == "out") free = free.Where(p => p.Amount < 0);
+        var items = await free.OrderByDescending(p => p.BookingDate).ThenByDescending(p => p.PostingId).ToListAsync(ct);
+        string Option(string value, string label, bool selected) => $"<option value=\"{value}\"{(selected ? " selected" : "")}>{H(label)}</option>";
+        return DialogHead("Tilknyt postering")
+            + "<div class=\"choose-filters\"><label class=\"choose-account\">Konto<select id=\"link-account\">"
+            + string.Concat(accounts.Select(a => Option(a.AccountId.ToString(), a.DisplayName, a.AccountId == chosen)))
+            + "</select></label><label class=\"choose-account\">Vis<select id=\"link-type\">"
+            + Option("", "Alle posteringer", type is not ("in" or "out")) + Option("in", "Indbetalinger", type == "in")
+            + Option("out", "Udbetalinger", type == "out") + "</select></label></div><div id=\"link-found\">"
+            + (items.Count > 0 ? Table(items, null)
+                : "<p>" + (type == "in" ? "Ingen indbetalinger at vælge på kontoen." : type == "out" ? "Ingen udbetalinger at vælge på kontoen."
+                    : "Ingen ledige posteringer på kontoen.") + "</p>")
+            + "</div>";
+    }
+
+    // The design's dialog for one posting: its receipt, or the receipts that fit it.
+    public static string MatchDialog(PostingMatch match, long postingId)
+    {
+        var head = DialogHead("Kvittering til posteringen");
         if (match.Linked is { } linked)
             return head + Choices([linked], true)
-                + $"<p><button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>";
+                + $"<p class=\"matched-actions\"><a href=\"/kvitteringer/r/{linked.Id}?posting={postingId}\">Åbn kvittering</a>"
+                + $"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>";
         return head + (match.Choices.Count > 0 ? Choices(match.Choices, false) : "<p>Ingen ledige kvitteringer passer.</p>");
     }
 
@@ -275,6 +345,11 @@ public static class SavedBankPages
                 var categories = await db.Categories.AsNoTracking().Where(c => used.Contains(c.CategoryId))
                     .ToDictionaryAsync(c => c.CategoryId, c => c.Name, ct);
                 var receipts = await pipeline.Matched(items.Select(p => p.PostingId).ToList(), ct);
+                var others = items.Where(p => p.LinkedPostingId != null).Select(p => p.LinkedPostingId!.Value).ToList();
+                var links = await (from p in db.Postings.AsNoTracking()
+                    join a in db.Accounts on p.AccountId equals a.AccountId
+                    where others.Contains(p.PostingId)
+                    select new { Posting = p, a.Currency }).ToDictionaryAsync(o => o.Posting.PostingId, ct);
                 // One box per date. A date that runs over two pages heads both.
                 foreach (var booked in items.GroupBy(p => p.BookingDate))
                 {
@@ -285,8 +360,9 @@ public static class SavedBankPages
                     {
                         var p = lines[i];
                         // The colour changes at every second line and starts over under each date. A line alone is white.
-                        html.Append(Entry(p.Description, p.BookingDate, p.Amount, account.Currency,
-                            p.CategoryId is { } c ? categories.GetValueOrDefault(c, "") : "", p.PostingId, receipts.GetValueOrDefault(p.PostingId),
+                        var other = p.LinkedPostingId is { } l ? links.GetValueOrDefault(l) : null;
+                        html.Append(Entry(p, account.Currency, p.CategoryId is { } c ? categories.GetValueOrDefault(c, "") : "",
+                            receipts.GetValueOrDefault(p.PostingId), other == null ? null : PostingText(other.Posting, other.Currency),
                             lines.Count > 1 && i % 2 == 0));
                     }
                     html.Append("</ul></div></div>");
