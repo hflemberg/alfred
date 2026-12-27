@@ -1,5 +1,22 @@
 # UI testing requirements
 
+## One picker for a receipt's transaction (mockup)
+
+Plan written before the mockup change; the app still lists suggestions first. `design/tests/match-search.spec.js` at 360 and 1024, synthetic data only.
+
+- The popup lists every free transaction, newest first, with empty filters, whether or not one fits the receipt.
+- Account, direction, an amount interval (either end empty, Danish numbers, without sign) and a search in the bank's text narrow it together. The chosen transaction stays on top.
+- The filters reach past the 200 rows shown. No sideways scrolling.
+
+## Receipt page pictures, date pickers and currency (mockup)
+
+Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthetic pictures only.
+
+- From 1000 pixels the pictures stand right of the information, wide enough to read; below it they are above. No sideways scrolling.
+- Of several pictures one shows, with 44 pixel arrows and "1 af 2"; one picture has none. The shown one enlarges.
+- The list's dates are typed or picked, and always written dd-mm-åååå.
+- The currency list holds every ISO 4217 currency, the usual ones first, is searched by code or name, and narrows the list.
+
 ## Finding a match, comment keys and the kept receipt list
 
 Written for the mockup and the app together. All data is synthetic.
