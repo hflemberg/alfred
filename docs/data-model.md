@@ -70,6 +70,10 @@ The Analyse tab beside the account list shows spending per group, category and e
 
 `Trip` has its start and end in UTC and the distance. `TripEnd` is one row for departure and one for arrival: the actual address and position, and the recorded name, address and position, which are those of the known place the actual position was inside when the trip was made (nearest centre wins, the edge counts), else the actual ones. `KnownPlace` has a display name, address, centre and diameter. Recorded values are copies, so changing a place rewrites no trip; "Anvend på tidligere ture" does that on request. While a position is unknown, the end keeps the places of the trip's creation and is retried. `GeocodeCache` holds lookup answers. All of it is location history of the owner: keep it out of logs, exports and source control.
 
+## Training
+
+`Exercise` is the catalogue: the built-in exercises with fixed ids, seeded by the migration, and the owner's own. `Side` says what one weight counts for when the exercise is unilateral. A deleted exercise is kept and hidden, so earlier sessions still show it. `WorkoutTemplate` and `TemplateExercise` hold the order and the target of sets, repetitions and weight. `Workout` is one session, and `WorkoutExercise` keeps its target as it was, the weight used, the repetitions of each set and the tick. A new weight used also becomes the template's target, unless the next target was set from that session. A local copy keeps training typed locally.
+
 ## Receipt workflow
 
 [Open the receipt diagram](er-receipts.html)

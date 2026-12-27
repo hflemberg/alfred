@@ -363,3 +363,22 @@ Plan written before implementation. Baseline 230a15f (Træning-udkast 2). Mockup
 | Progression | Weight used per session as a line, and a table with repetitions done and the target of that day. Sessions under the repetition target are marked in both. Only ticked exercises count. Without any it says so. |
 
 `training.spec.js` covers this. There are no image comparisons.
+
+## Træning in the app
+
+Plan for the app build of the approved mockup, [Træning-udkast 3](../design/traening-udkast-3.md). Baseline: the mockup at 1228413 with main merged. The backend and page script were started before this section was written; the tests below were written before anything was run against them. All data in the tests is synthetic.
+
+Every row of the mockup plan above also holds in the app. In addition:
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| No example data | A new database holds only the built-in catalogue. The page says there are no sessions or templates, and progression says no session has the exercise. | `training.live.js`, `Training.Tests` |
+| Kept in the database | Sessions, ticks, typed weights and repetitions, targets, templates and own exercises are as left after a reload. | `training.live.js`, `Training.Tests` |
+| Rules on the server | Invalid numbers and names, a changed value in a ticked exercise, a repeated name and a missing row are refused and change nothing. A request from another origin is refused. | `Training.Tests` |
+| Loading and failure | When the data cannot be fetched, the page says so and Prøv igen fetches again. A save that fails says so, keeps what is shown and can be repeated. | `training.live.js` |
+| Spinner | Opret pas, Gem, Gem mål, Gem øvelse, Slet and the tick show a spinner until the server has answered. | `training.live.js` |
+| Removing | A deleted template keeps its old sessions. A deleted session takes its own numbers with it. A deleted exercise leaves templates and stays in sessions. | `Training.Tests`, `training.live.js` |
+| Frame and policy | The mockup's menu, no inline styles or scripts, no sideways scroll at 360 and 1024 pixels. | `training.live.js` |
+| Local copy | Training typed locally survives a new copy from a source without it. | `Local.Tests` |
+
+Screenshots: `training` in `app.live.js` is the empty Pas tab and replaces the picture of the undeveloped card. `training.live.js` compares no images.

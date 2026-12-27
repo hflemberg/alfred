@@ -11,9 +11,9 @@ public static class Sections
         app.MapAssets();
         app.MapAnalysis();
         app.MapGet("/", async (CancellationToken ct) =>
-            Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen, Hildur"));
+            Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(), heading: "Godmorgen, Hildur"));
         app.MapCalendar();
-        app.MapGet("/traening", () => Shell.Page(Area.Training, Cards(2)));
+        app.MapTraining();
         app.MapCar();
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
@@ -39,30 +39,29 @@ public static class Sections
             + $"<a class=\"button\" href=\"/kvitteringer\">Vis kvitteringer →</a><div id=\"reading-functions\">{functions}</div></div>";
     }
 
-    // The mockup's four cards. A section page shows one of them, opened, like the mockup does.
-    static string Cards(int? only)
+    // The mockup's four cards of I dag, without data.
+    static string Cards()
     {
         var now = Shell.Now;
         var month = now.ToString("MMMM", Shell.Danish);
         var short_ = now.ToString("MMM", Shell.Danish).TrimEnd('.');
-        string Card(int index, string title, string section, string path, string content, string summary) =>
-            $"<article{(only != null && only != index ? " hidden" : "")}><div class=\"row\"><h2>{title}</h2>"
-            + (only == null ? $"<a class=\"button\" href=\"{path}\">{section} ↗</a>" : "") + "</div>" + content
-            + $"<details{(only != null ? " open" : "")}><summary aria-disabled=\"true\" tabindex=\"-1\">{summary}</summary></details></article>";
+        string Card(string title, string section, string path, string content, string summary) =>
+            $"<article><div class=\"row\"><h2>{title}</h2><a class=\"button\" href=\"{path}\">{section} ↗</a></div>" + content
+            + $"<details><summary aria-disabled=\"true\" tabindex=\"-1\">{summary}</summary></details></article>";
 
         const string appointment = "<div class=\"item\"><small></small><p><br><small></small></p></div>";
         return "<section>"
-            + Card(0, "Dagens aftaler", "Kalender", "/kalender", appointment + appointment + appointment, "I morgen")
-            + Card(1, "Forbrug i " + month, "Økonomi", "/konti",
+            + Card("Dagens aftaler", "Kalender", "/kalender", appointment + appointment + appointment, "I morgen")
+            + Card("Forbrug i " + month, "Økonomi", "/konti",
                 "<strong>— <em>af — kr.</em></strong><small>— kr. tilbage i denne måned</small>"
                 + "<svg viewBox=\"0 0 300 86\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Ingen data\"></svg>"
                 + $"<div class=\"row\"><small>1. {short_}.</small><small>–– Budget pr. dag</small><small>{now.Day}. {short_}.</small></div>",
                 "Forbrug efter kategori")
-            + Card(2, "Bænkpres", "Træning", "/traening",
+            + Card("Bænkpres", "Træning", "/traening",
                 "<strong>— kg <em>— sæt × — gentagelser</em></strong><small>+— kg på — træningspas</small>"
                 + "<div class=\"bars\" role=\"img\" aria-label=\"Ingen data\"></div><div class=\"row\"><small>—</small><small>—</small></div>",
                 "Seneste træning")
-            + Card(3, "Seneste køretur", "Bil", "/bil",
+            + Card("Seneste køretur", "Bil", "/bil",
                 "<strong>— km <em>— min</em></strong><small>—</small>"
                 + "<svg viewBox=\"0 0 300 86\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Ingen data\"><defs><pattern id=\"grid\" width=\"38\" height=\"28\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(-20)\"><rect width=\"38\" height=\"28\" fill=\"#eef0e9\" stroke=\"white\" stroke-width=\"3\"/></pattern></defs><rect width=\"300\" height=\"86\" rx=\"5\" fill=\"url(#grid)\"/></svg>"
                 + "<div class=\"row\"><small>—</small><small>—</small></div>",

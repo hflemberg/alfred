@@ -11,6 +11,7 @@ public static class RealCopy
     // Not needed to show the data: the keys that protect provider sessions, and the sign-in tables.
     static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant)];
     static readonly Type[] TripLogTables = [typeof(Trip), typeof(TripEnd), typeof(KnownPlace), typeof(GeocodeEntry)];
+    static readonly Type[] TrainingTables = [typeof(Exercise), typeof(WorkoutTemplate), typeof(TemplateExercise), typeof(Workout), typeof(WorkoutExercise)];
     // The bank session and the state of the synchronization are never read.
     static readonly string[] Withheld = ["ProtectedSession", "LeaseId", "LeaseUntilUtc", "NextDueUtc"];
 
@@ -130,7 +131,16 @@ public static class RealCopy
         await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM Trip) OR EXISTS (SELECT 1 FROM KnownPlace) THEN 1 ELSE 0 END", copy, write))
             logged = (int)(await command.ExecuteScalarAsync(ct))! > 0;
 
-        var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))).ToList();
+        // Training typed in this copy is kept in the same way. A source from before the training tables leaves the copy's
+        // alone too, as the built-in exercises would otherwise be emptied.
+        bool trained;
+        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM WorkoutTemplate) OR EXISTS (SELECT 1 FROM Workout) OR EXISTS (SELECT 1 FROM Exercise WHERE Own = 1) THEN 1 ELSE 0 END", copy, write))
+            trained = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+        await using (var command = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'Exercise') IS NULL THEN 1 ELSE 0 END", source, read))
+            trained |= (int)(await command.ExecuteScalarAsync(ct))! > 0;
+
+        var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))
+            && !(trained && TrainingTables.Contains(t.ClrType))).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] NOCHECK CONSTRAINT ALL");
         foreach (var type in tables) await Execute($"DELETE FROM [{type.GetTableName()}]");
