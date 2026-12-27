@@ -138,7 +138,7 @@ aside.open span{display:inline}
 @media(min-width:850px){body.pinned{padding-left:190px}}
 #accounts h2{margin:20px 0 8px 4px}
 .account-group{background:white;border-radius:9px;padding:6px;overflow:hidden}
-#sync{color:#60769c;background:#e1e9fa;cursor:not-allowed;padding:10px}
+#sync{color:#60769c;background:#e1e9fa;padding:10px}#sync:hover{background:#173978;color:white}#sync:disabled{cursor:not-allowed}#refresh{display:contents}
 #sync svg{width:22px;height:22px;margin:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #accounts button{width:100%;padding:13px 12px;border-radius:6px;font-size:15px;gap:8px;text-align:left}
 #accounts button:focus-visible{outline:2px solid #285dc3;outline-offset:-2px}
@@ -540,7 +540,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 </aside>
 <main>
 <div class="title"><div><small>LØRDAG · 19. DECEMBER 2026</small><h1>Godmorgen, Hildur</h1></div><small id="city">København</small>
-<button id="sync" data-op hidden disabled aria-label="Opdater konti fra banken (ikke tilgængelig endnu)" title="Banksynkronisering er ikke tilgængelig endnu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
+<button id="sync" data-op hidden aria-label="Opdater konti fra banken" title="Opdater konti fra banken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8"/></svg></button></div>
 <!-- Kalender-udkast 2 -->
 <div id="kalender" hidden aria-label="Kalender">
  <small>Kalender-udkast 2 · Fiktive aftaler</small>

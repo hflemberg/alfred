@@ -455,3 +455,14 @@ Plan written before implementation. Baseline de20a4e (Alfred-udkast 1, approved 
 | Local copy | Comments and links written in the local copy survive a new copy. | `Local.Tests` |
 
 `dotnet run --project src/Alfred.Tests` covers the server, `npx playwright test --config alfred.config.js` starts `src/Alfred.Tests -- --browser`. The menu entry changes the app's screenshot references on purpose.
+
+## "Opdater" on the account list
+
+The button of the mockup, enabled once a bank is connected, with the same spinner as other buttons that do work. Covered by `import.config.js` against the fake provider at 360 and 1024:
+
+- a press fetches at once, adds only new postings and keeps comments;
+- the caller's public address and browser headers go with the data calls, and nothing goes without a public address;
+- a recent success, a running fetch, a rate limit, a refusal and an expired consent each say so in Danish, and only the last offers Forny samtykke;
+- the button still works after a refusal, and a request from another origin is refused.
+
+Without a connected bank the button stays disabled (`app.config.js`).

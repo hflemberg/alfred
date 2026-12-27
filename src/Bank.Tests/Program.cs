@@ -42,6 +42,25 @@ if (saved)
         await store.SyncDue(ct);
         return Results.Ok();
     });
+    // What the bank does next, and a last fetch long enough ago that "Opdater" asks it again.
+    app.MapPost("/test/bank/{mode}", async (string mode, CancellationToken ct) =>
+    {
+        provider.Refusal = mode == "limit" ? 429 : mode == "refuse" ? 400 : 0;
+        provider.Expired = mode == "expired";
+        provider.Newer = mode == "newer";
+        await using var context = await app.Services.GetRequiredService<IDbContextFactory<AlfredDb>>().CreateDbContextAsync(ct);
+        if (mode != "recent") await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.LastSuccessUtc, DateTime.UtcNow.AddHours(-1)), ct);
+        else await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.LastSuccessUtc, DateTime.UtcNow), ct);
+        await context.SourceConnections.ExecuteUpdateAsync(u => u.SetProperty(c => c.LeaseUntilUtc, mode == "running" ? DateTime.UtcNow.AddMinutes(5) : null), ct);
+        // Both viewports share the database: take away what this left behind.
+        if (mode == "clean")
+        {
+            await context.Postings.Where(p => p.Description == "Ny butik").ExecuteDeleteAsync(ct);
+            await context.Postings.ExecuteUpdateAsync(u => u.SetProperty(p => p.Comment, (string?)null), ct);
+        }
+        return Results.Ok();
+    });
+    app.MapGet("/test/present", () => provider.Present);
     // A second synthetic account, so there is an order to change.
     app.MapPost("/test/second", async (CancellationToken ct) =>
     {

@@ -206,6 +206,62 @@ test('incomplete import is shown and a new consent completes it',async({page,req
  await expect(notices(page)).toHaveCount(0)
 })
 
+const update=page=>page.getByRole('button',{name:'Opdater konti fra banken'})
+test('Opdater fetches from the bank now, without doubles or lost comments, and says what happened',async({page,request})=>{
+ await plain(page,request)
+ const answer=page.locator('.notice')
+ const press=async mode=>{
+  await post(request,'/test/bank/'+mode)
+  await page.goto(bank)
+  await update(page).click()
+  // The answer is said once: the address is clean again.
+  await expect(page).toHaveURL(bank)
+  await expect(update(page)).not.toHaveAttribute('aria-busy','true')
+ }
+ await budget(page).click()
+ await page.getByRole('button',{name:/^(Tilføj kommentar|Kommentar) til Testbutik/}).click()
+ await page.getByRole('textbox',{name:/Kommentar/}).fill('Bliver stående')
+ await page.getByRole('textbox',{name:/Kommentar/}).press('Enter')
+ await expect(page.getByRole('button',{name:/^Kommentar til Testbutik/})).toBeVisible()
+
+ // The browser's own headers tell the bank that the owner is there.
+ await page.setExtraHTTPHeaders({'X-Forwarded-For':'203.0.113.7:50123'})
+ await press('newer')
+ await expect(answer).toContainText('Testbank: Opdateret med de nyeste data fra banken.')
+ const present=await (await request.get(host+'/test/present')).json()
+ expect(present['Psu-Ip-Address']).toBe('203.0.113.7')
+ expect(present['Psu-User-Agent']).toContain('Mozilla')
+ await page.setExtraHTTPHeaders({})
+ await budget(page).click()
+ await expect(posting(page,'Ny butik')).toHaveCount(1)
+ await expect(posting(page,'Testbutik')).toHaveCount(1)
+ await expect(posting(page,'Side to')).toHaveCount(1)
+ await expect(page.getByRole('button',{name:/^Kommentar til Testbutik/})).toBeVisible()
+
+ // Without a public address nothing is sent about the browser.
+ await press('plain')
+ expect(await (await request.get(host+'/test/present')).json()).toEqual({})
+ await press('recent')
+ await expect(answer).toContainText('under et minut siden')
+ await press('running')
+ await expect(answer).toContainText('hentes stadig')
+ await press('limit')
+ await expect(answer).toContainText('tillader ikke flere opdateringer')
+ await press('refuse')
+ await expect(answer).toContainText('afviste opdateringen')
+ await expect(rows(page)).toHaveCount(2)
+ // The button still works after a refusal.
+ await press('plain')
+ await expect(answer).toContainText('Opdateret med de nyeste data')
+ await press('expired')
+ await expect(answer).toContainText('Samtykket er udløbet')
+ await fits(page)
+ await approve(page,()=>page.getByRole('button',{name:'Forny samtykke'}).click())
+ await expect(answer).toHaveCount(0)
+ expect((await request.post(host+'/konti/opdater',{headers:{Origin:'https://other.invalid'}})).status()).toBe(403)
+ await post(request,'/test/bank/clean')
+})
+
 const organise=bank+'/grupper'
 const mockup=pathToFileURL(resolve('../index.html')).href
 async function newGroup(page,name){

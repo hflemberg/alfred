@@ -44,7 +44,7 @@ aside.open span{display:inline}
 @media(min-width:850px){body.pinned{padding-left:190px}}
 #accounts h2{margin:20px 0 8px 4px}
 .account-group{background:white;border-radius:9px;padding:6px;overflow:hidden}
-#sync{color:#60769c;background:#e1e9fa;cursor:not-allowed;padding:10px}
+#sync{color:#60769c;background:#e1e9fa;padding:10px}#sync:hover{background:#173978;color:white}#sync:disabled{cursor:not-allowed}#refresh{display:contents}
 #sync svg{width:22px;height:22px;margin:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #accounts :is(button,a){width:100%;padding:13px 12px;border-radius:6px;font-size:15px;gap:8px;text-align:left}
 #accounts :is(button,a):focus-visible{outline:2px solid #285dc3;outline-offset:-2px}

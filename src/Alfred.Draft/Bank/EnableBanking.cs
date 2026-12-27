@@ -35,7 +35,14 @@ public sealed class EnableBanking : IDisposable
         && callback.AbsolutePath == "/live/bank/callback" && (callback.Scheme=="https" ||
             (callback.Scheme=="http" && callback.IsLoopback && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))));
 
-    public async Task<JsonNode> Call(string path, CancellationToken ct, object? data = null, TimeSpan? timeout = null)
+    // The browser headers of an owner who asked for the data just now. With them the bank does not count the call
+    // against the few it allows when nobody is present. Background work sends none.
+    public AsyncLocal<IReadOnlyDictionary<string,string>?> Present { get; } = new();
+
+    public Task<JsonNode> Call(string path, CancellationToken ct, object? data = null, TimeSpan? timeout = null) =>
+        Send(path, ct, data, timeout, data == null && path.StartsWith("accounts/", StringComparison.Ordinal) ? Present.Value : null);
+
+    async Task<JsonNode> Send(string path, CancellationToken ct, object? data, TimeSpan? timeout, IReadOnlyDictionary<string,string>? present)
     {
         // Long history pages may take longer than the other calls.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -51,6 +58,7 @@ public sealed class EnableBanking : IDisposable
         using var req = new HttpRequestMessage(data==null ? HttpMethod.Get : HttpMethod.Post,path);
         req.Headers.Authorization = new("Bearer",unsigned+"."+WebEncoders.Base64UrlEncode(sig));
         if(data!=null) req.Content=JsonContent.Create(data);
+        foreach(var (name,value) in present ?? new Dictionary<string,string>()) req.Headers.TryAddWithoutValidation(name,value);
         using var res=await api.SendAsync(req,ct);
         if(!res.IsSuccessStatusCode)
         {
@@ -58,6 +66,9 @@ public sealed class EnableBanking : IDisposable
             string? code = null;
             try { code = (await res.Content.ReadFromJsonAsync<JsonNode>(ct))?["error"]?.ToString(); }
             catch(Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException) { }
+            // A bank that wants a header a browser does not give takes the call as an unattended one instead.
+            if(present != null && code is "PSU_HEADER_NOT_PROVIDED" or "PSU_HEADER_INVALID")
+                return await Send(path, ct, data, timeout, null);
             throw new BankApiException((int)res.StatusCode, code);
         }
         return (await res.Content.ReadFromJsonAsync<JsonNode>(ct))!;
