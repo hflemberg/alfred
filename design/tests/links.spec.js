@@ -94,3 +94,48 @@ test('the link popup looks as reviewed',async({page})=>{
  await account(page).selectOption({label:'Løn'})
  await expect(dialog(page)).toHaveScreenshot('link-popup.png')
 })
+
+test('every popup that lists receipts or postings shades every second line, and hover and choice stay visible',async({page})=>{
+ await open(page)
+ const shade='rgb(237, 244, 255)', plain='rgba(0, 0, 0, 0)', hover='rgb(217, 230, 251)', chosen='rgb(223, 244, 239)'
+ const lines=dialog(page).locator('tbody tr')
+ const check=async()=>{
+  await page.mouse.move(0,0)
+  await expect(lines.nth(1)).toBeVisible()
+  await expect(lines.nth(0)).toHaveCSS('background-color',shade)
+  await expect(lines.nth(1)).toHaveCSS('background-color',plain)
+  for(const i of [0,1]){
+   await lines.nth(i).hover()
+   await expect(lines.nth(i)).toHaveCSS('background-color',hover)
+  }
+ }
+ // Linking.
+ await tag(page,'Gavebutikken').click()
+ await check()
+ await close(page)
+ // One line alone is not shaded, and the chosen one keeps its own colour.
+ await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
+ await page.mouse.move(0,0)
+ await expect(lines).toHaveCount(1)
+ await expect(lines.first()).toHaveCSS('background-color',plain)
+ await choices(page).first().click()
+ await expect(dialog(page)).toBeHidden()
+ await row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/}).click()
+ await page.mouse.move(0,0)
+ await expect(lines.first()).toHaveCSS('background-color',chosen)
+ await close(page)
+ // Two receipts to choose between, and then two postings for one receipt.
+ await page.evaluate(()=>{
+  unlink(receipts.find(receipt=>receipt.file==='IMG_0401.jpg'))
+  transactions.push({id:transactions.length,day:14,name:'Bageren',category:'Dagligvarer',value:-61,account:2})
+  renderTransactions()
+ })
+ await row(page,'Bageren').first().getByRole('button',{name:/^Tilknyt kvittering til/}).click()
+ await check()
+ await close(page)
+ await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
+ await page.locator('#receipt-list').getByRole('button',{name:/Bageren/}).last().click()
+ await page.getByRole('button',{name:/Tilføj match|Skift eller fjern/}).click()
+ await expect(dialog(page).getByRole('heading',{name:'Vælg postering'})).toBeVisible()
+ await check()
+})

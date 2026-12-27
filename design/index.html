@@ -361,7 +361,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .choose th{font-size:12px;color:#536988}
 .choose .amount{text-align:right;white-space:nowrap;font-weight:600}
 .choose tbody tr{cursor:pointer}
-.choose tbody tr:hover{background:#edf4ff}
+/* Every second line is shaded as in the account list; one line alone is not. */
+.choose tbody tr:where(:nth-child(odd):not(:only-child)){background:#edf4ff}
+.choose tbody tr:hover{background:#d9e6fb}
 .choose tr.current{background:#dff4ef}
 .choose small{display:block}
 .choose td button,.choose td button:hover{min-height:36px;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap}
@@ -372,7 +374,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 @media(max-width:600px){
  .choose,.choose tbody{display:block}
  .choose thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 0}
+ .choose tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'date text amount' 'date account amount';column-gap:8px;align-items:center;border-bottom:1px solid #e1e9fa;padding:2px 6px}
  .choose tbody td{border:0;padding:0}
  .choose .date{grid-area:date}
  .choose .what{grid-area:text;width:auto}
