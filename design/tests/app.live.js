@@ -5,7 +5,7 @@ const {livePage}=require('./live-layout')
 const {tiles,mapReady}=require('./tiles')
 const app='http://127.0.0.1:53217'
 const mockup=pathToFileURL(resolve('../index.html')).href
-const sections=[['I dag','/','Godmorgen, Hildur','today'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
+const sections=[['I dag','/','Godmorgen, Hildur','today'],['Alfred','/alfred','Alfred','alfred'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
  ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.

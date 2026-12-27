@@ -259,6 +259,54 @@ try
     await RealCopy.Run(sourceConnection, null, copyName);
     await using (var db = Copy()) Require((await db.WorkoutTemplates.SingleAsync()).Name == "Lokal skabelon");
 
+    // Chats with Alfred made in the copy are kept by a refresh.
+    await using (var db = Copy())
+    {
+        var chat = db.Add(new ChatThread { Title = "Lokal chat", CreatedUtc = new(2026, 1, 5), UpdatedUtc = new(2026, 1, 5) }).Entity;
+        await db.SaveChangesAsync();
+        db.Add(new ChatMessage { ChatId = chat.ChatId, Role = ChatMessage.User, Text = "Lokalt spørgsmål", CreatedUtc = new(2026, 1, 5) });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.ChatThreads.SingleAsync()).Title == "Lokal chat" && (await db.ChatMessages.SingleAsync()).Text == "Lokalt spørgsmål");
+    }
+
+    // Comments and links written in the copy are kept by a refresh, while the source's own still arrive.
+    long noted;
+    await using (var db = Source())
+    {
+        noted = (await db.Accounts.OrderBy(a => a.AccountId).FirstAsync()).AccountId;
+        foreach (var key in new[] { "note-a", "note-b", "note-c" })
+            db.Add(new Posting { AccountId = noted, ExternalPostingId = key, Amount = -10, BookingDate = new(2026, 1, 5), Description = key });
+        await db.SaveChangesAsync();
+        (await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-c")).Comment = "Fra kilden";
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        var a = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-a");
+        var b = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-b");
+        Require((await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-c")).Comment == "Fra kilden");
+        a.Comment = "Skrevet lokalt";
+        var written = await db.Receipts.FirstAsync(r => db.ReceiptImages.Any(i => i.ReceiptId == r.ReceiptId));
+        written.Comment = "Bon skrevet lokalt";
+        await db.SaveChangesAsync();
+        (a.LinkedPostingId, b.LinkedPostingId) = (b.PostingId, a.PostingId);
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        var a = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-a");
+        var b = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-b");
+        Require(a.Comment == "Skrevet lokalt" && a.LinkedPostingId == b.PostingId && b.LinkedPostingId == a.PostingId);
+        Require(await db.Receipts.CountAsync(r => r.Comment == "Bon skrevet lokalt") == 1);
+        Require((await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-c")).Comment == "Fra kilden");
+    }
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

@@ -57,8 +57,9 @@ There is no production environment, so your data is in Azure Test. It is copied 
 - Once you have chosen a category or added a rule in the local copy, a refresh keeps the local categories and rules and ignores those made in Azure Test.
 - Once you have changed groups, names or order in the local copy, a refresh keeps the local ones and ignores those made in Azure Test. Accounts new in Azure Test start in the default group. A copy you never arranged takes Azure Test's. Dropping the database starts over.
 - Starting the app brings the copy's schema up to date, so a new version does not need a new copy.
-- The bank is switched off: no consent, callback or synchronization. No receipt is sent to Document Intelligence, so nothing costs money. The only background jobs fetch the public [charge points](charge-points.md) and [McDonald's restaurants](restaurants.md) when they are due; a `Copy-RealData.ps1` run replaces them with Azure Test's, and they are fetched again when Azure Test has none. Grouping and matching run after your own edits.
+- The bank is switched off: no consent, callback or synchronization. No receipt is sent to Document Intelligence, so reading receipts costs nothing. The only background jobs fetch the public [charge points](charge-points.md) and [McDonald's restaurants](restaurants.md) when they are due; a `Copy-RealData.ps1` run replaces them with Azure Test's, and they are fetched again when Azure Test has none. Grouping and matching run after your own edits.
 - "Hent billedliste fra Drev" and the folder view read Google Drive, as in Azure, and change only the local copy. A new file stays unread.
+- Alfred's chat answers only when a [model is set up](#alfred-chat). Then your questions, and the data of yours that the answer needs, go to that Azure deployment and it is paid per use. Chats made here are kept by a new copy.
 - The data is real. Keep the PC to yourself and record no screenshots. Delete the database when you are done: `sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "DROP DATABASE AlfredReal"` with the app stopped.
 
 ### Receipt pictures
@@ -84,6 +85,12 @@ The role lets that account act as the service account, which can only view the r
 
 `dotnet run --project src/Local.Tests` checks the copy and the switched-off functions with synthetic data.
 
+## Alfred chat
+
+The chat needs a model deployment in Azure AI Foundry, created with [`infra/Deploy-Assistant.ps1`](../infra/README.md). Both local modes read its address and name from `%LOCALAPPDATA%\Alfred\Local\foundry.json` and sign in as you with the Azure CLI profile in `%LOCALAPPDATA%\Alfred\AzureCLI`. No key exists. Without the file the page says that Alfred is not set up.
+
+The model cannot query the database or change anything. It can only call the read-only functions in `src/Alfred.Draft/Assistant/AssistantTools.cs`, which never return bank sessions, tokens or keys. Sums are computed by the database. Questions, answers and tool results are not logged.
+
 ## Run with your own providers
 
 Follow the [host build and launch instructions](../src/README.md) from the repository root. Stop the previous instance before rebuilding in the same folder. Open [Alfred](http://127.0.0.1:5187/) and check [health](http://127.0.0.1:5187/health) for the published revision.
@@ -95,7 +102,7 @@ Set-Location design/tests
 npm.cmd ci
 npx.cmd playwright install chromium --only-shell
 npm.cmd test
-foreach ($config in 'app','import','pipeline') { npx.cmd playwright test --config "$config.config.js" }
+foreach ($config in 'app','import','pipeline','car','analyse','calendar','alfred') { npx.cmd playwright test --config "$config.config.js" }
 ```
 
 Keep the reviewed reference images unchanged.

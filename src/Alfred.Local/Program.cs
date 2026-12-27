@@ -38,7 +38,7 @@ if (args.Contains("--real"))
     var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alfred", "Local", "drive.json");
     using var folder = CopiedData.LocalDrive(settings);
     await using var real = await CopiedData.Build(Copy, folder, Address, calendar: args.Contains("--calendar"),
-        chargePoints: true);
+        chargePoints: true, assistant: true);
     Console.WriteLine($"Alfred runs on {Address} with a local copy of real data.");
     await real.RunAsync();
     return 0;
@@ -65,6 +65,7 @@ builder.Services.AddTripLog(builder.Configuration);
 builder.Configuration["Car:Image"] = CopiedData.CarPicture;
 if (args.Contains("--calendar")) CalendarCredentials.Register(builder.Services, builder.Configuration, localFile: true);
 SyntheticBank.Add(builder.Services, builder.Configuration);
+LocalAssistant.Add(builder.Services);
 builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
 builder.Services.AddSingleton(new ReceiptOptions { Enabled = true });
 builder.Services.AddSingleton(services => new DocumentAnalyzer(new HttpClient(new PlainMerchant(analyzer)), new Uri(FakeAnalyzer.Endpoint),

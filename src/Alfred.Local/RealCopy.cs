@@ -12,6 +12,7 @@ public static class RealCopy
     static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant)];
     static readonly Type[] TripLogTables = [typeof(Trip), typeof(TripEnd), typeof(KnownPlace), typeof(GeocodeEntry)];
     static readonly Type[] TrainingTables = [typeof(Exercise), typeof(WorkoutTemplate), typeof(TemplateExercise), typeof(Workout), typeof(WorkoutExercise)];
+    static readonly Type[] ChatTables = [typeof(ChatThread), typeof(ChatMessage)];
     // The bank session and the state of the synchronization are never read.
     static readonly string[] Withheld = ["ProtectedSession", "LeaseId", "LeaseUntilUtc", "NextDueUtc"];
 
@@ -89,6 +90,36 @@ public static class RealCopy
         DROP TABLE #Category, #Rule, #Choice, #Line;
         """;
 
+    // Comments and links written in this copy are set aside and put back: on the same posting by the bank's ids, and on
+    // the same receipt by its pictures. What only the source has is taken from there.
+    const string KeepNotes = """
+        SELECT p.PostingId, a.ExternalAccountId, p.ExternalPostingId, p.Comment, p.LinkedPostingId INTO #Note
+            FROM Posting p JOIN Account a ON a.AccountId = p.AccountId WHERE p.Comment IS NOT NULL OR p.LinkedPostingId IS NOT NULL;
+        SELECT i.FileId, r.Comment INTO #Written FROM Receipt r JOIN ReceiptImage i ON i.ReceiptId = r.ReceiptId WHERE r.Comment IS NOT NULL;
+        SELECT ReceiptLineId, OriginalText, Amount, Comment INTO #LineNote FROM ReceiptLine WHERE Comment IS NOT NULL;
+        """;
+    const string PutNotesBack = """
+        SELECT k.PostingId AS Old, p.PostingId AS New INTO #Map FROM #Note k
+            JOIN Posting p ON p.ExternalPostingId = k.ExternalPostingId OR (k.ExternalPostingId IS NULL AND p.ExternalPostingId IS NULL AND p.PostingId = k.PostingId)
+            JOIN Account a ON a.AccountId = p.AccountId AND ISNULL(a.ExternalAccountId, N'') = ISNULL(k.ExternalAccountId, N'');
+        UPDATE r SET Comment = w.Comment FROM Receipt r JOIN ReceiptImage i ON i.ReceiptId = r.ReceiptId JOIN #Written w ON w.FileId = i.FileId;
+        UPDATE l SET Comment = k.Comment FROM ReceiptLine l
+            JOIN #LineNote k ON k.ReceiptLineId = l.ReceiptLineId AND k.OriginalText = l.OriginalText AND ISNULL(k.Amount, 0) = ISNULL(l.Amount, 0);
+        -- A posting that has a receipt by now has its comment there.
+        UPDATE r SET Comment = CASE WHEN r.Comment IS NULL THEN k.Comment
+                WHEN CHARINDEX(k.Comment, r.Comment) > 0 THEN r.Comment ELSE r.Comment + NCHAR(10) + k.Comment END
+            FROM Receipt r JOIN #Map m ON m.New = r.PostingId JOIN #Note k ON k.PostingId = m.Old WHERE k.Comment IS NOT NULL;
+        UPDATE p SET Comment = k.Comment FROM Posting p JOIN #Map m ON m.New = p.PostingId JOIN #Note k ON k.PostingId = m.Old
+            WHERE k.Comment IS NOT NULL;
+        UPDATE p SET Comment = NULL FROM Posting p WHERE p.Comment IS NOT NULL AND EXISTS (SELECT 1 FROM Receipt r WHERE r.PostingId = p.PostingId);
+        -- A link made here replaces what the source says about either of its postings.
+        SELECT m.New AS Posting, o.New AS Other INTO #Link FROM #Note k
+            JOIN #Map m ON m.Old = k.PostingId JOIN #Map o ON o.Old = k.LinkedPostingId;
+        UPDATE Posting SET LinkedPostingId = NULL WHERE PostingId IN (SELECT Posting FROM #Link) OR LinkedPostingId IN (SELECT Posting FROM #Link);
+        UPDATE p SET LinkedPostingId = l.Other FROM Posting p JOIN #Link l ON l.Posting = p.PostingId;
+        DROP TABLE #Note, #Written, #LineNote, #Map, #Link;
+        """;
+
     // Returns the number of rows copied into each table.
     public static async Task<List<(string Table, int Rows)>> Run(string sourceConnection, string? token, string database,
         CancellationToken ct = default)
@@ -124,6 +155,7 @@ public static class RealCopy
         await using (var command = new SqlCommand(CategorisedHere, copy, write))
             categorised = (int)(await command.ExecuteScalarAsync(ct))! > 0;
         await Execute(KeepCategories);
+        await Execute(KeepNotes);
 
         // Trips and known places typed in this copy are the owner's only record of them, so a copy that has any keeps
         // them. Otherwise the source's are taken.
@@ -139,8 +171,13 @@ public static class RealCopy
         await using (var command = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'Exercise') IS NULL THEN 1 ELSE 0 END", source, read))
             trained |= (int)(await command.ExecuteScalarAsync(ct))! > 0;
 
+        // Likewise the chats held in this copy.
+        bool chatted;
+        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM ChatThread) THEN 1 ELSE 0 END", copy, write))
+            chatted = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+
         var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))
-            && !(trained && TrainingTables.Contains(t.ClrType))).ToList();
+            && !(trained && TrainingTables.Contains(t.ClrType)) && !(chatted && ChatTables.Contains(t.ClrType))).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] NOCHECK CONSTRAINT ALL");
         foreach (var type in tables) await Execute($"DELETE FROM [{type.GetTableName()}]");
@@ -174,6 +211,7 @@ public static class RealCopy
 
         if (keep) await Execute(PutBack);
         await Execute(PutCategoriesBack(categorised));
+        await Execute(PutNotesBack);
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] WITH CHECK CHECK CONSTRAINT ALL");
         // Receipts made locally must not collide with copied ones.
         await Execute("""

@@ -406,3 +406,39 @@ Every row of the mockup plan above also holds in the app. In addition:
 | Local copy | Training typed locally survives a new copy from a source without it. | `Local.Tests` |
 
 Screenshots: `training` in `app.live.js` is the empty Pas tab and replaces the picture of the undeveloped card. `training.live.js` compares no images.
+
+## Mockup of the Alfred chat (Alfred-udkast 1)
+
+Plan written before implementation. Baseline 4e63c73 passed `npm test` in `design/tests`. Mockup only, no app code and no AI calls. Answers are fixed and made up. Alfred only answers; it does not act, and it does not search the web.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu and page | Alfred is the second entry. The page holds the chat and nothing else, also when opened as `#alfred`. Other sections are restored on leaving. |
+| Layout | The input stays at the bottom, the messages scroll above it and follow new text. No sideways scroll at 360 and 1024 pixels. |
+| Writing | Enter and the send button send, Shift+Enter makes a new line, empty text is not sent. Typed markup shows as text. |
+| Answering | A thinking indicator, then the answer word by word. Nothing else can be sent in that chat meanwhile. An answer finishes in its own chat. |
+| Scripted answers | Supermarket spending (summed from the mockup's postings), 2+2, Arnold Schwarzenegger, and a fallback saying this is a mockup. There is no weather feature. |
+| Overview | Earlier chats are titled by their first message, last used first, under I dag, I går, Seneste 7 dage, Seneste 30 dage and then the month. The open one is marked. |
+| Chats | Ny chat starts over. Earlier chats can be reopened and are kept in the browser. Deleting asks first, with a spinner on Slet. |
+| List of chats | Can be closed. Starts closed on a narrow screen, where Escape or choosing a chat closes it. |
+
+`alfred.spec.js` covers this. There are no new image comparisons. The new menu entry changes every mockup reference image that shows the menu.
+
+## The Alfred chat in the app
+
+Plan written before implementation. Baseline de20a4e (Alfred-udkast 1, approved by the owner). All data in tests is synthetic, the clock is fixed, and the model is a stand-in: no test contacts Azure.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Menu and page | Alfred is the second entry on every page. The page is the mockup's chat at 360 and 1024 pixels, with no script or style in the page and no canned answers. | `alfred.live.js`, `app.live.js` |
+| Writing and answering | Enter, Shift+Enter and the button as in the mockup. A thinking indicator, then the answer as it arrives. An answer finishes in its own chat, also when the page was left. Model text with markup shows as text. | `alfred.live.js`, `Alfred.Tests` |
+| Chats | Saved in the database, titled by the first message, last used first under the mockup's date headings. Delete asks first and removes the messages. | `alfred.live.js`, `Alfred.Tests` |
+| Not set up | The page says so calmly, keeps earlier chats readable and cannot send. A request is refused without a model call. | `alfred.live.js`, `Alfred.Tests` |
+| Failure | A refused or broken model call says that Alfred could not answer, keeps the question, and the next one works. | `alfred.live.js`, `Alfred.Tests` |
+| Tools | Read-only. Accounts, postings with comments and links, spending, receipts and pictures, training, trips, known places, map places, connections and settings. Sums are computed by the database or by the Analyse tab's rules, never by the model. No bank session, token or key is returned. Unknown tools and bad arguments are answered, not thrown. | `Alfred.Tests` |
+| Long chats | At most 12 earlier messages within 24,000 characters are sent again, older ones as one summary. Tool results are not sent again. A reply is limited in rounds and tokens. | `Alfred.Tests` |
+| Privacy | No message, answer or tool result is logged. The model is called with `store: false`. Writes from another origin are refused. | `Alfred.Tests` |
+| Local copy | Chats made in the local copy survive a new copy. | `Local.Tests` |
+| Local copy | Comments and links written in the local copy survive a new copy. | `Local.Tests` |
+
+`dotnet run --project src/Alfred.Tests` covers the server, `npx playwright test --config alfred.config.js` starts `src/Alfred.Tests -- --browser`. The menu entry changes the app's screenshot references on purpose.

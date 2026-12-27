@@ -12,10 +12,10 @@ exports.assets=async page=>{
 exports.livePage=async(page,current)=>{
  const rail=page.getByRole('navigation',{name:'Hovedmenu'})
  await expect(rail).toBeVisible()
- await expect(rail.getByRole('link')).toHaveCount(7)
+ await expect(rail.getByRole('link')).toHaveCount(8)
  await expect(rail.getByRole('link',{name:current,exact:true})).toHaveAttribute('aria-current','page')
  expect(await page.evaluate(()=>({
-  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""],#car-map,#car-map *,#analysis *)').length,
+  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""],#car-map,#car-map *,#analysis *,#chat-input)').length,
   wide:document.documentElement.scrollWidth>innerWidth,
   // Only true when the style sheet was allowed to apply.
   rail:getComputedStyle(document.body).paddingLeft

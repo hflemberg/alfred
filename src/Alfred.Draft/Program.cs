@@ -19,6 +19,9 @@ CalendarCredentials.Register(builder.Services, builder.Configuration);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
 builder.Services.AddChargePoints(builder.Configuration);
 builder.Services.AddTripLog(builder.Configuration);
+// Alfred's model is only there when the settings name one. The app identity signs in without a key.
+var assistant = ModelSettings.From(builder.Configuration);
+if (assistant.Valid) builder.Services.AddSingleton<IAssistantModel>(_ => FoundryModel.Create(assistant, azure));
 if (new EnableBanking(builder.Configuration).Configured)
 {
     builder.Services.AddSingleton<EnableBanking>(_ => new EnableBanking(builder.Configuration));

@@ -13,4 +13,15 @@ The app does not start without the database setting this adds, so a new site nee
 
 `receipt-intelligence.bicep` adds the F0 Document Intelligence account, the app identity's role and the settings `ALFRED_DOCUMENT_ENDPOINT` and `ALFRED_RECEIPT_ANALYSIS`. Reading stays `disabled` unless the owner turns it on and deploys with `analysisEnabled=true`. Enabled, the app imports and sends every receipt photo and PDF in the folder in the background, existing and new, up to the monthly page limit. Deploying it restarts the app, so avoid doing so during a bank consent.
 
+`assistant.bicep` adds the Azure AI Foundry account for Alfred's chat (Sweden Central, Entra ID only, no keys), the role that lets the owner and the app call it, a monthly budget warning on the account and, on request, the model deployment and the app settings `ALFRED_FOUNDRY_ENDPOINT` and `ALFRED_FOUNDRY_DEPLOYMENT`. The model is paid per use. The default deployment type is Data Zone Standard, which processes in the EU; the subscription needs quota for it (request at https://aka.ms/oai/stuquotarequest). Do not deploy a Global type without the owner's decision.
+
+```powershell
+./infra/Deploy-Assistant.ps1 -SubscriptionId <id>                              # what-if
+./infra/Deploy-Assistant.ps1 -SubscriptionId <id> -Apply                       # account, roles and budget
+./infra/Deploy-Assistant.ps1 -SubscriptionId <id> -Apply -DeployModel          # also the model; notes it for the local app
+./infra/Deploy-Assistant.ps1 -SubscriptionId <id> -Apply -DeployModel -ConfigureApp   # also the app settings; restarts the app
+```
+
+With `-DeployModel` the script writes `%LOCALAPPDATA%\Alfred\Local\foundry.json` (address and deployment name), which the local app reads. The local app calls the model with the Azure CLI sign-in in `%LOCALAPPDATA%\Alfred\AzureCLI`.
+
 Before deployment, validate the templates and review an Azure what-if preview. Use federated authentication for GitHub Actions and store secret values outside Git.

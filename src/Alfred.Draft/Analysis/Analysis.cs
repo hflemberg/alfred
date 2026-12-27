@@ -18,10 +18,12 @@ public static class Analysis
     // Two sides of a transfer between own accounts are booked at most this far apart.
     const int TransferDays = 2;
 
-    public static async Task<AnalysisView> View(IDbContextFactory<AlfredDb> factory, ReceiptPipeline? pipeline, CancellationToken ct)
+    public static async Task<AnalysisView> View(IDbContextFactory<AlfredDb> factory, ReceiptPipeline? pipeline, CancellationToken ct,
+        bool categorise = true)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        await Categorizer.Apply(db, ct);
+        // Only a page that shows the result writes the rules' categories; Alfred's tools only read.
+        if (categorise) await Categorizer.Apply(db, ct);
         var accounts = await db.Accounts.AsNoTracking().ToListAsync(ct);
         // Amounts of different currencies cannot be added, so only kroner count.
         var kroner = accounts.Where(a => a.Currency.Trim() == "DKK").ToDictionary(a => a.AccountId);
