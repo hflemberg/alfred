@@ -249,8 +249,9 @@ aside.open span{display:inline}
 #entries .listrow>.status{display:flex;align-items:center;gap:6px;padding-right:36px}
 /* Both link tags take the same room, so the receipt tags after them line up. */
 #entries .status button[data-link]{width:64px;padding-inline:0}
-.choose-account{display:block;margin:10px 0;font-size:13px}
-.choose-account select{display:block;box-sizing:border-box;width:100%;max-width:320px;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+.choose-filters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.choose-account{display:block;flex:1 1 150px;max-width:320px;font-size:13px}
+.choose-account select{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
 #entries .note button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8fb3;cursor:pointer}
 #entries .note button:hover,#entries .note button[aria-expanded=true]{background:white;color:#154cb4}
 #entries .note button.filled{color:#285dc3}
@@ -1574,20 +1575,21 @@ function openLink(tx){
  }else{
   const select=make('select',{},...accounts.map((name,index)=>make('option',{value:index,textContent:name})).slice(1));
   select.value=tx.account;
+  const flow=make('select',{},...[['','Alle posteringer'],['1','Indbetalinger'],['-1','Udbetalinger']].map(([value,textContent])=>make('option',{value,textContent})));
   const found=make('div');
   const list=()=>{
-   const items=transactions.filter(item=>item!==tx&&item.account===Number(select.value)&&item.link==null).sort((a,b)=>b.day-a.day);
+   const items=transactions.filter(item=>item!==tx&&item.account===Number(select.value)&&item.link==null&&(!flow.value||Math.sign(item.value)===Number(flow.value))).sort((a,b)=>b.day-a.day);
    found.replaceChildren(items.length?chooseTable(['Dato','Tekst','Beløb'],items.map(item=>line(item,false,()=>{
     linkPair(tx,item);
     renderTransactions();
     matchDialog.close();
     announce('Linket er gemt.');
-   }))):make('p',{textContent:'Ingen ledige posteringer på kontoen.'}));
+   }))):make('p',{textContent:flow.value?'Ingen '+(flow.value>0?'indbetalinger':'udbetalinger')+' at vælge på kontoen.':'Ingen ledige posteringer på kontoen.'}));
    found.querySelector('table')?.classList.add('single');
   };
-  select.onchange=list;
+  select.onchange=flow.onchange=list;
   list();
-  matchDialog.append(make('label',{className:'choose-account'},'Konto',select),found);
+  matchDialog.append(make('div',{className:'choose-filters'},make('label',{className:'choose-account'},'Konto',select),make('label',{className:'choose-account'},'Vis',flow)),found);
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();

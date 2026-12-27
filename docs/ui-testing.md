@@ -13,7 +13,7 @@ Plan written before the mockup change. `design/tests/comments.spec.js` runs at 3
 | Receipts | Attaching by any route (transaction popup, receipt page, automatic) moves the comment to the receipt's comment, on a new line under an existing one. Removing the match leaves it on the receipt and brings the icon back empty. |
 | Automatic match | The mockup-only control under "vis tilstande" matches sure pairs and leaves removed matches alone. |
 | Open receipt | A matched transaction's popup opens the receipt. Back returns to the line on the account. |
-| Links | Every line has the link tag before the receipt tag. The popup lists the line's own account, another on request, never the line itself or a linked one. A link shows filled on both lines, can be visited and is removed from both. |
+| Links | Every line has the link tag before the receipt tag. The popup lists the line's own account, another on request, never the line itself or a linked one, and can show only money in or out. A link shows filled on both lines, can be visited and is removed from both. |
 | Layout | The icon sits right of the receipt tag, the tags stay aligned with and without it, the store name starts the line and nothing is covered at any width. |
 
 ## Google Kalender
