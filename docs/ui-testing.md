@@ -1,5 +1,13 @@
 # UI testing requirements
 
+## Comments and links in the app
+
+Written before the feature was built. All data is synthetic.
+
+- Database (`Receipt.Tests`, `NoteChecks.cs`): a comment on a posting without a receipt is saved, trimmed, limited to 500 characters and removed when empty; a posting with a receipt refuses one. Automatic matching, matching from the posting and matching on the receipt page move the comment to the receipt on a new line without shortening or overwriting anything, and removing the match leaves it there. A link is set on both postings, one for each, across accounts, narrowed by account and direction, and removed from either; dissolving a receipt leaves it.
+- Bank synchronisation (`DataChecks`): reading the bank again keeps comments and links.
+- Browser (`design/tests/pipeline.live.js`, 360 and 1024): write, close and reopen a comment; attach a receipt and read the words on its page through "Åbn kvittering" and back; link across accounts, follow "Gå til posteringen" and remove the link; the narrow layout. Screenshot baselines cover the comment box, the link popups and the account list.
+
 ## Kommentarer på posteringer (mockup)
 
 Plan written before the mockup change. `design/tests/comments.spec.js` runs at 360 and 1024 pixels on the mockup's own data.

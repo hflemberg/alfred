@@ -64,6 +64,10 @@ public class Posting
     public bool ManualCategory {get;set;}
     // The owner removed or moved this posting's match, from this receipt. It is never matched automatically again.
     public long? BlockedReceiptId {get;set;}
+    // The owner's words about a posting without a receipt. Attaching one moves them to the receipt's comment.
+    public string? Comment {get;set;}
+    // The one other posting this belongs with, set on both, such as an expense and the money paid back for it.
+    public long? LinkedPostingId {get;set;}
     public byte[] Version {get;set;} = [];
 }
 

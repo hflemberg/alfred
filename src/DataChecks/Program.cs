@@ -155,6 +155,9 @@ try
         await db.SaveChangesAsync();
         rows[0].CategoryId = category.CategoryId;
         rows[0].ManualCategory = true;
+        // The owner's comment and link are not the bank's, so reading again leaves them.
+        rows[0].Comment = "Syntetisk note";
+        (rows[0].LinkedPostingId, rows[1].LinkedPostingId) = (rows[1].PostingId, rows[0].PostingId);
         await db.SaveChangesAsync();
     }
     Require(bank.Requests.Any(r => r.Contains("strategy=longest")) && bank.Requests.Any(r => r.Contains("continuation_key=next")));
@@ -206,6 +209,11 @@ try
     {
         Require(postings.SequenceEqual(await db.Postings.OrderBy(p => p.PostingId).Select(p => p.PostingId).ToListAsync()));
         Require((await db.Postings.OrderBy(p => p.PostingId).FirstAsync()) is { ManualCategory: true, CategoryId: not null });
+        var pair = await db.Postings.OrderBy(p => p.PostingId).Take(2).ToListAsync();
+        Require(pair[0].Comment == "Syntetisk note" && pair[0].LinkedPostingId == pair[1].PostingId && pair[1].LinkedPostingId == pair[0].PostingId);
+        // Later checks look for one text in the page, and a link names the other posting.
+        foreach (var posting in pair) posting.LinkedPostingId = null;
+        await db.SaveChangesAsync();
     }
 
     // A live lease blocks a second worker; an expired one is reclaimed.

@@ -193,14 +193,15 @@ public static class ReceiptPages
     }
 
     // One physical receipt: its pictures, and what the owner can correct, comment and match, saved together.
-    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice)
+    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice, long? from = null)
     {
         var s = view.Summary;
         var action = $"/kvitteringer/r/{s.Id}/";
         var revision = Hidden("revision", view.Revision);
         var many = view.Files.Count > 1;
         var html = new StringBuilder($"<div id=receipt-view data-receipt=\"{s.Id}\">")
-            .Append("<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>")
+            .Append(from is { } posting ? $"<a class=button id=receipt-back href='/konti/postings/{posting}'>← Tilbage til kontoen</a>"
+                : "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>")
             .Append(notice);
         html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\">");
         foreach (var file in view.Files) html.Append(Truncation(file));
@@ -270,7 +271,7 @@ public static class ReceiptPages
             .Append(Field("Total", "total", total, "inputmode=\"text\""))
             .Append(Field("Valuta", "currency", s.Currency ?? "DKK", "maxlength=\"3\""))
             .Append("</div><p class=\"line-error\" role=\"alert\"></p></div>")
-            .Append("<label>Kommentar til kvitteringen<textarea name=\"comment\" maxlength=\"2000\" placeholder=\"Fx: Jeg handlede ind til gæster på lørdag\">\n")
+            .Append("<label>Kommentar til kvitteringen<textarea name=\"comment\" maxlength=\"10000\" placeholder=\"Fx: Jeg handlede ind til gæster på lørdag\">\n")
             .Append(H(view.Comment ?? "")).Append("</textarea></label><h2>Varelinjer</h2><div>")
             .Append("<table class=\"lines\"><thead><tr><th class=\"line-item\">Vare</th><th class=\"note\">Kommentar</th><th class=\"amount\">Beløb</th><td class=\"del\"></td></tr></thead><tbody>");
         for (var i = 0; i < view.Lines.Count; i++) Line(html, view.Lines[i], i);

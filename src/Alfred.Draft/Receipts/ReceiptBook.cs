@@ -81,6 +81,7 @@ public sealed partial class ReceiptPipeline
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var result = await work(db);
             await db.SaveChangesAsync(ct);
+            await MoveComments(db, ct);
             await tx.CommitAsync(ct);
             return result;
         });
@@ -250,6 +251,7 @@ public sealed partial class ReceiptPipeline
             var target = receipts[members[0].ReceiptId!.Value];
             var emptied = members.Skip(1).Select(m => m.ReceiptId!.Value).ToList();
             if (emptied.Any(id => receipts[id].MatchState == Unlinked)) target.MatchState = Unlinked;
+            foreach (var id in emptied) target.Comment = Lines(target.Comment, receipts[id].Comment);
             target.GroupingState = Automatic;
             target.Evidence = null;
             if (members.Count == 1)
@@ -391,6 +393,8 @@ public sealed partial class ReceiptPipeline
             db.Add(target);
             await db.SaveChangesAsync(ct);
             if (await db.Receipts.AnyAsync(r => old.Contains(r.ReceiptId) && r.MatchState == Unlinked, ct)) target.MatchState = Unlinked;
+            foreach (var written in await db.Receipts.Where(r => old.Contains(r.ReceiptId) && r.Comment != null)
+                .OrderBy(r => r.ReceiptId).Select(r => r.Comment).ToListAsync(ct)) target.Comment = Lines(target.Comment, written);
             await Arrange(db, target, wanted.Select(id => images.Single(i => i.ReceiptImageId == id)).ToList(), ct);
             await Tidy(db, old, ct);
             await Rebuild(db, target, ct);
@@ -499,6 +503,8 @@ public sealed partial class ReceiptPipeline
             return EditOutcome.Stale;
         Changed(receipt);
         receipt.GroupingState = ByOwner;
+        foreach (var written in await db.Receipts.Where(r => old.Contains(r.ReceiptId) && r.Comment != null)
+            .OrderBy(r => r.ReceiptId).Select(r => r.Comment).ToListAsync(ct)) receipt.Comment = Lines(receipt.Comment, written);
         await Arrange(db, receipt, [.. images, .. wanted.Select(id => added.Single(i => i.ReceiptImageId == id))], ct);
         await Tidy(db, old, ct);
         await Rebuild(db, receipt, ct);
@@ -542,9 +548,9 @@ public sealed partial class ReceiptPipeline
     {
         var (id, merchant, date, total) = (receipt.ReceiptId, Clean(edit.Merchant), edit.Date, edit.Total);
         var currency = Clean(edit.Currency)?.ToUpperInvariant();
-        var comment = string.IsNullOrWhiteSpace(edit.Comment) ? null : edit.Comment.Trim();
+        var comment = string.IsNullOrWhiteSpace(edit.Comment) ? null : edit.Comment.ReplaceLineEndings("\n").Trim();
         if (merchant?.Length > 400 || currency != null && (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
-            || total is { } t && Math.Abs(t) >= 1_000_000_000_000m || comment?.Length > 2000) return EditOutcome.Invalid;
+            || total is { } t && Math.Abs(t) >= 1_000_000_000_000m || comment?.Length > CommentLimit) return EditOutcome.Invalid;
         var shown = await db.ReceiptExtractions.AsNoTracking().Where(e => e.ReceiptId == id)
             .OrderByDescending(e => e.ExtractionId).FirstOrDefaultAsync(ct);
         var shownId = shown?.ExtractionId;
@@ -577,7 +583,7 @@ public sealed partial class ReceiptPipeline
         // The page offers DKK when the reading gave no currency, which is not a change.
         var values = merchant != shown?.Merchant || date != shown?.PurchaseDate || total != shown?.Total
             || currency != shown?.Currency?.Trim() && !(shown?.Currency == null && currency == "DKK");
-        if (comment != receipt.Comment)
+        if (comment != receipt.Comment?.ReplaceLineEndings("\n"))
         {
             receipt.Comment = comment;
             receipt.GroupingRevision++;

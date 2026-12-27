@@ -407,59 +407,197 @@ if (filters) {
 
  // Coming back in the browser, the list stands where it was left.
  const button = id => $('#entries button[data-tx="' + id + '"]');
- const focused = /^#(show-)?tx-(\d+)$/.exec(location.hash);
- if (focused && !focused[1]) button(focused[2])?.focus();
- // Asked for from a receipt: the posting is brought to the middle and flashes. A reload does not do it again.
- if (focused?.[1]) addEventListener('load', () => setTimeout(() => {
-  const found = button(focused[2]), row = found?.closest('li');
-  history.replaceState(null, '', location.pathname + location.search + '#tx-' + focused[2]);
-  if (!found) return;
+ const tag = (kind, id) => $('#entries button[data-' + kind + '="' + id + '"]');
+ const focused = /^#(show-)?(tx|link)-(\d+)$/.exec(location.hash);
+ if (focused && !focused[1]) tag(focused[2], focused[3])?.focus();
+ // Brought to the middle, and it flashes.
+ const flash = found => {
+  const row = found.closest('li');
   found.focus({preventScroll: true});
   row.scrollIntoView({block: 'center'});
   row.classList.add('flash');
   setTimeout(() => row.classList.remove('flash'), 1800);
+ };
+ // Asked for from a receipt: the posting is brought to the middle and flashes. A reload does not do it again.
+ if (focused?.[1]) addEventListener('load', () => setTimeout(() => {
+  const found = tag(focused[2], focused[3]);
+  history.replaceState(null, '', location.pathname + location.search + '#' + focused[2] + '-' + focused[3]);
+  if (found) flash(found);
  }));
 
+ // One dialog for both: a posting's receipt ('match') and its link ('link').
  const dialog = $('#match-dialog');
- let current = null;
- const open = async id => {
-  const response = await fetch('/konti/postings/' + id + '/match');
+ let current = null, kind = 'match';
+ const open = async (id, what = 'match') => {
+  const response = await fetch('/konti/postings/' + id + '/' + what);
   if (!response.ok) return;
   dialog.innerHTML = await response.text();
-  current = id;
+  [current, kind] = [id, what];
   if (!dialog.open) dialog.showModal();
   $('.close', dialog).focus();
  };
+ // The link dialog's two choices only replace its list.
+ let listing;
+ dialog.addEventListener('change', async e => {
+  if (!e.target.matches('#link-account, #link-type')) return;
+  listing?.abort();
+  listing = new AbortController();
+  try {
+   const query = new URLSearchParams({account: $('#link-account', dialog).value, type: $('#link-type', dialog).value});
+   const response = await fetch('/konti/postings/' + current + '/link?' + query, {signal: listing.signal});
+   const found = new DOMParser().parseFromString(await response.text(), 'text/html');
+   if (response.ok) $('#link-found', dialog).replaceWith($('#link-found', found));
+  } catch (error) { if (error.name !== 'AbortError') throw error; }
+ });
  const change = async (control, action, fields, said) => {
   const id = current;
   const result = await work(control, async () => {
    const answer = await send('/konti/postings/' + id + '/' + action, new URLSearchParams(fields));
    // The list is read again as it was, so the page and its filters stay.
    await show(location.pathname + location.search);
-   // A match closes the popup. A removed one leaves it open on the free receipts.
-   if (action !== 'match' || !answer.ok) await open(id);
+   // A new match or link closes the popup. A removed one leaves it open on what is free.
+   if (!['match', 'link'].includes(action) || !answer.ok) await open(id, kind);
    return answer;
   });
   if (!result) return;
   if (result.ok) {
-   if (action === 'match') dialog.close();
+   if (['match', 'link'].includes(action)) dialog.close();
    announce(said);
   }
   else dialog.append(make('p', {className: 'line-error', textContent: result.text || failure}));
  };
  document.addEventListener('click', e => {
-  const pick = e.target.closest('#entries button[data-tx]');
-  if (pick) work(pick, () => open(pick.dataset.tx));
+  const pick = e.target.closest('#entries button[data-tx], #entries button[data-link]');
+  if (!pick) return;
+  const link = pick.dataset.link;
+  work(pick, () => open(link || pick.dataset.tx, link ? 'link' : 'match'));
  });
  // The row may have left a filtered list by the time the popup closes.
- dialog.addEventListener('close', () => (button(current) || $('#filter-toggle')).focus());
+ let leaving = false;
+ dialog.addEventListener('close', () => {
+  if (!leaving) (tag(kind === 'link' ? 'link' : 'tx', current) || $('#filter-toggle')).focus();
+  leaving = false;
+ });
+ // The comment of a posting without a receipt, in a small box beside its icon.
+ let pop = null;
+ const closeNote = () => {
+  if (!pop) return;
+  const {box, id} = pop;
+  pop = null;
+  const inside = box.contains(document.activeElement);
+  box.remove();
+  tag('note', id)?.setAttribute('aria-expanded', 'false');
+  if (inside) tag('note', id)?.focus();
+ };
+ // To the right of the icon where there is room, otherwise below it or above it, always on screen.
+ const placeNote = () => {
+  if (!pop) return;
+  const {box, arrow} = pop, icon = tag('note', pop.id);
+  if (!icon) return closeNote();
+  const at = icon.getBoundingClientRect(), view = document.documentElement.clientWidth;
+  const room = view - at.right - 20, side = room >= 240;
+  const width = Math.min(300, side ? room : view - 16);
+  box.style.width = width + 'px';
+  const height = box.offsetHeight, x = at.left + at.width / 2, y = at.top + at.height / 2;
+  const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+  let left, top;
+  if (side) {
+   left = at.right + 12;
+   top = clamp(y - 36, 8, innerHeight - height - 8);
+   arrow.style.left = '';
+   arrow.style.top = clamp(y - top - 7, 8, height - 22) + 'px';
+   box.dataset.side = 'right';
+  } else {
+   const over = at.bottom + 10 + height > innerHeight - 8 && at.top - 10 - height >= 8;
+   left = clamp(x - width / 2, 8, view - width - 8);
+   top = over ? at.top - 10 - height : at.bottom + 10;
+   arrow.style.top = '';
+   arrow.style.left = clamp(x - left - 7, 8, width - 22) + 'px';
+   box.dataset.side = over ? 'above' : 'below';
+  }
+  box.style.left = Math.round(left + scrollX) + 'px';
+  box.style.top = Math.round(top + scrollY) + 'px';
+ };
+ const openNote = icon => {
+  const id = icon.dataset.note;
+  const arrow = make('span', {className: 'arrow'});
+  const area = make('textarea', {rows: 3, maxLength: 500, value: icon.dataset.comment || '', placeholder: 'Skriv en kommentar'});
+  area.setAttribute('aria-label', 'Kommentar');
+  const save = make('button', {type: 'button', textContent: 'Gem'});
+  save.dataset.op = '';
+  const box = make('dialog', {className: 'note-pop'}, arrow, area, make('div', {className: 'save-row'}, save));
+  box.setAttribute('aria-label', 'Kommentar til ' + icon.dataset.text);
+  save.onclick = async () => {
+   const text = area.value.trim();
+   const result = await work(save, async () => {
+    const answer = await send('/konti/postings/' + id + '/comment', new URLSearchParams({comment: text}));
+    if (answer.ok) await show(location.pathname + location.search);
+    return answer;
+   });
+   if (!result) return;
+   if (!result.ok) {
+    $('.line-error', box)?.remove();
+    box.append(make('p', {className: 'line-error', textContent: result.text || failure}));
+    return placeNote();
+   }
+   closeNote();
+   tag('note', id)?.focus();
+   announce(text ? 'Kommentaren er gemt.' : 'Kommentaren er fjernet.');
+  };
+  box.addEventListener('focusout', e => {
+   if (!running && e.relatedTarget && !box.contains(e.relatedTarget) && !e.relatedTarget.closest('.note')) closeNote();
+  });
+  // Showing a dialog scrolls to it, so it starts inside the view.
+  box.style.left = scrollX + 'px';
+  box.style.top = scrollY + 'px';
+  document.body.append(box);
+  box.show();
+  icon.setAttribute('aria-expanded', 'true');
+  pop = {box, id, arrow};
+  placeNote();
+  area.focus({preventScroll: true});
+  area.setSelectionRange(area.value.length, area.value.length);
+ };
+ document.addEventListener('click', e => {
+  const icon = e.target.closest('#entries button[data-note]');
+  if (!icon || running) return;
+  const same = pop?.id === icon.dataset.note;
+  closeNote();
+  if (!same) openNote(icon);
+ });
+ addEventListener('resize', placeNote);
+ document.addEventListener('pointerdown', e => {
+  if (pop && !running && !pop.box.contains(e.target) && !e.target.closest?.('#entries .note')) closeNote();
+ }, true);
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !pop || running) return;
+  e.preventDefault();
+  const id = pop.id;
+  closeNote();
+  tag('note', id)?.focus();
+ });
  dialog.addEventListener('click', e => {
+  const go = e.target.closest('a[data-go]');
+  if (go) {
+   // A line on the page being read is shown where it is. Otherwise the link loads the page that holds it.
+   const found = tag('link', go.dataset.go);
+   if (!found) return;
+   e.preventDefault();
+   leaving = true;
+   dialog.close();
+   flash(found);
+   return;
+  }
   // A row of the table is chosen as a whole.
   const control = e.target.closest('button') || e.target.closest('.choose tbody tr')?.querySelector('button');
   if (!control) return;
   if (control.classList.contains('close')) { dialog.close(); return; }
-  const {receipt, revision} = control.dataset;
-  if (control.classList.contains('unlink')) {
+  const {receipt, revision, other} = control.dataset;
+  if (kind === 'link') {
+   if (control.classList.contains('unlink')) change(control, 'unlink', {}, 'Linket er fjernet.');
+   else if (other) change(control, 'link', {other}, 'Linket er gemt.');
+   else if (control.closest('tr.current')) dialog.close();
+  } else if (control.classList.contains('unlink')) {
    change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
   } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
   else if (control.closest('tr.current')) dialog.close();

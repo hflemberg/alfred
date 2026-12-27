@@ -96,6 +96,9 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.Property(x => x.Description).HasMaxLength(2000);
             e.Property(x => x.Status).HasMaxLength(20);
             e.Property(x => x.Version).IsRowVersion();
+            e.Property(x => x.Comment).HasMaxLength(500);
+            e.HasIndex(x => x.LinkedPostingId).IsUnique().HasFilter("[LinkedPostingId] IS NOT NULL");
+            e.HasOne<Posting>().WithMany().HasForeignKey(x => x.LinkedPostingId);
             e.HasIndex(x => new { x.AccountId, x.ExternalPostingId }).IsUnique().HasFilter("[ExternalPostingId] IS NOT NULL");
             e.HasIndex(x => new { x.AccountId, x.BookingDate, x.PostingId });
             e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId);
@@ -130,7 +133,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.Property(x => x.ReceiptId).UseSequence("ReceiptSequence");
             e.Property(x => x.GroupingState).HasMaxLength(20);
             e.Property(x => x.MatchState).HasMaxLength(20);
-            e.Property(x => x.Comment).HasMaxLength(2000);
+            // Comments moved from postings are added below the receipt's own, so there is no room to run out of.
+            e.Property(x => x.Comment).HasMaxLength(-1);
             // One bank transaction holds one physical receipt.
             e.HasIndex(x => x.PostingId).IsUnique().HasFilter("[PostingId] IS NOT NULL");
             e.Property(x => x.Evidence).HasColumnType("nvarchar(max)");
