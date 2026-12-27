@@ -145,3 +145,5 @@ The preview without a database is gone, and `bank.config.js`, `bank.live.js` and
 ## Analyse tab
 
 `npx playwright test --config analyse.config.js` starts `src/Analysis.Tests -- --browser` with synthetic spending. The plan is in [UI testing](../../docs/ui-testing.md#the-analyse-tab-in-the-app).
+
+`npx playwright test --config training.config.js` starts `src/Training.Tests -- --browser` with synthetic training sessions. The plan is in [UI testing](../../docs/ui-testing.md#træning-in-the-app).

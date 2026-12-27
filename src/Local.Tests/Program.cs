@@ -244,6 +244,21 @@ try
     await using (var db = Copy())
         Require((await db.KnownPlaces.SingleAsync()).Name == "Lokalt sted" && await db.Trips.CountAsync() == 1 && await db.TripEnds.CountAsync() == 1);
 
+    // Training is kept in the same way.
+    await using (var db = Source())
+    {
+        db.Add(new WorkoutTemplate { Name = "Fra kilden" });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.WorkoutTemplates.SingleAsync()).Name == "Fra kilden" && await db.Exercises.CountAsync() == 11);
+        await db.WorkoutTemplates.ExecuteUpdateAsync(u => u.SetProperty(t => t.Name, "Lokal skabelon"));
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy()) Require((await db.WorkoutTemplates.SingleAsync()).Name == "Lokal skabelon");
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

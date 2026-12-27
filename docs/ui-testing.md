@@ -366,3 +366,43 @@ Plan written before implementation. Baseline 8a4cfcd (Kørebog-udkast 8), approv
 | Widths | No sideways scroll of the page at 360 and 1024 pixels. | `car.live.js` |
 
 Screenshots: `car-locations` and `car-popup` change if the map's frame changes; `car-korebog` and `car-steder` are new. None of the new ones is accepted by the owner until reported.
+
+## Mockup of the Træning section (Træning-udkast 3)
+
+Plan written before implementation. Baseline 230a15f (Træning-udkast 2). Mockup only, no app code exists. All sessions, templates, exercises and weights are synthetic. The decisions are in [Træning-udkast 3](../design/traening-udkast-3.md).
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Frame | The Træning menu entry and `#traening` show Pas, Skabeloner, Øvelser and Udvikling. Arrow, Home and End keys move between them. The I dag card leads there. No sideways scroll at 360 and 1024 pixels. No pictures, drawings, muscle lines or picture credits. |
+| Exercises | Each says whether its weight is in total or per hand, arm or leg. Ny øvelse adds one with a name and that choice. An empty or repeated name says why. Own exercises can be edited; the choice is locked once the exercise is trained. Slet asks, naming the templates it is removed from. Recorded sessions and progression keep the exercise. |
+| Number fields | Every weight, repetition and set field has plus and minus buttons of at least 44 × 44 pixels on all widths, and arrow up and down do the same. Weight steps 2,5 kg, the others 1. Any typed value works. Buttons never go below 0 for weight and repetitions done, or 1 for targets. Locked values cannot be stepped. |
+| Unit | Every weight shown or entered is followed directly by "kg", once. Total, per hand, arm or leg stays beside it. |
+| Carousel | The current exercise is in the middle with the previous and next beside it, names readable and ticked ones marked. Swipe, tapping a neighbour, the buttons and arrow left and right move. Arrow keys in a field and swipes starting on a control do not. |
+| Template | Create and edit a name and exercises with order, sets, repetitions and weight. A missing name, no exercises or an invalid number says why and saves nothing. Annuller changes nothing. Slet asks first. Gem shows a spinner. |
+| New session | Templates are listed alphabetically, also in the Skabeloner list, without any suggestion. The session takes the exercises, order and targets. Later template changes do not change it. |
+| Gym view | One exercise at a time with its target, the weight and the repetitions of each set prefilled, and a large tick. Weight and tick are visible without scrolling on a phone, and one tick is enough when all matches. A ticked exercise is locked until undone. |
+| Actual values | Any weight from 0 to 999 can be typed and also becomes the template's target weight. Fewer repetitions are recorded and leave the target unchanged. An invalid value blocks the tick. |
+| Target | Skift mål changes weight, repetitions and sets in the template for the next session. What the session recorded stays, and a weight typed afterwards does not replace the new target. Nothing raises a target by itself. |
+| Session list | Newest first with progress. Slet asks first. |
+| Progression | Weight used per session as a line, and a table with repetitions done and the target of that day. Sessions under the repetition target are marked in both. Only ticked exercises count. Without any it says so. |
+
+`training.spec.js` covers this. There are no image comparisons.
+
+## Træning in the app
+
+Plan for the app build of the approved mockup, [Træning-udkast 3](../design/traening-udkast-3.md). Baseline: the mockup at 1228413 with main merged. The backend and page script were started before this section was written; the tests below were written before anything was run against them. All data in the tests is synthetic.
+
+Every row of the mockup plan above also holds in the app. In addition:
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| No example data | A new database holds only the built-in catalogue. The page says there are no sessions or templates, and progression says no session has the exercise. | `training.live.js`, `Training.Tests` |
+| Kept in the database | Sessions, ticks, typed weights and repetitions, targets, templates and own exercises are as left after a reload. | `training.live.js`, `Training.Tests` |
+| Rules on the server | Invalid numbers and names, a changed value in a ticked exercise, a repeated name and a missing row are refused and change nothing. A request from another origin is refused. | `Training.Tests` |
+| Loading and failure | When the data cannot be fetched, the page says so and Prøv igen fetches again. A save that fails says so, keeps what is shown and can be repeated. | `training.live.js` |
+| Spinner | Opret pas, Gem, Gem mål, Gem øvelse, Slet and the tick show a spinner until the server has answered. | `training.live.js` |
+| Removing | A deleted template keeps its old sessions. A deleted session takes its own numbers with it. A deleted exercise leaves templates and stays in sessions. | `Training.Tests`, `training.live.js` |
+| Frame and policy | The mockup's menu, no inline styles or scripts, no sideways scroll at 360 and 1024 pixels. | `training.live.js` |
+| Local copy | Training typed locally survives a new copy from a source without it. | `Local.Tests` |
+
+Screenshots: `training` in `app.live.js` is the empty Pas tab and replaces the picture of the undeveloped card. `training.live.js` compares no images.

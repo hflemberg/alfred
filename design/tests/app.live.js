@@ -99,8 +99,8 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
  }
  await expect(page.locator('article svg path, article svg circle, .bars i')).toHaveCount(0)
  await page.getByRole('article').filter({hasText:'Bænkpres'}).getByRole('link',{name:'Træning ↗'}).click()
- await expect(page.getByRole('article')).toHaveCount(1)
- await expect(page.getByRole('article').getByRole('link')).toHaveCount(0)
+ await expect(page.getByRole('heading',{level:1,name:'Træning'})).toBeVisible()
+ await expect(page.getByText('Ingen træningspas endnu.')).toBeVisible()
  await page.goto(app+'/konti')
  await expect(page.getByRole('button',{name:/Opdater konti fra banken/})).toBeDisabled()
  await expect(page.getByRole('button',{name:'Gruppér'})).toBeDisabled()
@@ -143,6 +143,7 @@ for(const [,path,,name] of sections){
  test(name+' as it looks without data',async({page})=>{
   await page.goto(app+path)
   if(path==='/bil')await mapReady(page)
+  if(path==='/traening')await expect(page.getByText('Ingen træningspas endnu.')).toBeVisible()
   await expect(page).toHaveScreenshot(name+'.png',{fullPage:true})
  })
 }

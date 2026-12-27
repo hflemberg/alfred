@@ -1,0 +1,115 @@
+/* The Træning page, as in design/index.html. */
+#training{--tr-blue:#2159b6;--tr-line:#dce5f2;--tr-muted:#536988;max-width:760px;margin:0 auto 24px}
+#tr-tabs{display:flex;gap:4px;padding:4px;margin-bottom:14px;background:#dfeafa;border-radius:9px}
+#tr-tabs[hidden]{display:none}
+#tr-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778;padding:7px 4px}
+#tr-tabs button:hover{background:#edf4ff}
+#tr-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#training h2,#tr-dialog h2{margin:0}
+#training button,#tr-dialog button{min-height:40px;border-radius:7px;justify-content:center}
+#training .tr-box{background:white;border-radius:9px;padding:14px;margin-bottom:12px}
+#training .primary,#tr-dialog .primary{background:var(--tr-blue);color:white}
+#training .primary:hover,#tr-dialog .primary:hover{background:#173978}
+#training .plain,#tr-dialog .plain{background:#e1e9fa;color:#174eae}
+#training .plain:hover,#tr-dialog .plain:hover{background:#285dc3;color:white}
+#training .danger,#tr-dialog .danger{background:#fdecea;color:#8c1d17}
+#training .danger:hover,#tr-dialog .danger:hover{background:#8c1d17;color:white}
+#training button:disabled{opacity:.4;cursor:default}
+.tr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tr-list{list-style:none;margin:0;padding:6px;background:white;border-radius:9px}
+.tr-list li{display:flex;align-items:center;gap:8px}
+.tr-list li+li{border-top:1px solid var(--tr-line)}
+#training .tr-list .tr-open{flex:1;min-width:0;justify-content:space-between;text-align:left;padding:10px;gap:10px;font-size:14px}
+#training .tr-list .tr-open:hover{background:#edf4ff;color:#154cb4}
+.tr-open small{display:block}
+.tr-state{font-size:12px;white-space:nowrap}
+/* Gym view: made for a phone held in one hand. */
+.tr-gym>.tr-head,.tr-gym>.tr-list,.tr-gym>p{max-width:440px;margin-inline:auto}
+.tr-gym .tr-head{margin-bottom:8px}
+.tr-gym .tr-box{text-align:center}
+.tr-target{font-weight:600;margin:6px 0}
+.tr-next{margin-top:8px;font-size:13px;color:var(--tr-muted);min-height:2.9em}
+.tr-gym .tr-error,.tr-gym .tr-error:empty{display:block;min-height:2.9em;margin:4px 0;font-size:13px}
+/* Tal med plus og minus, store nok til en tommelfinger. */
+.tr-num{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.tr-num.wide{flex-direction:row;justify-content:center;gap:6px}
+#training .tr-bump,#tr-dialog .tr-bump{flex:0 0 auto;min-width:44px;width:100%;min-height:44px;padding:0;font-size:24px;line-height:1;touch-action:manipulation}
+#training .tr-num.wide .tr-bump{width:48px;min-height:52px}
+#training .tr-num input,#tr-dialog .tr-num input{text-align:center;padding-inline:2px}
+.tr-value{display:flex;justify-content:center;align-items:baseline;gap:3px;align-self:stretch;min-width:0;min-height:40px;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;cursor:text;overflow:hidden}
+#training .tr-value input,#tr-dialog .tr-value input{border:0;background:transparent;padding-inline:0;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+.tr-value span{color:#142c52;font-weight:600}
+.tr-value:has([aria-invalid=true]){border-color:#b42318;background:#fdecea}
+.tr-value:has([readonly]){border-color:transparent;background:transparent}
+.tr-num.wide .tr-value{flex:1;align-self:auto;max-width:260px}
+#training .tr-num.wide input{font-size:clamp(34px,10vw,64px);font-weight:700;line-height:1.1;padding-block:2px}
+.tr-num.wide .tr-value span{font-size:clamp(17px,5vw,26px)}
+.tr-reps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.tr-reps>div{flex:1;min-width:44px;max-width:84px;font-size:12px;color:var(--tr-muted)}
+#training .tr-reps input{font-size:22px;font-weight:600}
+#training input[readonly]{background:transparent;border-color:transparent}
+/* Karrusel: forrige og næste øvelse ses på hver side. */
+.tr-carousel{display:grid;grid-template-columns:minmax(44px,1fr) minmax(0,440px) minmax(44px,1fr);gap:6px;align-items:stretch;touch-action:pan-y}
+#training .tr-peek{display:flex;flex-direction:column;justify-content:flex-start;align-self:start;min-height:320px;padding-top:20px;gap:10px;background:#e1e9fa;color:#174eae;padding-inline:2px;border-radius:9px;min-width:0;text-align:center;font-size:14px}
+#training .tr-peek:hover{background:#d3e0f7}
+#training .tr-peek.done{background:#e3f3ec;color:#155440}
+.tr-slide{min-width:0}
+@media(prefers-reduced-motion:no-preference){.tr-slide.from-right{animation:tr-right .18s ease-out}.tr-slide.from-left{animation:tr-left .18s ease-out}}
+@keyframes tr-right{from{transform:translateX(30px);opacity:.3}}
+@keyframes tr-left{from{transform:translateX(-30px);opacity:.3}}
+@media(max-width:600px){
+ .tr-carousel{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+ .tr-peek-name{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;white-space:nowrap}
+ body.gym-page{padding-left:0}
+ body.gym-page aside{display:none}
+ body.gym-page main{padding-inline:6px}
+ .tr-gym .tr-box{padding-inline:6px}
+}
+.tr-step{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.tr-step>button{flex:1}
+#training .tr-tick{width:100%;min-height:72px;margin-top:10px;font-size:23px;border-radius:12px;background:#1f755a;color:white}
+#training .tr-tick:hover{background:#155440}
+#training .tr-tick[aria-pressed=true]{background:#e3f3ec;color:#155440;border:2px solid #1f755a}
+.tr-done{font-weight:600;color:#155440}
+#training .tr-list .tr-open[aria-current]{background:#edf4ff;box-shadow:inset 3px 0 var(--tr-blue)}
+.tr-check{width:22px;height:22px;flex:0 0 22px;border:2px solid #9aabc6;border-radius:50%;display:grid;place-items:center;font-size:13px;color:white}
+.tr-check.on{background:#1f755a;border-color:#1f755a}
+.tr-name{display:block;font-size:15px;font-weight:600}
+/* Template editor */
+#training input,#training select,#tr-dialog input,#tr-dialog select{font:inherit;font-size:16px;color:inherit;background:#f1f5fc;border:1px solid #daded6;padding:9px;border-radius:5px;min-width:0;width:100%}
+#training label,#tr-dialog label{display:block;font-size:12px;color:var(--tr-muted)}
+#training [aria-invalid=true],#tr-dialog [aria-invalid=true]{border-color:#b42318;background:#fdecea}
+.tr-error{color:#8c1d17;margin:8px 0}.tr-error:empty{display:none}
+.tr-row{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}
+.tr-numbers>div,.tr-targets>div{font-size:12px;color:var(--tr-muted);min-width:0}
+.tr-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+#training .tr-list .tr-side{font-size:12px;padding:8px}
+.tr-numbers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tr-moves{display:flex;gap:4px}
+.tr-moves button{min-width:40px}
+.tr-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.tr-actions .left{margin-right:auto}
+#tr-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;border:0;border-radius:12px;color:#142c52}
+#tr-dialog::backdrop{background:#102849bb}
+#tr-dialog label{margin-top:10px}
+#tr-dialog .tr-list{padding:0}
+#tr-dialog .tr-list button{flex:1;justify-content:flex-start;text-align:left}
+/* Progression */
+.tr-stat{font-size:34px;font-weight:600;display:block}
+#training .tr-chart{display:block;width:100%;height:auto;margin:10px 0 0;overflow:visible;font-size:11px;fill:var(--tr-muted)}
+.tr-chart .grid{stroke:#e3e9f4}.tr-chart .series{fill:none;stroke:#2963cf;stroke-width:2;stroke-linejoin:round}
+.tr-chart .dot{fill:#2963cf;stroke:white;stroke-width:2}.tr-chart .dot.under{fill:white;stroke:#2963cf}.tr-chart .hit{fill:transparent}
+.tr-readout{min-height:22px;font-size:13px;text-align:center}
+.tr-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tr-table th,.tr-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--tr-line)}
+.tr-table th{font-size:12px;color:var(--tr-muted)}
+@media(max-width:600px){#training .tr-box{padding:10px}#tr-tabs button{font-size:12px}}
+.tr-grow{flex:1}
+#training .tr-value input.tr-w1,#tr-dialog .tr-value input.tr-w1{width:1.3ch}
+#training .tr-value input.tr-w2,#tr-dialog .tr-value input.tr-w2{width:2.3ch}
+#training .tr-value input.tr-w3,#tr-dialog .tr-value input.tr-w3{width:3.3ch}
+#training .tr-value input.tr-w4,#tr-dialog .tr-value input.tr-w4{width:4.3ch}
+#training .tr-value input.tr-w5,#tr-dialog .tr-value input.tr-w5{width:5.3ch}
+#training .tr-value input.tr-w6,#tr-dialog .tr-value input.tr-w6{width:6.3ch}
+#training .tr-value input.tr-w7,#tr-dialog .tr-value input.tr-w7{width:7.3ch}
+#training .tr-value input.tr-w8,#tr-dialog .tr-value input.tr-w8{width:8.3ch}

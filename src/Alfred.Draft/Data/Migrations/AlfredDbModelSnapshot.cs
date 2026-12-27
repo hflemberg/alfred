@@ -909,6 +909,129 @@ namespace Alfred.Draft.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Exercise", b =>
+                {
+                    b.Property<long>("ExerciseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ExerciseId"));
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("Own")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.HasKey("ExerciseId");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[Deleted] = 0");
+
+                    b.ToTable("Exercise", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            ExerciseId = 1L,
+                            Deleted = false,
+                            Name = "Lat pulldown",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 2L,
+                            Deleted = false,
+                            Name = "Siddende roning",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 3L,
+                            Deleted = false,
+                            Name = "Bænkpres",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 4L,
+                            Deleted = false,
+                            Name = "Skulderpres med håndvægte",
+                            Own = false,
+                            Side = "hånd"
+                        },
+                        new
+                        {
+                            ExerciseId = 5L,
+                            Deleted = false,
+                            Name = "Front squat",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 6L,
+                            Deleted = false,
+                            Name = "Benpres",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 7L,
+                            Deleted = false,
+                            Name = "Ben-ekstension",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 8L,
+                            Deleted = false,
+                            Name = "Siddende ben-curl",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 9L,
+                            Deleted = false,
+                            Name = "Dødløft",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 10L,
+                            Deleted = false,
+                            Name = "Biceps curl",
+                            Own = false,
+                            Side = ""
+                        },
+                        new
+                        {
+                            ExerciseId = 11L,
+                            Deleted = false,
+                            Name = "Triceps pushdown",
+                            Own = false,
+                            Side = ""
+                        });
+                });
+
             modelBuilder.Entity("ExternalIdentity", b =>
                 {
                     b.Property<long>("IdentityId")
@@ -1662,6 +1785,34 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("SourceConnection", (string)null);
                 });
 
+            modelBuilder.Entity("TemplateExercise", b =>
+                {
+                    b.Property<long>("WorkoutTemplateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ExerciseId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sets")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("WorkoutTemplateId", "ExerciseId");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.ToTable("TemplateExercise", (string)null);
+                });
+
             modelBuilder.Entity("Trip", b =>
                 {
                     b.Property<long>("TripId")
@@ -1735,6 +1886,96 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasKey("TripId", "Arrival");
 
                     b.ToTable("TripEnd", (string)null);
+                });
+
+            modelBuilder.Entity("Workout", b =>
+                {
+                    b.Property<long>("WorkoutId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("WorkoutId"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<long?>("WorkoutTemplateId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("WorkoutId");
+
+                    b.HasIndex("WorkoutTemplateId");
+
+                    b.ToTable("Workout", (string)null);
+                });
+
+            modelBuilder.Entity("WorkoutExercise", b =>
+                {
+                    b.Property<long>("WorkoutId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ExerciseId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Did")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<bool>("Done")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NewGoal")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sets")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Used")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("WorkoutId", "ExerciseId");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.ToTable("WorkoutExercise", (string)null);
+                });
+
+            modelBuilder.Entity("WorkoutTemplate", b =>
+                {
+                    b.Property<long>("WorkoutTemplateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("WorkoutTemplateId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("WorkoutTemplateId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("WorkoutTemplate", (string)null);
                 });
 
             modelBuilder.Entity("Account", b =>
@@ -1911,11 +2152,49 @@ namespace Alfred.Draft.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TemplateExercise", b =>
+                {
+                    b.HasOne("Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorkoutTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("WorkoutTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TripEnd", b =>
                 {
                     b.HasOne("Trip", null)
                         .WithMany()
                         .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Workout", b =>
+                {
+                    b.HasOne("WorkoutTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("WorkoutTemplateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("WorkoutExercise", b =>
+                {
+                    b.HasOne("Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Workout", null)
+                        .WithMany()
+                        .HasForeignKey("WorkoutId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
