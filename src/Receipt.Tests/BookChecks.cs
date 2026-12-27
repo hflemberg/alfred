@@ -128,8 +128,8 @@ static class BookChecks
         Require(await pipeline.Move(id, view.Revision, bottom, 1, default) == EditOutcome.Done);
         Require((await Of("top")) is { PostingId: null, MatchState: "Rejected" });
         view = (await pipeline.View(id, default))!;
-        // Only the same amount can be chosen, and a posting another receipt has is not taken without saying so.
-        Require(await pipeline.Link(id, view.Revision, coffee, default) == EditOutcome.Invalid);
+        // Only the same amount is suggested.
+        Require(view.Choices.All(c => c.Id != coffee));
         Require(await pipeline.Link(id, view.Revision, long_, default) == EditOutcome.Done);
         Require((await Of("top")) is { MatchState: "Manual" });
 
@@ -147,7 +147,7 @@ static class BookChecks
         // A refusal is plain text and changes nothing: an unusable total, or a total that is not the posting's amount.
         var refused = await Save(view, "1.000,0x");
         Require(refused.StatusCode == HttpStatusCode.BadRequest && refused.Content.Headers.ContentType?.MediaType == "text/plain");
-        Require((await Save(view, "70,00", ("match", coffee), ("saved-match", long_))).StatusCode == HttpStatusCode.BadRequest);
+        Require((await Save(view, "70,00", ("match", 999_999), ("saved-match", long_))).StatusCode == HttpStatusCode.NotFound);
         Require((await pipeline.View(id, default))!.Revision == view.Revision);
         // The match and the values are saved together. The posting that was left is not matched again by itself.
         Require((await Save(view, "70,00", ("match", later), ("saved-match", long_), ("comment", "Weekend"))).StatusCode == HttpStatusCode.OK);

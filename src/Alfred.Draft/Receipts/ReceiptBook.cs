@@ -14,11 +14,18 @@ public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName,
 public sealed record PostingChoice(long Id, DateOnly Date, decimal Amount, string Currency, string Description, string Account,
     long AccountId = 0, string? Number = null);
 public sealed record ReceiptView(ReceiptSummary Summary, int Revision, List<ReceiptRow> Files, List<ReceiptLineRow> Lines,
-    PostingChoice? Linked, List<PostingChoice> Choices, string? Comment = null, bool Edited = false, bool Read = false);
+    PostingChoice? Linked, List<PostingChoice> Choices, string? Comment = null, bool Edited = false, bool Read = false)
+{
+    // The matched posting is among the choices only because it is matched.
+    public bool LinkedOutside { get; init; }
+}
 // One receipt of a posting, or one that is free to be given it.
 public sealed record ReceiptChoice(long Id, int Revision, string FileName, string? Merchant, DateOnly? Date, decimal? Total,
     string? Currency);
-public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices);
+// Free is every receipt without a posting, newest first, for when none of them fits.
+public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices, List<ReceiptChoice> Free);
+// Every posting one receipt can be given by hand, newest first.
+public sealed record FreePostings(string Currency, List<PostingChoice> Postings, List<(long Id, string Name)> Accounts);
 // Index is the line's place before the edit, or -1 for an added line.
 public sealed record EditLine(int Index, string Text, string? Comment, decimal? Amount);
 // Posting is only read when MatchChanged. Lines null leaves the lines as they are.
@@ -622,7 +629,7 @@ public sealed partial class ReceiptPipeline
     static async Task<List<decimal?>> Amounts(AlfredDb db, long? version, CancellationToken ct) =>
         await db.ReceiptLines.Where(l => l.ExtractionId == version).Select(l => l.Amount).ToListAsync(ct);
 
-    // Matches by the owner's rule. Moving a posting from another receipt, and leaving a posting, are never undone by
+    // The owner may match any free posting; the rules above only say what is suggested. Moving a posting from another receipt, and leaving a posting, are never undone by
     // automatic matching.
     static async Task<EditOutcome> Choose(AlfredDb db, Receipt receipt, long postingId, CancellationToken ct)
     {
@@ -632,13 +639,6 @@ public sealed partial class ReceiptPipeline
             select new MatchPosting(p.PostingId, p.BookingDate, p.Amount, a.Currency)).SingleOrDefaultAsync(ct);
         if (found == null) return EditOutcome.NotFound;
         if (receipt.PostingId == postingId) return EditOutcome.Done;
-        var version = await db.ReceiptExtractions.AsNoTracking().Where(e => e.ReceiptId == receipt.ReceiptId)
-            .OrderByDescending(e => e.ExtractionId).FirstOrDefaultAsync(ct);
-        if (version == null) return EditOutcome.Invalid;
-        var lines = await Amounts(db, version.ExtractionId, ct);
-        if (NeedsReview(version, lines) && !Confirmed(receipt, version)
-            || !ReceiptMatching.Choosable(new(receipt.ReceiptId, version.PurchaseDate, version.Total, version.Currency?.Trim(), false, true,
-                Exact(version, lines)), found with { Currency = found.Currency.Trim() })) return EditOutcome.Invalid;
         // Only a free posting can be chosen. Its match has to be removed first.
         if (await db.Receipts.AnyAsync(r => r.PostingId == postingId && r.ReceiptId != receipt.ReceiptId, ct)) return EditOutcome.Taken;
         if (receipt.PostingId is { } old)
@@ -758,12 +758,26 @@ public sealed partial class ReceiptPipeline
             choices = (await Postings(db, db.Postings.Where(p => p.BookingDate >= date && p.BookingDate <= to)).ToListAsync(ct))
                 .Where(p => !taken.Contains(p.Id) && ReceiptMatching.Choosable(mine, new(p.Id, p.Date, p.Amount, p.Currency.Trim()))).ToList();
         }
-        if (linked != null && choices.All(c => c.Id != linked.Id)) choices.Add(linked);
+        var outside = linked != null && choices.All(c => c.Id != linked.Id);
+        if (outside) choices.Add(linked!);
         choices = choices.OrderBy(c => c.Date).ThenBy(c => c.Account, StringComparer.Create(Shell.Danish, false)).ToList();
         var edited = receipt.Comment != null
             || await db.ReceiptExtractions.AnyAsync(e => e.ReceiptId == receiptId && e.MergeVersion == OwnerMerge, ct);
         return new(summary, receipt.GroupingRevision, files.Select(Row).ToList(), lines, linked, choices, receipt.Comment, edited,
-            version != null);
+            version != null) { LinkedOutside = outside };
+    }
+
+    public async Task<FreePostings?> Free(long receiptId, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        if (!await db.Receipts.AnyAsync(r => r.ReceiptId == receiptId, ct)) return null;
+        var currency = await db.ReceiptExtractions.Where(e => e.ReceiptId == receiptId).OrderByDescending(e => e.ExtractionId)
+            .Select(e => e.Currency).FirstOrDefaultAsync(ct);
+        var postings = await Postings(db, db.Postings.Where(p => !db.Receipts.Any(r => r.PostingId == p.PostingId && r.ReceiptId != receiptId)))
+            .ToListAsync(ct);
+        var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
+        return new(currency?.Trim() ?? "DKK", postings.OrderByDescending(p => p.Date).ThenByDescending(p => p.Id).ToList(),
+            accounts.Select(a => (a.AccountId, a.DisplayName)).ToList());
     }
 
     // The receipt of each matched posting among these.
@@ -813,7 +827,7 @@ public sealed partial class ReceiptPipeline
                 new(r.Summary.Id, r.Summary.Date, r.Summary.ShownTotal, r.Summary.Currency, false, true, r.Summary.Exact),
                 new(posting.Id, posting.Date, posting.Amount, posting.Currency.Trim())))
             .Select(Choice).OrderBy(c => (c.Currency ?? "DKK") != "DKK").ToList();
-        return new(posting, linked, choices);
+        return new(posting, linked, choices, all.Where(r => r.Receipt.PostingId == null).Select(Choice).ToList());
     }
 
     public async Task<ReceiptDetail?> Detail(long imageId, CancellationToken ct)

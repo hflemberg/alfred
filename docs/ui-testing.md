@@ -1,5 +1,18 @@
 # UI testing requirements
 
+## Finding a match, comment keys and the kept receipt list
+
+Written for the mockup and the app together. All data is synthetic.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Nothing fits a receipt or a posting: everything free is listed, filtered, scrolls inside the popup without sideways scrolling, and any row can be chosen and saved. | `match-search.spec.js`, `pipeline.live.js` (baselines `free-postings`, `free-receipts`) |
+| Something fits: only that is listed. | `match-search.spec.js` |
+| The link popup is searched within its account and direction. | both; the link popup baselines gained the search field |
+| Enter saves a posting comment, Shift+Enter makes a new line. | both |
+| Back from a receipt, after Gem or "Gem og fortsæt", the list keeps its filter and scroll position. From the menu it starts over. | both |
+| The server offers every free posting, also outside the suggestion window, and accepts it; a taken one is refused. | `Receipt.Tests` |
+
 ## Comments and links in the app
 
 Written before the feature was built. All data is synthetic.

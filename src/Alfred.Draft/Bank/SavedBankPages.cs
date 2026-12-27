@@ -170,9 +170,27 @@ public static class SavedBankPages
     static string DialogHead(string title) =>
         $"<div class=\"row\"><h2 id=\"match-title\">{title}</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
 
+    // The filters of a popup's list, over the part that scrolls and is read again when one of them changes.
+    public static string Browse(string filters, string found) =>
+        $"<div class=\"choose-filters\">{filters}</div><div class=\"found\" id=\"found\">{found}</div>";
+
+    public static string Picker(string label, string name, IEnumerable<(string Value, string Label)> options, string? chosen) =>
+        $"<label class=\"choose-account\">{label}<select name=\"{name}\">"
+        + string.Concat(options.Select(o => $"<option value=\"{o.Value}\"{(o.Value == (chosen ?? "") ? " selected" : "")}>{H(o.Label)}</option>"))
+        + "</select></label>";
+
+    public static string Flow(string all, string? type) =>
+        Picker("Vis", "type", [("", all), ("in", "Indbetalinger"), ("out", "Udbetalinger")], type is "in" or "out" ? type : "");
+
+    public static string Search(string placeholder, string? q) =>
+        $"<label class=\"choose-account\">Søg<input type=\"search\" name=\"q\" placeholder=\"{placeholder}\" value=\"{H(q ?? "")}\" autocomplete=\"off\"></label>";
+
+    public static bool Found(string? q, params string[] texts) =>
+        string.IsNullOrWhiteSpace(q) || Shell.Danish.CompareInfo.IndexOf(string.Join(' ', texts), q.Trim(), CompareOptions.IgnoreCase) >= 0;
+
     // The design's dialog for one posting's link: the other posting, or the ones of an account that can be linked.
     public static async Task<string?> LinkDialog(IDbContextFactory<AlfredDb> factory, long postingId, long? accountId, string? type,
-        CancellationToken ct)
+        string? q, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var posting = await db.Postings.AsNoTracking().SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
@@ -212,28 +230,33 @@ public static class SavedBankPages
         if (type == "in") free = free.Where(p => p.Amount > 0);
         if (type == "out") free = free.Where(p => p.Amount < 0);
         var items = await free.OrderByDescending(p => p.BookingDate).ThenByDescending(p => p.PostingId).ToListAsync(ct);
-        string Option(string value, string label, bool selected) => $"<option value=\"{value}\"{(selected ? " selected" : "")}>{H(label)}</option>";
-        return DialogHead("Tilknyt postering")
-            + "<div class=\"choose-filters\"><label class=\"choose-account\">Konto<select id=\"link-account\">"
-            + string.Concat(accounts.Select(a => Option(a.AccountId.ToString(), a.DisplayName, a.AccountId == chosen)))
-            + "</select></label><label class=\"choose-account\">Vis<select id=\"link-type\">"
-            + Option("", "Alle posteringer", type is not ("in" or "out")) + Option("in", "Indbetalinger", type == "in")
-            + Option("out", "Udbetalinger", type == "out") + "</select></label></div><div id=\"link-found\">"
-            + (items.Count > 0 ? Table(items, null)
-                : "<p>" + (type == "in" ? "Ingen indbetalinger at vælge på kontoen." : type == "out" ? "Ingen udbetalinger at vælge på kontoen."
-                    : "Ingen ledige posteringer på kontoen.") + "</p>")
-            + "</div>";
+        items = items.Where(p => Found(q, Shell.Weekday(p.BookingDate), p.Description, Shell.Signed(p.Amount),
+            Shell.Amount(Math.Abs(p.Amount)))).ToList();
+        return DialogHead("Tilknyt postering") + Browse(
+            Picker("Konto", "account", accounts.Select(a => (a.AccountId.ToString(), a.DisplayName)), chosen.ToString())
+                + Flow("Alle posteringer", type) + Search("Tekst eller beløb", q),
+            items.Count > 0 ? Table(items, null)
+                : "<p>" + (!string.IsNullOrWhiteSpace(q) ? "Ingen ledige posteringer matcher søgningen."
+                    : type == "in" ? "Ingen indbetalinger at vælge på kontoen." : type == "out" ? "Ingen udbetalinger at vælge på kontoen."
+                    : "Ingen ledige posteringer på kontoen.") + "</p>");
     }
 
     // The design's dialog for one posting: its receipt, or the receipts that fit it.
-    public static string MatchDialog(PostingMatch match, long postingId)
+    public static string MatchDialog(PostingMatch match, long postingId, string? type, string? q)
     {
         var head = DialogHead("Kvittering til posteringen");
         if (match.Linked is { } linked)
             return head + Choices([linked], true)
                 + $"<p class=\"matched-actions\"><a href=\"/kvitteringer/r/{linked.Id}?posting={postingId}\">Åbn kvittering</a>"
                 + $"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>";
-        return head + (match.Choices.Count > 0 ? Choices(match.Choices, false) : "<p>Ingen ledige kvitteringer passer.</p>");
+        if (match.Choices.Count > 0) return head + Choices(match.Choices, false);
+        // A receipt has no account. A total below zero is money back.
+        var free = match.Free.Where(r => (type != "in" || r.Total < 0) && (type != "out" || r.Total > 0)
+            && Found(q, r.Merchant ?? "Ukendt butik", r.Date is { } day ? Shell.Weekday(day) : "Uden dato",
+                r.Total == null ? "" : Money(r.Total, r.Currency), r.FileName)).ToList();
+        return head + Browse(Flow("Alle kvitteringer", type) + Search("Butik, beløb eller fil", q),
+            free.Count > 0 ? Choices(free, false)
+                : "<p>" + (match.Free.Count > 0 ? "Ingen ledige kvitteringer matcher søgningen." : "Der er ingen ledige kvitteringer.") + "</p>");
     }
 
     public static async Task<(string Html, int Status)> Postings(IDbContextFactory<AlfredDb> factory, long accountId,

@@ -125,9 +125,9 @@ Used only by the rule above and for held claimants (`ReceiptMatching.NamesShop`)
 ### Matching and unmatching yourself
 
 - From the receipt or the posting, in a table where a row is the choice. Only **free** postings and receipts are offered. A posting that has a receipt shows just that one and "Fjern match". To move a match, remove it first.
-- Booked from the purchase date to **7 days** after, with the same amount (or the sum before cash rounding), sign and currency. No ambiguity rule and no name comparison.
-- A receipt in another currency can be matched to a posting in kroner: same direction, same window, **any amount**. It is never matched like this automatically. The receipt then shows what the bank booked.
-- A receipt with "Tjek beløb" can be matched only if the bank confirmed its total. Otherwise type the total or fix the lines first.
+- **Suggested** are those booked from the purchase date to **7 days** after, with the same amount (or the sum before cash rounding), sign and currency. No ambiguity rule and no name comparison.
+- A receipt in another currency is suggested postings in kroner: same direction, same window, **any amount**. It is never matched like this automatically. The receipt then shows what the bank booked.
+- When nothing is suggested, everything free is listed instead: from the receipt all free postings, narrowed by account, "Indbetalinger"/"Udbetalinger" and text (the 200 newest are shown); from the posting all free receipts, narrowed by text and by money back (a total below zero) or purchase. **Any of them can be chosen**, whatever its date, amount or "Tjek beløb".
 - A removed match is never made again automatically: the receipt is `Rejected`, and the posting it left is closed to **all** automatic matching (`Posting.BlockedReceiptId`). You can still match either by hand. Dissolving the receipt that left it opens the posting again.
 
 The receipt list can be narrowed to "Kun uden match" and "Kun ikke behandlede" (everything without the green "Behandlet", including "Tjek beløb").
@@ -155,7 +155,7 @@ The files are read again, which uses quota, but stay held as `Owner`: they are *
 
 - A foreign-currency purchase booked in kroner is matched only by you. A foreign reading **without** a currency counts as DKK and could match a DKK posting of the same number.
 - Cash rounding is applied to kroner only. Tips and other differences from the booking do not match.
-- A purchase booked more than 4 days later needs a manual match, and more than 7 days cannot be matched.
+- A purchase booked more than 4 days later needs a manual match, and after more than 7 days it is not suggested.
 - Two equal purchases close together are ambiguous and neither is matched.
 - The second reading pass needs a printed row with the total and one right-hand column of amounts. Its rules were tuned on one set of receipts, so expect it to help less on new shops. It does not read joined photos.
 - Pictures held for other reasons are not accepted by the second pass, also when its lines add up.

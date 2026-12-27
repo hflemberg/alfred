@@ -163,10 +163,13 @@ public static class ImportedReceiptRoutes
             var (status, text) = Refusal(outcome);
             return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
         });
+        // What a receipt that nothing fits can be matched to by hand.
+        routes.MapGet("/r/{id:long}/postings", async (long id, long? account, string? type, string? q, CancellationToken ct) =>
+            await pipeline.Free(id, ct) is { } free ? Html(ReceiptPages.FreeList(free, account, type, q)) : Results.NotFound());
         // The design's dialogs about one posting: which receipt it has, or can be given.
         var postings = app.MapGroup("/konti/postings/{id:long}");
-        postings.MapGet("/match", async (long id, CancellationToken ct) =>
-            await pipeline.Match(id, ct) is { } match ? Html(SavedBankPages.MatchDialog(match, id)) : Results.NotFound());
+        postings.MapGet("/match", async (long id, string? type, string? q, CancellationToken ct) =>
+            await pipeline.Match(id, ct) is { } match ? Html(SavedBankPages.MatchDialog(match, id, type, q)) : Results.NotFound());
         // Where a posting is listed: its account, on the page that holds it.
         postings.MapGet("", async (long id, string? tag, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
             await SavedBankPages.Address(factory, id, tag == "link" ? "link" : "tx", ct) is { } address
@@ -181,8 +184,8 @@ public static class ImportedReceiptRoutes
         };
         postings.MapPost("/comment", async (HttpContext context, long id, CancellationToken ct) =>
             Noted(await pipeline.Comment(id, (await Form(context))["comment"].ToString(), ct)));
-        postings.MapGet("/link", async (long id, long? account, string? type, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
-            await SavedBankPages.LinkDialog(factory, id, account, type, ct) is { } dialog ? Html(dialog) : Results.NotFound());
+        postings.MapGet("/link", async (long id, long? account, string? type, string? q, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
+            await SavedBankPages.LinkDialog(factory, id, account, type, q, ct) is { } dialog ? Html(dialog) : Results.NotFound());
         postings.MapPost("/link", async (HttpContext context, long id, CancellationToken ct) =>
             Noted(await pipeline.Pair(id, Number(await Form(context), "other"), ct)));
         postings.MapPost("/unlink", async (long id, CancellationToken ct) => Noted(await pipeline.Unpair(id, ct)));

@@ -190,8 +190,9 @@ public static class SecondPassChecks
         Require(view.Linked == null && view.Choices.Single().Id == posting);
         Require((await pipeline.Match(posting, default))!.Choices.Single().Currency == "EUR");
         Require((await pipeline.Match(back, default))!.Choices.Count == 0 && (await pipeline.Match(late, default))!.Choices.Count == 0);
-        Require(await pipeline.Link(view.Summary.Id, view.Revision, back, default) == EditOutcome.Invalid);
-        Require(await pipeline.Link(view.Summary.Id, view.Revision, posting, default) == EditOutcome.Done);
+        Require((await pipeline.Match(back, default))!.Free.Single().Id == view.Summary.Id);
+        Require(await pipeline.Link(view.Summary.Id, view.Revision, back, default) == EditOutcome.Done);
+        Require(await pipeline.Link(view.Summary.Id, (await View("foreign")).Revision, posting, default) == EditOutcome.Done);
         await pipeline.RunAutomatic(default);
         Require((await Of("foreign")) is { MatchState: "Manual" });
         // A matched posting is not offered elsewhere.

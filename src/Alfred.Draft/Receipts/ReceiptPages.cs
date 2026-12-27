@@ -163,7 +163,7 @@ public static class ReceiptPages
             ? $"<div><span class=document>PDF</span><a class=document-link href='/kvitteringer/billeder/{r.Id}'>Åbn PDF</a></div>"
             : $"<a class=\"picture\" href='/kvitteringer/billeder/{r.Id}' data-name=\"{H(r.FileName)}\" data-src=\"{Source(r, "view")}\" aria-label=\"Vis {H(r.FileName)} stort\"><img src='{Source(r, "view")}' alt='{H(r.FileName)}'></a>";
         var html = new StringBuilder("<div id=receipt-view>").Append(r.Accepted
-                ? "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
+                ? "<a class=button id=receipt-back href='/kvitteringer#tilbage'>← Alle kvitteringer</a>"
                 : "<a class=button id=receipt-back href='/kvitteringer/uidentificerede'>← Uidentificerede billeder</a>")
             .Append(notice).Append(Truncation(r))
             .Append($"<div class=receipt-detail>{photo}<div>")
@@ -201,7 +201,7 @@ public static class ReceiptPages
         var many = view.Files.Count > 1;
         var html = new StringBuilder($"<div id=receipt-view data-receipt=\"{s.Id}\">")
             .Append(from is { } posting ? $"<a class=button id=receipt-back href='/konti/postings/{posting}'>← Tilbage til kontoen</a>"
-                : "<a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>")
+                : "<a class=button id=receipt-back href='/kvitteringer#tilbage'>← Alle kvitteringer</a>")
             .Append(notice);
         html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\">");
         foreach (var file in view.Files) html.Append(Truncation(file));
@@ -295,20 +295,42 @@ public static class ReceiptPages
 
         // The receipt's side chooses from a table; Gem on the page saves.
         html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\">");
-        if (view.Choices.Count > 0)
+        // Written also when empty, so a posting chosen from everything free has a table to stand in.
+        html.Append(PostingTable(view.Choices, s.Currency ?? "DKK", view.LinkedOutside ? view.Linked?.Id : null))
+            .Append("</template></div>");
+    }
+
+    // Postings to choose between. The row carries what the page shows once it is chosen.
+    static string PostingTable(IReadOnlyList<PostingChoice> postings, string currency, long? outside = null)
+    {
+        var foreign = currency != "DKK";
+        var html = new StringBuilder("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th><th scope=\"col\">Konto</th>")
+            .Append($"<th scope=\"col\" class=\"amount\">{(foreign ? "Beløb (kr.)" : "Beløb")}</th></tr></thead><tbody>");
+        foreach (var c in postings)
         {
-            html.Append("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th><th scope=\"col\">Konto</th>")
-                .Append($"<th scope=\"col\" class=\"amount\">{(foreign ? "Beløb (kr.)" : "Beløb")}</th></tr></thead><tbody>");
-            foreach (var c in view.Choices)
-            {
-                var booked = foreign && c.Currency.Trim() != s.Currency ? $" data-booked=\"{H(Booked(c))}\"" : "";
-                html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
-                    .Append($"<td class=\"date\"><button type=\"button\">{Shell.Weekday(c.Date)}</button></td><td class=\"what\">{H(c.Description)}</td>")
-                    .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
-            }
-            html.Append("</tbody></table>");
+            var booked = foreign && c.Currency.Trim() != currency ? $" data-booked=\"{H($"{Shell.Signed(c.Amount)} {Shell.Unit(c.Currency)}")}\"" : "";
+            html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked}{(c.Id == outside ? " data-outside" : "")} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
+                .Append($"<td class=\"date\"><button type=\"button\">{Shell.Weekday(c.Date)}</button></td><td class=\"what\">{H(c.Description)}</td>")
+                .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
         }
-        html.Append("</template></div>");
+        return html.Append("</tbody></table>").ToString();
+    }
+
+    const int FreeLimit = 200;
+
+    // Every free posting, for a receipt that nothing fits.
+    public static string FreeList(FreePostings free, long? account, string? type, string? q)
+    {
+        var chosen = free.Accounts.Any(a => a.Id == account) ? account : null;
+        var found = free.Postings.Where(p => (chosen == null || p.AccountId == chosen) && (type != "in" || p.Amount > 0) && (type != "out" || p.Amount < 0)
+            && SavedBankPages.Found(q, Shell.Weekday(p.Date), p.Description, p.Account, Shell.Signed(p.Amount), Shell.Amount(Math.Abs(p.Amount)))).ToList();
+        return SavedBankPages.Browse(
+            SavedBankPages.Picker("Konto", "account", free.Accounts.Select(a => (a.Id.ToString(CultureInfo.InvariantCulture), a.Name)).Prepend(("", "Alle konti")),
+                chosen?.ToString(CultureInfo.InvariantCulture))
+                + SavedBankPages.Flow("Alle posteringer", type) + SavedBankPages.Search("Tekst eller beløb", q),
+            found.Count == 0 ? "<p>Ingen ledige posteringer matcher søgningen.</p>"
+                : PostingTable(found.Take(FreeLimit).ToList(), free.Currency)
+                    + (found.Count > FreeLimit ? $"<p>Viser de {FreeLimit} nyeste. Søg for at finde flere.</p>" : ""));
     }
 
     static void Line(StringBuilder html, ReceiptLineRow line, int index)

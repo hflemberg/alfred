@@ -251,7 +251,12 @@ aside.open span{display:inline}
 #entries .status button[data-link]{width:64px;padding-inline:0}
 .choose-filters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .choose-account{display:block;flex:1 1 150px;max-width:320px;font-size:13px}
-.choose-account select{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+.choose-account select,.choose-account input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+/* A long list scrolls inside the popup, under the filters, with its column names in place. */
+#match-dialog .found{max-height:min(50vh,480px);overflow:auto;overscroll-behavior:contain;margin-top:10px}
+.found .choose{margin-top:0}
+.found .choose th{position:sticky;top:0;padding-block:7px;background:#c9daf6;color:#24406b}
+@media(max-width:600px){.choose-account input{font-size:16px}#match-dialog .found{max-height:45dvh}}
 #entries .note button{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8fb3;cursor:pointer}
 #entries .note button:hover,#entries .note button[aria-expanded=true]{background:white;color:#154cb4}
 #entries .note button.filled{color:#285dc3}
@@ -1439,6 +1444,12 @@ function openNote(tx,icon){
   entries.querySelector('button[data-note="'+tx.id+'"]')?.focus();
   announce(text?'Kommentaren er gemt.':'Kommentaren er fjernet.');
  };
+ // Enter saves; Shift+Enter is a new line.
+ area.onkeydown=e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;
+  e.preventDefault();
+  if(!e.repeat)save.click();
+ };
  const box=make('dialog',{className:'note-pop'},arrow,area,make('div',{className:'save-row'},save));
  box.setAttribute('aria-label','Kommentar til '+txText(tx));
  box.addEventListener('focusout',e=>{
@@ -1542,6 +1553,23 @@ function chooseTable(heads,items){
   make('th',{scope:'col',textContent:head,className:head.startsWith('Beløb')?'amount':''})))),body);
 }
 const matchDialog=document.querySelector('#match-dialog');
+// What is shown when nothing fits: filters over a list of everything free.
+const pickList=options=>make('select',{},...options.map(([value,textContent])=>make('option',{value,textContent})));
+const searchField=placeholder=>make('input',{type:'search',placeholder,autocomplete:'off'});
+const found=(field,...texts)=>texts.join(' ').toLowerCase().includes(field.value.trim().toLowerCase());
+const flowList=all=>pickList([['',all],['1','Indbetalinger'],['-1','Udbetalinger']]);
+function browse(fields,list){
+ const results=make('div',{className:'found'});
+ const show=()=>{
+  results.replaceChildren(...[list()].flat());
+  results.scrollTop=0;
+ };
+ for(const [,field] of fields)field.oninput=show;
+ show();
+ return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>make('label',{className:'choose-account'},label,field))),results];
+}
+const nothing=text=>make('p',{textContent:text});
+const freeLimit=200;
 function linkTag(tx){
  const other=transactions[tx.link];
  const tag=make('button',{type:'button',className:'state '+(other?'matched':'none'),textContent:other?'✓ Link':'+ Link'});
@@ -1576,21 +1604,21 @@ function openLink(tx){
  }else{
   const select=make('select',{},...accounts.map((name,index)=>make('option',{value:index,textContent:name})).slice(1));
   select.value=tx.account;
-  const flow=make('select',{},...[['','Alle posteringer'],['1','Indbetalinger'],['-1','Udbetalinger']].map(([value,textContent])=>make('option',{value,textContent})));
-  const found=make('div');
-  const list=()=>{
-   const items=transactions.filter(item=>item!==tx&&item.account===Number(select.value)&&item.link==null&&(!flow.value||Math.sign(item.value)===Number(flow.value))).sort((a,b)=>b.day-a.day);
-   found.replaceChildren(items.length?chooseTable(['Dato','Tekst','Beløb'],items.map(item=>line(item,false,()=>{
+  const flow=flowList('Alle posteringer'), term=searchField('Tekst eller beløb');
+  matchDialog.append(...browse([['Konto',select],['Vis',flow],['Søg',term]],()=>{
+   const items=transactions.filter(item=>item!==tx&&item.account===Number(select.value)&&item.link==null&&(!flow.value||Math.sign(item.value)===Number(flow.value))
+    &&found(term,weekdayDate(item.day),item.name,signed(item.value),format(Math.abs(item.value)))).sort((a,b)=>b.day-a.day);
+   if(!items.length)return nothing(term.value.trim()?'Ingen ledige posteringer matcher søgningen.':
+    flow.value?'Ingen '+(flow.value>0?'indbetalinger':'udbetalinger')+' at vælge på kontoen.':'Ingen ledige posteringer på kontoen.');
+   const table=chooseTable(['Dato','Tekst','Beløb'],items.map(item=>line(item,false,()=>{
     linkPair(tx,item);
     renderTransactions();
     matchDialog.close();
     announce('Linket er gemt.');
-   }))):make('p',{textContent:flow.value?'Ingen '+(flow.value>0?'indbetalinger':'udbetalinger')+' at vælge på kontoen.':'Ingen ledige posteringer på kontoen.'}));
-   found.querySelector('table')?.classList.add('single');
-  };
-  select.onchange=flow.onchange=list;
-  list();
-  matchDialog.append(make('div',{className:'choose-filters'},make('label',{className:'choose-account'},'Konto',select),make('label',{className:'choose-account'},'Vis',flow)),found);
+   })));
+   table.classList.add('single');
+   return table;
+  }));
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -1624,9 +1652,19 @@ function openMatch(tx){
   };
   matchDialog.append(make('p',{className:'matched-actions'},see,remove));
  }else{
+  const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')})));
   const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
-  if(candidates.length)matchDialog.append(chooseTable(heads,candidates.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')}))));
-  else matchDialog.append(make('p',{textContent:'Ingen ledige kvitteringer passer.'}));
+  if(candidates.length)matchDialog.append(rows(candidates));
+  else{
+   // A receipt has no account. A total below zero is money back.
+   const flow=flowList('Alle kvitteringer'), term=searchField('Butik, beløb eller fil');
+   const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
+   matchDialog.append(...browse([['Vis',flow],['Søg',term]],()=>{
+    const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
+     &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.total==null?'':money(item,item.total),item.file));
+    return items.length?rows(items):nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.');
+   }));
+  }
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -1862,6 +1900,7 @@ function matchArea(receipt,draft){
 }
 // The receipt's side chooses from a table; Gem on the page saves.
 function openBank(receipt,draft,area){
+ const free=item=>[undefined,receipt].includes(receiptFor(item));
  const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
  close.onclick=()=>matchDialog.close();
  let shown=area;
@@ -1873,17 +1912,28 @@ function openBank(receipt,draft,area){
   shown=next;
   matchDialog.close();
  };
- const found=transactions.filter(item=>item.id===draft.tx||choosable(receipt,item)&&[undefined,receipt].includes(receiptFor(item)))
+ const candidates=transactions.filter(item=>item.id===draft.tx||choosable(receipt,item)&&free(item))
   .sort((a,b)=>a.day-b.day||accounts[a.account].localeCompare(accounts[b.account],'da'));
  matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
- if(found.length)matchDialog.append(chooseTable(['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'],found.map(item=>{
+ const rows=items=>chooseTable(['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'],items.map(item=>{
   const current=item.id===draft.tx, date=weekdayDate(item.day);
   return {date,what:bankText(item),account:accounts[item.account],amount:signed(item.value),amountClass:item.value>0?'pos':'neg',current,
    label:date+', '+bankText(item)+', '+accounts[item.account]+', '+signed(item.value)+' kr.',
    pick:()=>current?matchDialog.close():choose(item.id)};
- })));
- else matchDialog.append(make('p',{textContent:receipt.total==null||receipt.day==null?
-  'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.':'Ingen ledige posteringer passer.'}));
+ }));
+ if(candidates.length)matchDialog.append(rows(candidates));
+ else{
+  if(receipt.total==null||receipt.day==null)matchDialog.append(nothing('Dato og total er ikke aflæst og kontrolleret, så ingen posteringer kan foreslås.'));
+  const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
+  const flow=flowList('Alle posteringer'), term=searchField('Tekst eller beløb');
+  matchDialog.append(...browse([['Konto',account],['Vis',flow],['Søg',term]],()=>{
+   const items=transactions.filter(item=>free(item)&&(!account.value||item.account===Number(account.value))&&(!flow.value||Math.sign(item.value)===Number(flow.value))
+    &&found(term,weekdayDate(item.day),bankText(item),accounts[item.account],signed(item.value),format(Math.abs(item.value)))).sort((a,b)=>b.day-a.day||b.id-a.id);
+   if(!items.length)return nothing('Ingen ledige posteringer matcher søgningen.');
+   const table=rows(items.slice(0,freeLimit));
+   return items.length>freeLimit?[table,nothing('Viser de '+freeLimit+' nyeste. Søg for at finde flere.')]:table;
+  }));
+ }
  if(draft.tx!=null){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
@@ -2079,12 +2129,16 @@ function approvePhoto(photo){
   {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
  renderInbox();
  resetReceipts();
+ listY=0;
  openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
  announce('Kvitteringen er oprettet.');
 }
+// The list is left where it was scrolled to; its filters stay as they are.
+let listY=0;
 function backToList(receipt){
  showReceipts();
- receipt.row.querySelector('.open').focus();
+ scrollTo(0,listY);
+ receipt.row.querySelector('.open').focus({preventScroll:true});
 }
 function drawCard(receipt){
  const {row,file,images,shownDay}=receipt;
@@ -2108,7 +2162,7 @@ function place(receipt){
 }
 function addReceipt(receipt){
  Object.assign(receipt,{row:make('tr',{className:'listrow'}),comment:'',notes:{},tx:null});
- receipt.open??=()=>openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+ receipt.open??=()=>{listY=scrollY;openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt))};
  drawCard(receipt);
  place(receipt);
  receiptRows.push({row:receipt.row,source:receipt.source,text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),

@@ -371,6 +371,24 @@ function filterBox(prefix, body, fields) {
  return box;
 }
 
+// A popup's filters read its list again from the server. Only the list is replaced, so typing goes on.
+function narrow(dialog, path, filled) {
+ let listing;
+ dialog.addEventListener('input', async e => {
+  if (!e.target.closest('.choose-filters')) return;
+  listing?.abort();
+  listing = new AbortController();
+  const query = new URLSearchParams($$('.choose-filters [name]', dialog).map(field => [field.name, field.value]).filter(([, value]) => value));
+  try {
+   const response = await fetch(path() + '?' + query, {signal: listing.signal});
+   const next = $('.found', new DOMParser().parseFromString(await response.text(), 'text/html'));
+   if (!response.ok || !next || !$('.found', dialog)) return;
+   $('.found', dialog).replaceWith(next);
+   filled?.(next);
+  } catch (error) { if (error.name !== 'AbortError') throw error; }
+ });
+}
+
 // Postings: the server filters, the page follows the fields while the owner types.
 const filters = $('#filters');
 if (filters) {
@@ -436,19 +454,7 @@ if (filters) {
   if (!dialog.open) dialog.showModal();
   $('.close', dialog).focus();
  };
- // The link dialog's two choices only replace its list.
- let listing;
- dialog.addEventListener('change', async e => {
-  if (!e.target.matches('#link-account, #link-type')) return;
-  listing?.abort();
-  listing = new AbortController();
-  try {
-   const query = new URLSearchParams({account: $('#link-account', dialog).value, type: $('#link-type', dialog).value});
-   const response = await fetch('/konti/postings/' + current + '/link?' + query, {signal: listing.signal});
-   const found = new DOMParser().parseFromString(await response.text(), 'text/html');
-   if (response.ok) $('#link-found', dialog).replaceWith($('#link-found', found));
-  } catch (error) { if (error.name !== 'AbortError') throw error; }
- });
+ narrow(dialog, () => '/konti/postings/' + current + '/' + kind);
  const change = async (control, action, fields, said) => {
   const id = current;
   const result = await work(control, async () => {
@@ -525,6 +531,12 @@ if (filters) {
   area.setAttribute('aria-label', 'Kommentar');
   const save = make('button', {type: 'button', textContent: 'Gem'});
   save.dataset.op = '';
+  // Enter saves; Shift+Enter is a new line.
+  area.onkeydown = e => {
+   if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+   e.preventDefault();
+   if (!e.repeat && !running) save.click();
+  };
   const box = make('dialog', {className: 'note-pop'}, arrow, area, make('div', {className: 'save-row'}, save));
   box.setAttribute('aria-label', 'Kommentar til ' + icon.dataset.text);
   save.onclick = async () => {
@@ -717,8 +729,24 @@ if (receiptFilters) {
   filter();
  };
  for (const row of rows) row.onclick = e => { if (!e.target.closest('a')) $('a', row).click(); };
- box.open(false);
+ // Coming back from a receipt, the list is filtered and scrolled as it was left.
+ const kept = 'alfred.receiptList', controls = [term, ...fields, ...ticks];
+ const state = control => control.type === 'checkbox' ? control.checked : control.value;
+ addEventListener('pagehide', () => {
+  try { sessionStorage.setItem(kept, JSON.stringify({values: controls.map(state), open: box.isOpen(), y: scrollY})); } catch {}
+ });
+ let left = null;
+ if (location.hash === '#tilbage' || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+  try { left = JSON.parse(sessionStorage.getItem(kept)); } catch {}
+ }
+ if (location.hash === '#tilbage') history.replaceState(null, '', location.pathname + location.search);
+ left?.values.forEach((value, i) => controls[i][controls[i].type === 'checkbox' ? 'checked' : 'value'] = value);
+ box.open(!!left?.open);
  filter();
+ if (left) {
+  scrollTo(0, left.y);
+  addEventListener('load', () => scrollTo(0, left.y));
+ }
 }
 
 // Unidentified pictures: the order of selection is the reading order of the receipt.
@@ -816,10 +844,13 @@ if ($('#receipt-view[data-receipt]')) {
  };
 
  // The match tag shows the draft: an account, or that there is none, and whether that is saved.
+ // A posting chosen from everything free is not among the page's own choices, so its row is kept.
+ const picked = new Map();
+ const offered = posting => $('#choose').content.querySelector('tr[data-posting="' + posting + '"]') || picked.get(posting);
  const tag = () => {
   const area = $('.tags', form()), chosen = form().elements.match.value, before = form().elements['saved-match'].value;
   const pending = chosen !== before;
-  const row = chosen && $('#choose').content.querySelector('tr[data-posting="' + chosen + '"]');
+  const row = chosen && offered(chosen);
   const account = row ? row.dataset.account : '';
   const button = $('.tag', area);
   button.className = 'tag' + (pending ? ' pending' : chosen ? ' matched' : '');
@@ -836,29 +867,40 @@ if ($('#receipt-view[data-receipt]')) {
   tag();
   matchDialog.close();
  };
+ const wire = (table, current) => {
+  for (const row of $$('tbody tr', table)) {
+   const {posting} = row.dataset;
+   const chosen = posting === current, pick = $('button', row), plain = row.cloneNode(true);
+   if (chosen) {
+    row.className = 'current';
+    row.setAttribute('aria-current', 'true');
+    $('.account', row).append(make('small', {textContent: '✓ Valgt'}));
+   }
+   pick.setAttribute('aria-label', (chosen ? 'Valgt: ' : 'Vælg ') + row.dataset.label);
+   pick.onclick = () => {
+    if (chosen) return matchDialog.close();
+    picked.set(posting, plain);
+    choose(posting);
+   };
+   row.onclick = e => { if (!e.target.closest('button')) pick.click(); };
+  }
+ };
+ narrow(matchDialog, () => home + '/postings', found => wire(found, form().elements.match.value));
  // The receipt's side chooses from a table; Gem on the page saves.
- const openChoices = () => {
+ const openChoices = async () => {
   const template = $('#choose'), current = form().elements.match.value;
   const close = make('button', {type: 'button', textContent: 'Luk', autofocus: true});
   close.onclick = () => matchDialog.close();
   matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close));
-  const table = template.content.querySelector('table')?.cloneNode(true);
-  if (!table) matchDialog.append(make('p', {textContent: template.dataset.ready === 'yes' ? 'Ingen ledige posteringer passer.'
-   : 'Posteringer kan først findes, når dato og total er aflæst og kontrolleret.'}));
+  const table = $('table', template.content).cloneNode(true), body = table.tBodies[0];
+  // A matched posting that does not fit is only listed while it is the choice.
+  for (const row of $$('tr[data-outside]', table)) if (row.dataset.posting !== current) row.remove();
+  if (current && picked.has(current) && !$('tr[data-posting="' + current + '"]', table)) body.append(picked.get(current).cloneNode(true));
+  const fits = body.rows.length > 0, all = make('div');
+  if (fits) matchDialog.append(table);
   else {
-   matchDialog.append(table);
-   for (const row of $$('tbody tr', table)) {
-    const {posting} = row.dataset;
-    const chosen = posting === current, pick = $('button', row);
-    if (chosen) {
-     row.className = 'current';
-     row.setAttribute('aria-current', 'true');
-     $('.account', row).append(make('small', {textContent: '✓ Valgt'}));
-    }
-    pick.setAttribute('aria-label', (chosen ? 'Valgt: ' : 'Vælg ') + row.dataset.label);
-    pick.onclick = () => chosen ? matchDialog.close() : choose(posting);
-    row.onclick = e => { if (!e.target.closest('button')) pick.click(); };
-   }
+   if (template.dataset.ready !== 'yes') matchDialog.append(make('p', {textContent: 'Dato og total er ikke aflæst og kontrolleret, så ingen posteringer kan foreslås.'}));
+   matchDialog.append(all);
   }
   if (current) {
    const remove = make('button', {type: 'button', className: 'unlink', textContent: 'Fjern match'});
@@ -866,6 +908,11 @@ if ($('#receipt-view[data-receipt]')) {
    matchDialog.append(make('p', {}, remove));
   }
   matchDialog.showModal();
+  if (fits) return wire(table, current);
+  const response = await fetch(home + '/postings');
+  if (!response.ok) return all.append(make('p', {className: 'line-error', textContent: failure}));
+  all.replaceWith(...new DOMParser().parseFromString(await response.text(), 'text/html').body.children);
+  wire($('.found', matchDialog), current);
  };
  matchDialog.addEventListener('close', () => $('.tag', view())?.focus());
 

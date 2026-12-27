@@ -162,15 +162,19 @@ static class SafetyChecks
         view = await View(id);
         Require(view.Linked?.Id == posting);
 
-        // The owner may choose a posting of the same amount from the purchase day to a week after, never before.
+        // Suggested are postings of the same amount from the purchase day to a week after. By hand the owner may take any free one.
         var late = await Posting(-70m, 12);
         var tooLate = await Posting(-70m, 13);
         var early = await Posting(-70m, 4);
         view = await View(id);
         Require(view.Choices.Select(c => c.Id).SequenceEqual([posting, late]));
-        Require(await pipeline.Link(id, view.Revision, tooLate, default) == EditOutcome.Invalid);
-        Require(await pipeline.Link(id, view.Revision, early, default) == EditOutcome.Invalid);
+        var free = (await pipeline.Free(id, default))!.Postings.Select(p => p.Id).ToList();
+        Require(new[] { posting, late, tooLate, early }.All(free.Contains) && (await pipeline.Match(tooLate, default))!.Free.Count == 0);
+        Require(await pipeline.Link(id, view.Revision, early, default) == EditOutcome.Done);
+        view = await View(id);
+        Require(view.LinkedOutside && view.Linked?.Id == early);
         Require(await pipeline.Link(id, view.Revision, late, default) == EditOutcome.Done);
+        Require(!(await View(id)).LinkedOutside);
         Require(await pipeline.Link(id, (await View(id)).Revision, posting, default) == EditOutcome.Done);
 
         // Dissolving discards the values, the comment, the match and the readings of the pictures.
