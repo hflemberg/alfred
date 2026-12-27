@@ -11,7 +11,7 @@ public static class Sections
         app.MapAssets();
         app.MapAnalysis();
         app.MapGet("/", async (CancellationToken ct) =>
-            Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen"));
+            Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(null), heading: "Godmorgen, Hildur"));
         app.MapCalendar();
         app.MapGet("/traening", () => Shell.Page(Area.Training, Cards(2)));
         app.MapCar();
