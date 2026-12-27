@@ -43,6 +43,8 @@ resource account 'Microsoft.CognitiveServices/accounts@2024-10-01' = {
   properties: {
     customSubDomainName: accountName
     disableLocalAuth: true
+    // Required when an existing account is updated.
+    publicNetworkAccess: 'Enabled'
   }
 }
 
