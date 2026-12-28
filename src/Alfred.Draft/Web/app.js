@@ -361,6 +361,86 @@ if (editor?.dataset.state) {
  };
 }
 
+// The calendar beside a date field writes into the text field, which keeps the Danish form and can still be typed in.
+{
+ const written = picker => $('input', picker.closest('.date-field'));
+ const fill = e => {
+  if (!e.target.matches?.('.native-date')) return;
+  const parts = written(e.target).value.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  e.target.value = parts ? parts[3] + '-' + parts[2] + '-' + parts[1] : '';
+ };
+ const picked = e => {
+  if (!e.target.matches?.('.native-date')) return;
+  const text = written(e.target), date = e.target.value.split('-').reverse().join('-');
+  if (text.value === date) return;
+  text.value = date;
+  text.dispatchEvent(new Event('input', {bubbles: true}));
+ };
+ document.addEventListener('pointerdown', fill, true);
+ document.addEventListener('focus', fill, true);
+ document.addEventListener('click', e => { if (e.target.matches('.native-date')) try { e.target.showPicker(); } catch {} });
+ document.addEventListener('input', picked, true);
+ document.addEventListener('change', picked, true);
+}
+
+// Of several pictures one shows, turned by the arrows under them, which go round.
+function turnPictures(figures, counter, step) {
+ const at = (figures.findIndex(figure => !figure.hidden) + step + figures.length) % figures.length;
+ figures.forEach((figure, i) => figure.hidden = i !== at);
+ $('.picture-frame', figures[at]).scrollTop = 0;
+ counter.textContent = (at + 1) + ' af ' + figures.length;
+}
+
+// A PDF is drawn on the page, one sheet under the other: a phone shows only the first page of an embedded file.
+// PDF.js is the app's own copy, fetched only when there is a PDF to show. It draws; nothing in the file is run.
+const pdfjs = '/pdfjs/6.5.438/';
+let pdfLibrary;
+const loadPdfLibrary = () => pdfLibrary ||= import(pdfjs + 'pdf.min.mjs').then(library => {
+ library.GlobalWorkerOptions.workerSrc = pdfjs + 'pdf.worker.min.mjs';
+ return library;
+});
+async function drawPdf(box) {
+ box.dataset.drawn = '';
+ const say = text => box.replaceChildren(make('p', {textContent: text}));
+ say('Henter PDF’en …');
+ try {
+  const library = await loadPdfLibrary();
+  // No WebAssembly and no forms: the content security policy stays as it is.
+  const file = await library.getDocument({url: box.dataset.pdf, enableXfa: false, useWasm: false, useSystemFonts: false,
+   wasmUrl: pdfjs, standardFontDataUrl: pdfjs}).promise;
+  // A sheet is drawn when it comes near the view, so a long file does not fill a phone's memory.
+  const near = new IntersectionObserver(entries => {
+   for (const {isIntersecting, target} of entries) {
+    if (!isIntersecting) continue;
+    near.unobserve(target);
+    target.draw().catch(() => target.replaceWith(make('p', {textContent: 'Siden kunne ikke vises. Brug Åbn PDF.'})));
+   }
+  }, {rootMargin: '600px'});
+  const sheets = [];
+  for (let number = 1; number <= file.numPages; number++) {
+   const page = await file.getPage(number), size = page.getViewport({scale: 1});
+   const sheet = make('canvas', {width: Math.round(size.width), height: Math.round(size.height)});
+   sheet.setAttribute('role', 'img');
+   sheet.setAttribute('aria-label', 'Side ' + number + ' af ' + file.numPages + ' i ' + box.dataset.name);
+   sheet.draw = async () => {
+    const view = page.getViewport({scale: Math.min(600, sheet.clientWidth || 600) * Math.min(devicePixelRatio, 2) / size.width});
+    sheet.width = Math.round(view.width);
+    sheet.height = Math.round(view.height);
+    await page.render({canvas: sheet, viewport: view}).promise;
+    sheet.dataset.drawn = '';
+   };
+   sheets.push(sheet);
+  }
+  box.replaceChildren(...sheets);
+  sheets.forEach(sheet => near.observe(sheet));
+ } catch { say('PDF’en kan ikke vises her. Brug Åbn PDF.'); }
+}
+{
+ const drawAll = () => { for (const box of $$('[data-pdf]:not([data-drawn])')) drawPdf(box); };
+ new MutationObserver(drawAll).observe(document.body, {childList: true, subtree: true});
+ drawAll();
+}
+
 // A search box that starts closed and, closed, still says what narrows the list.
 // Every currency in use (ISO 4217), the usual ones first. A receipt without one counts as Danish kroner.
 const usualCurrencies = ['DKK', 'EUR', 'SEK', 'NOK', 'GBP', 'USD', 'CHF', 'PLN', 'ISK'];
@@ -493,8 +573,8 @@ if (filters) {
  let timer, request;
  const ticks = $$('.ticks input', filters);
  const box = filterBox('filter', '#filter-body', [...['#query', '#flow', '#fromDate', '#toDate', '#minimum', '#maximum'].map(id => $(id)), ...ticks]);
- // Together the two would show nothing, so ticking one clears the other.
- for (const tick of ticks) tick.oninput = () => { for (const other of ticks) if (other !== tick) other.checked = false; };
+ // Ticks come in pairs that together would show nothing, so ticking one clears the other of the pair.
+ ticks.forEach((tick, i) => tick.oninput = () => { if (tick.checked) ticks[i ^ 1].checked = false; });
  const show = async address => {
   request?.abort();
   request = new AbortController();
@@ -506,6 +586,48 @@ if (filters) {
    history.replaceState(null, '', address);
   } catch (error) { if (error.name !== 'AbortError') location.assign(address); }
  };
+ // The pages of the list. The server cuts them; the list is read again with the page or the size asked for.
+ const turnTo = async page => {
+  const query = new URLSearchParams(location.search);
+  if (page > 1) query.set('page', page); else query.delete('page');
+  await show(location.pathname + (query.size ? '?' + query : ''));
+ };
+ const jump = async field => {
+  const pages = Number($('#pager').dataset.pages), shown = Number(field.dataset.number), typed = field.value.trim();
+  if (!/^\d+$/.test(typed)) { field.value = shown; announce('Skriv et sidetal fra 1 til ' + pages + '.'); return; }
+  const to = Math.max(1, Math.min(Number(typed), pages));
+  const said = (to === Number(typed) ? '' : 'Der er ' + pages + ' sider. ') + 'Side ' + to + ' af ' + pages + '.';
+  if (to === shown) field.value = shown;
+  else {
+   field.dataset.number = field.value = to;
+   await turnTo(to);
+   $('#list-box').scrollIntoView();
+   $('#pager .jump input')?.focus({preventScroll: true});
+  }
+  announce(said);
+ };
+ document.addEventListener('change', e => { if (e.target.matches('#pager .jump input')) jump(e.target); });
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('#pager .jump input')) return;
+  e.preventDefault();
+  jump(e.target);
+ });
+ document.addEventListener('focusin', e => { if (e.target.matches('#pager .jump input')) e.target.select(); });
+ document.addEventListener('click', e => {
+  const control = e.target.closest('#pager button');
+  if (!control) return;
+  const {page, size} = control.dataset;
+  work(control, async () => {
+   if (size) {
+    document.cookie = 'alfred-page-size=' + size + '; Max-Age=31536000; Path=/konti; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    await turnTo(1);
+    $('#pager [aria-pressed=true]')?.focus();
+   } else {
+    await turnTo(Number(page));
+    $('#list-box').scrollIntoView();
+   }
+  });
+ });
  const load = () => {
   const query = new URLSearchParams([...new FormData(filters)].filter(([, value]) => value));
   box.summarise();
@@ -541,7 +663,7 @@ if (filters) {
   if (found) flash(found);
  }));
 
- // One dialog for both: a posting's receipt ('match') and its link ('link').
+ // One dialog for all: a posting's receipt ('match'), its link ('link') and its category ('category').
  const dialog = $('#match-dialog');
  let current = null, kind = 'match';
  const open = async (id, what = 'match') => {
@@ -551,8 +673,9 @@ if (filters) {
   [current, kind] = [id, what];
   fields();
   if (!dialog.open) dialog.showModal();
-  $('.close', dialog).focus();
+  $('.close, [data-cancel]', dialog).focus();
  };
+ const addresses = {match: 'tx', link: 'link', category: 'category'};
  const fields = narrow(dialog, () => '/konti/postings/' + current + '/' + kind);
  const change = async (control, action, fields, said) => {
   const id = current;
@@ -560,27 +683,27 @@ if (filters) {
    const answer = await send('/konti/postings/' + id + '/' + action, new URLSearchParams(fields));
    // The list is read again as it was, so the page and its filters stay.
    await show(location.pathname + location.search);
-   // A new match or link closes the popup. A removed one leaves it open on what is free.
-   if (!['match', 'link'].includes(action) || !answer.ok) await open(id, kind);
+   // A new match, link or category closes the popup. A removed match or link leaves it open on what is free.
+   if (!['match', 'link', 'category'].includes(action) || !answer.ok) await open(id, kind);
    return answer;
   });
   if (!result) return;
   if (result.ok) {
-   if (['match', 'link'].includes(action)) dialog.close();
+   if (['match', 'link', 'category'].includes(action)) dialog.close();
    announce(said);
   }
   else dialog.append(make('p', {className: 'line-error', textContent: result.text || failure}));
  };
  document.addEventListener('click', e => {
-  const pick = e.target.closest('#entries button[data-tx], #entries button[data-link]');
+  const pick = e.target.closest('#entries button[data-tx], #entries button[data-link], #entries button[data-category]');
   if (!pick) return;
-  const link = pick.dataset.link;
-  work(pick, () => open(link || pick.dataset.tx, link ? 'link' : 'match'));
+  const {tx, link, category} = pick.dataset;
+  work(pick, () => open(category || link || tx, category ? 'category' : link ? 'link' : 'match'));
  });
  // The row may have left a filtered list by the time the popup closes.
  let leaving = false;
  dialog.addEventListener('close', () => {
-  if (!leaving) (tag(kind === 'link' ? 'link' : 'tx', current) || $('#filter-toggle')).focus();
+  if (!leaving) (tag(addresses[kind], current) || $('#filter-toggle')).focus();
   leaving = false;
  });
  // The comment of a posting without a receipt, in a small box beside its icon.
@@ -702,16 +825,25 @@ if (filters) {
   // A row of the table is chosen as a whole.
   const control = e.target.closest('button') || e.target.closest('.choose tbody tr')?.querySelector('button');
   if (!control) return;
-  if (control.classList.contains('close')) { dialog.close(); return; }
-  const {receipt, revision, other, replaces} = control.dataset;
-  if (kind === 'link') {
+  if (control.classList.contains('close') || 'cancel' in control.dataset) { dialog.close(); return; }
+  const {receipt, revision, other, turn, set} = control.dataset;
+  if (turn) {
+   turnPictures($$('.attached figure', dialog), $('.shot-nav span', dialog), Number(turn));
+  } else if (kind === 'category') {
+   e.preventDefault();
+   if (set !== undefined) change(control, 'category', {category: set}, set ? 'Kategorien vælges automatisk igen.' : 'Kategorien er fjernet.');
+   else {
+    const chosen = $('select', dialog);
+    if (!chosen.value || chosen.value === chosen.dataset.current) dialog.close();
+    else change(control, 'category', {category: chosen.value}, 'Kategorien er gemt.');
+   }
+  } else if (kind === 'link') {
    if (control.classList.contains('unlink')) change(control, 'unlink', {}, 'Linket er fjernet.');
    else if (other) change(control, 'link', {other}, 'Linket er gemt.');
    else if (control.closest('tr.current')) dialog.close();
   } else if (control.classList.contains('unlink')) {
    change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
-  } else if (receipt) change(control, 'match', {receipt, revision, ...(replaces && {replaces})}, 'Matchet er gemt.');
-  else if (control.closest('tr.current')) dialog.close();
+  } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
  });
 }
 
@@ -788,19 +920,6 @@ if (receiptFilters) {
  const ticks = $$('.ticks input', receiptFilters);
  const currency = currencyCombo($('.combo', receiptFilters), () => filter());
  const box = filterBox('receipt', '#receipt-filter-body', [term, currency, ...fields, ...ticks], () => currency.value ? ' ' + currency.value : ' kr.');
- // The calendar writes into the text field, which keeps the Danish form and can still be typed in.
- for (const picker of $$('.native-date', receiptFilters)) {
-  const text = $('input', picker.closest('.date-field'));
-  picker.onpointerdown = picker.onfocus = () => {
-   const parts = text.value.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
-   picker.value = parts ? parts[3] + '-' + parts[2] + '-' + parts[1] : '';
-  };
-  picker.onclick = () => { try { picker.showPicker(); } catch {} };
-  picker.oninput = picker.onchange = () => {
-   text.value = picker.value.split('-').reverse().join('-');
-   filter();
-  };
- }
  // Rows of one date share a colour, which changes at every new date among the rows shown.
  const band = () => {
   let previous, colored = false;
@@ -1099,10 +1218,7 @@ if ($('#receipt-view[data-receipt]')) {
   $('.picture-frame', all[at]).scrollTop = 0;
   $('.shot-nav span', view()).textContent = (at + 1) + ' af ' + all.length;
  };
- const turn = step => {
-  const all = shots(), at = all.findIndex(figure => !figure.hidden);
-  show(all[(at + step + all.length) % all.length].dataset.file);
- };
+ const turn = step => turnPictures(shots(), $('.shot-nav span', view()), step);
 
  // The page the server answers with replaces this one. Back stays where it led.
  const redraw = (page, sent) => {

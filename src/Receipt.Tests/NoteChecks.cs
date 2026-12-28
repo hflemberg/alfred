@@ -123,8 +123,32 @@ static class NoteChecks
         var (html, _) = await SavedBankPages.Postings(factory, (await Stored(coffee)).AccountId, new QueryCollection(), default, pipeline);
         Require(html.Contains($"data-link=\"{coffee}\"") && html.Contains($"data-link=\"{transfer}\""));
         Require(html.Contains($"data-note=\"{transfer}\"") && !html.Contains($"data-note=\"{coffee}\""));
-        Require((await Page($"/konti/postings/{coffee}/match")).Contains($"href=\"/kvitteringer/r/{id}?posting={coffee}\""));
-        Require((await Page($"/kvitteringer/r/{id}?posting={coffee}")).Contains($"href='/konti/postings/{coffee}'"));
+        // The popup of a posting with a receipt shows the receipt and the way to remove it, nothing else.
+        var attached = await Page($"/konti/postings/{coffee}/match");
+        Require(attached.Contains("class=\"attached\"") && attached.Contains("Fjern match") && !attached.Contains("choose-filters")
+            && !attached.Contains("Åbn kvittering"));
+        // The category is a button on the line. A choice of the owner's stays when the rules run again.
+        Require(html.Contains($"data-category=\"{coffee}\""));
+        var categoryOf = async () => (await Stored(coffee)) is var p ? (p.CategoryId, p.ManualCategory) : default;
+        var automatic = await categoryOf();
+        Require(await Post($"/konti/postings/{coffee}/category", ("category", "402")) == HttpStatusCode.OK && await categoryOf() == (402, true));
+        await using (var db = await factory.CreateDbContextAsync()) await Categorizer.Apply(db, default);
+        Require(await categoryOf() == (402, true));
+        var choosing = await Page($"/konti/postings/{coffee}/category");
+        Require(choosing.Contains("Fjern kategori") && choosing.Contains("Tilbage til automatisk (") && choosing.Contains("value=\"402\" selected"));
+        Require(await Post($"/konti/postings/{coffee}/category", ("category", "")) == HttpStatusCode.OK && await categoryOf() == (null, true));
+        Require(!(await Page($"/konti/postings/{coffee}/category")).Contains("Fjern kategori"));
+        Require(await Post($"/konti/postings/{coffee}/category", ("category", "901")) == HttpStatusCode.BadRequest);
+        Require(await Post($"/konti/postings/{coffee}/category", ("category", "auto")) == HttpStatusCode.OK && await categoryOf() == automatic);
+        // The ticks of the list: the posting with a receipt is left out by some and kept by others, and pages have a size.
+        async Task<string> Listed(Dictionary<string,Microsoft.Extensions.Primitives.StringValues> query, int size = 50) =>
+            (await SavedBankPages.Postings(factory, (await Stored(coffee)).AccountId, new QueryCollection(query), default, pipeline, size)).Html;
+        string line = $"data-tx=\"{coffee}\"";
+        Require((await Listed(new() { ["with"] = "1" })).Contains(line) && !(await Listed(new() { ["without"] = "1" })).Contains(line));
+        Require((await Listed(new() { ["link"] = "1" })).Contains($"data-link=\"{coffee}\"") == ((await Stored(coffee)).LinkedPostingId != null));
+        var categorised = (await Stored(coffee)).CategoryId != null;
+        Require((await Listed(new() { ["category"] = "1" })).Contains(line) == categorised && (await Listed(new() { ["nocategory"] = "1" })).Contains(line) != categorised);
+        Require(!(await Listed(new() { ["from"] = "01-01-2099" })).Contains(line));
         using (var asked = await client.GetAsync($"/konti/postings/{repaid}?tag=link"))
             Require(asked.RequestMessage!.RequestUri!.Fragment == $"#show-link-{repaid}");
 

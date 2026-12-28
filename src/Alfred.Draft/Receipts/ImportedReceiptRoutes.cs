@@ -91,9 +91,9 @@ public static class ImportedReceiptRoutes
             _ => (400, "Værdierne kunne ikke bruges. Intet blev ændret.")
         };
         // The page of one receipt, with the pictures that can be added to it.
-        async Task<IResult?> ReceiptPage(long id, string? notice, int status, CancellationToken ct, long? from = null) =>
+        async Task<IResult?> ReceiptPage(long id, string? notice, int status, CancellationToken ct) =>
             await pipeline.View(id, ct) is { } view
-                ? Html(ReceiptPages.Receipt(view, await pipeline.Unidentified(ct), notice, from), status) : null;
+                ? Html(ReceiptPages.Receipt(view, await pipeline.Unidentified(ct), notice), status) : null;
         async Task<IResult> Shown(long id, string text, int status, CancellationToken ct)
         {
             var notice = status == 200 ? Shell.Announce(text) : ReceiptPages.Notice(text, true);
@@ -114,9 +114,8 @@ public static class ImportedReceiptRoutes
             var (status, text) = images.Count == 0 ? (400, "Vælg mindst ét billede.") : Refusal(outcome);
             return await Tables(false, ReceiptPages.Notice(text, true), status, ct);
         });
-        // Opened from a posting, the page leads back to it.
-        routes.MapGet("/r/{id:long}", async (long id, long? posting, CancellationToken ct) =>
-            await ReceiptPage(id, null, 200, ct, posting) ?? Results.NotFound());
+        routes.MapGet("/r/{id:long}", async (long id, CancellationToken ct) =>
+            await ReceiptPage(id, null, 200, ct) ?? Results.NotFound());
         routes.MapPost("/r/{id:long}/dissolve", async (HttpContext context, long id, CancellationToken ct) =>
         {
             var outcome = await pipeline.Dissolve(id, (int)Number(await Form(context), "revision"), ct);
@@ -164,15 +163,15 @@ public static class ImportedReceiptRoutes
             return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
         });
         // What a receipt that nothing fits can be matched to by hand.
-        routes.MapGet("/r/{id:long}/postings", async (long id, long? account, string? type, string? q, string? min, string? max, long? current, CancellationToken ct) =>
-            await pipeline.Free(id, ct) is { } free ? Html(ReceiptPages.FreeList(free, account, type, q, min, max, current)) : Results.NotFound());
+        routes.MapGet("/r/{id:long}/postings", async (long id, long? account, string? type, string? q, string? min, string? max, long? current, string? from, string? to, CancellationToken ct) =>
+            await pipeline.Free(id, ct) is { } free ? Html(ReceiptPages.FreeList(free, account, type, q, min, max, current, from, to)) : Results.NotFound());
         // The design's dialogs about one posting: which receipt it has, or can be given.
         var postings = app.MapGroup("/konti/postings/{id:long}");
         postings.MapGet("/match", async (long id, string? type, string? q, string? min, string? max, string? currency, CancellationToken ct) =>
             await pipeline.Match(id, ct) is { } match ? Html(SavedBankPages.MatchDialog(match, id, type, q, min, max, currency)) : Results.NotFound());
         // Where a posting is listed: its account, on the page that holds it.
-        postings.MapGet("", async (long id, string? tag, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
-            await SavedBankPages.Address(factory, id, tag == "link" ? "link" : "tx", ct) is { } address
+        postings.MapGet("", async (HttpContext context, long id, string? tag, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
+            await SavedBankPages.Address(factory, id, tag == "link" ? "link" : "tx", ct, SavedBankPages.Size(context.Request)) is { } address
                 ? Results.Redirect(address) : Results.NotFound());
         // The comment and the link of one posting.
         static IResult Noted(EditOutcome outcome) => outcome switch
@@ -188,6 +187,17 @@ public static class ImportedReceiptRoutes
             await SavedBankPages.LinkDialog(factory, id, account, type, q, ct) is { } dialog ? Html(dialog) : Results.NotFound());
         postings.MapPost("/link", async (HttpContext context, long id, CancellationToken ct) =>
             Noted(await pipeline.Pair(id, Number(await Form(context), "other"), ct)));
+        // The category of one posting: a choice of the owner's, none, or what the rules give.
+        postings.MapGet("/category", async (long id, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
+            await SavedBankPages.CategoryDialog(factory, id, ct) is { } dialog ? Html(dialog) : Results.NotFound());
+        postings.MapPost("/category", async (HttpContext context, long id, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
+        {
+            var text = (await Form(context))["category"].ToString();
+            var done = text == "auto" ? await Analysis.Automatic(factory, id, ct)
+                : text.Length == 0 ? await Analysis.Change(factory, pipeline, new(id, null, null, false), ct)
+                : long.TryParse(text, out var category) && await Analysis.Change(factory, pipeline, new(id, null, category, false), ct);
+            return Noted(done ? EditOutcome.Done : EditOutcome.Invalid);
+        });
         postings.MapPost("/unlink", async (long id, CancellationToken ct) => Noted(await pipeline.Unpair(id, ct)));
         static IResult Answer(EditOutcome outcome)
         {

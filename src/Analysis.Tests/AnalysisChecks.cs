@@ -96,6 +96,16 @@ static class AnalysisChecks
         view = await View();
         Require(view.Rules.Count == 0 && view.Expenses.Where(e => e.Name.Equals("person a", StringComparison.OrdinalIgnoreCase)).All(e => e.Parts[0].Category == null));
 
+        // Given back to the rules, a choice is theirs again.
+        Require(await Analysis.Automatic(factory, mcd.Id, default));
+        Require((await Stored(mcd.Id)) is { ManualCategory: false, CategoryRuleId: not null } back && back.CategoryId == Id("Café & restaurant"));
+        Require(!await Analysis.Automatic(factory, 999999, default));
+
+        // Money in whose category is removed is no longer a refund.
+        var refund = view.Expenses.First(e => e.Parts.Count == 1 && e.Parts[0].Amount < 0);
+        Require(await Analysis.Change(factory, pipeline, new(refund.Id, null, null, false), default));
+        Require((await View()).Expenses.All(e => e.Id != refund.Id));
+
         // Unknown postings, categories and lines change nothing.
         Require(!await Analysis.Change(factory, pipeline, new(999999, null, null, false), default));
         Require(!await Analysis.Change(factory, pipeline, new(mcd.Id, null, 1, false), default));

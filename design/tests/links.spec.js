@@ -97,7 +97,7 @@ test('the link popup looks as reviewed',async({page})=>{
 
 test('every popup that lists receipts or postings shades every second line, and hover and choice stay visible',async({page})=>{
  await open(page)
- const shade='rgb(220, 232, 252)', plain='rgba(0, 0, 0, 0)', hover='rgb(197, 216, 248)', chosen='rgb(223, 244, 239)'
+ const shade='rgb(220, 232, 252)', plain='rgba(0, 0, 0, 0)', hover='rgb(197, 216, 248)'
  const lines=dialog(page).locator('tbody tr')
  const check=async()=>{
   await page.mouse.move(0,0)
@@ -116,13 +116,8 @@ test('every popup that lists receipts or postings shades every second line, and 
  // The free receipts.
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
  await check()
- // The chosen one, alone, keeps its own colour.
  await dialog(page).getByRole('button',{name:/^Vælg .*Kvickly/}).click()
  await expect(dialog(page)).toBeHidden()
- await row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/}).click()
- await page.mouse.move(0,0)
- await expect(lines.first()).toHaveCSS('background-color',chosen)
- await close(page)
  // Also on lines that receipts fit, and on the receipt's side.
  for(const name of ['Magasin','Bageren']){
   await row(page,name).getByRole('button',{name:/^Tilknyt kvittering til/}).click()

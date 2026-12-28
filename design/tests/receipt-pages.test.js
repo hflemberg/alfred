@@ -25,7 +25,7 @@ describe('shared layout',()=>{
   })
 })
 describe('receipt tabs',()=>{
-  const columns=['Dato','Butiksnavn','Billeder og bank','Status','Totalbeløb']
+  const columns=['Dato','Butiksnavn','Filtype','Billeder og bank','Status','Totalbeløb']
   it('keeps the list of the design when there is no receipt yet',()=>{
     const ui=show('empty')
     expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(columns)

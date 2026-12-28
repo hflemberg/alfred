@@ -10,6 +10,11 @@ using Microsoft.EntityFrameworkCore;
 public static class SavedBankPages
 {
     const int PageSize = 50;
+    static readonly int[] PageSizes = [10, 25, 50, 100];
+    public const string SizeCookie = "alfred-page-size";
+    // How many postings the owner wants on a page, remembered in the browser.
+    public static int Size(HttpRequest request) =>
+        int.TryParse(request.Cookies[SizeCookie], out var size) && PageSizes.Contains(size) ? size : PageSize;
     static string H(string? text) => Shell.H(text);
     static string Day(DateTime utc) => Shell.Local(utc).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
     static string Moment(DateTime utc) => Shell.Local(utc).ToString("dd-MM-yyyy 'kl.' HH.mm", CultureInfo.InvariantCulture);
@@ -132,6 +137,13 @@ public static class SavedBankPages
     static string Tag(string kind, long posting, bool set, string label, string name) =>
         $"<button type=\"button\" class=\"state {(set ? "matched" : "none")}\" data-{kind}=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(set ? "✓" : "+")} {name}</button>";
 
+    static string CategoryTag(Posting p, string category, string text)
+    {
+        var label = category.Length > 0 ? $"Kategori {category}{(p.ManualCategory ? ", valgt af dig" : "")}. Skift for {text}"
+            : p.ManualCategory ? $"Ingen kategori, valgt af dig. Skift for {text}" : $"Vælg kategori for {text}";
+        return $"<button type=\"button\" class=\"state {(category.Length > 0 ? "matched" : "none")} category{(p.ManualCategory ? " manual" : "")}\" data-category=\"{p.PostingId}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(category.Length > 0 ? H(category) : "+ Kategori")}</button>";
+    }
+
     // One line of the postings box. The comment is the posting's own only while it has no receipt.
     static string Entry(Posting p, string? currency, string category, ReceiptSummary? receipt, string? linked, bool band)
     {
@@ -146,7 +158,7 @@ public static class SavedBankPages
             + $" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"{H((p.Comment == null ? "Tilføj kommentar til " : "Kommentar til ") + text)}\" data-text=\"{H(text)}\">"
             + "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4H20V16H10L5 20V16H4Z\"/></svg></button></span>";
         return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{p.PostingId}\">"
-            + $"<span class=\"name\">{H(p.Description)}</span><span class=\"meta\">{(category.Length == 0 ? "" : H(category))}</span>"
+            + $"<span class=\"name\">{H(p.Description)}</span><span class=\"meta\">{CategoryTag(p, category, text)}</span>"
             + $"<span class=\"status\">{link}{button}</span>{note}"
             + $"<span class=\"amount {(p.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(p.Amount)}{code}</span></li>";
     }
@@ -157,37 +169,34 @@ public static class SavedBankPages
         + $"</div><strong>{(balance is { } value ? $"{H(Shell.Unit(currency))} {Shell.Amount(value)}" : "—")}</strong></div>";
 
     // The account page, at the page of the list that holds this posting.
-    public static async Task<string?> Address(IDbContextFactory<AlfredDb> factory, long postingId, string tag, CancellationToken ct)
+    public static async Task<string?> Address(IDbContextFactory<AlfredDb> factory, long postingId, string tag, CancellationToken ct,
+        int size = PageSize)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var posting = await db.Postings.AsNoTracking().SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
         if (posting == null) return null;
         var before = await db.Postings.CountAsync(p => p.AccountId == posting.AccountId && (p.BookingDate > posting.BookingDate
             || p.BookingDate == posting.BookingDate && p.PostingId > postingId), ct);
-        var page = before / PageSize + 1;
+        var page = before / size + 1;
         return $"/konti/{posting.AccountId}" + (page > 1 ? $"?page={page}" : "") + $"#show-{tag}-{postingId}";
     }
 
     static string Money(decimal? total, string? currency) => (total is { } t ? Shell.Amount(t) : "—") + " " + Shell.Unit(currency);
 
-    // One receipt in the popup's table. The row is chosen as a whole; the chosen one only closes the popup.
-    static string Choice(ReceiptChoice r, bool current, ReceiptChoice? replaces)
+    // One receipt in the popup's table. The row is chosen as a whole.
+    static string Choice(ReceiptChoice r)
     {
         var name = r.Merchant ?? "Ukendt butik";
         var date = r.Date is { } day ? Shell.Weekday(day) : "Uden dato";
         var amount = r.Total is not { } total ? "—" : (r.Currency ?? "DKK") == "DKK" ? Shell.Amount(total) : Money(total, r.Currency);
-        var label = $"{(current ? "Valgt: " : "Vælg ")}{date}, {name}, {(r.Total == null ? "" : Money(r.Total, r.Currency))}, {r.FileName}";
-        return $"<tr{(current ? " class=\"current\" aria-current=\"true\"" : "")}><td class=\"date\"><button type=\"button\" aria-label=\"{H(label)}\""
-            + (current ? "" : $" data-op data-receipt=\"{r.Id}\" data-revision=\"{r.Revision}\"")
-            // Choosing another takes the place of the one the posting has.
-            + (current || replaces == null ? "" : $" data-replaces=\"{replaces.Id}\"")
-            + $">{H(date)}</button></td><td class=\"what\">{H(name)}{(current ? "<small>✓ Valgt</small>" : "")}</td><td class=\"amount\">{H(amount)}</td></tr>";
+        var label = $"Vælg {date}, {name}, {(r.Total == null ? "" : Money(r.Total, r.Currency))}, {r.FileName}";
+        return $"<tr><td class=\"date\"><button type=\"button\" aria-label=\"{H(label)}\" data-op data-receipt=\"{r.Id}\" data-revision=\"{r.Revision}\">{H(date)}</button></td>"
+            + $"<td class=\"what\">{H(name)}</td><td class=\"amount\">{H(amount)}</td></tr>";
     }
 
-    static string Choices(IEnumerable<ReceiptChoice> receipts, ReceiptChoice? linked) =>
+    static string Choices(IEnumerable<ReceiptChoice> receipts) =>
         "<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butik</th><th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>"
-        + (linked == null ? "" : Choice(linked, true, null))
-        + string.Concat(receipts.Select(r => Choice(r, false, linked))) + "</tbody></table>";
+        + string.Concat(receipts.Select(Choice)) + "</tbody></table>";
 
     static string DialogHead(string title) =>
         $"<div class=\"row\"><h2 id=\"match-title\">{title}</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
@@ -228,6 +237,36 @@ public static class SavedBankPages
             || !decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Shell.Danish, out var value)) return false;
         amount = value;
         return true;
+    }
+
+    const string CalendarIcon = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7\"/></svg>";
+
+    // A date is typed, or picked in the calendar beside the field.
+    public static string DateInput(string attributes, string calendar) => $"<span class=\"date-field\"><input {attributes} type=\"text\" placeholder=\"dd-mm-åååå\" maxlength=\"10\" autocomplete=\"off\">"
+        + $"<span class=\"pick\">{CalendarIcon}<input type=\"date\" class=\"native-date\" aria-label=\"Vælg {calendar}-dato i kalender\"></span></span>";
+
+    public static string DateField(string label, string name, string? value, string calendar) =>
+        $"<label class=\"choose-account\">{label}{DateInput($"name=\"{name}\" value=\"{H(value ?? "")}\"", calendar)}</label>";
+
+    // A date interval as a popup sends it. Either end may be left empty.
+    public sealed record Span(string Error, DateOnly? From, DateOnly? To)
+    {
+        public bool Holds(DateOnly day) => (From == null || day >= From) && (To == null || day <= To);
+    }
+
+    public static Span Days(string? from, string? to)
+    {
+        var bad = false;
+        DateOnly? Read(string? raw)
+        {
+            var text = raw?.Trim() ?? "";
+            if (text.Length == 0) return null;
+            if (DateOnly.TryParseExact(text, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return day;
+            bad = true;
+            return null;
+        }
+        var (start, end) = (Read(from), Read(to));
+        return new(bad ? "Angiv en gyldig dato, fx 19-12-2026." : start > end ? "Fra-datoen må ikke ligge efter til-datoen." : "", start, end);
     }
 
     // The field that finds a currency by its code or name. The script fills the list; the hidden input holds the code.
@@ -303,10 +342,28 @@ public static class SavedBankPages
                     : "Ingen ledige posteringer på kontoen.") + "</p>");
     }
 
-    // The design's dialog for one posting: every receipt that is free, under the one it has.
+    // The attached receipt is all the popup shows: its pictures, one at a time, and the way to remove it.
+    static string Attached(ReceiptChoice linked, IReadOnlyList<ReceiptRow> files)
+    {
+        var many = files.Count > 1;
+        var html = new StringBuilder(DialogHead("Kvittering til posteringen")).Append("<div class=\"attached\">");
+        for (var i = 0; i < files.Count; i++)
+        {
+            var file = files[i];
+            html.Append($"<figure{(i == 0 ? "" : " hidden")}>").Append(many ? $"<figcaption>{i + 1}. {H(file.FileName)}</figcaption>" : "")
+                .Append("<div class=\"picture-frame\">").Append(file.Document ? ReceiptPages.Pdf(file)
+                    : $"<img src=\"/kvitteringer/billeder/{file.Id}?size=view&amp;v={file.Picture}\" alt=\"{H(file.FileName)}\">")
+                .Append("</div></figure>");
+        }
+        if (many) html.Append("<div class=\"shot-nav\"><button type=\"button\" data-turn=\"-1\" aria-label=\"Forrige billede\">‹</button>")
+            .Append($"<span aria-live=\"polite\">1 af {files.Count}</span><button type=\"button\" data-turn=\"1\" aria-label=\"Næste billede\">›</button></div>");
+        return html.Append($"</div><p class=\"matched-actions\"><button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>").ToString();
+    }
+
+    // The design's dialog for one posting: the receipt it has, or every receipt that is free.
     public static string MatchDialog(PostingMatch match, long postingId, string? type, string? q, string? min, string? max, string? currency)
     {
-        var linked = match.Linked;
+        if (match.Linked is { } linked) return Attached(linked, match.Files);
         var range = Amounts(min, max);
         var code = currency?.Trim().ToUpperInvariant() ?? "";
         // A receipt has no account. A total below zero is money back.
@@ -314,21 +371,44 @@ public static class SavedBankPages
             && (!range.Set || (r.Total is { } total && range.Holds(total)))
             && (code.Length == 0 || (r.Currency?.Trim() ?? "DKK") == code)
             && Found(q, r.Merchant ?? "Ukendt butik", r.Date is { } day ? Shell.Weekday(day) : "Uden dato", r.Text)).ToList();
-        // The chosen one stays on top, whatever the filters say.
-        var shown = range.Error.Length > 0 ? [] : free;
-        var found = (range.Error.Length > 0 ? $"<p class=\"line-error\">{range.Error}</p>" : "")
-            + (range.Error.Length == 0 && (linked != null || shown.Count > 0) ? Choices(shown, linked) : "")
-            + (range.Error.Length == 0 && shown.Count == 0
-                ? "<p>" + (match.Free.Count > 0 ? "Ingen ledige kvitteringer matcher søgningen." : "Der er ingen ledige kvitteringer.") + "</p>" : "");
+        var found = range.Error.Length > 0 ? $"<p class=\"line-error\">{range.Error}</p>"
+            : (free.Count > 0 ? Choices(free)
+                : "<p>" + (match.Free.Count > 0 ? "Ingen ledige kvitteringer matcher søgningen." : "Der er ingen ledige kvitteringer.") + "</p>");
         return DialogHead("Kvittering til posteringen")
             + Browse(Flow("Alle kvitteringer", type) + Search("Tekst", "Butik eller vare", q) + range.Fields()
-                + Currency("popup-currency", "choose-account combo", "currency"), found, pairs: true)
-            + (linked == null ? "" : $"<p class=\"matched-actions\"><a href=\"/kvitteringer/r/{linked.Id}?posting={postingId}\">Åbn kvittering</a>"
-                + $"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>");
+                + Currency("popup-currency", "choose-account combo", "currency"), found, pairs: true);
+    }
+
+    // The design's dialog for one posting's category. Removing leaves it without one; automatic gives it to the rules.
+    public static async Task<string?> CategoryDialog(IDbContextFactory<AlfredDb> factory, long postingId, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var posting = await db.Postings.AsNoTracking().SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
+        if (posting == null) return null;
+        var account = await db.Accounts.AsNoTracking().SingleAsync(a => a.AccountId == posting.AccountId, ct);
+        var names = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.CategoryId, c => c.Name, ct);
+        var current = posting.CategoryId;
+        var listed = SpendingCategories.Groups.Any(g => g.Items.Any(i => i.Id == current));
+        var html = new StringBuilder($"<h2 id=\"match-title\">Kategori</h2><p>{H(PostingText(posting, account.Currency))}</p><form>")
+            .Append($"<label class=\"choose-category\">Kategori<select name=\"category\" data-current=\"{current}\">");
+        if (!listed) html.Append($"<option value=\"\" disabled selected>{H(current is { } other ? names.GetValueOrDefault(other, "") : "Vælg kategori")}</option>");
+        foreach (var group in SpendingCategories.Groups)
+            html.Append($"<optgroup label=\"{H(group.Name)}\">")
+                .Append(string.Concat(group.Items.Select(i => $"<option value=\"{i.Id}\"{(i.Id == current ? " selected" : "")}>{H(i.Name)}</option>")))
+                .Append("</optgroup>");
+        html.Append("</select></label><p>Gælder kun denne postering. Dit valg bliver ikke overskrevet automatisk.</p>");
+        var others = current == null ? "" : "<button type=\"button\" class=\"danger\" data-op data-set=\"\">Fjern kategori</button>";
+        if (posting.ManualCategory)
+        {
+            var automatic = await Categorizer.Suggest(db, posting, ct) is { } id ? names.GetValueOrDefault(id, "ingen") : "ingen";
+            others += $"<button type=\"button\" data-op data-set=\"auto\">Tilbage til automatisk ({H(automatic)})</button>";
+        }
+        if (others.Length > 0) html.Append($"<div class=\"other-actions\">{others}</div>");
+        return html.Append("<div class=\"save-row\"><button type=\"button\" data-cancel autofocus>Annuller</button><button type=\"submit\" data-op>Gem</button></div></form>").ToString();
     }
 
     public static async Task<(string Html, int Status)> Postings(IDbContextFactory<AlfredDb> factory, long accountId,
-        IQueryCollection query, CancellationToken ct, ReceiptPipeline pipeline)
+        IQueryCollection query, CancellationToken ct, ReceiptPipeline pipeline, int size = PageSize)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountId == accountId, ct);
@@ -351,7 +431,15 @@ public static class SavedBankPages
         if (range.Error.Length > 0) errors.Add(range.Error);
         var type = Value("type");
         var search = Value("q");
-        bool without = Value("without") == "1", having = Value("with") == "1";
+        // Ticks come in pairs: without and with a receipt, a category, a link and a comment.
+        (string Id, string Name, string Label)[] choices =
+        [
+            ("with-none", "without", "Kun uden kvittering"), ("with-receipt", "with", "Kun med kvittering"),
+            ("without-category", "nocategory", "Kun uden kategori"), ("with-category", "category", "Kun med kategori"),
+            ("without-link", "nolink", "Kun uden link"), ("with-link", "link", "Kun med link"),
+            ("without-comment", "nocomment", "Kun uden kommentar"), ("with-comment", "comment", "Kun med kommentar")
+        ];
+        var ticked = choices.ToDictionary(c => c.Name, c => Value(c.Name) == "1");
         var path = $"/konti/{account.AccountId}";
 
         var html = new StringBuilder(Total(account.DisplayName, account.Number, account.Balance, account.Currency));
@@ -366,15 +454,15 @@ public static class SavedBankPages
         string Field(string id, string name, string label, string attributes) =>
             $"<label>{label}<input id=\"{id}\" name=\"{name}\" value=\"{H(Value(name))}\" {attributes} autocomplete=\"off\"></label>";
         string Option(string value, string label) => $"<option value=\"{value}\"{(type == value ? " selected" : "")}>{label}</option>";
-        const string day = "type=\"text\" placeholder=\"dd-mm-åååå\" maxlength=\"10\"";
+        string Day(string id, string name, string label, string calendar) =>
+            $"<label>{label}{DateInput($"id=\"{id}\" name=\"{name}\" value=\"{H(Value(name))}\"", calendar)}</label>";
         // What narrows the list is named while the box is closed.
         var active = new[]
         {
             search.Length > 0 ? $"”{search}”" : "", type == "in" ? "Indbetalinger" : type == "out" ? "Udbetalinger" : "",
             Value("from").Length > 0 ? "fra " + Value("from") : "", Value("to").Length > 0 ? "til " + Value("to") : "",
-            Value("min").Length > 0 ? $"min. {Value("min")} kr." : "", Value("max").Length > 0 ? $"maks. {Value("max")} kr." : "",
-            without ? "Kun uden kvittering" : "", having ? "Kun med kvittering" : ""
-        }.Where(text => text.Length > 0).ToList();
+            Value("min").Length > 0 ? $"min. {Value("min")} kr." : "", Value("max").Length > 0 ? $"maks. {Value("max")} kr." : ""
+        }.Concat(choices.Where(c => ticked[c.Name]).Select(c => c.Label)).Where(text => text.Length > 0).ToList();
         html.Append("<div class=\"ledger\" id=\"filter-box\"><div class=\"filter-head\"><h2><button type=\"button\" id=\"filter-toggle\" class=\"filter-toggle\" aria-expanded=\"false\" aria-controls=\"filter-body\">Søg og filtrér</button></h2>")
             .Append($"<small id=\"filter-summary\" class=\"filter-summary\" role=\"status\"{(active.Count == 0 ? " hidden" : "")}>{(active.Count == 0 ? "" : H("Filtre aktive: " + string.Join(" · ", active)))}</small></div>")
             .Append($"<p id=\"errors\" role=\"alert\">{string.Join(" ", errors.Distinct())}</p><div id=\"filter-body\" class=\"filter-body\" hidden>")
@@ -383,13 +471,13 @@ public static class SavedBankPages
             .Append("<select id=\"flow\" name=\"type\" aria-label=\"Betalingsretning\">")
             .Append(Option("", "Alle posteringer")).Append(Option("in", "Indbetalinger")).Append(Option("out", "Udbetalinger"))
             .Append("</select></div><div class=\"ranges\">")
-            .Append(Field("fromDate", "from", "Fra og med", day)).Append(Field("toDate", "to", "Til og med", day))
+            .Append(Day("fromDate", "from", "Fra og med", "fra")).Append(Day("toDate", "to", "Til og med", "til"))
             .Append(Field("minimum", "min", "Min. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"0,00\" aria-describedby=\"filter-note\""))
             .Append(Field("maximum", "max", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\" aria-describedby=\"filter-note\""))
             .Append("</div><small id=\"filter-note\">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>")
             .Append("<div class=\"ticks\">")
-            .Append($"<label><input type=\"checkbox\" id=\"with-none\" name=\"without\" value=\"1\"{(without ? " checked" : "")}>Kun uden kvittering</label>")
-            .Append($"<label><input type=\"checkbox\" id=\"with-receipt\" name=\"with\" value=\"1\"{(having ? " checked" : "")}>Kun med kvittering</label></div>")
+            .Append(string.Concat(choices.Select(c => $"<label><input type=\"checkbox\" id=\"{c.Id}\" name=\"{c.Name}\" value=\"1\"{(ticked[c.Name] ? " checked" : "")}>{c.Label}</label>")))
+            .Append("</div>")
             // Lets Enter send the form when the script does not run.
             .Append("<button class=\"sr-only\" tabindex=\"-1\">Søg</button>")
             .Append($"<a class=\"button\" id=\"reset\" href=\"{path}\">Nulstil filtre</a></form></div></div>")
@@ -397,6 +485,7 @@ public static class SavedBankPages
 
         var pages = 1;
         var number = 1;
+        var total = 0;
         if (errors.Count == 0)
         {
             var rows = db.Postings.AsNoTracking().Where(p => p.AccountId == account.AccountId);
@@ -406,18 +495,33 @@ public static class SavedBankPages
             if (max != null) rows = rows.Where(p => Math.Abs(p.Amount) <= max);
             if (type == "in") rows = rows.Where(p => p.Amount > 0);
             if (type == "out") rows = rows.Where(p => p.Amount < 0);
-            if (search.Length > 0) rows = rows.Where(p => p.Description.Contains(search));
-            if (without || having)
+            if (search.Length > 0)
+            {
+                var named = await db.Categories.AsNoTracking().Where(c => c.Name.Contains(search)).Select(c => c.CategoryId).ToListAsync(ct);
+                rows = rows.Where(p => p.Description.Contains(search) || p.CategoryId != null && named.Contains(p.CategoryId.Value));
+            }
+            if (ticked["without"] || ticked["with"])
             {
                 var matched = await pipeline.MatchedPostings(ct);
-                if (without) rows = rows.Where(p => !matched.Contains(p.PostingId));
-                if (having) rows = rows.Where(p => matched.Contains(p.PostingId));
+                if (ticked["without"]) rows = rows.Where(p => !matched.Contains(p.PostingId));
+                if (ticked["with"]) rows = rows.Where(p => matched.Contains(p.PostingId));
             }
-            var count = await rows.CountAsync(ct);
-            pages = Math.Max(1, (count + PageSize - 1) / PageSize);
+            if (ticked["nocategory"]) rows = rows.Where(p => p.CategoryId == null);
+            if (ticked["category"]) rows = rows.Where(p => p.CategoryId != null);
+            if (ticked["nolink"]) rows = rows.Where(p => p.LinkedPostingId == null);
+            if (ticked["link"]) rows = rows.Where(p => p.LinkedPostingId != null);
+            if (ticked["nocomment"] || ticked["comment"])
+            {
+                // A posting with a receipt has the receipt's comment.
+                var commented = await pipeline.CommentedPostings(ct);
+                if (ticked["nocomment"]) rows = rows.Where(p => p.Comment == null && !commented.Contains(p.PostingId));
+                if (ticked["comment"]) rows = rows.Where(p => p.Comment != null || commented.Contains(p.PostingId));
+            }
+            var count = total = await rows.CountAsync(ct);
+            pages = Math.Max(1, (count + size - 1) / size);
             number = int.TryParse(Value("page"), out var requested) ? Math.Clamp(requested, 1, pages) : 1;
             var items = await rows.OrderByDescending(p => p.BookingDate).ThenByDescending(p => p.PostingId)
-                .Skip((number - 1) * PageSize).Take(PageSize).ToListAsync(ct);
+                .Skip((number - 1) * size).Take(size).ToListAsync(ct);
             if (count == 0) html.Append("<div class=\"ledger listbox\"><p>Ingen matchende posteringer. Prøv en anden konto eller et andet filter.</p></div>");
             else
             {
@@ -450,15 +554,21 @@ public static class SavedBankPages
             }
         }
         html.Append("</div>");
-        if (pages > 1)
-        {
-            string Link(int page, string label) => $"<a href=\"{path}{H(QueryString.Create(query.Where(q => q.Key != "page")
-                .SelectMany(q => q.Value.Select(v => new KeyValuePair<string,string?>(q.Key, v)))).Add("page", page.ToString()).Value)}#list-box\">{label}</a>";
-            html.Append("<div class=\"pager\">").Append(number > 1 ? Link(number - 1, "← Forrige side") : "<span></span>")
-                .Append($"<span>Side {number} af {pages}</span>").Append(number < pages ? Link(number + 1, "Næste side →") : "<span></span>").Append("</div>");
-        }
+        // A list longer than the shortest page can be paged, and its page size changed.
+        if (pages > 1 || total > PageSizes[0]) Pager(html, number, pages, size);
         html.Append("</div></div><dialog id=\"match-dialog\" aria-labelledby=\"match-title\"></dialog><a class=\"button\" id=\"home\" href=\"/\">← Tilbage til i dag</a>");
         return (html.ToString(), 200);
+    }
+
+    static void Pager(StringBuilder html, int number, int pages, int size)
+    {
+        string Turn(int to, string sign, string label) =>
+            $"<button type=\"button\" data-page=\"{to}\" aria-label=\"{label}\"{(to < 1 || to > pages ? " disabled" : "")}>{sign}</button>";
+        html.Append($"<div class=\"pager\" id=\"pager\" data-pages=\"{pages}\"><div class=\"turns\">{Turn(number - 1, "‹", "Forrige side")}")
+            .Append($"<span class=\"jump\">Side<input value=\"{number}\" data-number=\"{number}\" inputmode=\"numeric\" autocomplete=\"off\" enterkeyhint=\"go\" aria-label=\"Gå til side\">af {pages}</span>")
+            .Append($"{Turn(number + 1, "›", "Næste side")}</div><div class=\"sizes\" role=\"group\" aria-label=\"Posteringer pr. side\"><span>Pr. side</span>")
+            .Append(string.Concat(PageSizes.Select(each => $"<button type=\"button\" data-size=\"{each}\" aria-pressed=\"{(each == size ? "true" : "false")}\">{each}</button>")))
+            .Append("</div></div>");
     }
 
     // Shown on the start page so an expiring consent is noticed without opening the accounts.

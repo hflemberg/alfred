@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
-// Closing popups by clicking outside them, and the receipt popup of a transaction that already has one.
+// Closing popups by clicking outside them, and the sizes of the match popups.
 const mockup=pathToFileURL(resolve('../index.html')).href
 const dialog=page=>page.locator('#match-dialog')
 const line=(page,name)=>page.locator('#entries .listrow').filter({hasText:name})
@@ -15,25 +15,11 @@ async function match(page){
  await page.locator('.tag').click()
 }
 
-test('a transaction with a receipt still lists every free receipt under the chosen one, with the filters',async({page})=>{
+test('the receipt popup has the amount ends side by side',async({page})=>{
  await account(page)
  await line(page,'Gavebutikken').locator('button[data-tx]').click()
- const all=await choices(page).count()
- await dialog(page).getByRole('button',{name:/^Vælg .*JYSK/}).click()
- await line(page,'Gavebutikken').locator('button[data-tx]').click()
- for(const label of [/^Min\. beløb/,/^Maks\. beløb/]){
-  await expect(dialog(page).getByLabel(label)).toBeVisible()
- }
  const min=await dialog(page).getByLabel(/^Min\. beløb/).boundingBox(),max=await dialog(page).getByLabel(/^Maks\. beløb/).boundingBox()
  expect(min.x+min.width).toBeLessThan(max.x)
- await expect(dialog(page).locator('tbody tr')).toHaveCount(all)
- await expect(dialog(page).locator('tbody tr').first()).toContainText('✓ Valgt')
- await expect(dialog(page).getByRole('button',{name:'Fjern match'})).toBeVisible()
- // Choosing another one takes its place.
- await dialog(page).getByRole('button',{name:/^Vælg .*DSB/}).click()
- await line(page,'Gavebutikken').locator('button[data-tx]').click()
- await expect(dialog(page).locator('tbody tr').first()).toContainText('DSB')
- await expect(dialog(page).locator('tbody tr')).toHaveCount(all)
 })
 
 test('every popup closes on a click outside it, but not when a drag ends there',async({page})=>{

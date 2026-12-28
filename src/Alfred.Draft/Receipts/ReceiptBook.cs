@@ -10,6 +10,8 @@ public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName,
     public decimal? ShownTotal => Review && !Confirmed ? null : Total;
     // The line sum, when the total was rounded as cash is.
     public decimal? Exact { get; init; }
+    // Billede, PDF or both, for the list.
+    public string FileType { get; init; } = "Billede";
 }
 public sealed record PostingChoice(long Id, DateOnly Date, decimal Amount, string Currency, string Description, string Account,
     long AccountId = 0, string? Number = null);
@@ -23,7 +25,11 @@ public sealed record ReceiptView(ReceiptSummary Summary, int Revision, List<Rece
 public sealed record ReceiptChoice(long Id, int Revision, string FileName, string? Merchant, DateOnly? Date, decimal? Total,
     string? Currency, string Text = "");
 // Free is every receipt without a posting, newest first, for when none of them fits.
-public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices, List<ReceiptChoice> Free);
+public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices, List<ReceiptChoice> Free)
+{
+    // The pictures of the receipt the posting has.
+    public List<ReceiptRow> Files { get; init; } = [];
+}
 // Every posting one receipt can be given by hand, newest first.
 public sealed record FreePostings(string Currency, List<PostingChoice> Postings, List<(long Id, string Name)> Accounts);
 // Index is the line's place before the edit, or -1 for an added line.
@@ -719,7 +725,9 @@ public sealed partial class ReceiptPipeline
             first.Version?.PurchaseDate, first.Version?.Total, first.Version?.Currency?.Trim(), receipt.GroupingState == ByOwner,
             receipt.PostingId != null, first.Version != null && Review(receipt, first.Version, lines),
             string.Join(" ", files.OrderBy(f => f.Image.Position).Select(f => f.Image.FileName)), Confirmed(receipt, first.Version))
-            { Exact = Exact(first.Version, lines) };
+            { Exact = Exact(first.Version, lines),
+              // An image, a PDF, or both when the receipt's files differ.
+              FileType = string.Join(" + ", files.Select(f => IsDocument(f.Image) ? "PDF" : "Billede").Distinct().Order(StringComparer.Ordinal)) };
     }
 
     // Every accepted receipt, newest purchase first and those without a date last.
@@ -825,6 +833,14 @@ public sealed partial class ReceiptPipeline
         return (await Accepted(db, ct)).Where(r => r.Receipt.PostingId != null).Select(r => r.Receipt.PostingId!.Value).ToList();
     }
 
+    // The matched postings whose receipt carries a comment, for the list's comment filters.
+    public async Task<List<long>> CommentedPostings(CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return (await Accepted(db, ct)).Where(r => r.Receipt.PostingId != null && r.Receipt.Comment != null)
+            .Select(r => r.Receipt.PostingId!.Value).ToList();
+    }
+
     // One posting with its receipt, or the free receipts it can be given. Those in another currency come last.
     public async Task<PostingMatch?> Match(long postingId, CancellationToken ct)
     {
@@ -848,11 +864,13 @@ public sealed partial class ReceiptPipeline
         var versions = latest.Values.ToList();
         var lines = (await db.ReceiptLines.AsNoTracking().Where(l => versions.Contains(l.ExtractionId))
             .Select(l => new { l.ExtractionId, l.OriginalText, l.Comment }).ToListAsync(ct)).ToLookup(l => l.ExtractionId);
+        var files = linked == null ? [] : (await Files(db, ct)).Where(f => f.Receipt?.ReceiptId == linked.Id)
+            .OrderBy(f => f.Image.Position).Select(Row).ToList();
         return new(posting, linked, choices, free.Select(r => Choice(r) with
         {
             Text = string.Join(' ', lines[latest.GetValueOrDefault(r.Summary.Id)].Select(l => l.OriginalText + " " + l.Comment)
                 .Prepend(r.Receipt.Comment).Prepend(r.Summary.FileNames))
-        }).ToList());
+        }).ToList()) { Files = files };
     }
 
     public async Task<ReceiptDetail?> Detail(long imageId, CancellationToken ct)

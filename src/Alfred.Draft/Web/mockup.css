@@ -357,7 +357,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 /* Functions the app already has: connection, consent, reading and the Drive folder. */
 .notice{background:#fff0d6;color:#6d4409;border-radius:9px;padding:12px 16px;margin:0 0 16px;font-size:14px}
 .notice a{color:#174eae}
-.notice button,.source :is(button,a.button),.pager :is(button,a),.receipt-detail .send{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.notice button,.source :is(button,a.button),.pager button,.receipt-detail .send{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 .notice button{display:inline-flex;margin:8px 0 0;vertical-align:middle}
 .source{margin-top:16px}
 .source p{margin:8px 0}
@@ -366,7 +366,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #bank-settings{margin-bottom:16px}
 #settings p,#bank-settings p{margin:10px 0}
 #settings a:not(.button),.document-link{display:inline-block;padding:8px 0;color:#174eae}
-.pager{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 8px 4px;font-size:14px}
+.pager{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 4px 4px;font-size:14px}
 .document,.receipt-detail .picture .document,#inbox .document{display:grid;place-items:center;min-height:160px;width:100%;background:#dae6f8;color:#142c52;font-weight:600}
 .receipt-detail a{color:#174eae}
 .receipt-detail form .send{margin-top:12px}
@@ -449,12 +449,13 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 }
 /* A date is typed, or picked in the calendar beside the field. */
 .date-field{display:flex;gap:6px;margin-top:5px}
-.ranges .date-field>input{flex:1;margin:0}
+.date-field>input{flex:1;min-width:0}
+.ranges .date-field>input,.choose-account .date-field>input{flex:1;width:auto;margin:0}
 .pick{position:relative;flex:none;display:grid;place-items:center;width:44px;border:1px solid #c8d6ea;border-radius:5px;background:#e1eaff;color:#164796}
 .pick:hover{background:#285dc3;color:white}
 .pick:focus-within{outline:2px solid #285dc3;outline-offset:1px}
 .pick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
-.ranges .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px}
+.ranges .pick input,.choose-account .pick input{position:absolute;min-height:0;border:0;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px}
 /* The currency is found by typing its code or name. */
 .combo{position:relative;font-size:13px;font-weight:550}
 .choose-account.combo{font-weight:400}
@@ -463,3 +464,43 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .combo li:nth-child(odd){background:#edf4ff}
 .combo li:hover,.combo li[aria-selected=true]{background:#c5d8f8}
 @media(max-width:600px){.ranges .combo input{font-size:16px}}
+/* A receipt line also says what kind of file it is. */
+#receipt-list .listrow:not([hidden]){grid-template-columns:64px minmax(0,1.2fr) 96px minmax(0,1fr) 132px 100px;grid-template-areas:'date name filetype meta status amount'}
+#receipt-list .filetype{grid-area:filetype;color:#536988;font-size:12px;white-space:nowrap}
+@media(max-width:700px){#receipt-list .listrow:not([hidden]){grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'name name name amount' 'date filetype meta status';gap:0 8px}}
+/* A PDF stands on the page, one sheet under the other. */
+.pdf{display:grid;gap:10px;padding:10px;background:#dae6f8}
+.pdf canvas{display:block;width:100%;max-width:600px;height:auto;margin:0 auto;background:white}
+/* The attached receipt is all the popup shows. */
+.attached{margin-top:12px;text-align:center}
+.attached figure{margin:0}
+.attached figcaption{margin-bottom:6px;font-size:13px;overflow-wrap:anywhere}
+.attached .picture-frame{max-height:62dvh;overflow:auto;overscroll-behavior:contain}
+.attached .picture-frame>img{display:block;width:100%;max-width:500px;height:auto;margin:0 auto}
+/* The category is a tag like the link and the receipt, empty or set. A long name wraps. */
+.listbox .listrow .meta .state.category{max-width:100%;white-space:normal;text-align:left}
+#match-dialog .choose-category{display:block;margin-top:10px;font-size:13px}
+#match-dialog .choose-category select{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:5px;padding:9px;font:inherit;font-size:16px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+#match-dialog .other-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e1e9fa}
+#match-dialog .other-actions button{min-height:40px;border-radius:6px;background:#e1eaff;color:#164796}
+#match-dialog .other-actions button.danger{background:#ffebeb;color:#9c1f1f}
+#match-dialog .other-actions button.danger:hover{background:#9c1f1f;color:white}
+#match-dialog .save-row button{min-height:40px;padding-inline:18px;border-radius:6px;background:#e1eaff;color:#164796}
+#match-dialog .save-row button[type=submit]{background:#2159b6;color:white}
+#filter-box .ticks{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:4px 24px}
+.choose-filters .date-field{gap:4px}
+.choose-filters .date-field>input{padding-inline:4px}
+.choose-filters .pick{width:34px}
+/* The pages of a list: arrows and the page number, and under them how many a page holds. */
+.pager>div{display:flex;justify-content:center;align-items:center;gap:10px}
+.pager .turns button{justify-content:center;width:52px;height:44px;margin:0;padding:0;font-size:24px;border-radius:8px}
+.pager button:hover{background:#285dc3;color:white}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager button:disabled:hover{background:#e1eaff;color:#164796}
+.pager .jump{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.pager .jump input{box-sizing:border-box;width:7ch;min-height:44px;margin:0;font:inherit;font-size:16px;text-align:center;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+.pager .sizes{gap:6px}
+.pager .sizes button{justify-content:center;min-width:46px;height:44px;margin:0;padding:0 8px;border-radius:8px}
+.pager .sizes button[aria-pressed=true]{background:#285dc3;color:white}
+/* While a PDF is fetched, or when it cannot be shown. */
+.pdf p{margin:0;padding:40px 10px;text-align:center;font-size:14px}

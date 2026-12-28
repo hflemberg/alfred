@@ -55,6 +55,10 @@ public static class ReceiptPages
         ? "<span class=document>PDF</span>"
         : $"<img loading=lazy src='{Source(file, size)}' alt='{H(file.FileName)}'>";
 
+    // A PDF stands on the page. The script draws every page of it into the box, also on a phone.
+    public static string Pdf(ReceiptRow file) => $"<div><div class=\"pdf\" data-pdf=\"/kvitteringer/billeder/{file.Id}\" data-name=\"{H(file.FileName)}\"></div>"
+        + $"<a class=\"document-link\" href=\"/kvitteringer/billeder/{file.Id}\">Åbn PDF</a></div>";
+
     static string Truncation(ReceiptRow file) => file.Document && file.Pages > PhotoPreparer.PagesRead
         ? Notice($"PDF'en har {file.Pages} sider. Kun de første {PhotoPreparer.PagesRead} aflæses.") : "";
 
@@ -106,7 +110,7 @@ public static class ReceiptPages
             .Append("<label><input type=\"checkbox\" id=\"receipt-unprocessed\">Kun ikke behandlede</label></div>")
             .Append("<button id=\"receipt-reset\" type=\"button\">Nulstil filtre</button></div></div>")
             .Append("<div id=\"receipt-list\" class=\"ledger listbox\" role=\"region\" aria-label=\"Kvitteringer fra Google Drive\"><table>")
-            .Append("<thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butiksnavn</th><th scope=\"col\">Billeder og bank</th><th scope=\"col\">Status</th><th scope=\"col\">Totalbeløb</th></tr></thead><tbody>");
+            .Append("<thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butiksnavn</th><th scope=\"col\">Filtype</th><th scope=\"col\">Billeder og bank</th><th scope=\"col\">Status</th><th scope=\"col\">Totalbeløb</th></tr></thead><tbody>");
         foreach (var r in rows)
         {
             var date = r.Date is { } d ? Shell.Short(d) : "Uden dato";
@@ -117,6 +121,7 @@ public static class ReceiptPages
             var done = State(r.Status, r.Review).Kind == "done";
             html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\" data-currency=\"{H(r.Currency ?? "DKK")}\">")
                 .Append($"<td class=\"date\">{date}</td><td class=\"name\"><a class=\"open\" href=\"/kvitteringer/r/{r.Id}\" aria-label=\"Åbn kvittering {H(r.FileName)}, {date}, {H(store)}, {sum}\">{H(store)}</a></td>")
+                .Append($"<td class=\"filetype\">{r.FileType}</td>")
                 .Append($"<td class=\"meta pictures\"><span>{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</span><span>{(r.Matched ? "✓ Bank" : "")}</span></td>")
                 .Append($"<td class=\"status\">{Badge(r.Status, r.Review)}</td><td class=\"amount\">{sum}</td></tr>");
         }
@@ -164,7 +169,7 @@ public static class ReceiptPages
         var r = detail.Row;
         var read = r.Status == ReceiptPipeline.Read;
         var photo = r.Document
-            ? $"<div><span class=document>PDF</span><a class=document-link href='/kvitteringer/billeder/{r.Id}'>Åbn PDF</a></div>"
+            ? Pdf(r)
             : $"<a class=\"picture\" href='/kvitteringer/billeder/{r.Id}' data-name=\"{H(r.FileName)}\" data-src=\"{Source(r, "view")}\" aria-label=\"Vis {H(r.FileName)} stort\"><img src='{Source(r, "view")}' alt='{H(r.FileName)}'></a>";
         var html = new StringBuilder("<div id=receipt-view>").Append(r.Accepted
                 ? "<a class=button id=receipt-back href='/kvitteringer#tilbage'>← Alle kvitteringer</a>"
@@ -197,22 +202,21 @@ public static class ReceiptPages
     }
 
     // One physical receipt: its pictures, and what the owner can correct, comment and match, saved together.
-    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice, long? from = null)
+    public static string Receipt(ReceiptView view, IReadOnlyList<ReceiptRow> loose, string? notice)
     {
         var s = view.Summary;
         var action = $"/kvitteringer/r/{s.Id}/";
         var revision = Hidden("revision", view.Revision);
         var many = view.Files.Count > 1;
         var html = new StringBuilder($"<div id=receipt-view data-receipt=\"{s.Id}\">")
-            .Append(from is { } posting ? $"<a class=button id=receipt-back href='/konti/postings/{posting}'>← Tilbage til kontoen</a>"
-                : "<a class=button id=receipt-back href='/kvitteringer#tilbage'>← Alle kvitteringer</a>")
+            .Append("<a class=button id=receipt-back href='/kvitteringer#tilbage'>← Alle kvitteringer</a>")
             .Append(notice);
         html.Append($"<div class=\"receipt-detail stacked\"><div class=\"photo\" data-revision=\"{view.Revision}\">");
         foreach (var file in view.Files) html.Append(Truncation(file));
         html.Append("<h2 class=\"file\">")
             .Append(many ? $"Én kvittering · {view.Files.Count} billeder" : H(s.FileName)).Append("</h2>");
         string Shot(ReceiptRow file) => file.Document
-            ? $"<a class=\"picture\" href='/kvitteringer/billeder/{file.Id}' aria-label=\"Vis {H(file.FileName)} stort\"><span class=document>PDF</span></a>"
+            ? Pdf(file)
             : $"<button type=\"button\" class=\"picture\" data-name=\"{H(file.FileName)}\" data-src=\"{Source(file, "view")}\" aria-label=\"Vis {H(file.FileName)} stort\">{Picture(file, "view")}</button>";
         // Of several pictures one shows, turned by the arrows under it. Name and buttons stand above the picture.
         if (many)
@@ -325,19 +329,23 @@ public static class ReceiptPages
     const int FreeLimit = 200;
 
     // Every free posting, newest first, for the receipt's popup. The chosen one stays on top whatever the filters say.
-    public static string FreeList(FreePostings free, long? account, string? type, string? q, string? min, string? max, long? current)
+    public static string FreeList(FreePostings free, long? account, string? type, string? q, string? min, string? max, long? current,
+        string? from = null, string? to = null)
     {
+        var days = SavedBankPages.Days(from, to);
         var chosen = free.Accounts.Any(a => a.Id == account) ? account : null;
         var range = SavedBankPages.Amounts(min, max);
         var top = free.Postings.Where(p => p.Id == current).ToList();
-        var found = free.Postings.Where(p => p.Id != current && (chosen == null || p.AccountId == chosen) && (type != "in" || p.Amount > 0)
+        var found = free.Postings.Where(p => p.Id != current && (chosen == null || p.AccountId == chosen) && days.Holds(p.Date) && (type != "in" || p.Amount > 0)
             && (type != "out" || p.Amount < 0) && range.Holds(p.Amount) && SavedBankPages.Found(q, p.Description)).ToList();
         return SavedBankPages.Browse(
             SavedBankPages.Picker("Konto", "account", free.Accounts.Select(a => (a.Id.ToString(CultureInfo.InvariantCulture), a.Name)).Prepend(("", "Alle konti")),
                 chosen?.ToString(CultureInfo.InvariantCulture))
-                + SavedBankPages.Flow("Alle posteringer", type) + range.Fields(" (kr.)") + SavedBankPages.Search("Tekst", "Søg i bankens tekst", q)
+                + SavedBankPages.Flow("Alle posteringer", type)
+                + SavedBankPages.DateField("Fra og med", "from", from, "fra") + SavedBankPages.DateField("Til og med", "to", to, "til")
+                + range.Fields(" (kr.)") + SavedBankPages.Search("Tekst", "Søg i bankens tekst", q)
                 + (current is { } id ? $"<input type=\"hidden\" name=\"current\" value=\"{id}\">" : ""),
-            range.Error.Length > 0 ? $"<p class=\"line-error\">{range.Error}</p>"
+            days.Error.Length + range.Error.Length > 0 ? $"<p class=\"line-error\">{(days.Error.Length > 0 ? days.Error : range.Error)}</p>"
                 : (top.Count + found.Count > 0 ? PostingTable(top.Concat(found.Take(FreeLimit)).ToList(), free.Currency) : "")
                     + (found.Count == 0 ? "<p>Ingen ledige posteringer matcher søgningen.</p>" : "")
                     + (found.Count > FreeLimit ? $"<p>Viser de {FreeLimit} nyeste. Brug filtrene for at finde flere.</p>" : ""),
