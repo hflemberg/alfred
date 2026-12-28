@@ -342,7 +342,7 @@ function chooseExercise(){
   draft.items.push({id:x.id,sets:'3',reps:'10',weight:kg(last?.used??0)});
   dialog.close();render();panel.querySelector('[aria-label="Vægt ('+unit(x)+'), '+CSS.escape(x.name)+'"]')?.focus();
  }},x.name)));
- show_('Tilføj øvelse',rows.length?el('ul',{className:'tr-list'},...rows):el('p',{textContent:'Alle øvelser er allerede med.'}),el('div',{className:'tr-actions'},cancel('Luk')));
+ show_('Tilføj øvelse',rows.length?el('ul',{className:'tr-list'},...rows):el('p',{textContent:available().length?'Alle øvelser er allerede med.':'Der er ingen øvelser. Opret en under Øvelser.'}),el('div',{className:'tr-actions'},cancel('Luk')));
 }
 
 // --- Øvelser ---
@@ -350,7 +350,7 @@ function catalogue(){
  const rows=available().map(x=>el('li',{},el('button',{type:'button',className:'tr-open',onclick:()=>{chosen=x.id;tab=3;render();tabButtons[3].focus()}},
   el('span',{},x.name,el('small',{textContent:unit(x)}))),
   button('Rediger','plain tr-side',()=>editExercise(x),{ariaLabel:'Rediger '+x.name}),
-  ...(x.own?[button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})]:[])));
+  button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})));
  return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Øvelser'}),button('Ny øvelse','primary',()=>editExercise())),el('ul',{className:'tr-list'},...rows));
 }
 const trained=id=>sessions.some(s=>s.items.some(x=>x.done&&x.id===id));
@@ -406,7 +406,11 @@ function chart(points,readout,title){
  return svg;
 }
 function progress(){
- const pick=el('select',{},...byName(Object.values(exercises)).filter(x=>!x.deleted||trained(x.id)).map(x=>el('option',{value:x.id,textContent:x.name+(x.deleted?' (slettet)':'')})));
+ const choices=byName(Object.values(exercises)).filter(x=>!x.deleted||trained(x.id));
+ if(!choices.length)return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Udvikling'})),el('p',{textContent:'Der er ingen øvelser endnu.'}));
+ // The one shown before may be gone.
+ if(!choices.some(x=>x.id===chosen))chosen=choices[0].id;
+ const pick=el('select',{},...choices.map(x=>el('option',{value:x.id,textContent:x.name+(x.deleted?' (slettet)':'')})));
  pick.value=chosen;
  pick.onchange=()=>{chosen=+pick.value;render();panel.querySelector('select').focus()};
  const x=exercises[chosen], points=history(chosen);

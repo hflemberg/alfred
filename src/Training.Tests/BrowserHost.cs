@@ -35,12 +35,12 @@ static class BrowserHost
         await db.TemplateExercises.ExecuteDeleteAsync(ct);
         await db.WorkoutTemplates.ExecuteDeleteAsync(ct);
         await db.Exercises.Where(x => x.Own).ExecuteDeleteAsync(ct);
-        // The built-in ones may have been renamed by a test.
+        // The built-in ones may have been renamed or deleted by a test.
         for (var i = 0; i < TrainingModel.Builtin.Length; i++)
         {
             var (id, (name, side)) = ((long)i + 1, TrainingModel.Builtin[i]);
             await db.Exercises.Where(x => x.ExerciseId == id)
-                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, name).SetProperty(x => x.Side, side), ct);
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, name).SetProperty(x => x.Side, side).SetProperty(x => x.Deleted, false), ct);
         }
     }
 

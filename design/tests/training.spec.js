@@ -408,10 +408,29 @@ const addToTemplate=async page=>{
  await work(button(page,'Gem'))
 }
 
-test('a built-in exercise is edited like an own one, and cannot be deleted',async({page})=>{
+test('a built-in exercise is deleted like an own one, and stays in history',async({page})=>{
+ await tab(page,'Øvelser')
+ await button(page,'Slet Bænkpres').click()
+ await expect(dialog(page)).toContainText('Den fjernes også fra: Helkrop A. Tidligere træningspas beholdes.')
+ await button(page,'Annuller').click()
+ await button(page,'Slet Bænkpres').click()
+ await work(button(page,'Slet'))
+ await expect(page.locator('#training .tr-open')).toHaveCount(10)
+ await template(page)
+ await expect(page.locator('.tr-row')).toHaveCount(5)
+ await button(page,'Annuller').click()
+ await tab(page,'Udvikling')
+ await page.locator('#tr-panel select').selectOption({label:'Bænkpres (slettet)'})
+ await expect(rows(page).first()).toBeVisible()
+ await tab(page,'Pas')
+ await page.locator('.tr-open').filter({hasText:'Helkrop A'}).first().click()
+ await expect(page.getByRole('button',{name:/Bænkpres, udført/}).first()).toBeVisible()
+})
+
+test('a built-in exercise is edited like an own one',async({page})=>{
  await tab(page,'Øvelser')
  await expect(page.getByRole('button',{name:/^Rediger /})).toHaveCount(11)
- await expect(page.getByRole('button',{name:/^Slet /})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:/^Slet /})).toHaveCount(11)
  await button(page,'Rediger Bænkpres').click()
  await expect(dialog(page).getByLabel('Navn')).toHaveValue('Bænkpres')
  await expect(dialog(page).getByLabel('Ensidig øvelse')).toBeDisabled()
@@ -421,7 +440,6 @@ test('a built-in exercise is edited like an own one, and cannot be deleted',asyn
  await dialog(page).getByLabel('Navn').fill('Skrå bænkpres')
  await work(button(page,'Gem øvelse'))
  await expect(page.locator('#training .tr-open').filter({hasText:'Skrå bænkpres'})).toContainText('kg i alt')
- await expect(button(page,'Slet Skrå bænkpres')).toHaveCount(0)
  await fits(page)
  await template(page)
  await expect(page.locator('.tr-row').filter({hasText:'Skrå bænkpres'})).toHaveCount(1)

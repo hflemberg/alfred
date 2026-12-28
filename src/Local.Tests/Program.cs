@@ -251,7 +251,13 @@ try
     await using (var db = Copy())
     {
         Require((await db.Exercises.SingleAsync(e => e.ExerciseId == 3)).Name == "Mit bænkpres");
-        await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Bænkpres"));
+        await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Bænkpres").SetProperty(e => e.Deleted, true));
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.Exercises.SingleAsync(e => e.ExerciseId == 3)).Deleted);
+        await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Deleted, false));
     }
 
     // Training is kept in the same way.
