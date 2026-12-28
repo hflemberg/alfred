@@ -42,10 +42,9 @@ try
     Require((await store.SaveExercise(new(null, "Split squat", "fod"), default)).Error != null);
     var squat = await Done(store.SaveExercise(new(null, "Split squat", "ben"), default));
     Require(squat > 11);
-    // A built-in exercise is edited like an own one, keeps being built-in and cannot be deleted.
+    // A built-in exercise is edited like an own one and keeps being built-in.
     Require(await Done(store.SaveExercise(new(6, "Skrå benpres", "ben"), default)) == 6);
     Require((await store.SaveExercise(new(6, "bænkpres", "ben"), default)).Error == "Der er allerede en øvelse med det navn.");
-    Require((await store.RemoveExercise(6, default)).Status == 404);
     await using (var db = Db()) await db.Database.MigrateAsync();
     Require((await State()).Exercises.Single(x => x.Id == 6) is { Name: "Skrå benpres", Side: "ben", Own: false });
 
@@ -104,13 +103,28 @@ try
         && state.Sessions.Single().Items.Single(x => x.Id == 3) is { Used: 70m, Done: true });
 
     // A deleted exercise leaves templates, stays in sessions, and frees its name.
-    Require((await store.RemoveExercise(3, default)).Status == 404);
     await Done(store.RemoveExercise(squat, default));
     state = await State();
     Require(state.Exercises.Single(x => x.Id == squat).Deleted);
     Require(state.Templates.Single().Items.All(x => x.Id != squat));
     Require(state.Sessions.Single().Items.Any(x => x.Id == squat));
     await Done(store.SaveExercise(new(null, "Bulgarsk squat", ""), default));
+
+    // A built-in one is deleted the same way, and stays deleted when the database is migrated again.
+    await Done(store.RemoveExercise(3, default));
+    await using (var db = Db()) await db.Database.MigrateAsync();
+    state = await State();
+    Require(state.Exercises.Single(x => x.Id == 3) is { Deleted: true, Own: false, Name: "Skrå bænkpres" });
+    Require(state.Templates.Single().Items.All(x => x.Id != 3) && state.Sessions.Single().Items.Any(x => x.Id == 3));
+    Require((await store.RemoveExercise(3, default)).Status == 404);
+    Require((await store.SaveExercise(new(3, "Andet", ""), default)).Status == 404);
+    await Done(store.SaveExercise(new(null, "Skrå bænkpres", ""), default));
+    // A template left without exercises stays, and makes no session until one is added.
+    var lone = await Done(store.SaveTemplate(new(null, "B", [new(7, 3, 8, 20)]), default));
+    await Done(store.RemoveExercise(7, default));
+    Require((await State()).Templates.Single(x => x.Id == lone).Items.Count == 0);
+    Require((await store.AddSession(new(lone, "2026-12-19"), default)).Error == "Skabelonen har ingen øvelser.");
+    await Done(store.RemoveTemplate(lone, default));
 
     // A deleted template keeps its sessions; a deleted session is gone with its numbers.
     await Done(store.RemoveTemplate(template, default));

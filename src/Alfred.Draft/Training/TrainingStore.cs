@@ -234,7 +234,7 @@ public class TrainingStore(IDbContextFactory<AlfredDb> factory)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var exercise = await db.Exercises.FindAsync([id], ct);
-        if (exercise == null || exercise.Deleted || !exercise.Own) return TrainingResult.Gone;
+        if (exercise == null || exercise.Deleted) return TrainingResult.Gone;
         exercise.Deleted = true;
         db.TemplateExercises.RemoveRange(await db.TemplateExercises.Where(x => x.ExerciseId == id).ToListAsync(ct));
         await db.SaveChangesAsync(ct);

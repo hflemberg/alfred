@@ -60,8 +60,8 @@ public static class RealCopy
         SELECT c.ReceiptLineId, l.OriginalText, l.Amount, c.CategoryId, c.Source, c.CreatedUtc, c.IsActive INTO #Line
             FROM LineClassification c JOIN ReceiptLine l ON l.ReceiptLineId = c.ReceiptLineId;
         """;
-    // Built-in exercises whose name or weight choice the owner has changed. The names are the app's own constants.
-    static readonly string EditedExercises = "SELECT Name COLLATE Latin1_General_BIN2, Side FROM Exercise WHERE Own = 0 EXCEPT SELECT Name, Side FROM (VALUES "
+    // Built-in exercises the owner has renamed, deleted or given another weight choice. The names are the app's own constants.
+    static readonly string EditedExercises = "SELECT Name COLLATE Latin1_General_BIN2, Side FROM Exercise WHERE Own = 0 AND Deleted = 0 EXCEPT SELECT Name, Side FROM (VALUES "
         + string.Join(",", TrainingModel.Builtin.Select(x => $"(N'{x.Name}', N'{x.Side}')")) + ") AS seed(Name, Side)";
     const string CategorisedHere = """
         SELECT CASE WHEN EXISTS (SELECT 1 FROM CategoryRule WHERE Source <> N'Builtin')
@@ -169,7 +169,7 @@ public static class RealCopy
         // Training typed in this copy is kept in the same way. A source from before the training tables leaves the copy's
         // alone too, as the built-in exercises would otherwise be emptied.
         bool trained;
-        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM WorkoutTemplate) OR EXISTS (SELECT 1 FROM Workout) OR EXISTS (SELECT 1 FROM Exercise WHERE Own = 1) OR EXISTS (" + EditedExercises + ") THEN 1 ELSE 0 END", copy, write))
+        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM WorkoutTemplate) OR EXISTS (SELECT 1 FROM Workout) OR EXISTS (SELECT 1 FROM Exercise WHERE Own = 1 OR Deleted = 1) OR EXISTS (" + EditedExercises + ") THEN 1 ELSE 0 END", copy, write))
             trained = (int)(await command.ExecuteScalarAsync(ct))! > 0;
         await using (var command = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'Exercise') IS NULL THEN 1 ELSE 0 END", source, read))
             trained |= (int)(await command.ExecuteScalarAsync(ct))! > 0;

@@ -409,7 +409,7 @@ Plan written before implementation. Baseline 230a15f (Træning-udkast 2). Mockup
 | Component or state | Observable outcome |
 | --- | --- |
 | Frame | The Træning menu entry and `#traening` show Pas, Skabeloner, Øvelser and Udvikling. Arrow, Home and End keys move between them. The I dag card leads there. No sideways scroll at 360 and 1024 pixels. No pictures, drawings, muscle lines or picture credits. |
-| Exercises | Each says whether its weight is in total or per hand, arm or leg. Ny øvelse adds one with a name and that choice. An empty or repeated name says why. Every exercise can be edited; the choice is locked once the exercise is trained. Own exercises have Slet, which asks, naming the templates it is removed from. Recorded sessions and progression keep the exercise. |
+| Exercises | Each says whether its weight is in total or per hand, arm or leg. Ny øvelse adds one with a name and that choice. An empty or repeated name says why. Every exercise can be edited; the choice is locked once the exercise is trained. Each has Slet, which asks, naming the templates it is removed from. Recorded sessions and progression keep the exercise. |
 | Number fields | Every weight, repetition and set field has plus and minus buttons of at least 44 × 44 pixels on all widths, and arrow up and down do the same. Weight steps 2,5 kg, the others 1. Any typed value works. Buttons never go below 0 for weight and repetitions done, or 1 for targets. Locked values cannot be stepped. |
 | Unit | Every weight shown or entered is followed directly by "kg", once. Total, per hand, arm or leg stays beside it. |
 | Carousel | The current exercise is in the middle with the previous and next beside it, names readable and ticked ones marked. Swipe, tapping a neighbour, the buttons and arrow left and right move. Arrow keys in a field and swipes starting on a control do not. |
@@ -551,7 +551,9 @@ Plan written before implementation, from the owner's words. All data is syntheti
 
 | Behaviour | Test |
 | --- | --- |
-| Every exercise has Rediger with the same fields. Only own exercises have Slet. | `training.spec.js`, `training.live.js` (360 and 1024) |
+| Every exercise has Rediger with the same fields, and Slet. | `training.spec.js`, `training.live.js` (360 and 1024) |
 | A new name follows templates, sessions and progression, survives a reload and a migration, and may not repeat another. | `training.live.js`, `Training.Tests` |
 | What the weight counts for can be changed until the exercise is trained, as for own exercises. | `Training.Tests`, `training.spec.js` |
-| A new copy of real data keeps a built-in exercise edited in the local copy. | `Local.Tests` |
+| A new copy of real data keeps a built-in exercise edited or deleted in the local copy. | `Local.Tests` |
+| Deleting a built-in exercise asks first, names the templates it leaves and keeps sessions and progression. It stays deleted after a reload and a migration. | `training.spec.js`, `training.live.js`, `Training.Tests` |
+| A template left without exercises stays and makes no session. With every exercise deleted the pages say so. | `training.live.js`, `Training.Tests` |
