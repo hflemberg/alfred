@@ -8,6 +8,8 @@ Plan written before the mockup change; the app still lists suggestions first. `d
 - Account, direction, an amount interval (either end empty, Danish numbers, without sign) and a search in the bank's text narrow it together. The chosen transaction stays on top.
 - The filters reach past the 200 rows shown. No sideways scrolling.
 - "+ Kvittering" on a transaction works the same: every free receipt, newest first, narrowed by money back, a text (store, file, lines, comments) and an amount interval. A receipt without a total is left out once an amount is given.
+- A transaction with a receipt opens the same list, with that receipt on top; choosing another takes its place.
+- Every popup closes on a click outside, as with Escape, without saving; a drag that ends outside does not close it. The posting popup of a receipt is wider. `design/tests/popups.spec.js`.
 - "Nulstil filtre" in all three popups puts every filter back to how the popup opened and keeps what is chosen.
 
 ## Receipt page pictures, date pickers and currency (mockup)

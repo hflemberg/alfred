@@ -166,7 +166,7 @@ test('money back, an amount interval and a text narrow the free receipts togethe
  await choices(page).click()
  await expect(dialog(page)).toBeHidden()
  await line(page,'Gavebutikken').locator('button[data-tx]').click()
- await expect(dialog(page).locator('tbody .what')).toContainText('JYSK')
+ await expect(dialog(page).locator('tbody .what').first()).toContainText('JYSK')
 })
 
 test('reset clears the receipt picker and keeps the chosen posting',async({page})=>{

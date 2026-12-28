@@ -332,6 +332,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
 .unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 .unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+#match-dialog.wide{width:min(860px,94vw)}
 #match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
 #match-dialog p{margin:10px 0}
@@ -811,6 +812,22 @@ document.addEventListener('click',e=>{
  },delay);
 },true);
 document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
+// A click outside a popup does what Escape does: it closes without saving. The press must start outside too, so a
+// drag from inside, such as selecting text, leaves it open. The empty listener makes iPhone report taps on the shade.
+{
+ const outside=e=>{
+  if(!(e.target instanceof HTMLDialogElement))return false;
+  const box=e.target.getBoundingClientRect();
+  return e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom;
+ };
+ let pressed=null;
+ document.addEventListener('pointerdown',e=>{pressed=outside(e)?e.target:null},true);
+ document.addEventListener('click',e=>{
+  if(pressed&&pressed===e.target&&outside(e)&&e.target.dispatchEvent(new Event('cancel',{cancelable:true})))e.target.close();
+  pressed=null;
+ },true);
+ document.body.addEventListener('click',()=>{});
+}
 const tabs=[...document.querySelectorAll('aside nav button:not(#nav-alfred)')], cards=[...document.querySelectorAll('article')];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;
@@ -1713,6 +1730,7 @@ function linkTag(tx){
 }
 // The linked posting, or the ones that can be linked, in the same popup look as the receipt match.
 function openLink(tx){
+ matchDialog.className='';
  matchDialog.returnFocus=()=>entries.querySelector('button[data-link="'+tx.id+'"]')||document.querySelector('#filter-toggle');
  const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
  close.onclick=()=>matchDialog.close();
@@ -1757,6 +1775,7 @@ function openLink(tx){
 }
 function openMatch(tx){
  // The row may have left a filtered list by the time the popup closes.
+ matchDialog.className='';
  matchDialog.returnFocus=()=>entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle');
  const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
  close.onclick=()=>matchDialog.close();
@@ -1769,8 +1788,29 @@ function openMatch(tx){
   return {date,what:name,amount,current,pick,label:date+', '+name+', '+(item.total==null?'':money(item,item.total))+', '+item.file};
  };
  const heads=['Dato','Butik','Beløb'];
+ const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,item===receipt,()=>{
+  if(item===receipt){matchDialog.close();return}
+  if(receipt)unlink(receipt);
+  link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.');
+ })));
+ // The same list whatever is matched or could be: every free receipt, narrowed only by what the owner fills in.
+ // A receipt has no account. A total below zero is money back.
+ const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange();
+ const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
+ const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum]],()=>{
+  const {wrong,set,holds}=read();
+  if(wrong)return make('p',{className:'line-error',textContent:wrong});
+  const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
+   &&(!set||item.total!=null&&holds(item.total))
+   &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.file,item.files,item.comment??'',
+    ...item.items.map(([name])=>name),...Object.values(item.notes??{})));
+  // The chosen one stays on top, whatever the filters say.
+  return [(receipt||items.length)&&rows(receipt?[receipt,...items]:items),
+   !items.length&&nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.')].filter(Boolean);
+ });
+ filters[0].classList.add('pairs');
+ matchDialog.append(...filters);
  if(receipt){
-  matchDialog.append(chooseTable(heads,[receiptRow(receipt,true,()=>matchDialog.close())]));
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
@@ -1783,23 +1823,6 @@ function openMatch(tx){
    openReceipt(receipt,'← Tilbage til kontoen',()=>openTransaction(tx));
   };
   matchDialog.append(make('p',{className:'matched-actions'},see,remove));
- }else{
-  const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')})));
-  // The same list however close a match is: every free receipt, narrowed only by what the owner fills in.
-  // A receipt has no account. A total below zero is money back.
-  const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange();
-  const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
-  const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum]],()=>{
-   const {wrong,set,holds}=read();
-   if(wrong)return make('p',{className:'line-error',textContent:wrong});
-   const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
-    &&(!set||item.total!=null&&holds(item.total))
-    &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.file,item.files,item.comment??'',
-     ...item.items.map(([name])=>name),...Object.values(item.notes??{})));
-   return items.length?rows(items):nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.');
-  });
-  filters[0].classList.add('pairs');
-  matchDialog.append(...filters);
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -2048,6 +2071,7 @@ function openBank(receipt,draft,area){
   matchDialog.close();
  };
  matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
+ matchDialog.className='wide';
  const rows=items=>chooseTable(['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'],items.map(item=>{
   const current=item.id===draft.tx, date=weekdayDate(item.day);
   return {date,what:bankText(item),account:accounts[item.account],amount:signed(item.value),amountClass:item.value>0?'pos':'neg',current,
