@@ -557,3 +557,13 @@ Plan written before implementation, from the owner's words. All data is syntheti
 | A new copy of real data keeps a built-in exercise edited or deleted in the local copy. | `Local.Tests` |
 | Deleting a built-in exercise asks first, names the templates it leaves and keeps sessions and progression. It stays deleted after a reload and a migration. | `training.spec.js`, `training.live.js`, `Training.Tests` |
 | A template left without exercises stays and makes no session. With every exercise deleted the pages say so. | `training.live.js`, `Training.Tests` |
+
+## Equal widths on Indstillinger
+
+Plan written before implementation, from the owner's report.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| "Kvitteringer fra Google Drive" and "Bankforbindelse" are as wide as "Google Kalender", which fills the page. The mockup has no Kalender section, so its two sections fill the page. | `app.live.js`, `settings-width.spec.js` |
+
+The Indstillinger reference images change on purpose.
