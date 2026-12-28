@@ -10,7 +10,7 @@ Plan written before the mockup change; the app still lists suggestions first. `d
 - "+ Kvittering" on a transaction works the same: every free receipt, newest first, narrowed by money back, a text (store, file, lines, comments) and an amount interval. A receipt without a total is left out once an amount is given.
 - A transaction with a receipt opens the same list, with that receipt on top; choosing another takes its place.
 - Every popup closes on a click outside, as with Escape, without saving; a drag that ends outside does not close it. The posting popup of a receipt is wider. `design/tests/popups.spec.js`.
-- Both popups between a receipt and a posting have the list's Valuta field. Receipts are narrowed by their own currency; postings only by the booked one, as the bank gives no other, and the popup says so. `design/tests/popup-currency.spec.js`.
+- The receipt popup of a posting has the list's Valuta field. The posting popup has none: the bank gives no original currency. `design/tests/popup-currency.spec.js`.
 - "Nulstil filtre" in all three popups puts every filter back to how the popup opened and keeps what is chosen.
 
 ## Receipt page pictures, date pickers and currency (mockup)

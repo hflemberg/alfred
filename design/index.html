@@ -2092,22 +2092,19 @@ function openBank(receipt,draft,area){
    pick:()=>current?matchDialog.close():choose(item.id)};
  }));
  // The same list however close a match is: everything free, narrowed only by what the owner fills in.
- const money_=popupCurrency();
  const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
  const flow=flowList('Alle posteringer'), term=searchField('Søg i bankens tekst');
  const {minimum,maximum,read}=amountRange();
- const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term],['Valuta',money_]],()=>{
+ const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term]],()=>{
   const {wrong,holds}=read();
   if(wrong)return make('p',{className:'line-error',textContent:wrong});
   const items=transactions.filter(item=>item.id!==draft.tx&&free(item)&&(!account.value||item.account===Number(account.value))
-   &&(!money_.value||money_.value==='DKK')&&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
+   &&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
    .sort((a,b)=>b.day-a.day||b.id-a.id);
   // The chosen one stays on top, whatever the filters say.
   const current=transactions.filter(item=>item.id===draft.tx);
   const table=(current.length||items.length)&&rows([...current,...items.slice(0,freeLimit)]);
-  // Every demo account is in kroner, and the bank gives no other currency for a purchase.
-  const none=money_.value&&money_.value!=='DKK'?'Ingen ledige posteringer er bogført i '+money_.value+'. Banken oplyser kun det bogførte beløb, ikke købets oprindelige valuta.':'Ingen ledige posteringer matcher søgningen.';
-  return [table,!items.length&&nothing(none),
+  return [table,!items.length&&nothing('Ingen ledige posteringer matcher søgningen.'),
    items.length>freeLimit&&nothing('Viser de '+freeLimit+' nyeste. Brug filtrene for at finde flere.')].filter(Boolean);
  });
  filters[0].classList.add('pairs');

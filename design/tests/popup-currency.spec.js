@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
-// The Valuta filter in the two popups that choose between a receipt and a posting.
+// The Valuta filter in the popup that chooses a receipt. Postings have no currency to filter on.
 const mockup=pathToFileURL(resolve('../index.html')).href
 const dialog=page=>page.locator('#match-dialog')
 const valuta=page=>dialog(page).getByRole('combobox',{name:'Valuta'})
@@ -34,19 +34,11 @@ test('the receipts for a posting can be narrowed to one currency',async({page})=
  await expect(dialog(page)).toBeHidden()
 })
 
-test('postings have only the booked currency, and the popup says so',async({page})=>{
+test('the posting popup of a receipt has no currency field, as the bank gives none for a purchase',async({page})=>{
  await page.goto(mockup)
  await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Åbn kvittering .*IKEA/}).click()
  await page.locator('.tag').click()
- await expect(valuta(page)).toHaveValue('Alle')
- const all=await rows(page).count()
- await pick(page,'dkk')
- await expect(rows(page)).toHaveCount(all)
- await pick(page,'eur')
- await expect(rows(page)).toHaveCount(0)
- await expect(dialog(page).locator('.found p')).toHaveText('Ingen ledige posteringer er bogført i EUR. Banken oplyser kun det bogførte beløb, ikke købets oprindelige valuta.')
- await reset(page).click()
- await expect(valuta(page)).toHaveValue('Alle')
- await expect(rows(page)).toHaveCount(all)
+ await expect(reset(page)).toBeVisible()
+ await expect(valuta(page)).toHaveCount(0)
 })
