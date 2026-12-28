@@ -178,7 +178,7 @@ public static class BankRoutes
             return Results.Redirect(Home);
         });
         routes.MapGet("/konti/{id:long}",async (HttpContext c,long id) => {
-            var (html,status)=await SavedBankPages.Postings(factory,id,c.Request.Query,c.RequestAborted,app.Services.GetRequiredService<ReceiptPipeline>());
+            var (html,status)=await SavedBankPages.Postings(factory,id,c.Request.Query,c.RequestAborted,app.Services.GetRequiredService<ReceiptPipeline>(),SavedBankPages.Size(c.Request));
             return Page(html,status);
         });
 

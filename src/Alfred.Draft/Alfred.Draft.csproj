@@ -14,6 +14,8 @@
     <EmbeddedResource Include="Web/alfred.css;Web/alfred.js;Web/mockup.css;Web/app.css;Web/app.js;Web/analysis.js" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web/training.css;Web/training.js" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web/car.css;Web/car.js;Web/car-log.js;Web/vendor/*.js;Web/vendor/*.css" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
+    <!-- PDF.js 6.5.438 (pdfjs-dist, legacy build): served by the app itself and loaded only where a PDF is shown. -->
+    <EmbeddedResource Include="Web/vendor/pdfjs/*.mjs;Web/vendor/pdfjs/*.js;Web/vendor/pdfjs/fonts/*" LogicalName="Alfred.Pdf.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Calendar/calendar.css;Calendar/calendar.js" LogicalName="Alfred.Calendar.%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
     <!-- Authoring migrations only. Debug is what dotnet-ef builds; Release stays lean. -->

@@ -51,6 +51,11 @@ public static class Categorizer
         }
     }
 
+    // What the rules give this posting, whatever it has now.
+    public static async Task<long?> Suggest(AlfredDb db, Posting posting, CancellationToken ct) =>
+        Best((await db.CategoryRules.AsNoTracking().Where(r => r.IsActive).ToListAsync(ct)).Select(Compile)
+            .Where(r => r != null).Select(r => r!).OrderByDescending(r => r.Rule.Priority).ToList(), posting.Description, posting.Amount)?.CategoryId;
+
     static Compiled? Compile(CategoryRule rule)
     {
         if (rule.Source == CategoryRule.Owner) return new(rule, null);

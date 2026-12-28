@@ -518,3 +518,17 @@ Plan written before implementation, from the owner's words. Baseline 33ff5de. Al
 | Removing a category | "Fjern kategori" removes a chosen or automatic category; "Tilbage til automatisk" is a separate button. |
 | Page controls | The site's own buttons and field, no browser dropdown, at least 44 pixels high. |
 | Pages | 10, 25, 50 or 100 per page, remembered. Filtering starts at page 1. A page number can be typed; one outside the range goes to the nearest page. |
+
+## Search dates, attached receipt, PDF, categories and the posting list (app)
+
+The approved mockup round in the app. All data is synthetic, the PDF is written by the test host.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| A posting with a receipt shows only its pictures and "Fjern match"; removing it keeps the popup open on the search. | `pipeline.live.js`, `Receipt.Tests` |
+| A PDF is drawn with every page by the app's own PDF.js, under the unchanged content security policy. The library is fetched only where a PDF is shown. | `pipeline.live.js` |
+| A category is chosen, removed and given back to the rules; a choice stays when the rules run again, and money in without a category is no refund. | `pipeline.live.js`, `Receipt.Tests`, `Analysis.Tests` |
+| The list's date pickers, the four pairs of ticks, the page size (remembered), the page number (also out of range) and the site's own page controls. | `pipeline.live.js`, `Receipt.Tests` |
+| The receipt list says Billede, PDF or both. | `pipeline.live.js`, `receipt-pages.test.js` |
+
+Screenshot references of the receipt list, the posting list and the "+ Match" popup changed on purpose.

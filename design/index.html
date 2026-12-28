@@ -432,10 +432,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .attached figcaption{margin-bottom:6px;font-size:13px;overflow-wrap:anywhere}
 .attached .picture-frame{max-height:62dvh;overflow:auto;overscroll-behavior:contain}
 .attached .picture-frame>img{display:block;width:100%;max-width:500px;height:auto;margin:0 auto}
-/* The category is a quiet button; one the owner has chosen is filled. */
-.listbox .listrow .meta .category{max-width:100%;min-height:32px;margin:0;padding:4px 8px;border:1px dashed #b4c4e4;border-radius:6px;background:transparent;color:#47608a;font:inherit;text-align:left}
-.listbox .listrow .meta .category.manual{border-style:solid;border-color:#8fa9d8;background:#e1eaff;color:#164796}
-.listbox .listrow .meta .category:hover{background:#c5d8f8}
+/* The category is a tag like the link and the receipt, empty or set. A long name wraps. */
+.listbox .listrow .meta .state.category{max-width:100%;white-space:normal;text-align:left}
 #match-dialog .choose-category{display:block;margin-top:10px;font-size:13px}
 #match-dialog .choose-category select{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:5px;padding:9px;font:inherit;font-size:16px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
 #match-dialog .other-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e1e9fa}
@@ -1475,7 +1473,7 @@ function renderTransactions(){
   }
   // The colour changes at every second line and starts over under each date.
   const cell=make('span',{className:'status'},linkTag(tx),button);
-  const category=make('button',{type:'button',className:tx.chosen===undefined?'category':'category manual',textContent:categoryOf(tx)||'+ Kategori'});
+  const category=make('button',{type:'button',className:'state '+(categoryOf(tx)?'matched':'none')+(tx.chosen===undefined?' category':' category manual'),textContent:categoryOf(tx)||'+ Kategori'});
   category.dataset.category=tx.id;
   category.setAttribute('aria-label',(categoryOf(tx)?'Kategori '+categoryOf(tx)+(tx.chosen===undefined?'':', valgt af dig')+'. Skift':tx.chosen===''?'Ingen kategori, valgt af dig. Skift':'Vælg kategori')+' for '+txText(tx));
   category.setAttribute('aria-haspopup','dialog');

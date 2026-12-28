@@ -65,6 +65,12 @@ if (browser)
         await db.SaveChangesAsync();
         return Results.Ok();
     });
+    // A synthetic PDF of three pages, written here, to see it drawn on the page.
+    app.MapPost("/test/pdf", () =>
+    {
+        drive.Files = [FakeDrive.Raw("sheets", "Syntetisk faktura.pdf", "application/pdf", SyntheticPdf(3))];
+        return Results.Ok();
+    });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
     // A long receipt in two overlapping halves beside a complete one.
     // A receipt in another currency.
@@ -101,7 +107,7 @@ if (browser)
     // The account page of the saved bank data, for matching from the posting's side.
     app.MapGet("/konti/{id:long}", async (HttpContext context, long id) =>
     {
-        var (html, status) = await SavedBankPages.Postings(factory, id, context.Request.Query, context.RequestAborted, pipeline);
+        var (html, status) = await SavedBankPages.Postings(factory, id, context.Request.Query, context.RequestAborted, pipeline, SavedBankPages.Size(context.Request));
         return Shell.Page(Area.Finance, "<div id=\"bank\">" + html + "</div>", status);
     });
     app.MapPost("/test/round", async (CancellationToken ct) => { await pipeline.RunAutomatic(ct); return Results.Ok(); });
@@ -137,6 +143,25 @@ finally
 {
     await using var db = Db();
     await db.Database.EnsureDeletedAsync();
+}
+
+static byte[] SyntheticPdf(int sheets)
+{
+    var objects = new List<string> { "<</Type/Catalog/Pages 2 0 R>>",
+        $"<</Type/Pages/Kids[{string.Join(' ', Enumerable.Range(0, sheets).Select(i => $"{4 + 2 * i} 0 R"))}]/Count {sheets}>>",
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>" };
+    for (var i = 0; i < sheets; i++)
+    {
+        var content = $"BT /F 14 Tf 30 380 Td (Fiktiv faktura) Tj 0 -24 Td (Side {i + 1}) Tj ET";
+        objects.Add($"<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 424]/Contents {5 + 2 * i} 0 R/Resources<</Font<</F 3 0 R>>>>>>");
+        objects.Add($"<</Length {content.Length}>>stream\n{content}\nendstream");
+    }
+    var pdf = new System.Text.StringBuilder("%PDF-1.4\n");
+    var offsets = objects.Select((body, i) => { var at = pdf.Length; pdf.Append($"{i + 1} 0 obj{body}endobj\n"); return at; }).ToList();
+    var table = pdf.Length;
+    pdf.Append($"xref\n0 {objects.Count + 1}\n0000000000 65535 f \n" + string.Concat(offsets.Select(at => $"{at:D10} 00000 n \n"))
+        + $"trailer<</Size {objects.Count + 1}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n%|pdf");
+    return System.Text.Encoding.ASCII.GetBytes(pdf.ToString());
 }
 
 sealed class Logs : ILoggerProvider, ILogger

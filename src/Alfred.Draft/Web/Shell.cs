@@ -88,6 +88,14 @@ public static class Shell
         var script = Asset("app.js") + Asset("analysis.js");
         app.MapGet("/app.css", () => Results.Content(style, "text/css; charset=utf-8"));
         app.MapGet("/app.js", () => Results.Content(script, "text/javascript; charset=utf-8"));
+        // PDF.js, under its version so the browser may keep it.
+        app.MapGet("/pdfjs/6.5.438/{name}", (HttpContext c, string name) =>
+        {
+            var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Alfred.Pdf." + name);
+            if (stream == null) return Results.NotFound();
+            c.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+            return Results.Stream(stream, name.EndsWith("js", StringComparison.Ordinal) ? "text/javascript; charset=utf-8" : "application/octet-stream");
+        });
         var chatStyle = Asset("alfred.css");
         var chatScript = Asset("alfred.js");
         app.MapGet("/alfred.css", () => Results.Content(chatStyle, "text/css; charset=utf-8"));

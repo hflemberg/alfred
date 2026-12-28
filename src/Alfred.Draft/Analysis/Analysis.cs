@@ -38,8 +38,8 @@ public static class Analysis
         foreach (var p in postings)
         {
             if (moved.Contains(p.PostingId) || p.CategoryId is SpendingCategories.Transfers or SpendingCategories.Income) continue;
-            // Money in counts only as a refund, so it needs a category or the owner's word.
-            if (p.Amount > 0 && p.CategoryId == null && !p.ManualCategory) continue;
+            // Money in counts only as a refund of its category, so without one it stays out.
+            if (p.Amount > 0 && p.CategoryId == null) continue;
             List<AnalysisPart> parts = lines.TryGetValue(p.PostingId, out var receipt) && receipt.Lines.Sum(l => l.Amount) == -p.Amount
                 ? receipt.Lines.Select(l => new AnalysisPart(l.Id,
                     chosen.TryGetValue((receipt.ReceiptId, l.Text, l.Amount), out var own) ? own : p.CategoryId, l.Amount, l.Text)).ToList()
@@ -127,6 +127,16 @@ public static class Analysis
             await tx.CommitAsync(ct);
             return true;
         });
+    }
+
+    // Gives a posting back to the rules.
+    public static async Task<bool> Automatic(IDbContextFactory<AlfredDb> factory, long postingId, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        if (await db.Postings.Where(p => p.PostingId == postingId)
+            .ExecuteUpdateAsync(u => u.SetProperty(p => p.ManualCategory, false), ct) == 0) return false;
+        await Categorizer.Apply(db, ct);
+        return true;
     }
 
     // The rule is kept, switched off, because postings record which rule chose their category.

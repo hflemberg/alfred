@@ -27,7 +27,6 @@ select:disabled{opacity:1}
 
 /* The mockup's buttons that are links in the app. */
 .source a.button{display:inline-flex}
-.pager a{display:inline-flex;align-items:center;padding:8px 13px;font-weight:550;font-size:13px;text-decoration:none}
 #receipts .next{display:inline-flex;margin-right:8px}
 
 #receipt-tabs a{display:flex;align-items:center;text-decoration:none;font-weight:550;font-size:13px}
