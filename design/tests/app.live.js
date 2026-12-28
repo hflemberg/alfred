@@ -74,6 +74,13 @@ test('frame, cards and settings have the mockup measures and colours',async({pag
   ['.title h1','#settings h2','#settings label','#folder'])
 })
 
+test('every section of Indstillinger is as wide as Google Kalender',async({page})=>{
+ await page.goto(app+'/indstillinger')
+ const width=async id=>(await page.locator(id).boundingBox()).width
+ const calendar=await width('#calendar-settings')
+ for(const id of ['#settings','#bank-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
+})
+
 test('the mockup and the app greet the owner by first name, also after a visit to another section',async({page})=>{
  for(const [address,role] of [[mockup,'button'],[app,'link']]){
   await page.goto(address)
