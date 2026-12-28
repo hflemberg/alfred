@@ -429,6 +429,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .ranges .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px}
 /* The currency is found by typing its code or name. */
 .combo{position:relative;font-size:13px;font-weight:550}
+.choose-account.combo{font-weight:400}
 .combo ul{position:absolute;z-index:6;left:0;right:0;max-height:264px;overflow:auto;overscroll-behavior:contain;margin:2px 0 0;padding:0;list-style:none;background:white;border:1px solid #b4c4e4;border-radius:6px;box-shadow:0 8px 28px #10284933;font-size:14px;font-weight:400}
 .combo li{padding:10px;cursor:pointer}
 .combo li:nth-child(odd){background:#edf4ff}
@@ -1381,60 +1382,73 @@ const usualCurrencies=['DKK','EUR','SEK','NOK','GBP','USD','CHF','PLN','ISK'];
 const currencies=[...usualCurrencies,...('AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY COP CRC CUP CVE CZK DJF DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG').split(' ')];
 const currencyNames=new Intl.DisplayNames('da',{type:'currency'});
 const currencyLabel=code=>code?code+' – '+currencyNames.of(code):'Alle';
-const currency={value:'',get selectedOptions(){return [{textContent:this.value}]}};
-const currencyField=document.querySelector('#receipt-currency'), currencyList=document.querySelector('#receipt-currencies');
-let currencyAt=0;
-function closeCurrencies(){
- currencyList.hidden=true;
- currencyField.setAttribute('aria-expanded','false');
- currencyField.removeAttribute('aria-activedescendant');
- currencyField.value=currencyLabel(currency.value);
-}
-function markCurrency(at){
- const options=[...currencyList.querySelectorAll('[role=option]')];
- if(!options.length)return;
- currencyAt=(at+options.length)%options.length;
- options.forEach((option,i)=>option.setAttribute('aria-selected',String(i===currencyAt)));
- currencyField.setAttribute('aria-activedescendant',options[currencyAt].id);
- options[currencyAt].scrollIntoView({block:'nearest'});
-}
-function listCurrencies(term){
- const needle=term.trim().toLowerCase();
- const found=['',...currencies].filter(code=>!needle||code.toLowerCase().startsWith(needle)||code&&currencyLabel(code).toLowerCase().includes(needle));
- currencyList.replaceChildren(...(found.length?found.map(code=>{
-  const option=make('li',{id:'currency-'+(code||'all'),textContent:currencyLabel(code)});
-  option.setAttribute('role','option');
-  option.onmousedown=e=>e.preventDefault();
-  option.onclick=()=>pickCurrency(code);
-  option.dataset.code=code;
-  return option;
- }):[make('li',{textContent:'Ingen valuta passer.'})]));
- currencyList.hidden=false;
- currencyField.setAttribute('aria-expanded','true');
- markCurrency(0);
-}
-function pickCurrency(code){
- currency.value=code;
- closeCurrencies();
- filterReceipts();
-}
-currencyField.onfocus=currencyField.onclick=()=>{currencyField.select();listCurrencies('')};
-currencyField.oninput=()=>listCurrencies(currencyField.value);
-currencyField.onblur=closeCurrencies;
-currencyField.onkeydown=e=>{
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-  e.preventDefault();
-  if(currencyList.hidden)listCurrencies('');
-  else markCurrency(currencyAt+(e.key==='ArrowDown'?1:-1));
- }else if(e.key==='Enter'&&!currencyList.hidden){
-  e.preventDefault();
-  const option=currencyList.querySelector('[aria-selected=true]');
-  if(option)pickCurrency(option.dataset.code);
- }else if(e.key==='Escape'&&!currencyList.hidden){
-  e.preventDefault();
-  closeCurrencies();
+// A field that finds a currency by its code or name. Its value is the code, or nothing for all of them.
+function currencyCombo(box,changed){
+ const field=box.querySelector('input'), list=box.querySelector('ul');
+ let code='', at=0;
+ const combo={box,oninput:changed,get value(){return code},set value(next){code=next;close()},
+  get selectedOptions(){return [{textContent:code}]}};
+ function close(){
+  list.hidden=true;
+  field.setAttribute('aria-expanded','false');
+  field.removeAttribute('aria-activedescendant');
+  field.value=currencyLabel(code);
  }
-};
+ const mark=to=>{
+  const options=[...list.querySelectorAll('[role=option]')];
+  if(!options.length)return;
+  at=(to+options.length)%options.length;
+  options.forEach((option,i)=>option.setAttribute('aria-selected',String(i===at)));
+  field.setAttribute('aria-activedescendant',options[at].id);
+  options[at].scrollIntoView({block:'nearest'});
+ };
+ const open=term=>{
+  const needle=term.trim().toLowerCase();
+  const found=['',...currencies].filter(each=>!needle||each.toLowerCase().startsWith(needle)||each&&currencyLabel(each).toLowerCase().includes(needle));
+  list.replaceChildren(...(found.length?found.map(each=>{
+   const option=make('li',{id:list.id+'-'+(each||'all'),textContent:currencyLabel(each)});
+   option.setAttribute('role','option');
+   option.onmousedown=e=>e.preventDefault();
+   option.onclick=()=>pick(each);
+   option.dataset.code=each;
+   return option;
+  }):[make('li',{textContent:'Ingen valuta passer.'})]));
+  list.hidden=false;
+  field.setAttribute('aria-expanded','true');
+  mark(0);
+ };
+ const pick=next=>{combo.value=next;combo.oninput()};
+ field.onfocus=field.onclick=()=>{field.select();open('')};
+ field.oninput=e=>{e.stopPropagation();open(field.value)};
+ field.onblur=close;
+ field.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(list.hidden)open('');
+   else mark(at+(e.key==='ArrowDown'?1:-1));
+  }else if(e.key==='Enter'&&!list.hidden){
+   e.preventDefault();
+   const option=list.querySelector('[aria-selected=true]');
+   if(option)pick(option.dataset.code);
+  }else if(e.key==='Escape'&&!list.hidden){
+   e.preventDefault();
+   close();
+  }
+ };
+ close();
+ return combo;
+}
+// The same field in a popup, where it is made anew each time.
+function popupCurrency(){
+ const field=make('input',{id:'popup-currency',autocomplete:'off'}), list=make('ul',{id:'popup-currencies',hidden:true});
+ for(const [name,value] of [['role','combobox'],['aria-autocomplete','list'],['aria-expanded','false'],['aria-controls','popup-currencies']])field.setAttribute(name,value);
+ list.setAttribute('role','listbox');
+ list.setAttribute('aria-label','Valuta');
+ const label=make('label',{textContent:'Valuta'});
+ label.htmlFor='popup-currency';
+ return currencyCombo(make('div',{className:'choose-account combo'},label,field,list),()=>{});
+}
+const currency=currencyCombo(document.querySelector('#receipt-currency').parentElement,()=>filterReceipts());
 const receiptTerm=document.querySelector('#receipt-term'), receiptError=document.querySelector('#receipt-error');
 const receiptRows=[];
 function restoreFolder(){
@@ -1456,7 +1470,6 @@ function resetReceipts(){
  for(const field of [receiptTerm,...receiptFields])field.value='';
  for(const tick of receiptTicks)tick.checked=false;
  currency.value='';
- closeCurrencies();
  filterReceipts();
 }
 // Rows of one date share a colour, which changes at every new date among the rows shown.
@@ -1703,7 +1716,7 @@ function browse(fields,list){
  reset.onclick=()=>{fields.forEach(([,field],i)=>field.value=start[i]);show()};
  for(const [,field] of fields)field.oninput=show;
  show();
- return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>make('label',{className:'choose-account'},label,field)),reset),results];
+ return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>field.box??make('label',{className:'choose-account'},label,field)),reset),results];
 }
 // An amount interval for the popups. Either end may be left empty, and the sign does not count.
 function amountRange(){
@@ -1795,13 +1808,13 @@ function openMatch(tx){
  })));
  // The same list whatever is matched or could be: every free receipt, narrowed only by what the owner fills in.
  // A receipt has no account. A total below zero is money back.
- const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange();
+ const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange(), money_=popupCurrency();
  const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
- const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum]],()=>{
+ const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum],['Valuta',money_]],()=>{
   const {wrong,set,holds}=read();
   if(wrong)return make('p',{className:'line-error',textContent:wrong});
   const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
-   &&(!set||item.total!=null&&holds(item.total))
+   &&(!set||item.total!=null&&holds(item.total))&&(!money_.value||(item.currency||'DKK')===money_.value)
    &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.file,item.files,item.comment??'',
     ...item.items.map(([name])=>name),...Object.values(item.notes??{})));
   // The chosen one stays on top, whatever the filters say.
@@ -2079,19 +2092,22 @@ function openBank(receipt,draft,area){
    pick:()=>current?matchDialog.close():choose(item.id)};
  }));
  // The same list however close a match is: everything free, narrowed only by what the owner fills in.
+ const money_=popupCurrency();
  const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
  const flow=flowList('Alle posteringer'), term=searchField('Søg i bankens tekst');
  const {minimum,maximum,read}=amountRange();
- const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term]],()=>{
+ const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term],['Valuta',money_]],()=>{
   const {wrong,holds}=read();
   if(wrong)return make('p',{className:'line-error',textContent:wrong});
   const items=transactions.filter(item=>item.id!==draft.tx&&free(item)&&(!account.value||item.account===Number(account.value))
-   &&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
+   &&(!money_.value||money_.value==='DKK')&&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
    .sort((a,b)=>b.day-a.day||b.id-a.id);
   // The chosen one stays on top, whatever the filters say.
   const current=transactions.filter(item=>item.id===draft.tx);
   const table=(current.length||items.length)&&rows([...current,...items.slice(0,freeLimit)]);
-  return [table,!items.length&&nothing('Ingen ledige posteringer matcher søgningen.'),
+  // Every demo account is in kroner, and the bank gives no other currency for a purchase.
+  const none=money_.value&&money_.value!=='DKK'?'Ingen ledige posteringer er bogført i '+money_.value+'. Banken oplyser kun det bogførte beløb, ikke købets oprindelige valuta.':'Ingen ledige posteringer matcher søgningen.';
+  return [table,!items.length&&nothing(none),
    items.length>freeLimit&&nothing('Viser de '+freeLimit+' nyeste. Brug filtrene for at finde flere.')].filter(Boolean);
  });
  filters[0].classList.add('pairs');
