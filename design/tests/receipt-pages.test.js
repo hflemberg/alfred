@@ -46,7 +46,9 @@ describe('receipt tabs',()=>{
     // The number of pictures and the bank match have a column each.
     const cells=row=>[...row.querySelector('.meta.pictures').children].map(c=>c.textContent)
     expect([cells(first),cells(second)]).toEqual([['2 billeder',''],['1 billede','✓ Bank']])
-    for(const name of ['Fra og med','Til og med','Min. beløb (kr.)','Maks. beløb (kr.)']) expect(ui.getByLabelText(name)).toBeTruthy()
+    for(const name of ['Fra og med','Til og med','Min. beløb','Maks. beløb','Vælg fra-dato i kalender','Vælg til-dato i kalender']) expect(ui.getByLabelText(name)).toBeTruthy()
+    expect(ui.getByRole('combobox',{name:'Valuta',hidden:true}).value).toBe('Alle')
+    expect([first.dataset.currency,second.dataset.currency]).toEqual(['DKK','DKK'])
   })
   it('lets the owner pick unidentified files, grouped by the date read on them',()=>{
     const ui=show('unidentified')
@@ -86,10 +88,16 @@ describe('receipt page',()=>{
     const ui=show('receipt')
     expect(ui.getByRole('button',{name:'Flyt senere: Syntetisk <02>.png'})).toBeTruthy()
     expect(ui.queryByRole('button',{name:'Flyt tidligere: Syntetisk <02>.png'})).toBeNull()
-    expect(ui.getByRole('button',{name:'Flyt tidligere: Bon.pdf'})).toBeTruthy()
-    for(const name of ['Tag ud: Bon.pdf','+ Tilføj billede','Opløs kvitteringen','Tilføj match med en bankpostering','+ Tilføj linje','Gem'])
+    // Of several pictures one shows; the arrows turn to the others.
+    expect([...document.querySelectorAll('.shots figure')].map(f=>f.hidden)).toEqual([false,true])
+    expect(ui.getByRole('button',{name:'Flyt tidligere: Bon.pdf',hidden:true})).toBeTruthy()
+    expect(ui.getByText('1 af 2')).toBeTruthy()
+    for(const name of ['Forrige billede','Næste billede']) expect(ui.getByRole('button',{name})).toBeTruthy()
+    expect(ui.getByRole('button',{name:'Tag ud: Bon.pdf',hidden:true})).toBeTruthy()
+    for(const name of ['+ Tilføj billede','Opløs kvitteringen','Tilføj match med en bankpostering','+ Tilføj linje','Gem'])
       expect(ui.getByRole('button',{name})).toBeTruthy()
-    expect(choices()).toEqual(['lør 3. jan., Kort <køb>, Lønkonto, −100,00 kr.'])
+    // The popup asks the server for what is free; the page holds only the row of a match it already has.
+    expect(choices()).toEqual([])
     expect(ui.getByText(/PDF'en har 5 sider. Kun de første 2/)).toBeTruthy()
     for(const name of ['Butik','Dato','Total','Valuta','Kommentar til kvitteringen']) expect(ui.getByLabelText(name)).toBeTruthy()
     expect(ui.getByLabelText('Vare: Kage').value).toBe('Kage')
