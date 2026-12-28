@@ -14,6 +14,7 @@ test('Indstillinger offers the bank\'s raw answer for a connected bank, with a s
  await expect(block.getByRole('status')).toContainText('Simuleret')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
  // Without a connected bank there is nothing to fetch.
+ await page.getByText('Mockup: vis tilstande').click()
  await page.locator('#demo-bank').selectOption('none')
  await page.getByRole('button',{name:'Indstillinger',exact:true}).click()
  await expect(button).toHaveCount(0)
