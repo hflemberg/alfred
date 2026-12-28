@@ -348,8 +348,9 @@ function chooseExercise(){
 // --- Øvelser ---
 function catalogue(){
  const rows=available().map(x=>el('li',{},el('button',{type:'button',className:'tr-open',onclick:()=>{chosen=x.id;tab=3;render();tabButtons[3].focus()}},
-  el('span',{},x.name,...(x.own?[el('small',{textContent:unit(x)})]:[])),...(x.own?[]:[el('span',{className:'tr-state',textContent:unit(x)})])),
-  ...(x.own?[button('Rediger','plain tr-side',()=>editExercise(x),{ariaLabel:'Rediger '+x.name}),button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})]:[])));
+  el('span',{},x.name,el('small',{textContent:unit(x)}))),
+  button('Rediger','plain tr-side',()=>editExercise(x),{ariaLabel:'Rediger '+x.name}),
+  ...(x.own?[button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})]:[])));
  return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Øvelser'}),button('Ny øvelse','primary',()=>editExercise())),el('ul',{className:'tr-list'},...rows));
 }
 const trained=id=>sessions.some(s=>s.items.some(x=>x.done&&x.id===id));

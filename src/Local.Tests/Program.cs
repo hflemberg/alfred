@@ -245,6 +245,15 @@ try
     await using (var db = Copy())
         Require((await db.KnownPlaces.SingleAsync()).Name == "Lokalt sted" && await db.Trips.CountAsync() == 1 && await db.TripEnds.CountAsync() == 1);
 
+    // A built-in exercise edited here is training typed here too.
+    await using (var db = Copy()) await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Mit bænkpres"));
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.Exercises.SingleAsync(e => e.ExerciseId == 3)).Name == "Mit bænkpres");
+        await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Bænkpres"));
+    }
+
     // Training is kept in the same way.
     await using (var db = Source())
     {
