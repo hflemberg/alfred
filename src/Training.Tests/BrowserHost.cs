@@ -35,6 +35,13 @@ static class BrowserHost
         await db.TemplateExercises.ExecuteDeleteAsync(ct);
         await db.WorkoutTemplates.ExecuteDeleteAsync(ct);
         await db.Exercises.Where(x => x.Own).ExecuteDeleteAsync(ct);
+        // The built-in ones may have been renamed by a test.
+        for (var i = 0; i < TrainingModel.Builtin.Length; i++)
+        {
+            var (id, (name, side)) = ((long)i + 1, TrainingModel.Builtin[i]);
+            await db.Exercises.Where(x => x.ExerciseId == id)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, name).SetProperty(x => x.Side, side), ct);
+        }
     }
 
     // The sessions of the mockup: two templates and ten sessions, rising towards the app's day, 19 December 2026.

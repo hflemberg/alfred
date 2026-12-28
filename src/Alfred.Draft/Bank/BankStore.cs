@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 public enum Refreshed { Done, Recent, Running, Limited, Refused, Failed, Expired }
 
 // Persists the consent and imports accounts, balances and booked transactions.
-public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking api,
+public sealed partial class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking api,
     IDataProtectionProvider protection, ILogger<BankStore> log, TimeProvider? clock = null)
 {
     // Banks typically offer the full history only for about an hour after the owner authorizes.

@@ -42,7 +42,12 @@ try
     Require((await store.SaveExercise(new(null, "Split squat", "fod"), default)).Error != null);
     var squat = await Done(store.SaveExercise(new(null, "Split squat", "ben"), default));
     Require(squat > 11);
-    Require((await store.SaveExercise(new(3, "Andet", ""), default)).Status == 404);
+    // A built-in exercise is edited like an own one, keeps being built-in and cannot be deleted.
+    Require(await Done(store.SaveExercise(new(6, "Skrå benpres", "ben"), default)) == 6);
+    Require((await store.SaveExercise(new(6, "bænkpres", "ben"), default)).Error == "Der er allerede en øvelse med det navn.");
+    Require((await store.RemoveExercise(6, default)).Status == 404);
+    await using (var db = Db()) await db.Database.MigrateAsync();
+    Require((await State()).Exercises.Single(x => x.Id == 6) is { Name: "Skrå benpres", Side: "ben", Own: false });
 
     // Templates.
     Require((await store.SaveTemplate(new(null, "", [new(3, 3, 8, 70)]), default)).Error == "Giv skabelonen et navn.");
@@ -90,6 +95,13 @@ try
     await Done(store.Record(session, squat, new(null, null, true), default));
     Require((await store.SaveExercise(new(squat, "Split squat", "arm"), default)).Error == "Kan ikke ændres, når øvelsen er trænet.");
     await Done(store.SaveExercise(new(squat, "Bulgarsk squat", "ben"), default));
+
+    // The same for a built-in one: a new name follows templates and sessions, the trained weight keeps its meaning.
+    Require((await store.SaveExercise(new(3, "Bænkpres", "arm"), default)).Error == "Kan ikke ændres, når øvelsen er trænet.");
+    await Done(store.SaveExercise(new(3, "Skrå bænkpres", ""), default));
+    state = await State();
+    Require(state.Exercises.Single(x => x.Id == 3).Name == "Skrå bænkpres" && state.Templates.Single().Items.Any(x => x.Id == 3)
+        && state.Sessions.Single().Items.Single(x => x.Id == 3) is { Used: 70m, Done: true });
 
     // A deleted exercise leaves templates, stays in sessions, and frees its name.
     Require((await store.RemoveExercise(3, default)).Status == 404);

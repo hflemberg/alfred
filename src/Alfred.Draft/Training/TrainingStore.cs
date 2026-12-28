@@ -216,7 +216,7 @@ public class TrainingStore(IDbContextFactory<AlfredDb> factory)
         if (input.Id is { } id)
         {
             exercise = await db.Exercises.FindAsync([id], ct);
-            if (exercise == null || exercise.Deleted || !exercise.Own) return TrainingResult.Gone;
+            if (exercise == null || exercise.Deleted) return TrainingResult.Gone;
             // Weights that were lifted must not change meaning.
             if (side != exercise.Side && await db.WorkoutExercises.AnyAsync(x => x.ExerciseId == id && x.Done, ct))
                 return TrainingResult.Refused("Kan ikke ændres, når øvelsen er trænet.");

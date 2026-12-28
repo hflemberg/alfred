@@ -58,8 +58,9 @@ public class WorkoutExercise
 
 public static class TrainingModel
 {
-    // The built-in catalogue. The ids are fixed, and own exercises get later ones.
-    static readonly (string Name, string Side)[] Builtin =
+    // The built-in catalogue. The ids are fixed, and own exercises get later ones. The owner may edit these rows, so
+    // a changed name or side here must not come with a migration that writes over them.
+    public static readonly (string Name, string Side)[] Builtin =
     [
         ("Lat pulldown", ""), ("Siddende roning", ""), ("Bænkpres", ""), ("Skulderpres med håndvægte", "hånd"),
         ("Front squat", ""), ("Benpres", ""), ("Ben-ekstension", ""), ("Siddende ben-curl", ""), ("Dødløft", ""),

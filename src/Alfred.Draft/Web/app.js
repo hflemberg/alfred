@@ -57,6 +57,33 @@ function announce(text) {
  setTimeout(() => note.textContent = text, 50);
  setTimeout(() => note.remove(), 3000);
 }
+// Temporary: the bank's raw answer is saved as a file. A refusal is said beside the button.
+addEventListener('click', async e => {
+ const button = e.target.closest?.('button[data-raw-answer]');
+ if (!button) return;
+ const file = await work(button, async () => {
+  const block = button.parentElement;
+  block.querySelector('[role=alert]')?.remove();
+  let said = 'Svaret kunne ikke hentes. Genindlæs siden, og prøv igen.';
+  try {
+   const answer = await fetch('/konti/raa', {method: 'POST'});
+   const name = /filename=([\w.-]+)/.exec(answer.headers.get('Content-Disposition') || '')?.[1];
+   if (answer.ok && name) return {name, content: await answer.blob()};
+   if (answer.headers.get('Content-Type')?.startsWith('text/plain')) said = await answer.text();
+  } catch {}
+  const note = make('p', {className: 'notice', textContent: said});
+  note.setAttribute('role', 'alert');
+  block.append(note);
+ });
+ if (!file) return;
+ // Saved once the spinner is gone: while something runs, every click is stopped, this one too.
+ const link = make('a', {href: URL.createObjectURL(file.content), download: file.name});
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+ announce('Filen er hentet.');
+});
 // A form that leaves the page spins until the next one arrives.
 addEventListener('submit', e => { if (!e.defaultPrevented && e.submitter?.hasAttribute('data-op')) busy(e.submitter); });
 addEventListener('pageshow', e => { if (e.persisted && running) location.reload(); });

@@ -2921,6 +2921,19 @@ function bankView(){
  if(state==='expired')notices.append(make('div',{className:'notice'},'Samtykket er udløbet. Posteringerne opdateres ikke. ',renewLink()));
  if(state==='history')notices.append(notice_(false,'Historikken kan være ufuldstændig. Mindst 2 posteringer kunne ikke læses og mangler i listen. Forny samtykke for at hente posteringerne igen. ',renewLink()));
 }
+// Temporary: the bank's own answer as a file, until the owner has seen what it holds.
+function rawAnswer(){
+ const button=make('button',{type:'button',textContent:'Hent råt svar fra banken'});
+ button.dataset.op='';
+ const block=make('div',{className:'source',id:'bank-raw'},make('h2',{textContent:'Råt svar fra banken'}),make('p',{textContent:'Midlertidigt. Henter saldi og posteringer for de sidste 30 dage, også reserverede, og lægger bankens svar uændret i en fil på din enhed. Alfred gemmer og importerer intet. Et tryk koster mindst fire forespørgsler til banken pr. konto.'}),button);
+ button.onclick=()=>{
+  block.querySelector('[role=status]')?.remove();
+  const done=make('p',{textContent:'Simuleret: en fil med bankens svar bliver hentet.'});
+  done.setAttribute('role','status');
+  block.append(done);
+ };
+ return block;
+}
 function bankSettings(){
  const box=document.querySelector('#bank-settings'), state=demo.bank, parts=[make('h2',{textContent:'Bankforbindelse'})];
  if(state==='notconfigured')parts.push(make('p',{textContent:'Banken er ikke tilsluttet.'}));
@@ -2928,7 +2941,7 @@ function bankSettings(){
  else{
   if(state!=='none'){
    const expired=state==='expired';
-   parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'+(expired?' Samtykket er udløbet.':' Samtykke til '+(state==='soon'?'28-12-2026':'17-06-2027')+'.')}),make('p',{},renewButton()));
+   parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'+(expired?' Samtykket er udløbet.':' Samtykke til '+(state==='soon'?'28-12-2026':'17-06-2027')+'.')}),make('p',{},renewButton()),rawAnswer());
   }
   parts.push(connectForm());
  }
@@ -5585,8 +5598,9 @@ function chooseExercise(){
 // --- Øvelser ---
 function catalogue(){
  const rows=available().map(x=>el('li',{},el('button',{type:'button',className:'tr-open',onclick:()=>{chosen=x.id;tab=3;render();tabButtons[3].focus()}},
-  el('span',{},x.name,...(x.own?[el('small',{textContent:unit(x)})]:[])),...(x.own?[]:[el('span',{className:'tr-state',textContent:unit(x)})])),
-  ...(x.own?[button('Rediger','plain tr-side',()=>editExercise(x),{ariaLabel:'Rediger '+x.name}),button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})]:[])));
+  el('span',{},x.name,el('small',{textContent:unit(x)}))),
+  button('Rediger','plain tr-side',()=>editExercise(x),{ariaLabel:'Rediger '+x.name}),
+  ...(x.own?[button('Slet','danger tr-side',()=>deleteExercise(x),{ariaLabel:'Slet '+x.name})]:[])));
  return el('div',{},el('div',{className:'tr-head'},el('h2',{textContent:'Øvelser'}),button('Ny øvelse','primary',()=>editExercise())),el('ul',{className:'tr-list'},...rows));
 }
 const trained=id=>sessions.some(s=>s.items.some(x=>x.done&&x.id===id));
@@ -5603,7 +5617,7 @@ function editExercise(old){
   name.setAttribute('aria-invalid',String(!title||taken));
   if(!title||taken){error.textContent=title?'Der er allerede en øvelse med det navn.':'Giv øvelsen et navn.';name.focus();return}
   const id=old?.id||'own-'+ ++serial;
-  exercises[id]={id,name:title,side:side.value,own:true};
+  exercises[id]={id,name:title,side:side.value,own:old?old.own:true};
   dialog.close();render();say('Øvelsen er gemt.');
  }));
  show_(old?'Rediger øvelse':'Ny øvelse',el('label',{},'Navn',name),el('label',{},'Ensidig øvelse',side),

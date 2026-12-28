@@ -157,6 +157,7 @@ try
 
         Require(await Post("/konti/connect", ("bank", "Testbank")) == HttpStatusCode.Conflict);
         Require((await client.GetAsync("/live/bank/callback?code=synthetic&state=x")).StatusCode == HttpStatusCode.Conflict);
+        Require(await Post("/konti/raa") == HttpStatusCode.Conflict);
         await using (var db = Copy()) await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId)
             .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, ReceiptPipeline.Pending));
         Require(await Post($"/kvitteringer/{imageId}/analyze", ("confirm", "yes")) == HttpStatusCode.Conflict);
@@ -243,6 +244,15 @@ try
     await RealCopy.Run(sourceConnection, null, copyName);
     await using (var db = Copy())
         Require((await db.KnownPlaces.SingleAsync()).Name == "Lokalt sted" && await db.Trips.CountAsync() == 1 && await db.TripEnds.CountAsync() == 1);
+
+    // A built-in exercise edited here is training typed here too.
+    await using (var db = Copy()) await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Mit bænkpres"));
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.Exercises.SingleAsync(e => e.ExerciseId == 3)).Name == "Mit bænkpres");
+        await db.Exercises.Where(e => e.ExerciseId == 3).ExecuteUpdateAsync(u => u.SetProperty(e => e.Name, "Bænkpres"));
+    }
 
     // Training is kept in the same way.
     await using (var db = Source())

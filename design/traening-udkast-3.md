@@ -14,7 +14,7 @@ Design for the Træning section in `design/index.html`. Mockup only. The goal is
 - Unilateral exercises are weighed per hand, arm or leg, all others in total.
 - No pictures or drawings for now, and no muscle lines.
 - Repetitions are recorded per set, without a visible heading above them.
-- Own exercises can be edited and deleted. Deleting asks first and keeps recorded sessions and progression.
+- Every exercise can be edited; only own exercises can be deleted (changed 28-12-2026). Deleting asks first and keeps recorded sessions and progression.
 - Numbers can be changed with plus and minus buttons on every screen size, and with arrow up and down.
 - "kg" stands right after every weight value.
 - The gym view is a carousel that shows the previous and next exercise.

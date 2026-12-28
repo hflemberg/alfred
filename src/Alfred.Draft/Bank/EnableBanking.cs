@@ -42,12 +42,25 @@ public sealed class EnableBanking : IDisposable
     public Task<JsonNode> Call(string path, CancellationToken ct, object? data = null, TimeSpan? timeout = null) =>
         Send(path, ct, data, timeout, data == null && path.StartsWith("accounts/", StringComparison.Ordinal) ? Present.Value : null);
 
-    async Task<JsonNode> Send(string path, CancellationToken ct, object? data, TimeSpan? timeout, IReadOnlyDictionary<string,string>? present)
+    // A data call answered as it came: the status and the untouched body, refusals too.
+    public async Task<(int Status, string Body)> Raw(string path, CancellationToken ct)
     {
-        // Long history pages may take longer than the other calls.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
-        ct = limit.Token;
+        limit.CancelAfter(TimeSpan.FromMinutes(2));
+        var present = Present.Value;
+        using var res = await Request(path, limit.Token, null, present);
+        var body = await res.Content.ReadAsStringAsync(limit.Token);
+        // As for the other calls: a bank that wants a header a browser does not give takes the call as unattended.
+        if (present != null && !res.IsSuccessStatusCode && (body.Contains("\"PSU_HEADER_NOT_PROVIDED\"") || body.Contains("\"PSU_HEADER_INVALID\"")))
+        {
+            using var again = await Request(path, limit.Token, null, null);
+            return ((int)again.StatusCode, await again.Content.ReadAsStringAsync(limit.Token));
+        }
+        return ((int)res.StatusCode, body);
+    }
+
+    async Task<HttpResponseMessage> Request(string path, CancellationToken ct, object? data, IReadOnlyDictionary<string,string>? present)
+    {
         static string Encode(object part) => WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(part));
         long iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var unsigned = Encode(new {typ="JWT",alg="RS256",kid=Guid.Parse(config["ApplicationId"]!)})+"."+
@@ -59,7 +72,16 @@ public sealed class EnableBanking : IDisposable
         req.Headers.Authorization = new("Bearer",unsigned+"."+WebEncoders.Base64UrlEncode(sig));
         if(data!=null) req.Content=JsonContent.Create(data);
         foreach(var (name,value) in present ?? new Dictionary<string,string>()) req.Headers.TryAddWithoutValidation(name,value);
-        using var res=await api.SendAsync(req,ct);
+        return await api.SendAsync(req,ct);
+    }
+
+    async Task<JsonNode> Send(string path, CancellationToken ct, object? data, TimeSpan? timeout, IReadOnlyDictionary<string,string>? present)
+    {
+        // Long history pages may take longer than the other calls.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
+        ct = limit.Token;
+        using var res = await Request(path, ct, data, present);
         if(!res.IsSuccessStatusCode)
         {
             // Keep only the machine-readable error code. Bodies can contain account data.
