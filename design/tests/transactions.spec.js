@@ -89,10 +89,23 @@ test('the owner changes, removes and restores a posting\'s category',async({page
  await pick('Café & restaurant')
  await expect(category).toHaveText('Café & restaurant')
  await expect(category).toHaveAccessibleName(/valgt af dig/)
- await pick('none')
+ // Removing is its own button, apart from going back to automatic.
+ const press=async name=>{
+  await category.click()
+  await dialog(page).getByRole('button',{name}).click()
+  await expect(dialog(page)).toBeHidden()
+ }
+ await press('Fjern kategori')
  await expect(category).toHaveText('+ Kategori')
- await pick('auto')
+ await category.click()
+ await expect(dialog(page).getByRole('button',{name:'Fjern kategori'})).toHaveCount(0)
+ await dialog(page).getByRole('button',{name:'Annuller'}).click()
+ await press(/^Tilbage til automatisk/)
  await expect(category).toHaveText('Madvarer')
+ // One the rules gave can be removed too.
+ await press('Fjern kategori')
+ await expect(category).toHaveText('+ Kategori')
+ await press(/^Tilbage til automatisk/)
  await expect(category).not.toHaveClass(/manual/)
  // Closing without saving keeps it.
  await category.click()
@@ -132,9 +145,11 @@ test('each pair of ticks excludes itself, pairs combine and reset clears all',as
 
 test('pages can be sized and jumped to, and filtering starts at the first',async({page})=>{
  await page.goto(mockup+'#mange')
- const jump=page.getByRole('textbox',{name:'Gå til side'}),size=page.getByLabel('Posteringer pr. side')
+ const jump=page.getByRole('textbox',{name:'Gå til side'}),size=page.getByRole('group',{name:'Posteringer pr. side'})
  await expect(rows(page)).toHaveCount(50)
- await size.selectOption('25')
+ await expect(page.getByRole('button',{name:'Forrige side'})).toBeDisabled()
+ await expect(page.locator('#pager select')).toHaveCount(0)
+ await size.getByRole('button',{name:'25'}).click()
  await expect(rows(page)).toHaveCount(25)
  await jump.fill('7')
  await jump.press('Enter')
@@ -156,5 +171,19 @@ test('pages can be sized and jumped to, and filtering starts at the first',async
  await expect(jump).toHaveValue('1')
  await noSideways(page)
  await page.reload()
- await expect(size).toHaveValue('25')
+ await expect(size.getByRole('button',{name:'25'})).toHaveAttribute('aria-pressed','true')
+ // Thumb sized, also on a phone.
+ for(const button of await page.locator('#pager button').all())expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44)
+})
+
+test('the receipt list says whether each receipt is an image, a PDF or both',async({page})=>{
+ await page.goto(mockup+'#pdf')
+ await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
+ await expect(page.locator('#receipt-list').getByRole('columnheader',{name:'Filtype'})).toHaveCount(1)
+ const type=store=>page.locator('#receipt-list tbody tr').filter({hasText:store}).first().locator('.filetype')
+ await expect(type('Demo El')).toHaveText('PDF')
+ await expect(type('Demo Radio')).toHaveText('Billede + PDF')
+ await expect(type('IKEA')).toHaveText('Billede')
+ await expect(type('IKEA')).toBeVisible()
+ await noSideways(page)
 })

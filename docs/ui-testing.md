@@ -514,4 +514,7 @@ Plan written before implementation, from the owner's words. Baseline 33ff5de. Al
 | PDF receipt page | The pages of the PDF stand on the page, all reachable by scrolling at both widths, with a link that opens the file. Several files turn with the arrows. |
 | Category | Every posting shows its category or "+ Kategori". The owner picks one from the Analyse list, none, or goes back to automatic. A choice is marked and applies to that posting only. |
 | Posting filters | Dates typed or picked. Med and uden for receipt, category, link and comment: each pair excludes each other, pairs combine. "Nulstil filtre" clears all. |
+| File type | The receipt list says Billede, PDF or Billede + PDF for each receipt, in a column of its own, without sideways scroll. |
+| Removing a category | "Fjern kategori" removes a chosen or automatic category; "Tilbage til automatisk" is a separate button. |
+| Page controls | The site's own buttons and field, no browser dropdown, at least 44 pixels high. |
 | Pages | 10, 25, 50 or 100 per page, remembered. Filtering starts at page 1. A page number can be typed; one outside the range goes to the nearest page. |

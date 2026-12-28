@@ -22,7 +22,7 @@ const added=page=>page.locator('#receipt-list tbody tr:has(:focus)')
 // Three pictures that can be grouped, and five examples of files that are not read.
 const loose=8
 test('receipt navigation',async({page})=>{
- await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Billeder og bank','Status','Totalbeløb'])
+ await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Filtype','Billeder og bank','Status','Totalbeløb'])
  for(const name of ['Behandlet','Tjek beløb','Ikke påbegyndt']){
   await expect(page.locator('#receipt-list td').getByText(name,{exact:true}).first()).toBeVisible()
  }
