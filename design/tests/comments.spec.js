@@ -125,20 +125,16 @@ async function detach(page){
  await expect(match(page).getByRole('button',{name:'Fjern match'})).toHaveCount(0)
  await match(page).getByRole('button',{name:'Luk'}).click()
 }
-async function see(page){
- await kvittering(page).click()
- await match(page).getByRole('link',{name:'Åbn kvittering'}).click()
-}
 async function receiptPage(page){
  await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
  await page.locator('#receipt-list').getByRole('button',{name:/Kvickly/}).first().click()
 }
-const toAccount=page=>page.getByRole('button',{name:'← Tilbage til kontoen'}).click()
+const toAccount=page=>page.getByRole('link',{name:'Gå til posteringen'}).click()
 
 test('attaching on the transaction moves its comment to the receipt, and it stays there when the match is removed',async({page})=>{
  await open(page)
  await attach(page)
- await see(page)
+ await receiptPage(page)
  await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
  await toAccount(page)
  await detach(page)
@@ -167,7 +163,7 @@ test('the moved comment is added under what the receipt says, also when typed an
  await save(page).click()
  await expect(popup(page)).toHaveCount(0)
  await attach(page)
- await see(page)
+ await receiptPage(page)
  await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag\nDelt med Mette')
 })
 
@@ -179,27 +175,13 @@ test('the mockup control matches automatically, moves the comment and leaves rem
  await expect(page.locator('#demo-matched')).toHaveText(/kvittering(er)? blev matchet/)
  await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
- await see(page)
+ await receiptPage(page)
  await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
  await toAccount(page)
  await detach(page)
  await run.click()
  await expect(page.locator('#demo-matched')).toHaveText('Der var ingen sikre match.')
  await expect(icon(page,'Kvickly')).toBeVisible()
-})
-
-test('a matched transaction opens its receipt, and back returns to the line on the account',async({page})=>{
- await open(page)
- await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await expect(match(page).getByRole('link',{name:'Åbn kvittering'})).toHaveCount(0)
- await match(page).getByRole('button',{name:'Luk'}).click()
- await attach(page)
- await see(page)
- await expect(match(page)).toBeHidden()
- await expect(page.locator('.receipt-detail')).toBeVisible()
- await toAccount(page)
- await expect(page.locator('#entries')).toBeVisible()
- await expect(kvittering(page)).toBeFocused()
 })
 
 test('the account page with an open comment looks as reviewed',async({page})=>{

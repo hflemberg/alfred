@@ -502,3 +502,16 @@ The button of the mockup, enabled once a bank is connected, with the same spinne
 - the button still works after a refusal, and a request from another origin is refused.
 
 Without a connected bank the button stays disabled (`app.config.js`).
+
+## Search dates, attached receipt, PDF, categories and the posting list (mockup)
+
+Plan written before implementation, from the owner's words. Baseline 33ff5de. All data is synthetic. Checked at 360 and 1024 pixels by `transactions.spec.js`.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| "+ Match" dates | "Fra og med" and "Til og med", typed or picked, narrow the free postings. A date that cannot be used says so. "Nulstil filtre" clears them. |
+| "+ Kvittering" with a receipt | Only the receipt's pictures and "Fjern match": no table, no filters, no "Åbn kvittering". Several pictures turn with the arrows, a PDF shows its pages. Removing keeps the popup open with filters and table. A click outside closes it. |
+| PDF receipt page | The pages of the PDF stand on the page, all reachable by scrolling at both widths, with a link that opens the file. Several files turn with the arrows. |
+| Category | Every posting shows its category or "+ Kategori". The owner picks one from the Analyse list, none, or goes back to automatic. A choice is marked and applies to that posting only. |
+| Posting filters | Dates typed or picked. Med and uden for receipt, category, link and comment: each pair excludes each other, pairs combine. "Nulstil filtre" clears all. |
+| Pages | 10, 25, 50 or 100 per page, remembered. Filtering starts at page 1. A page number can be typed; one outside the range goes to the nearest page. |

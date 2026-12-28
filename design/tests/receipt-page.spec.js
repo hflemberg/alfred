@@ -59,7 +59,7 @@ test('several pictures show one at a time, turned by arrows, and the shown one e
 test('a date is typed or picked in a calendar, in the Danish form either way',async({page})=>{
  await receipts(page)
  await page.locator('#receipt-toggle').click()
- const all=await rows(page).count(),from=page.locator('#receipt-fromDate'),calendar=page.getByLabel('Vælg fra-dato i kalender')
+ const all=await rows(page).count(),from=page.locator('#receipt-fromDate'),calendar=page.locator('#receipt-filter-body').getByLabel('Vælg fra-dato i kalender')
  await expect(calendar).toHaveAttribute('type','date')
  await calendar.fill('2026-12-18')
  await expect(from).toHaveValue('18-12-2026')
