@@ -21,7 +21,7 @@ public sealed record ReceiptView(ReceiptSummary Summary, int Revision, List<Rece
 }
 // One receipt of a posting, or one that is free to be given it.
 public sealed record ReceiptChoice(long Id, int Revision, string FileName, string? Merchant, DateOnly? Date, decimal? Total,
-    string? Currency);
+    string? Currency, string Text = "");
 // Free is every receipt without a posting, newest first, for when none of them fits.
 public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, List<ReceiptChoice> Choices, List<ReceiptChoice> Free);
 // Every posting one receipt can be given by hand, newest first.
@@ -660,8 +660,20 @@ public sealed partial class ReceiptPipeline
         return EditOutcome.Done;
     }
 
-    public Task<EditOutcome> Link(long receiptId, int revision, long postingId, CancellationToken ct) =>
-        Edit(receiptId, revision, (db, receipt, _) => Choose(db, receipt, postingId, ct), ct);
+    // Replaces names the receipt the owner saw on the posting: it gives the posting up to this one, in the same change.
+    public Task<EditOutcome> Link(long receiptId, int revision, long postingId, CancellationToken ct, long? replaces = null) =>
+        Edit(receiptId, revision, async (db, receipt, _) =>
+        {
+            if (replaces is { } other && other != receiptId)
+            {
+                var holder = await db.Receipts.SingleOrDefaultAsync(r => r.ReceiptId == other && r.PostingId == postingId, ct);
+                // Checked before anything is taken from the other receipt.
+                if (holder == null) return EditOutcome.Stale;
+                await Refuse(db, holder, ct);
+                await db.SaveChangesAsync(ct);
+            }
+            return await Choose(db, receipt, postingId, ct);
+        }, ct);
 
     public Task<EditOutcome> Unlink(long receiptId, int revision, CancellationToken ct) =>
         Edit(receiptId, revision, (db, receipt, _) => Refuse(db, receipt, ct), ct);
@@ -827,7 +839,20 @@ public sealed partial class ReceiptPipeline
                 new(r.Summary.Id, r.Summary.Date, r.Summary.ShownTotal, r.Summary.Currency, false, true, r.Summary.Exact),
                 new(posting.Id, posting.Date, posting.Amount, posting.Currency.Trim())))
             .Select(Choice).OrderBy(c => (c.Currency ?? "DKK") != "DKK").ToList();
-        return new(posting, linked, choices, all.Where(r => r.Receipt.PostingId == null).Select(Choice).ToList());
+        // What the popup's text field searches beside the store and the date: the files, the comment and the lines.
+        var free = all.Where(r => r.Receipt.PostingId == null).ToList();
+        var ids = free.Select(r => r.Summary.Id).ToList();
+        var latest = await db.ReceiptExtractions.AsNoTracking().Where(e => ids.Contains(e.ReceiptId))
+            .GroupBy(e => e.ReceiptId).Select(g => new { Receipt = g.Key, Version = g.Max(e => e.ExtractionId) })
+            .ToDictionaryAsync(v => v.Receipt, v => v.Version, ct);
+        var versions = latest.Values.ToList();
+        var lines = (await db.ReceiptLines.AsNoTracking().Where(l => versions.Contains(l.ExtractionId))
+            .Select(l => new { l.ExtractionId, l.OriginalText, l.Comment }).ToListAsync(ct)).ToLookup(l => l.ExtractionId);
+        return new(posting, linked, choices, free.Select(r => Choice(r) with
+        {
+            Text = string.Join(' ', lines[latest.GetValueOrDefault(r.Summary.Id)].Select(l => l.OriginalText + " " + l.Comment)
+                .Prepend(r.Receipt.Comment).Prepend(r.Summary.FileNames))
+        }).ToList());
     }
 
     public async Task<ReceiptDetail?> Detail(long imageId, CancellationToken ct)

@@ -13,6 +13,22 @@ const make = (tag, properties = {}, ...children) => {
 let running = false;
 document.addEventListener('click', e => { if (running) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener('cancel', e => { if (running) e.preventDefault(); }, true);
+// A click outside an open popup closes it, as Escape does: nothing in it is saved. A press that started inside it does not.
+{
+ const outside = e => {
+  if (!(e.target instanceof HTMLDialogElement)) return false;
+  const box = e.target.getBoundingClientRect();
+  return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+ };
+ let pressed = null;
+ document.addEventListener('pointerdown', e => { pressed = outside(e) ? e.target : null; }, true);
+ document.addEventListener('click', e => {
+  if (pressed && pressed === e.target && outside(e) && e.target.dispatchEvent(new Event('cancel', {cancelable: true}))) e.target.close();
+  pressed = null;
+ }, true);
+ // Safari on a phone only sends the click on the backdrop when the body listens for clicks.
+ document.body.addEventListener('click', () => {});
+}
 function busy(button) {
  running = true;
  button.setAttribute('aria-busy', 'true');
@@ -343,7 +359,72 @@ if (editor?.dataset.state) {
 }
 
 // A search box that starts closed and, closed, still says what narrows the list.
-function filterBox(prefix, body, fields) {
+// Every currency in use (ISO 4217), the usual ones first. A receipt without one counts as Danish kroner.
+const usualCurrencies = ['DKK', 'EUR', 'SEK', 'NOK', 'GBP', 'USD', 'CHF', 'PLN', 'ISK'];
+const currencies = [...usualCurrencies, ...('AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY COP CRC CUP CVE CZK DJF DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG').split(' ')];
+const currencyNames = new Intl.DisplayNames('da', {type: 'currency'});
+const currencyLabel = code => code ? code + ' – ' + currencyNames.of(code) : 'Alle';
+// A field that finds a currency by its code or name. Its value is the code, or nothing for all of them.
+function currencyCombo(box, changed) {
+ const field = $('[role=combobox]', box), list = $('ul', box), sent = $('input[type=hidden]', box);
+ let code = '', at = 0;
+ const close = () => {
+  list.hidden = true;
+  field.setAttribute('aria-expanded', 'false');
+  field.removeAttribute('aria-activedescendant');
+  field.value = currencyLabel(code);
+ };
+ const combo = {
+  get value() { return code; },
+  set value(next) { code = next; if (sent) sent.value = next; close(); },
+  get selectedOptions() { return [{textContent: code}]; }
+ };
+ const pick = next => { combo.value = next; changed(); };
+ const mark = to => {
+  const options = $$('[role=option]', list);
+  if (!options.length) return;
+  at = (to + options.length) % options.length;
+  options.forEach((option, i) => option.setAttribute('aria-selected', String(i === at)));
+  field.setAttribute('aria-activedescendant', options[at].id);
+  options[at].scrollIntoView({block: 'nearest'});
+ };
+ const open = term => {
+  const needle = term.trim().toLowerCase();
+  const found = ['', ...currencies].filter(each => !needle || each.toLowerCase().startsWith(needle) ||
+   (each && currencyLabel(each).toLowerCase().includes(needle)));
+  list.replaceChildren(...(found.length ? found.map(each => {
+   const option = make('li', {id: list.id + '-' + (each || 'all'), textContent: currencyLabel(each)});
+   option.setAttribute('role', 'option');
+   option.onmousedown = e => e.preventDefault();
+   option.onclick = () => pick(each);
+   option.dataset.code = each;
+   return option;
+  }) : [make('li', {textContent: 'Ingen valuta passer.'})]));
+  list.hidden = false;
+  field.setAttribute('aria-expanded', 'true');
+  mark(0);
+ };
+ field.onfocus = field.onclick = () => { field.select(); open(''); };
+ field.oninput = e => { e.stopPropagation(); open(field.value); };
+ field.onblur = close;
+ field.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+   e.preventDefault();
+   if (list.hidden) open(''); else mark(at + (e.key === 'ArrowDown' ? 1 : -1));
+  } else if (e.key === 'Enter' && !list.hidden) {
+   e.preventDefault();
+   const option = $('[aria-selected=true]', list);
+   if (option) pick(option.dataset.code);
+  } else if (e.key === 'Escape' && !list.hidden) {
+   e.preventDefault();
+   close();
+  }
+ };
+ close();
+ return combo;
+}
+
+function filterBox(prefix, body, fields, unit = () => ' kr.') {
  const [term, flow, from, to, minimum, maximum, ...ticks] = fields;
  const toggle = $('#' + prefix + '-toggle'), summary = $('#' + prefix + '-summary');
  const box = {
@@ -359,8 +440,8 @@ function filterBox(prefix, body, fields) {
     flow?.value && flow.selectedOptions[0].textContent,
     from.value.trim() && 'fra ' + from.value.trim(),
     to.value.trim() && 'til ' + to.value.trim(),
-    minimum.value.trim() && 'min. ' + minimum.value.trim() + ' kr.',
-    maximum.value.trim() && 'maks. ' + maximum.value.trim() + ' kr.',
+    minimum.value.trim() && 'min. ' + minimum.value.trim() + unit(),
+    maximum.value.trim() && 'maks. ' + maximum.value.trim() + unit(),
     ...ticks.map(tick => tick.checked && tick.parentElement.textContent.trim())
    ].filter(Boolean);
    summary.hidden = !active.length || box.isOpen();
@@ -373,9 +454,8 @@ function filterBox(prefix, body, fields) {
 
 // A popup's filters read its list again from the server. Only the list is replaced, so typing goes on.
 function narrow(dialog, path, filled) {
- let listing;
- dialog.addEventListener('input', async e => {
-  if (!e.target.closest('.choose-filters')) return;
+ let listing, currency;
+ const read = async () => {
   listing?.abort();
   listing = new AbortController();
   const query = new URLSearchParams($$('.choose-filters [name]', dialog).map(field => [field.name, field.value]).filter(([, value]) => value));
@@ -386,7 +466,22 @@ function narrow(dialog, path, filled) {
    $('.found', dialog).replaceWith(next);
    filled?.(next);
   } catch (error) { if (error.name !== 'AbortError') throw error; }
+ };
+ dialog.addEventListener('input', e => { if (e.target.closest('.choose-filters')) read(); });
+ // Reset goes back to what the popup opened with. What is already chosen is not a filter and stays.
+ dialog.addEventListener('click', e => {
+  if (!e.target.closest('.filter-reset')) return;
+  for (const field of $$('.choose-filters select', dialog))
+   field.selectedIndex = Math.max(0, [...field.options].findIndex(option => option.defaultSelected));
+  for (const field of $$('.choose-filters input:not([type=hidden]):not([role=combobox])', dialog)) field.value = field.defaultValue;
+  if (currency && $('.combo', dialog)) currency.value = '';
+  read();
  });
+ // Called when the popup has new fields.
+ return () => {
+  const box = $('.choose-filters .combo', dialog);
+  currency = box && currencyCombo(box, read);
+ };
 }
 
 // Postings: the server filters, the page follows the fields while the owner types.
@@ -451,10 +546,11 @@ if (filters) {
   if (!response.ok) return;
   dialog.innerHTML = await response.text();
   [current, kind] = [id, what];
+  fields();
   if (!dialog.open) dialog.showModal();
   $('.close', dialog).focus();
  };
- narrow(dialog, () => '/konti/postings/' + current + '/' + kind);
+ const fields = narrow(dialog, () => '/konti/postings/' + current + '/' + kind);
  const change = async (control, action, fields, said) => {
   const id = current;
   const result = await work(control, async () => {
@@ -604,14 +700,14 @@ if (filters) {
   const control = e.target.closest('button') || e.target.closest('.choose tbody tr')?.querySelector('button');
   if (!control) return;
   if (control.classList.contains('close')) { dialog.close(); return; }
-  const {receipt, revision, other} = control.dataset;
+  const {receipt, revision, other, replaces} = control.dataset;
   if (kind === 'link') {
    if (control.classList.contains('unlink')) change(control, 'unlink', {}, 'Linket er fjernet.');
    else if (other) change(control, 'link', {other}, 'Linket er gemt.');
    else if (control.closest('tr.current')) dialog.close();
   } else if (control.classList.contains('unlink')) {
    change(control, 'unmatch', {receipt, revision}, 'Matchet er fjernet. Det bliver ikke matchet automatisk igen.');
-  } else if (receipt) change(control, 'match', {receipt, revision}, 'Matchet er gemt.');
+  } else if (receipt) change(control, 'match', {receipt, revision, ...(replaces && {replaces})}, 'Matchet er gemt.');
   else if (control.closest('tr.current')) dialog.close();
  });
 }
@@ -684,10 +780,24 @@ function dateBound(field, fallback) {
 const receiptFilters = $('#receipt-filters');
 if (receiptFilters) {
  const rows = $$('#receipt-list tbody tr');
- const fields = $$('.ranges input', receiptFilters);
+ const fields = $$('.ranges input:not(.native-date):not([role=combobox])', receiptFilters);
  const term = $('#receipt-term'), error = $('#receipt-error');
  const ticks = $$('.ticks input', receiptFilters);
- const box = filterBox('receipt', '#receipt-filter-body', [term, null, ...fields, ...ticks]);
+ const currency = currencyCombo($('.combo', receiptFilters), () => filter());
+ const box = filterBox('receipt', '#receipt-filter-body', [term, currency, ...fields, ...ticks], () => currency.value ? ' ' + currency.value : ' kr.');
+ // The calendar writes into the text field, which keeps the Danish form and can still be typed in.
+ for (const picker of $$('.native-date', receiptFilters)) {
+  const text = $('input', picker.closest('.date-field'));
+  picker.onpointerdown = picker.onfocus = () => {
+   const parts = text.value.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+   picker.value = parts ? parts[3] + '-' + parts[2] + '-' + parts[1] : '';
+  };
+  picker.onclick = () => { try { picker.showPicker(); } catch {} };
+  picker.oninput = picker.onchange = () => {
+   text.value = picker.value.split('-').reverse().join('-');
+   filter();
+  };
+ }
  // Rows of one date share a colour, which changes at every new date among the rows shown.
  const band = () => {
   let previous, colored = false;
@@ -714,6 +824,7 @@ if (receiptFilters) {
    const amount = row.dataset.amount ? Math.abs(Number(row.dataset.amount)) : NaN;
    row.hidden = !!error.textContent || !row.dataset.text.toLowerCase().includes(needle) ||
     (unmatched && 'matched' in row.dataset) || (unprocessed && 'done' in row.dataset) ||
+    (currency.value && row.dataset.currency !== currency.value) ||
     (byDate && !(date >= start && date <= end)) || (byAmount && !(amount >= min && amount <= max));
    if (!row.hidden) count++;
   }
@@ -725,12 +836,13 @@ if (receiptFilters) {
  receiptFilters.oninput = filter;
  $('#receipt-reset').onclick = () => {
   for (const field of [term, ...fields]) field.value = '';
+  currency.value = '';
   for (const tick of ticks) tick.checked = false;
   filter();
  };
  for (const row of rows) row.onclick = e => { if (!e.target.closest('a')) $('a', row).click(); };
  // Coming back from a receipt, the list is filtered and scrolled as it was left.
- const kept = 'alfred.receiptList', controls = [term, ...fields, ...ticks];
+ const kept = 'alfred.receiptList', controls = [term, currency, ...fields, ...ticks];
  const state = control => control.type === 'checkbox' ? control.checked : control.value;
  addEventListener('pagehide', () => {
   try { sessionStorage.setItem(kept, JSON.stringify({values: controls.map(state), open: box.isOpen(), y: scrollY})); } catch {}
@@ -886,30 +998,21 @@ if ($('#receipt-view[data-receipt]')) {
   }
  };
  narrow(matchDialog, () => home + '/postings', found => wire(found, form().elements.match.value));
- // The receipt's side chooses from a table; Gem on the page saves.
+ // The receipt's side chooses among everything free; Gem on the page saves.
  const openChoices = async () => {
-  const template = $('#choose'), current = form().elements.match.value;
+  const current = form().elements.match.value;
   const close = make('button', {type: 'button', textContent: 'Luk', autofocus: true});
   close.onclick = () => matchDialog.close();
-  matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close));
-  const table = $('table', template.content).cloneNode(true), body = table.tBodies[0];
-  // A matched posting that does not fit is only listed while it is the choice.
-  for (const row of $$('tr[data-outside]', table)) if (row.dataset.posting !== current) row.remove();
-  if (current && picked.has(current) && !$('tr[data-posting="' + current + '"]', table)) body.append(picked.get(current).cloneNode(true));
-  const fits = body.rows.length > 0, all = make('div');
-  if (fits) matchDialog.append(table);
-  else {
-   if (template.dataset.ready !== 'yes') matchDialog.append(make('p', {textContent: 'Dato og total er ikke aflæst og kontrolleret, så ingen posteringer kan foreslås.'}));
-   matchDialog.append(all);
-  }
+  const all = make('div');
+  matchDialog.className = 'wide';
+  matchDialog.replaceChildren(make('div', {className: 'row'}, make('h2', {id: 'match-title', textContent: 'Vælg postering'}), close), all);
   if (current) {
    const remove = make('button', {type: 'button', className: 'unlink', textContent: 'Fjern match'});
    remove.onclick = () => choose('');
    matchDialog.append(make('p', {}, remove));
   }
   matchDialog.showModal();
-  if (fits) return wire(table, current);
-  const response = await fetch(home + '/postings');
+  const response = await fetch(home + '/postings' + (current ? '?current=' + current : ''));
   if (!response.ok) return all.append(make('p', {className: 'line-error', textContent: failure}));
   all.replaceWith(...new DOMParser().parseFromString(await response.text(), 'text/html').body.children);
   wire($('.found', matchDialog), current);
@@ -982,6 +1085,22 @@ if ($('#receipt-view[data-receipt]')) {
   resume(was, was.row ? place && $('[name="' + was.name + '"]', place) : form().elements[was.name]);
  };
 
+ // Of several pictures one shows. A new page keeps the one shown, or shows the first that was added.
+ const shots = (root = view()) => $$('.shots figure', root);
+ const shown = () => shots().find(figure => !figure.hidden)?.dataset.file;
+ const show = file => {
+  const all = shots();
+  if (!all.length) return;
+  const at = Math.max(0, all.findIndex(figure => figure.dataset.file === file));
+  all.forEach((figure, i) => figure.hidden = i !== at);
+  $('.picture-frame', all[at]).scrollTop = 0;
+  $('.shot-nav span', view()).textContent = (at + 1) + ' af ' + all.length;
+ };
+ const turn = step => {
+  const all = shots(), at = all.findIndex(figure => !figure.hidden);
+  show(all[(at + step + all.length) % all.length].dataset.file);
+ };
+
  // The page the server answers with replaces this one. Back stays where it led.
  const redraw = (page, sent) => {
   const next = $('#receipt-view', page);
@@ -990,7 +1109,11 @@ if ($('#receipt-view[data-receipt]')) {
   $$('p.sr-only[role=status]', next).forEach(note => note.textContent = '');
   const back = $('#receipt-back'), y = scrollY, now = sent && typedNow(), was = sent && typing();
   $('#receipt-back', next).replaceWith(back.cloneNode(true));
+  const file = shown(), before = shots().map(figure => figure.dataset.file);
+  // A single picture stands alone, so the one added to it is the first that was not there.
+  const added = (before.length ? shots(next).find(figure => !before.includes(figure.dataset.file)) : shots(next)[1])?.dataset.file;
   view().replaceWith(next);
+  show(added || file);
   saved = snapshot();
   scrollTo(0, y);
   if (sent) carry(sent, now, was);
@@ -1123,6 +1246,7 @@ if ($('#receipt-view[data-receipt]')) {
   const control = e.target.closest('#receipt-view button');
   if (!control) return;
   if (control.classList.contains('tag')) openChoices();
+  else if (control.dataset.turn) turn(Number(control.dataset.turn));
   else if (control.dataset.take) take(control);
   else if (control.hasAttribute('data-dissolve')) dissolve();
   else if (control.classList.contains('add-picture')) add();

@@ -250,6 +250,13 @@ static class SafetyChecks
         Require(await pipeline.Link(other, (await View(other)).Revision, only, default) == EditOutcome.Done);
         await pipeline.RunAutomatic(default);
         Require((await Of("copy")).PostingId == only && (await Of("a")) is { PostingId: null, MatchState: "Rejected" });
+        // Choosing over a matched receipt replaces it, but only the one the owner saw.
+        Require(await pipeline.Link(one, (await View(one)).Revision, only, default, other + 1000) == EditOutcome.Stale);
+        Require((await Of("copy")).PostingId == only && (await Of("a")).PostingId == null);
+        Require(await pipeline.Link(one, (await View(one)).Revision, only, default, other) == EditOutcome.Done);
+        Require((await Of("a")).PostingId == only && (await Of("copy")) is { PostingId: null, MatchState: "Rejected" });
+        Require(await pipeline.Link(other, (await View(other)).Revision, only, default, one) == EditOutcome.Done);
+        Require((await Of("copy")).PostingId == only);
 
         // Converted pictures are made once, one at a time and no larger than a screen needs.
         await reset();

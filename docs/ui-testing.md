@@ -477,3 +477,17 @@ Plan written before implementation. Baseline de20a4e (Alfred-udkast 1, approved 
 | Local copy | Comments and links written in the local copy survive a new copy. | `Local.Tests` |
 
 `dotnet run --project src/Alfred.Tests` covers the server, `npx playwright test --config alfred.config.js` starts `src/Alfred.Tests -- --browser`. The menu entry changes the app's screenshot references on purpose.
+
+## The match popups, receipt pictures and list filters in the app
+
+Plan from the approved mockup. Baseline e38ceac. All data in tests is synthetic. "+ Match" has no currency filter, because the bank import keeps no currency on a posting.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| "+ Match" | Always every free posting, newest first, at most 200 after the filters. Account, direction, amount interval and the bank's own text narrow it. The chosen posting stays on top. Wider than the other popups. | `pipeline.live.js` |
+| "+ Kvittering" | Always every free receipt, the matched one on top. Direction, store or line text, amount interval and currency narrow it. Choosing another replaces the match, only if the matched one is still the one shown. | `pipeline.live.js`, `Receipt.Tests` |
+| Reset and closing | "Nulstil filtre" returns each search popup to how it opened. A click outside any popup closes it without saving; a press that started inside does not. | `pipeline.live.js` |
+| Receipt page | One picture at a time with arrows that go round; a moved picture stays shown. From 1000 pixels the pictures stand beside the information. | `pipeline.live.js` |
+| Receipt list | Dates are typed or picked. Currency is found by code or name; a receipt without one counts as DKK. | `pipeline.live.js` |
+
+Screenshot references of these popups and of the receipt page change on purpose.

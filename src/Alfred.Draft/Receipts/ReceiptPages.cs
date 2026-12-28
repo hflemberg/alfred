@@ -91,13 +91,17 @@ public static class ReceiptPages
     static void Records(StringBuilder html, IReadOnlyList<ReceiptSummary> rows)
     {
         static string Field(string id, string label, string attributes) => $"<label>{label}<input id=\"{id}\" {attributes}></label>";
-        const string day = "type=\"text\" placeholder=\"dd-mm-åååå\" maxlength=\"10\"";
+        // A date is typed, or picked in the calendar beside the field.
+        static string Day(string id, string label, string calendar) => $"<label>{label}<span class=\"date-field\"><input id=\"{id}\" type=\"text\" placeholder=\"dd-mm-åååå\" maxlength=\"10\">"
+            + "<span class=\"pick\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7\"/></svg>"
+            + $"<input type=\"date\" class=\"native-date\" aria-label=\"Vælg {calendar}-dato i kalender\"></span></span></label>";
         html.Append("<div id=\"receipt-filters\"><div class=\"filter-head\"><h2><button type=\"button\" id=\"receipt-toggle\" class=\"filter-toggle\" aria-expanded=\"false\" aria-controls=\"receipt-filter-body\">Søg og filtrér</button></h2>")
             .Append("<small id=\"receipt-summary\" class=\"filter-summary\" role=\"status\" hidden></small></div><p id=\"receipt-error\" role=\"alert\"></p><small id=\"receipt-result\" role=\"status\"></small>")
             .Append("<div id=\"receipt-filter-body\" class=\"filter-body\" hidden><input id=\"receipt-term\" type=\"search\" aria-label=\"Søg på filnavn eller butik\" placeholder=\"Søg på filnavn eller butik\"><div class=\"ranges\">")
-            .Append(Field("receipt-fromDate", "Fra og med", day)).Append(Field("receipt-toDate", "Til og med", day))
-            .Append(Field("receipt-minimum", "Min. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"0,00\""))
-            .Append(Field("receipt-maximum", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\""))
+            .Append(Day("receipt-fromDate", "Fra og med", "fra")).Append(Day("receipt-toDate", "Til og med", "til"))
+            .Append(Field("receipt-minimum", "Min. beløb", "inputmode=\"decimal\" placeholder=\"0,00\""))
+            .Append(Field("receipt-maximum", "Maks. beløb", "inputmode=\"decimal\" placeholder=\"1.000,00\""))
+            .Append(SavedBankPages.Currency("receipt-currency", "combo", null))
             .Append("</div><div class=\"ticks\"><label><input type=\"checkbox\" id=\"receipt-unmatched\">Kun uden match</label>")
             .Append("<label><input type=\"checkbox\" id=\"receipt-unprocessed\">Kun ikke behandlede</label></div>")
             .Append("<button id=\"receipt-reset\" type=\"button\">Nulstil filtre</button></div></div>")
@@ -111,7 +115,7 @@ public static class ReceiptPages
             var iso = r.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             // Processed means the green status; every other one is not.
             var done = State(r.Status, r.Review).Kind == "done";
-            html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\">")
+            html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\" data-currency=\"{H(r.Currency ?? "DKK")}\">")
                 .Append($"<td class=\"date\">{date}</td><td class=\"name\"><a class=\"open\" href=\"/kvitteringer/r/{r.Id}\" aria-label=\"Åbn kvittering {H(r.FileName)}, {date}, {H(store)}, {sum}\">{H(store)}</a></td>")
                 .Append($"<td class=\"meta pictures\"><span>{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</span><span>{(r.Matched ? "✓ Bank" : "")}</span></td>")
                 .Append($"<td class=\"status\">{Badge(r.Status, r.Review)}</td><td class=\"amount\">{sum}</td></tr>");
@@ -210,6 +214,7 @@ public static class ReceiptPages
         string Shot(ReceiptRow file) => file.Document
             ? $"<a class=\"picture\" href='/kvitteringer/billeder/{file.Id}' aria-label=\"Vis {H(file.FileName)} stort\"><span class=document>PDF</span></a>"
             : $"<button type=\"button\" class=\"picture\" data-name=\"{H(file.FileName)}\" data-src=\"{Source(file, "view")}\" aria-label=\"Vis {H(file.FileName)} stort\">{Picture(file, "view")}</button>";
+        // Of several pictures one shows, turned by the arrows under it. Name and buttons stand above the picture.
         if (many)
         {
             html.Append("<div class=\"shots\">");
@@ -218,14 +223,16 @@ public static class ReceiptPages
                 var file = view.Files[i];
                 string Move(int step, string text) => Form(action + "move", revision + Hidden("image", file.Id) + Hidden("step", step)
                     + $"<button data-op data-focus=\"{file.Id}:{step}\" aria-label=\"{text}: {H(file.FileName)}\">{text}</button>");
-                html.Append($"<figure>{Shot(file)}<figcaption>{i + 1}. {H(file.FileName)}</figcaption><div class=\"picture-actions\">");
+                html.Append($"<figure data-file=\"{file.Id}\"{(i == 0 ? "" : " hidden")}><figcaption>{i + 1}. {H(file.FileName)}</figcaption><div class=\"picture-actions\">");
                 if (i > 0) html.Append(Move(-1, "Flyt tidligere"));
                 if (i < view.Files.Count - 1) html.Append(Move(1, "Flyt senere"));
-                html.Append($"<button type=\"button\" class=\"danger\" data-take=\"{file.Id}\" data-name=\"{H(file.FileName)}\" aria-label=\"Tag ud: {H(file.FileName)}\">Tag ud</button></div></figure>");
+                html.Append($"<button type=\"button\" class=\"danger\" data-take=\"{file.Id}\" data-name=\"{H(file.FileName)}\" aria-label=\"Tag ud: {H(file.FileName)}\">Tag ud</button></div>")
+                    .Append($"<div class=\"picture-frame\">{Shot(file)}</div></figure>");
             }
-            html.Append("</div>");
+            html.Append("</div><div class=\"shot-nav\"><button type=\"button\" data-turn=\"-1\" aria-label=\"Forrige billede\">‹</button>")
+                .Append($"<span aria-live=\"polite\">1 af {view.Files.Count}</span><button type=\"button\" data-turn=\"1\" aria-label=\"Næste billede\">›</button></div>");
         }
-        else html.Append(Shot(view.Files[0]));
+        else html.Append($"<div class=\"picture-frame\">{Shot(view.Files[0])}</div>");
         html.Append($"<p class=\"processed\">{Badge(s.Status, s.Review)}</p>");
         // A file that has not been read can still be sent from its own page.
         foreach (var file in view.Files.Where(f => f.Status is ReceiptPipeline.Pending or ReceiptPipeline.Failed))
@@ -293,15 +300,14 @@ public static class ReceiptPages
                 : $"<button type=\"button\" class=\"tag\" aria-haspopup=\"dialog\" aria-label=\"Tilføj match med en bankpostering\">{tag}+ Match</button>")
             .Append("</div><div class=\"save-row\"><button class=\"save\" data-op>Gem</button></div></form>");
 
-        // The receipt's side chooses from a table; Gem on the page saves.
-        html.Append($"<template id=\"choose\" data-ready=\"{(s is { ShownTotal: not null, Date: not null } ? "yes" : "no")}\">");
-        // Written also when empty, so a posting chosen from everything free has a table to stand in.
-        html.Append(PostingTable(view.Choices, s.Currency ?? "DKK", view.LinkedOutside ? view.Linked?.Id : null))
+        // The popup's list comes from the server. The page holds the row of the posting it is matched with.
+        html.Append("<template id=\"choose\">")
+            .Append(PostingTable(view.Linked is { } own ? [own] : [], s.Currency ?? "DKK"))
             .Append("</template></div>");
     }
 
     // Postings to choose between. The row carries what the page shows once it is chosen.
-    static string PostingTable(IReadOnlyList<PostingChoice> postings, string currency, long? outside = null)
+    static string PostingTable(IReadOnlyList<PostingChoice> postings, string currency)
     {
         var foreign = currency != "DKK";
         var html = new StringBuilder("<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Tekst</th><th scope=\"col\">Konto</th>")
@@ -309,7 +315,7 @@ public static class ReceiptPages
         foreach (var c in postings)
         {
             var booked = foreign && c.Currency.Trim() != currency ? $" data-booked=\"{H($"{Shell.Signed(c.Amount)} {Shell.Unit(c.Currency)}")}\"" : "";
-            html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked}{(c.Id == outside ? " data-outside" : "")} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
+            html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
                 .Append($"<td class=\"date\"><button type=\"button\">{Shell.Weekday(c.Date)}</button></td><td class=\"what\">{H(c.Description)}</td>")
                 .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");
         }
@@ -318,19 +324,24 @@ public static class ReceiptPages
 
     const int FreeLimit = 200;
 
-    // Every free posting, for a receipt that nothing fits.
-    public static string FreeList(FreePostings free, long? account, string? type, string? q)
+    // Every free posting, newest first, for the receipt's popup. The chosen one stays on top whatever the filters say.
+    public static string FreeList(FreePostings free, long? account, string? type, string? q, string? min, string? max, long? current)
     {
         var chosen = free.Accounts.Any(a => a.Id == account) ? account : null;
-        var found = free.Postings.Where(p => (chosen == null || p.AccountId == chosen) && (type != "in" || p.Amount > 0) && (type != "out" || p.Amount < 0)
-            && SavedBankPages.Found(q, Shell.Weekday(p.Date), p.Description, p.Account, Shell.Signed(p.Amount), Shell.Amount(Math.Abs(p.Amount)))).ToList();
+        var range = SavedBankPages.Amounts(min, max);
+        var top = free.Postings.Where(p => p.Id == current).ToList();
+        var found = free.Postings.Where(p => p.Id != current && (chosen == null || p.AccountId == chosen) && (type != "in" || p.Amount > 0)
+            && (type != "out" || p.Amount < 0) && range.Holds(p.Amount) && SavedBankPages.Found(q, p.Description)).ToList();
         return SavedBankPages.Browse(
             SavedBankPages.Picker("Konto", "account", free.Accounts.Select(a => (a.Id.ToString(CultureInfo.InvariantCulture), a.Name)).Prepend(("", "Alle konti")),
                 chosen?.ToString(CultureInfo.InvariantCulture))
-                + SavedBankPages.Flow("Alle posteringer", type) + SavedBankPages.Search("Tekst eller beløb", q),
-            found.Count == 0 ? "<p>Ingen ledige posteringer matcher søgningen.</p>"
-                : PostingTable(found.Take(FreeLimit).ToList(), free.Currency)
-                    + (found.Count > FreeLimit ? $"<p>Viser de {FreeLimit} nyeste. Søg for at finde flere.</p>" : ""));
+                + SavedBankPages.Flow("Alle posteringer", type) + range.Fields(" (kr.)") + SavedBankPages.Search("Tekst", "Søg i bankens tekst", q)
+                + (current is { } id ? $"<input type=\"hidden\" name=\"current\" value=\"{id}\">" : ""),
+            range.Error.Length > 0 ? $"<p class=\"line-error\">{range.Error}</p>"
+                : (top.Count + found.Count > 0 ? PostingTable(top.Concat(found.Take(FreeLimit)).ToList(), free.Currency) : "")
+                    + (found.Count == 0 ? "<p>Ingen ledige posteringer matcher søgningen.</p>" : "")
+                    + (found.Count > FreeLimit ? $"<p>Viser de {FreeLimit} nyeste. Brug filtrene for at finde flere.</p>" : ""),
+            pairs: true);
     }
 
     static void Line(StringBuilder html, ReceiptLineRow line, int index)
