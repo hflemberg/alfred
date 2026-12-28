@@ -252,6 +252,11 @@ aside.open span{display:inline}
 .choose-filters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .choose-account{display:block;flex:1 1 150px;max-width:320px;font-size:13px}
 .choose-account select,.choose-account input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:9px;font:inherit;font-size:14px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px}
+/* Many filters stand two by two, also on a phone, so the list keeps its room. The text search has a line of its own. */
+.choose-filters.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pairs .choose-account{max-width:none}
+.choose-filters .filter-reset{align-self:end;justify-self:start;min-height:40px;background:#e1eaff;color:#164796;border-radius:6px}
+.choose-filters .filter-reset:hover{background:#285dc3;color:white}
 /* A long list scrolls inside the popup, under the filters, with its column names in place. */
 #match-dialog .found{max-height:min(50vh,480px);overflow:auto;overscroll-behavior:contain;margin-top:10px}
 .found .choose{margin-top:0}
@@ -327,6 +332,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
 .unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
 .unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+#match-dialog.wide{width:min(860px,94vw)}
 #match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
 #match-dialog p{margin:10px 0}
@@ -393,6 +399,42 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 }
 .receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .lines tfoot td{font-weight:600}
+/* A receipt picture is large enough to read. Of several, one shows at a time. */
+.receipt-detail .photo .picture img{max-width:600px}
+.receipt-detail .shots figure{flex:1 1 100%}
+.shot-nav{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px;font-variant-numeric:tabular-nums}
+.shot-nav button{justify-content:center;width:52px;height:44px;margin:0;padding:0;border-radius:8px;background:#e1eaff;color:#164796;font-size:24px}
+.shot-nav button:hover{background:#285dc3;color:white}
+/* With room for two columns the pictures stand to the right of the information and stay in view beside it. */
+@media(min-width:1000px){
+ body:has(#receipts:not([hidden]) #receipt-view:not([hidden]) .receipt-detail.stacked>.photo) :is(main,header){max-width:1400px}
+ .receipt-detail.stacked:has(>:nth-child(2)){grid-template-columns:minmax(400px,1fr) minmax(0,1.15fr);align-items:start}
+ .receipt-detail.stacked:has(>:nth-child(2))>*{grid-column:1;grid-row:1}
+ .receipt-detail.stacked:has(>:nth-child(2))>.photo{grid-column:2;position:sticky;top:12px}
+ .receipt-detail.stacked:has(>:nth-child(2)) .picture-frame{max-height:max(360px,calc(100dvh - 240px));overflow:auto}
+ .receipt-detail.stacked>.photo figcaption{margin:0}
+ .receipt-detail.stacked:has(>:nth-child(2)) .picture-actions{margin-bottom:8px}
+}
+/* Beside the picture the four values need two lines until the window is wide. */
+@media(min-width:1000px) and (max-width:1300px){
+ .receipt-detail.stacked .values{grid-template-columns:1fr 1fr}
+}
+/* A date is typed, or picked in the calendar beside the field. */
+.date-field{display:flex;gap:6px;margin-top:5px}
+.ranges .date-field>input{flex:1;margin:0}
+.pick{position:relative;flex:none;display:grid;place-items:center;width:44px;border:1px solid #c8d6ea;border-radius:5px;background:#e1eaff;color:#164796}
+.pick:hover{background:#285dc3;color:white}
+.pick:focus-within{outline:2px solid #285dc3;outline-offset:1px}
+.pick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ranges .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px}
+/* The currency is found by typing its code or name. */
+.combo{position:relative;font-size:13px;font-weight:550}
+.choose-account.combo{font-weight:400}
+.combo ul{position:absolute;z-index:6;left:0;right:0;max-height:264px;overflow:auto;overscroll-behavior:contain;margin:2px 0 0;padding:0;list-style:none;background:white;border:1px solid #b4c4e4;border-radius:6px;box-shadow:0 8px 28px #10284933;font-size:14px;font-weight:400}
+.combo li{padding:10px;cursor:pointer}
+.combo li:nth-child(odd){background:#edf4ff}
+.combo li:hover,.combo li[aria-selected=true]{background:#c5d8f8}
+@media(max-width:600px){.ranges .combo input{font-size:16px}}
 @media(max-width:600px){
  .receipt-detail{padding:12px}
  .receipt-detail.stacked{padding:0}
@@ -663,10 +705,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
   <div id="receipt-filter-body" class="filter-body" hidden>
   <input id="receipt-term" type="search" aria-label="Søg på filnavn eller butik" placeholder="Søg på filnavn eller butik">
   <div class="ranges">
-   <label>Fra og med<input id="receipt-fromDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
-   <label>Til og med<input id="receipt-toDate" type="text" placeholder="dd-mm-åååå" maxlength="10"></label>
-   <label>Min. beløb (kr.)<input id="receipt-minimum" inputmode="decimal" placeholder="0,00"></label>
-   <label>Maks. beløb (kr.)<input id="receipt-maximum" inputmode="decimal" placeholder="1.000,00"></label>
+   <label>Fra og med<span class="date-field"><input id="receipt-fromDate" type="text" placeholder="dd-mm-åååå" maxlength="10"><span class="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7"/></svg><input type="date" class="native-date" aria-label="Vælg fra-dato i kalender"></span></span></label>
+   <label>Til og med<span class="date-field"><input id="receipt-toDate" type="text" placeholder="dd-mm-åååå" maxlength="10"><span class="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7"/></svg><input type="date" class="native-date" aria-label="Vælg til-dato i kalender"></span></span></label>
+   <label>Min. beløb<input id="receipt-minimum" inputmode="decimal" placeholder="0,00"></label>
+   <label>Maks. beløb<input id="receipt-maximum" inputmode="decimal" placeholder="1.000,00"></label>
+   <div class="combo"><label for="receipt-currency">Valuta</label><input id="receipt-currency" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="receipt-currencies" autocomplete="off" value="Alle"><ul id="receipt-currencies" role="listbox" aria-label="Valuta" hidden></ul></div>
   </div>
   <div class="ticks">
    <label><input type="checkbox" id="receipt-unmatched">Kun uden match</label>
@@ -770,6 +813,22 @@ document.addEventListener('click',e=>{
  },delay);
 },true);
 document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
+// A click outside a popup does what Escape does: it closes without saving. The press must start outside too, so a
+// drag from inside, such as selecting text, leaves it open. The empty listener makes iPhone report taps on the shade.
+{
+ const outside=e=>{
+  if(!(e.target instanceof HTMLDialogElement))return false;
+  const box=e.target.getBoundingClientRect();
+  return e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom;
+ };
+ let pressed=null;
+ document.addEventListener('pointerdown',e=>{pressed=outside(e)?e.target:null},true);
+ document.addEventListener('click',e=>{
+  if(pressed&&pressed===e.target&&outside(e)&&e.target.dispatchEvent(new Event('cancel',{cancelable:true})))e.target.close();
+  pressed=null;
+ },true);
+ document.body.addEventListener('click',()=>{});
+}
 const tabs=[...document.querySelectorAll('aside nav button:not(#nav-alfred)')], cards=[...document.querySelectorAll('article')];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;
@@ -1160,7 +1219,7 @@ function openAccount(index){
 const [fromDate,toDate,minimum,maximum]=document.querySelectorAll('.ranges input');
 const errors=document.querySelector('#errors');
 // A search box that starts collapsed and, collapsed, still says what narrows the list.
-function filterBox(prefix,body,[term,flow,from,to,minimum,maximum],ticks=[]){
+function filterBox(prefix,body,[term,flow,from,to,minimum,maximum],ticks=[],unit=()=>' kr.'){
  const toggle=document.querySelector('#'+prefix+'-toggle'), summary=document.querySelector('#'+prefix+'-summary');
  const box={
   isOpen:()=>toggle.getAttribute('aria-expanded')==='true',
@@ -1175,8 +1234,8 @@ function filterBox(prefix,body,[term,flow,from,to,minimum,maximum],ticks=[]){
     flow?.value&&flow.selectedOptions[0].textContent,
     from.value.trim()&&'fra '+from.value.trim(),
     to.value.trim()&&'til '+to.value.trim(),
-    minimum.value.trim()&&'min. '+minimum.value.trim()+' kr.',
-    maximum.value.trim()&&'maks. '+maximum.value.trim()+' kr.',
+    minimum.value.trim()&&'min. '+minimum.value.trim()+unit(),
+    maximum.value.trim()&&'maks. '+maximum.value.trim()+unit(),
     ...ticks.map(tick=>tick.checked&&tick.parentElement.textContent.trim())
    ].filter(Boolean);
    summary.hidden=!active.length||box.isOpen();
@@ -1304,7 +1363,92 @@ if(location.hash==='#konto'){
 const receiptList=document.querySelector('#receipt-list'), receiptView=document.querySelector('#receipt-view');
 const folder=document.querySelector('#folder'), folderKey='alfred.receiptFolder';
 const receiptFilters=document.querySelector('#receipt-filters');
-const receiptFields=[...receiptFilters.querySelectorAll('.ranges input')];
+const receiptFields=[...receiptFilters.querySelectorAll('.ranges input:not(.native-date):not([role=combobox])')];
+// The calendar writes into the text field, which keeps the Danish form and can still be typed in.
+for(const picker of receiptFilters.querySelectorAll('.native-date')){
+ const text=picker.closest('.date-field').querySelector('input');
+ picker.onpointerdown=picker.onfocus=()=>{
+  const parts=text.value.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  picker.value=parts?parts[3]+'-'+parts[2]+'-'+parts[1]:'';
+ };
+ picker.onclick=()=>{try{picker.showPicker()}catch{}};
+ picker.oninput=picker.onchange=()=>{
+  text.value=picker.value.split('-').reverse().join('-');
+  filterReceipts();
+ };
+}
+// Every currency in use (ISO 4217), the usual ones first. A receipt without one counts as Danish kroner.
+const usualCurrencies=['DKK','EUR','SEK','NOK','GBP','USD','CHF','PLN','ISK'];
+const currencies=[...usualCurrencies,...('AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CLP CNY COP CRC CUP CVE CZK DJF DOP DZD EGP ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NPR NZD OMR PAB PEN PGK PHP PKR PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX UYU UZS VED VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG').split(' ')];
+const currencyNames=new Intl.DisplayNames('da',{type:'currency'});
+const currencyLabel=code=>code?code+' – '+currencyNames.of(code):'Alle';
+// A field that finds a currency by its code or name. Its value is the code, or nothing for all of them.
+function currencyCombo(box,changed){
+ const field=box.querySelector('input'), list=box.querySelector('ul');
+ let code='', at=0;
+ const combo={box,oninput:changed,get value(){return code},set value(next){code=next;close()},
+  get selectedOptions(){return [{textContent:code}]}};
+ function close(){
+  list.hidden=true;
+  field.setAttribute('aria-expanded','false');
+  field.removeAttribute('aria-activedescendant');
+  field.value=currencyLabel(code);
+ }
+ const mark=to=>{
+  const options=[...list.querySelectorAll('[role=option]')];
+  if(!options.length)return;
+  at=(to+options.length)%options.length;
+  options.forEach((option,i)=>option.setAttribute('aria-selected',String(i===at)));
+  field.setAttribute('aria-activedescendant',options[at].id);
+  options[at].scrollIntoView({block:'nearest'});
+ };
+ const open=term=>{
+  const needle=term.trim().toLowerCase();
+  const found=['',...currencies].filter(each=>!needle||each.toLowerCase().startsWith(needle)||each&&currencyLabel(each).toLowerCase().includes(needle));
+  list.replaceChildren(...(found.length?found.map(each=>{
+   const option=make('li',{id:list.id+'-'+(each||'all'),textContent:currencyLabel(each)});
+   option.setAttribute('role','option');
+   option.onmousedown=e=>e.preventDefault();
+   option.onclick=()=>pick(each);
+   option.dataset.code=each;
+   return option;
+  }):[make('li',{textContent:'Ingen valuta passer.'})]));
+  list.hidden=false;
+  field.setAttribute('aria-expanded','true');
+  mark(0);
+ };
+ const pick=next=>{combo.value=next;combo.oninput()};
+ field.onfocus=field.onclick=()=>{field.select();open('')};
+ field.oninput=e=>{e.stopPropagation();open(field.value)};
+ field.onblur=close;
+ field.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(list.hidden)open('');
+   else mark(at+(e.key==='ArrowDown'?1:-1));
+  }else if(e.key==='Enter'&&!list.hidden){
+   e.preventDefault();
+   const option=list.querySelector('[aria-selected=true]');
+   if(option)pick(option.dataset.code);
+  }else if(e.key==='Escape'&&!list.hidden){
+   e.preventDefault();
+   close();
+  }
+ };
+ close();
+ return combo;
+}
+// The same field in a popup, where it is made anew each time.
+function popupCurrency(){
+ const field=make('input',{id:'popup-currency',autocomplete:'off'}), list=make('ul',{id:'popup-currencies',hidden:true});
+ for(const [name,value] of [['role','combobox'],['aria-autocomplete','list'],['aria-expanded','false'],['aria-controls','popup-currencies']])field.setAttribute(name,value);
+ list.setAttribute('role','listbox');
+ list.setAttribute('aria-label','Valuta');
+ const label=make('label',{textContent:'Valuta'});
+ label.htmlFor='popup-currency';
+ return currencyCombo(make('div',{className:'choose-account combo'},label,field,list),()=>{});
+}
+const currency=currencyCombo(document.querySelector('#receipt-currency').parentElement,()=>filterReceipts());
 const receiptTerm=document.querySelector('#receipt-term'), receiptError=document.querySelector('#receipt-error');
 const receiptRows=[];
 function restoreFolder(){
@@ -1320,10 +1464,12 @@ folder.onchange=()=>{
  catch{status.textContent='Mappevalget gælder kun, indtil siden genindlæses.'}
 };
 const receiptTicks=[...receiptFilters.querySelectorAll('.ticks input')];
-const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,null,...receiptFields],receiptTicks);
+const receiptBox=filterBox('receipt','#receipt-filter-body',[receiptTerm,currency,...receiptFields],receiptTicks,
+ ()=>currency.value?' '+currency.value:'');
 function resetReceipts(){
  for(const field of [receiptTerm,...receiptFields])field.value='';
  for(const tick of receiptTicks)tick.checked=false;
+ currency.value='';
  filterReceipts();
 }
 // Rows of one date share a colour, which changes at every new date among the rows shown.
@@ -1345,7 +1491,7 @@ function filterReceipts(){
  for(const {row,text,date,amount} of receiptRows){
   // Processed means the green status; every other status is not.
   const receipt=receipts.find(item=>item.row===row);
-  row.hidden=!!receiptError.textContent||!text.includes(term)||
+  row.hidden=!!receiptError.textContent||!text.includes(term)||(!!currency.value&&(receipt.currency||'DKK')!==currency.value)||
    (unmatched&&receipt.tx!=null)||(unprocessed&&processing(receipt)[0]==='done')||
    (byDate&&!(date>=start&&date<=end))||(byAmount&&!(Math.abs(amount)>=min&&Math.abs(amount)<=max));
   if(!row.hidden)count++;
@@ -1564,9 +1710,25 @@ function browse(fields,list){
   results.replaceChildren(...[list()].flat());
   results.scrollTop=0;
  };
+ // Reset goes back to what the popup opened with. What is already chosen is not a filter and stays.
+ const start=fields.map(([,field])=>field.value);
+ const reset=make('button',{type:'button',className:'filter-reset',textContent:'Nulstil filtre'});
+ reset.onclick=()=>{fields.forEach(([,field],i)=>field.value=start[i]);show()};
  for(const [,field] of fields)field.oninput=show;
  show();
- return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>make('label',{className:'choose-account'},label,field))),results];
+ return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>field.box??make('label',{className:'choose-account'},label,field)),reset),results];
+}
+// An amount interval for the popups. Either end may be left empty, and the sign does not count.
+function amountRange(){
+ const field=placeholder=>make('input',{inputMode:'decimal',placeholder,autocomplete:'off'});
+ const minimum=field('0,00'), maximum=field('1.000,00');
+ const read=()=>{
+  const min=amountBound(minimum,0), max=amountBound(maximum,Infinity);
+  const wrong=Number.isNaN(min)||Number.isNaN(max)?'Brug beløb uden fortegn, fx 1.250,50.':
+   min>max?'Minimumsbeløbet må ikke overstige maksimumsbeløbet.':'';
+  return {wrong,set:!!(minimum.value.trim()||maximum.value.trim()),holds:value=>Math.abs(value)>=min&&Math.abs(value)<=max};
+ };
+ return {minimum,maximum,read};
 }
 const nothing=text=>make('p',{textContent:text});
 const freeLimit=200;
@@ -1581,6 +1743,7 @@ function linkTag(tx){
 }
 // The linked posting, or the ones that can be linked, in the same popup look as the receipt match.
 function openLink(tx){
+ matchDialog.className='';
  matchDialog.returnFocus=()=>entries.querySelector('button[data-link="'+tx.id+'"]')||document.querySelector('#filter-toggle');
  const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
  close.onclick=()=>matchDialog.close();
@@ -1625,6 +1788,7 @@ function openLink(tx){
 }
 function openMatch(tx){
  // The row may have left a filtered list by the time the popup closes.
+ matchDialog.className='';
  matchDialog.returnFocus=()=>entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle');
  const close=make('button',{type:'button',textContent:'Luk',autofocus:true});
  close.onclick=()=>matchDialog.close();
@@ -1637,8 +1801,29 @@ function openMatch(tx){
   return {date,what:name,amount,current,pick,label:date+', '+name+', '+(item.total==null?'':money(item,item.total))+', '+item.file};
  };
  const heads=['Dato','Butik','Beløb'];
+ const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,item===receipt,()=>{
+  if(item===receipt){matchDialog.close();return}
+  if(receipt)unlink(receipt);
+  link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.');
+ })));
+ // The same list whatever is matched or could be: every free receipt, narrowed only by what the owner fills in.
+ // A receipt has no account. A total below zero is money back.
+ const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange(), money_=popupCurrency();
+ const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
+ const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum],['Valuta',money_]],()=>{
+  const {wrong,set,holds}=read();
+  if(wrong)return make('p',{className:'line-error',textContent:wrong});
+  const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
+   &&(!set||item.total!=null&&holds(item.total))&&(!money_.value||(item.currency||'DKK')===money_.value)
+   &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.file,item.files,item.comment??'',
+    ...item.items.map(([name])=>name),...Object.values(item.notes??{})));
+  // The chosen one stays on top, whatever the filters say.
+  return [(receipt||items.length)&&rows(receipt?[receipt,...items]:items),
+   !items.length&&nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.')].filter(Boolean);
+ });
+ filters[0].classList.add('pairs');
+ matchDialog.append(...filters);
  if(receipt){
-  matchDialog.append(chooseTable(heads,[receiptRow(receipt,true,()=>matchDialog.close())]));
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
@@ -1651,20 +1836,6 @@ function openMatch(tx){
    openReceipt(receipt,'← Tilbage til kontoen',()=>openTransaction(tx));
   };
   matchDialog.append(make('p',{className:'matched-actions'},see,remove));
- }else{
-  const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')})));
-  const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
-  if(candidates.length)matchDialog.append(rows(candidates));
-  else{
-   // A receipt has no account. A total below zero is money back.
-   const flow=flowList('Alle kvitteringer'), term=searchField('Butik, beløb eller fil');
-   const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
-   matchDialog.append(...browse([['Vis',flow],['Søg',term]],()=>{
-    const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
-     &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.total==null?'':money(item,item.total),item.file));
-    return items.length?rows(items):nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.');
-   }));
-  }
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -1912,28 +2083,32 @@ function openBank(receipt,draft,area){
   shown=next;
   matchDialog.close();
  };
- const candidates=transactions.filter(item=>item.id===draft.tx||choosable(receipt,item)&&free(item))
-  .sort((a,b)=>a.day-b.day||accounts[a.account].localeCompare(accounts[b.account],'da'));
  matchDialog.replaceChildren(make('div',{className:'row'},make('h2',{id:'match-title',textContent:'Vælg postering'}),close));
+ matchDialog.className='wide';
  const rows=items=>chooseTable(['Dato','Tekst','Konto',foreign(receipt)?'Beløb (kr.)':'Beløb'],items.map(item=>{
   const current=item.id===draft.tx, date=weekdayDate(item.day);
   return {date,what:bankText(item),account:accounts[item.account],amount:signed(item.value),amountClass:item.value>0?'pos':'neg',current,
    label:date+', '+bankText(item)+', '+accounts[item.account]+', '+signed(item.value)+' kr.',
    pick:()=>current?matchDialog.close():choose(item.id)};
  }));
- if(candidates.length)matchDialog.append(rows(candidates));
- else{
-  if(receipt.total==null||receipt.day==null)matchDialog.append(nothing('Dato og total er ikke aflæst og kontrolleret, så ingen posteringer kan foreslås.'));
-  const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
-  const flow=flowList('Alle posteringer'), term=searchField('Tekst eller beløb');
-  matchDialog.append(...browse([['Konto',account],['Vis',flow],['Søg',term]],()=>{
-   const items=transactions.filter(item=>free(item)&&(!account.value||item.account===Number(account.value))&&(!flow.value||Math.sign(item.value)===Number(flow.value))
-    &&found(term,weekdayDate(item.day),bankText(item),accounts[item.account],signed(item.value),format(Math.abs(item.value)))).sort((a,b)=>b.day-a.day||b.id-a.id);
-   if(!items.length)return nothing('Ingen ledige posteringer matcher søgningen.');
-   const table=rows(items.slice(0,freeLimit));
-   return items.length>freeLimit?[table,nothing('Viser de '+freeLimit+' nyeste. Søg for at finde flere.')]:table;
-  }));
- }
+ // The same list however close a match is: everything free, narrowed only by what the owner fills in.
+ const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
+ const flow=flowList('Alle posteringer'), term=searchField('Søg i bankens tekst');
+ const {minimum,maximum,read}=amountRange();
+ const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term]],()=>{
+  const {wrong,holds}=read();
+  if(wrong)return make('p',{className:'line-error',textContent:wrong});
+  const items=transactions.filter(item=>item.id!==draft.tx&&free(item)&&(!account.value||item.account===Number(account.value))
+   &&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
+   .sort((a,b)=>b.day-a.day||b.id-a.id);
+  // The chosen one stays on top, whatever the filters say.
+  const current=transactions.filter(item=>item.id===draft.tx);
+  const table=(current.length||items.length)&&rows([...current,...items.slice(0,freeLimit)]);
+  return [table,!items.length&&nothing('Ingen ledige posteringer matcher søgningen.'),
+   items.length>freeLimit&&nothing('Viser de '+freeLimit+' nyeste. Brug filtrene for at finde flere.')].filter(Boolean);
+ });
+ filters[0].classList.add('pairs');
+ matchDialog.append(...filters);
  if(draft.tx!=null){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
@@ -2015,11 +2190,13 @@ function receiptPictures(receipt){
   drawCard(receipt);
   receiptRows.find(item=>item.row===receipt.row).text=(receipt.files+' '+receipt.shownStore).toLowerCase();
  };
+ let at=Math.max(0,pictures.indexOf(receipt.shown));
  const shots=pictures.map((shot,i)=>{
   const view=make('button',{type:'button',className:'picture'},picturePreview(shot));
   view.setAttribute('aria-label','Vis '+shot.name+' stort');
   view.onclick=()=>shot.document?openPdf(shot):openViewer(shot);
-  if(!many)return view;
+  const frame=make('div',{className:'picture-frame'},view);
+  if(!many)return frame;
   const actions=make('div',{className:'picture-actions'});
   for(const [step,text] of [[-1,'Flyt tidligere'],[1,'Flyt senere']]){
    if(!pictures[i+step])continue;
@@ -2027,6 +2204,7 @@ function receiptPictures(receipt){
     const list=[...pictures];
     [list[i],list[i+step]]=[list[i+step],list[i]];
     setPictures(list);
+    receipt.shown=shot;
     redraw(shot.name+step,'Rækkefølgen er ændret.');
    });
    move.dataset.focus=shot.name+step;
@@ -2042,13 +2220,33 @@ function receiptPictures(receipt){
     redraw('add','Billedet er taget ud.');
    });
   actions.append(take);
-  return make('figure',{},view,make('figcaption',{textContent:(i+1)+'. '+shot.name}),actions);
+  // Name and buttons stand above the picture, so the arrows follow right under it.
+  return make('figure',{hidden:i!==at},make('figcaption',{textContent:(i+1)+'. '+shot.name}),actions,frame);
  });
+ // One picture at a time, turned by the arrows under it.
+ const count=make('span');
+ count.setAttribute('aria-live','polite');
+ const turn=step=>{
+  at=(at+step+pictures.length)%pictures.length;
+  receipt.shown=pictures[at];
+  shots.forEach((figure,i)=>figure.hidden=i!==at);
+  shots[at].lastElementChild.scrollTop=0;
+  count.textContent=(at+1)+' af '+pictures.length;
+ };
+ const arrow=(step,text,label)=>{
+  const button=make('button',{type:'button',textContent:text});
+  button.setAttribute('aria-label',label);
+  button.onclick=()=>turn(step);
+  return button;
+ };
+ const nav=many&&make('div',{className:'shot-nav'},arrow(-1,'‹','Forrige billede'),count,arrow(1,'›','Næste billede'));
+ if(many){receipt.shown=pictures[at];count.textContent=(at+1)+' af '+pictures.length}
  const add=make('button',{type:'button',className:'add-picture',textContent:'+ Tilføj billede'});
  add.dataset.focus='add';
  add.onclick=()=>choosePictures(receipt,chosen=>{
   available=available.filter(photo=>!chosen.includes(photo));
   setPictures([...pictures,...chosen]);
+  receipt.shown=chosen[0];
   renderInbox();
   redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
  });
@@ -2061,7 +2259,7 @@ const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislyk
   link.onclick=e=>{e.preventDefault();leave(()=>openFile(shot,receipt))};
   return make('p',{},link);
  });
- box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],
+ box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],...(nav?[nav]:[]),
   make('p',{className:'processed'},statusBadge(processing(receipt))),...unread,make('div',{className:'picture-actions picture-tools'},add,dissolve));
  box.prepend(...pictures.map(truncation).filter(Boolean));
  return box;
@@ -2172,6 +2370,22 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
  const date=day+'-12-2026',pending=status==='Afventer', review=status==='Tjek beløb';
  const sum=Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100, total=format(sum);
  // A long receipt is two pictures: the second name and the line it starts at.
+ // One is drawn as a till prints it, small type on a narrow roll, so reading it on the page can be judged.
+ const printed=(name,rows,last)=>{
+  let y=190;
+  const text=(value,x=36,extra='')=>`<text x="${x}" y="${y}" ${extra}>${value}</text>`, gap=()=>(y+=34,'');
+  const item=(label,amount)=>{const row=text(label)+text(format(amount),540,'text-anchor="end"');gap();return row};
+  const centred=value=>{const row=text(value,288,'text-anchor="middle"');gap();return row};
+  const rule=()=>{const row=`<path d="M36 ${y-10}H540" stroke="#555" stroke-dasharray="5 4"/>`;y+=24;return row};
+  const body=[centred('Testvej 1 · 0000 Demoby'),centred('CVR 00 00 00 00 · tlf. 00 00 00 00'),centred(date+' kl. 17.42   kasse 2'),rule(),
+   ...rows.map(([label,amount])=>item(label,amount)+text('  1 stk à '+format(amount),36,'fill="#555"')+gap())];
+  body.push(rule(),...(last?[item('I ALT',sum),item('Heraf moms 25 %',Math.round(sum*20)/100),rule(),centred('Dankort  **** **** **** 0000'),
+   centred('Godkendt · ref. 000000'),gap(),centred('Tak for besøget'),centred('DEMO · ingen rigtig bon')]:[centred('— fortsættes på næste side —')]));
+  const height=y+30;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="576" height="${height}" font-family="monospace" font-size="22" fill="#222">
+ <rect width="576" height="${height}" fill="#d8d3c8"/><path fill="#fdfcf8" d="M14 14H562V${height-14}H14Z"/>
+ <text x="288" y="110" font-family="sans-serif" font-size="52" font-weight="bold" text-anchor="middle">${store.toUpperCase()}</text>${body.join('')}</svg>`;
+ };
  const picture=(name,rows,last)=>{
   const lines=rows.map(([name,amount],i)=>`<text x="27" y="${103+i*20}">${name}</text><text x="213" y="${103+i*20}" text-anchor="end">${format(amount)}</text>`).join('');
   const end=last?`<g font-size="19" font-weight="bold"><text x="27" y="202">I ALT</text><text x="213" y="202" text-anchor="end">${total}</text></g>
@@ -2181,7 +2395,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
  <text x="120" y="46" font-family="sans-serif" font-size="28" font-weight="bold" text-anchor="middle">${store}</text>
  <text x="120" y="68" text-anchor="middle">${date}</text>
  <path d="M25 79H215M25 175H215" stroke="#71839a" stroke-dasharray="4 3"/>${lines}${end}</svg>`;
-  return {name,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),alt:'Eksempel på bon fra '+store+', '+date,
+  return {name,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(second?printed(name,rows,last):svg),alt:'Eksempel på bon fra '+store+', '+date,
    shop:pending?'Ukendt butik':store,date:pending?'Uden dato':date,day:pending?null:day,
    lines:pending?[]:rows.map(([name,amount])=>name+'  '+format(amount)),total:pending||!last?null:sum,
    state:pending?'Afventer':'Aflæst',reading:pending?{shop:store,date,day,lines:rows.map(([name,amount])=>name+'  '+format(amount)),total:sum}:null};
@@ -2191,7 +2405,9 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
  const read=review?items.map(([name,amount],i)=>[name,i===items.length-1?19.95:amount]):items;
  const receipt={file,files:second?.[0]??'',store,status,items:read,printed:sum,source,images:pictures.length,pictures,image:pictures[0].src,alt:pictures[0].alt,
   day:pending?null:day,total:pending||review?null:sum,shownDay:pending?null:day,shownStore:pending?'':store,shownTotal:pending||review?null:sum};
- if(store==='Café Berlin')receipt.currency='EUR';
+ // One waits for its match abroad; the other is a matched purchase in a Norwegian shop.
+ const abroad={'Café Berlin':'EUR','REMA 1000':'NOK'}[store];
+ if(abroad)receipt.currency=abroad;
  receipts[index]=receipt;
  addReceipt(receipt);
 });

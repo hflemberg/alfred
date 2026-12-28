@@ -152,7 +152,7 @@ public static class SavedBankPages
     static string Money(decimal? total, string? currency) => (total is { } t ? Shell.Amount(t) : "—") + " " + Shell.Unit(currency);
 
     // One receipt in the popup's table. The row is chosen as a whole; the chosen one only closes the popup.
-    static string Choice(ReceiptChoice r, bool current)
+    static string Choice(ReceiptChoice r, bool current, ReceiptChoice? replaces)
     {
         var name = r.Merchant ?? "Ukendt butik";
         var date = r.Date is { } day ? Shell.Weekday(day) : "Uden dato";
@@ -160,19 +160,62 @@ public static class SavedBankPages
         var label = $"{(current ? "Valgt: " : "Vælg ")}{date}, {name}, {(r.Total == null ? "" : Money(r.Total, r.Currency))}, {r.FileName}";
         return $"<tr{(current ? " class=\"current\" aria-current=\"true\"" : "")}><td class=\"date\"><button type=\"button\" aria-label=\"{H(label)}\""
             + (current ? "" : $" data-op data-receipt=\"{r.Id}\" data-revision=\"{r.Revision}\"")
+            // Choosing another takes the place of the one the posting has.
+            + (current || replaces == null ? "" : $" data-replaces=\"{replaces.Id}\"")
             + $">{H(date)}</button></td><td class=\"what\">{H(name)}{(current ? "<small>✓ Valgt</small>" : "")}</td><td class=\"amount\">{H(amount)}</td></tr>";
     }
 
-    static string Choices(IEnumerable<ReceiptChoice> receipts, bool current) =>
+    static string Choices(IEnumerable<ReceiptChoice> receipts, ReceiptChoice? linked) =>
         "<table class=\"choose\"><thead><tr><th scope=\"col\">Dato</th><th scope=\"col\">Butik</th><th scope=\"col\" class=\"amount\">Beløb</th></tr></thead><tbody>"
-        + string.Concat(receipts.Select(r => Choice(r, current))) + "</tbody></table>";
+        + (linked == null ? "" : Choice(linked, true, null))
+        + string.Concat(receipts.Select(r => Choice(r, false, linked))) + "</tbody></table>";
 
     static string DialogHead(string title) =>
         $"<div class=\"row\"><h2 id=\"match-title\">{title}</h2><button type=\"button\" class=\"close\" autofocus>Luk</button></div>";
 
     // The filters of a popup's list, over the part that scrolls and is read again when one of them changes.
-    public static string Browse(string filters, string found) =>
-        $"<div class=\"choose-filters\">{filters}</div><div class=\"found\" id=\"found\">{found}</div>";
+    public static string Browse(string filters, string found, bool pairs = false) =>
+        $"<div class=\"choose-filters{(pairs ? " pairs" : "")}\">{filters}<button type=\"button\" class=\"filter-reset\">Nulstil filtre</button></div>"
+        + $"<div class=\"found\" id=\"found\">{found}</div>";
+
+    // An amount interval as a popup sends it. Either end may be left empty, and the sign does not count.
+    public sealed record Range(string Min, string Max, string Error, decimal? From, decimal? To)
+    {
+        public bool Set => From != null || To != null;
+        public bool Holds(decimal amount) => (From == null || Math.Abs(amount) >= From) && (To == null || Math.Abs(amount) <= To);
+        public string Fields(string unit = "") => Amount("Min. beløb" + unit, "min", Min, "0,00") + Amount("Maks. beløb" + unit, "max", Max, "1.000,00");
+        static string Amount(string label, string name, string value, string placeholder) =>
+            $"<label class=\"choose-account\">{label}<input name=\"{name}\" value=\"{H(value)}\" inputmode=\"decimal\" placeholder=\"{placeholder}\" autocomplete=\"off\"></label>";
+    }
+
+    const string BadAmount = "Brug beløb uden fortegn, fx 1.250,50.", BadRange = "Minimumsbeløbet må ikke overstige maksimumsbeløbet.";
+
+    public static Range Amounts(string? min, string? max)
+    {
+        var fine = Unsigned(min, out var from);
+        fine &= Unsigned(max, out var to);
+        return new(min ?? "", max ?? "", !fine ? BadAmount : from > to ? BadRange : "", from, to);
+    }
+
+    static bool Unsigned(string? raw, out decimal? amount)
+    {
+        amount = null;
+        var text = raw?.Trim() ?? "";
+        if (text.Length == 0) return true;
+        // One or two digits after a lone point cannot be a thousands group, so read it as a decimal.
+        if (Regex.IsMatch(text, @"^\d+\.\d{1,2}$")) text = text.Replace('.', ',');
+        // Any other misplaced point is rejected rather than silently dropped.
+        if (!Regex.IsMatch(text, @"^(\d{1,3}(\.\d{3})+|\d*)(,\d*)?$")
+            || !decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Shell.Danish, out var value)) return false;
+        amount = value;
+        return true;
+    }
+
+    // The field that finds a currency by its code or name. The script fills the list; the hidden input holds the code.
+    public static string Currency(string id, string kind, string? name) =>
+        $"<div class=\"{kind}\"><label for=\"{id}\">Valuta</label><input id=\"{id}\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"false\" aria-controls=\"{id}-list\" autocomplete=\"off\" value=\"Alle\">"
+        + $"<ul id=\"{id}-list\" role=\"listbox\" aria-label=\"Valuta\" hidden></ul>"
+        + (name == null ? "" : $"<input type=\"hidden\" name=\"{name}\">") + "</div>";
 
     public static string Picker(string label, string name, IEnumerable<(string Value, string Label)> options, string? chosen) =>
         $"<label class=\"choose-account\">{label}<select name=\"{name}\">"
@@ -182,8 +225,8 @@ public static class SavedBankPages
     public static string Flow(string all, string? type) =>
         Picker("Vis", "type", [("", all), ("in", "Indbetalinger"), ("out", "Udbetalinger")], type is "in" or "out" ? type : "");
 
-    public static string Search(string placeholder, string? q) =>
-        $"<label class=\"choose-account\">Søg<input type=\"search\" name=\"q\" placeholder=\"{placeholder}\" value=\"{H(q ?? "")}\" autocomplete=\"off\"></label>";
+    public static string Search(string label, string placeholder, string? q) =>
+        $"<label class=\"choose-account\">{label}<input type=\"search\" name=\"q\" placeholder=\"{placeholder}\" value=\"{H(q ?? "")}\" autocomplete=\"off\"></label>";
 
     public static bool Found(string? q, params string[] texts) =>
         string.IsNullOrWhiteSpace(q) || Shell.Danish.CompareInfo.IndexOf(string.Join(' ', texts), q.Trim(), CompareOptions.IgnoreCase) >= 0;
@@ -234,29 +277,35 @@ public static class SavedBankPages
             Shell.Amount(Math.Abs(p.Amount)))).ToList();
         return DialogHead("Tilknyt postering") + Browse(
             Picker("Konto", "account", accounts.Select(a => (a.AccountId.ToString(), a.DisplayName)), chosen.ToString())
-                + Flow("Alle posteringer", type) + Search("Tekst eller beløb", q),
+                + Flow("Alle posteringer", type) + Search("Søg", "Tekst eller beløb", q),
             items.Count > 0 ? Table(items, null)
                 : "<p>" + (!string.IsNullOrWhiteSpace(q) ? "Ingen ledige posteringer matcher søgningen."
                     : type == "in" ? "Ingen indbetalinger at vælge på kontoen." : type == "out" ? "Ingen udbetalinger at vælge på kontoen."
                     : "Ingen ledige posteringer på kontoen.") + "</p>");
     }
 
-    // The design's dialog for one posting: its receipt, or the receipts that fit it.
-    public static string MatchDialog(PostingMatch match, long postingId, string? type, string? q)
+    // The design's dialog for one posting: every receipt that is free, under the one it has.
+    public static string MatchDialog(PostingMatch match, long postingId, string? type, string? q, string? min, string? max, string? currency)
     {
-        var head = DialogHead("Kvittering til posteringen");
-        if (match.Linked is { } linked)
-            return head + Choices([linked], true)
-                + $"<p class=\"matched-actions\"><a href=\"/kvitteringer/r/{linked.Id}?posting={postingId}\">Åbn kvittering</a>"
-                + $"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>";
-        if (match.Choices.Count > 0) return head + Choices(match.Choices, false);
+        var linked = match.Linked;
+        var range = Amounts(min, max);
+        var code = currency?.Trim().ToUpperInvariant() ?? "";
         // A receipt has no account. A total below zero is money back.
         var free = match.Free.Where(r => (type != "in" || r.Total < 0) && (type != "out" || r.Total > 0)
-            && Found(q, r.Merchant ?? "Ukendt butik", r.Date is { } day ? Shell.Weekday(day) : "Uden dato",
-                r.Total == null ? "" : Money(r.Total, r.Currency), r.FileName)).ToList();
-        return head + Browse(Flow("Alle kvitteringer", type) + Search("Butik, beløb eller fil", q),
-            free.Count > 0 ? Choices(free, false)
-                : "<p>" + (match.Free.Count > 0 ? "Ingen ledige kvitteringer matcher søgningen." : "Der er ingen ledige kvitteringer.") + "</p>");
+            && (!range.Set || (r.Total is { } total && range.Holds(total)))
+            && (code.Length == 0 || (r.Currency?.Trim() ?? "DKK") == code)
+            && Found(q, r.Merchant ?? "Ukendt butik", r.Date is { } day ? Shell.Weekday(day) : "Uden dato", r.Text)).ToList();
+        // The chosen one stays on top, whatever the filters say.
+        var shown = range.Error.Length > 0 ? [] : free;
+        var found = (range.Error.Length > 0 ? $"<p class=\"line-error\">{range.Error}</p>" : "")
+            + (range.Error.Length == 0 && (linked != null || shown.Count > 0) ? Choices(shown, linked) : "")
+            + (range.Error.Length == 0 && shown.Count == 0
+                ? "<p>" + (match.Free.Count > 0 ? "Ingen ledige kvitteringer matcher søgningen." : "Der er ingen ledige kvitteringer.") + "</p>" : "");
+        return DialogHead("Kvittering til posteringen")
+            + Browse(Flow("Alle kvitteringer", type) + Search("Tekst", "Butik eller vare", q) + range.Fields()
+                + Currency("popup-currency", "choose-account combo", "currency"), found, pairs: true)
+            + (linked == null ? "" : $"<p class=\"matched-actions\"><a href=\"/kvitteringer/r/{linked.Id}?posting={postingId}\">Åbn kvittering</a>"
+                + $"<button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>");
     }
 
     public static async Task<(string Html, int Status)> Postings(IDbContextFactory<AlfredDb> factory, long accountId,
@@ -276,22 +325,11 @@ public static class SavedBankPages
             errors.Add("Angiv en gyldig dato, fx 19-12-2026.");
             return null;
         }
-        decimal? Amount(string key)
-        {
-            if (Value(key).Length == 0) return null;
-            var text = Value(key);
-            // One or two digits after a lone point cannot be a thousands group, so read it as a decimal.
-            if (Regex.IsMatch(text, @"^\d+\.\d{1,2}$")) text = text.Replace('.', ',');
-            // Any other misplaced point is rejected rather than silently dropped.
-            if (Regex.IsMatch(text, @"^(\d{1,3}(\.\d{3})+|\d*)(,\d*)?$")
-                && decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, Shell.Danish, out var amount)) return amount;
-            errors.Add("Brug beløb uden fortegn, fx 1.250,50.");
-            return null;
-        }
         DateOnly? from = Date("from"), to = Date("to");
-        decimal? min = Amount("min"), max = Amount("max");
+        var range = Amounts(Value("min"), Value("max"));
+        decimal? min = range.From, max = range.To;
         if (from > to) errors.Add("Fra-datoen må ikke ligge efter til-datoen.");
-        if (min > max) errors.Add("Minimumsbeløbet må ikke overstige maksimumsbeløbet.");
+        if (range.Error.Length > 0) errors.Add(range.Error);
         var type = Value("type");
         var search = Value("q");
         bool without = Value("without") == "1", having = Value("with") == "1";

@@ -1,5 +1,27 @@
 # UI testing requirements
 
+## One picker for a receipt's transaction (mockup)
+
+Plan written before the mockup change; the app still lists suggestions first. `design/tests/match-search.spec.js` at 360 and 1024, synthetic data only.
+
+- The popup lists every free transaction, newest first, with empty filters, whether or not one fits the receipt.
+- Account, direction, an amount interval (either end empty, Danish numbers, without sign) and a search in the bank's text narrow it together. The chosen transaction stays on top.
+- The filters reach past the 200 rows shown. No sideways scrolling.
+- "+ Kvittering" on a transaction works the same: every free receipt, newest first, narrowed by money back, a text (store, file, lines, comments) and an amount interval. A receipt without a total is left out once an amount is given.
+- A transaction with a receipt opens the same list, with that receipt on top; choosing another takes its place.
+- Every popup closes on a click outside, as with Escape, without saving; a drag that ends outside does not close it. The posting popup of a receipt is wider. `design/tests/popups.spec.js`.
+- The receipt popup of a posting has the list's Valuta field. The posting popup has none: the bank gives no original currency. `design/tests/popup-currency.spec.js`.
+- "Nulstil filtre" in all three popups puts every filter back to how the popup opened and keeps what is chosen.
+
+## Receipt page pictures, date pickers and currency (mockup)
+
+Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthetic pictures only.
+
+- From 1000 pixels the pictures stand right of the information, wide enough to read; below it they are above. No sideways scrolling.
+- Of several pictures one shows, with 44 pixel arrows and "1 af 2"; one picture has none. The shown one enlarges.
+- The list's dates are typed or picked, and always written dd-mm-åååå.
+- The currency list holds every ISO 4217 currency, the usual ones first, is searched by code or name, and narrows the list.
+
 ## Finding a match, comment keys and the kept receipt list
 
 Written for the mockup and the app together. All data is synthetic.
@@ -455,3 +477,17 @@ Plan written before implementation. Baseline de20a4e (Alfred-udkast 1, approved 
 | Local copy | Comments and links written in the local copy survive a new copy. | `Local.Tests` |
 
 `dotnet run --project src/Alfred.Tests` covers the server, `npx playwright test --config alfred.config.js` starts `src/Alfred.Tests -- --browser`. The menu entry changes the app's screenshot references on purpose.
+
+## The match popups, receipt pictures and list filters in the app
+
+Plan from the approved mockup. Baseline e38ceac. All data in tests is synthetic. "+ Match" has no currency filter, because the bank import keeps no currency on a posting.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| "+ Match" | Always every free posting, newest first, at most 200 after the filters. Account, direction, amount interval and the bank's own text narrow it. The chosen posting stays on top. Wider than the other popups. | `pipeline.live.js` |
+| "+ Kvittering" | Always every free receipt, the matched one on top. Direction, store or line text, amount interval and currency narrow it. Choosing another replaces the match, only if the matched one is still the one shown. | `pipeline.live.js`, `Receipt.Tests` |
+| Reset and closing | "Nulstil filtre" returns each search popup to how it opened. A click outside any popup closes it without saving; a press that started inside does not. | `pipeline.live.js` |
+| Receipt page | One picture at a time with arrows that go round; a moved picture stays shown. From 1000 pixels the pictures stand beside the information. | `pipeline.live.js` |
+| Receipt list | Dates are typed or picked. Currency is found by code or name; a receipt without one counts as DKK. | `pipeline.live.js` |
+
+Screenshot references of these popups and of the receipt page change on purpose.

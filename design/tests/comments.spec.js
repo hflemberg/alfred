@@ -115,7 +115,7 @@ const note=page=>page.getByRole('textbox',{name:'Kommentar til kvitteringen'})
 const kvittering=page=>row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/})
 async function attach(page){
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await match(page).getByRole('button',{name:/^Vælg /}).first().click()
+ await match(page).getByRole('button',{name:/^Vælg .*Kvickly/}).click()
  await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
 }
@@ -154,7 +154,7 @@ test('the moved comment is added under what the receipt says, also when typed an
  await receiptPage(page)
  await note(page).fill('Til gæsterne')
  await page.getByRole('button',{name:'Tilføj match med en bankpostering'}).click()
- await match(page).getByRole('button',{name:/^Vælg /}).first().click()
+ await match(page).getByRole('button',{name:/^Vælg .*KVICKLY/}).click()
  await page.locator('.receipt-detail .save').click()
  await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag')
  await page.getByRole('link',{name:'Gå til posteringen'}).click()
