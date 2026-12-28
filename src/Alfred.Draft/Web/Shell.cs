@@ -47,7 +47,9 @@ public static class Shell
     public const string Viewer = "<dialog id=\"viewer\" aria-labelledby=\"viewer-name\"><div class=\"row\"><h2 id=\"viewer-name\"></h2><button type=\"button\" autofocus>Luk</button></div>"
         + "<div class=\"canvas\" tabindex=\"0\"><img alt=\"\"></div></dialog>";
 
-    public const string Refresh = "<button id=\"sync\" data-op disabled aria-label=\"Opdater konti fra banken (ikke tilgængelig endnu)\" title=\"Banksynkronisering er ikke tilgængelig endnu\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8\"/></svg></button>";
+    const string RefreshIcon = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8\"/></svg>";
+    public const string Refresh = "<form id=\"refresh\" method=\"post\" action=\"/konti/opdater\"><button id=\"sync\" data-op aria-label=\"Opdater konti fra banken\" title=\"Opdater konti fra banken\">" + RefreshIcon + "</button></form>";
+    public const string NoRefresh = "<button id=\"sync\" disabled aria-label=\"Opdater konti fra banken (ingen bank tilsluttet)\" title=\"Banken er ikke tilsluttet\">" + RefreshIcon + "</button>";
 
     // The body is markup. The tool is the control some headings carry.
     public static string Render(Area area, string body, string tool = "", string? heading = null)

@@ -71,6 +71,9 @@ async function send(address, body) {
 }
 const failure = 'Ændringerne kunne ikke gemmes. Prøv igen.';
 
+// What "Opdater" answered is said once: a reload shows the list as it is.
+if (location.search.startsWith('?opdatering=')) history.replaceState(null, '', location.pathname + location.hash);
+
 // The viewer shows one picture at full size.
 const viewer = $('#viewer');
 if (viewer) {

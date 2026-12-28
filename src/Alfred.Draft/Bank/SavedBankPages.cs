@@ -58,6 +58,22 @@ public static class SavedBankPages
         return text;
     }
 
+    // What the owner's "Opdater" came to, for one bank.
+    static string Outcome(SourceConnection c, Refreshed outcome)
+    {
+        var (role, text) = outcome switch
+        {
+            Refreshed.Done => ("status", "Opdateret med de nyeste data fra banken."),
+            Refreshed.Recent => ("status", "Blev opdateret for under et minut siden. Vent lidt, før du prøver igen."),
+            Refreshed.Running => ("status", "Posteringer hentes stadig. Opdatér siden om lidt."),
+            Refreshed.Limited => ("alert", "Banken tillader ikke flere opdateringer lige nu. Prøv igen senere. Viser gemte data."),
+            Refreshed.Refused => ("alert", "Banken afviste opdateringen. Prøv igen senere. Viser gemte data."),
+            Refreshed.Expired => ("alert", "Samtykket er udløbet. Forny det for at hente nye data."),
+            _ => ("alert", "Opdateringen mislykkedes. Prøv igen om lidt. Viser gemte data.")
+        };
+        return $"<div class=notice role={role}>{H(c.Name)}: {text}{(outcome == Refreshed.Expired ? Renew(c) : "")}</div>";
+    }
+
     // The list of the design: one box per group, one row per account, the editor the script fills from the data on
     // the form, and the button that opens it. Without editor data the button keeps its place and does nothing.
     public static string Overview(string notices, IEnumerable<(string Name, string Rows)> groups, string? editor, string connect)
@@ -78,7 +94,7 @@ public static class SavedBankPages
     }
 
     public static async Task<string> Accounts(IDbContextFactory<AlfredDb> factory, List<SourceConnection> connections,
-        CancellationToken ct)
+        CancellationToken ct, Dictionary<long,Refreshed>? outcomes = null)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Position).ThenBy(a => a.AccountId).ToListAsync(ct);
@@ -104,7 +120,10 @@ public static class SavedBankPages
             accounts = accounts.ToDictionary(a => a.AccountId.ToString(),
                 a => new { bank = a.Name, name = a.DisplayName, number = a.Number, balance = WebUtility.HtmlDecode(Balance(a)) })
         });
-        return Overview(string.Concat(connections.Select(c => Notice(c, now))), rows, editor, connections.Count == 0 ? ConnectLink : "");
+        // An answer to "Opdater" replaces what the list would say about that bank anyway, except after success.
+        var notices = string.Concat(connections.Select(c => outcomes == null || !outcomes.TryGetValue(c.ConnectionId, out var outcome)
+            ? Notice(c, now) : Outcome(c, outcome) + (outcome == Refreshed.Done ? Notice(c, now) : "")));
+        return Overview(notices, rows, editor, connections.Count == 0 ? ConnectLink : "");
     }
 
     static string PostingText(Posting p, string? currency) =>

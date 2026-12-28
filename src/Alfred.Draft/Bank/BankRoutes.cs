@@ -22,7 +22,39 @@ public static class BankRoutes
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, "<div id=\"bank\">"+body+"</div>", status, tool);
     // The account list shares its page with the analysis, each under a tab.
-    static IResult Overview(string body) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel, tool: Shell.Refresh);
+    static IResult Overview(string body, string tool = Shell.Refresh) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel, tool: tool);
+
+    // Only codes travel in the address; the page writes the words.
+    static Dictionary<long,Refreshed>? Outcomes(string text) => text.Length == 0 ? null : text.Split(',')
+        .Select(part => part.Split('.'))
+        .Where(part => part.Length == 2 && long.TryParse(part[0], out _) && Enum.TryParse<Refreshed>(part[1], out var r) && Enum.IsDefined(r))
+        .GroupBy(part => long.Parse(part[0]))
+        .ToDictionary(g => g.Key, g => Enum.Parse<Refreshed>(g.First()[1]));
+
+    // What tells the bank that the owner is there, taken from the owner's own request. Without a public address
+    // nothing is sent: the bank wants all of it or none.
+    static Dictionary<string,string>? PresentHeaders(HttpContext c)
+    {
+        // App Service adds the caller last, as address and port.
+        var address = c.Request.Headers["X-Forwarded-For"].ToString().Split(',', StringSplitOptions.TrimEntries).Reverse()
+            .Select(part => IPEndPoint.TryParse(part, out var end) ? end.Address : null)
+            .Append(c.Connection.RemoteIpAddress).FirstOrDefault(a => a != null && IsPublic(a));
+        if (address == null) return null;
+        var headers = new Dictionary<string,string> {["Psu-Ip-Address"] = address.ToString()};
+        foreach (var (psu, own) in new[] {("Psu-User-Agent","User-Agent"), ("Psu-Accept","Accept"),
+            ("Psu-Accept-Encoding","Accept-Encoding"), ("Psu-Accept-Language","Accept-Language")})
+            if (c.Request.Headers[own].ToString() is { Length: > 0 } value) headers[psu] = value;
+        return headers;
+    }
+
+    static bool IsPublic(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (IPAddress.IsLoopback(address) || address.IsIPv6LinkLocal || address.IsIPv6UniqueLocal) return false;
+        var b = address.GetAddressBytes();
+        return b.Length != 4 || !(b[0] is 0 or 10 || (b[0] == 172 && b[1] is >= 16 and < 32) || (b[0] == 192 && b[1] == 168)
+            || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] is >= 64 and < 128));
+    }
 
     public static BankViews MapBankRoutes(this WebApplication app, HttpMessageHandler? testHandler = null)
     {
@@ -60,7 +92,7 @@ public static class BankRoutes
             // Without a configured bank the accounts keep their layout and have nothing to show.
             // The list without accounts keeps the design's frame.
             if(store==null) return HttpMethods.IsGet(ctx.HttpContext.Request.Method) && ctx.HttpContext.Request.Path==Home
-                ? Overview(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink))
+                ? Overview(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink), Shell.NoRefresh)
                 : Page("<p class=notice>Banken er ikke tilsluttet. Konfigurér Enable Banking for at hente dine konti.</p><a class=button href='/konti'>← Alle konti</a>",404);
             try { return await next(ctx); }
             catch(Exception e) {
@@ -77,8 +109,25 @@ public static class BankRoutes
         });
         const string retry="<p class=notice role=alert>Forbindelsen er udløbet eller annulleret.</p>"+Again+"<p>"+SavedBankPages.ConnectAnchor+"</p>";
         // The return type is stated, or the result would be taken for a plain request delegate and dropped.
-        routes.MapGet(Home,async Task<IResult> (HttpContext c) =>
-            Overview(await SavedBankPages.Accounts(factory,await store!.Connections(c.RequestAborted),c.RequestAborted)));
+        routes.MapGet(Home,async Task<IResult> (HttpContext c) => {
+            var connections=await store!.Connections(c.RequestAborted);
+            var page=await SavedBankPages.Accounts(factory,connections,c.RequestAborted,Outcomes(c.Request.Query["opdatering"].ToString()));
+            return Overview(page,connections.Count==0 ? Shell.NoRefresh : Shell.Refresh);
+        });
+        // "Opdater": new data now. A slow bank carries on after the answer.
+        routes.MapPost("/konti/opdater",async (HttpContext c) => {
+            var present=PresentHeaders(c);
+            var asked=(await store!.Connections(c.RequestAborted))
+                .Select(x => (x.ConnectionId, Run: Task.Run(() => store.Refresh(x.ConnectionId,present,app.Lifetime.ApplicationStopping))))
+                .ToList();
+            var all=Task.WhenAll(asked.Select(a => a.Run));
+            _=all.ContinueWith(t=>log.LogWarning("Bank synchronization error {Type}",t.Exception!.InnerException!.GetType().Name),
+                TaskContinuationOptions.OnlyOnFaulted);
+            await Task.WhenAny(all,Task.Delay(TimeSpan.FromSeconds(app.Configuration.GetValue("Bank:RefreshWaitSeconds",60)),c.RequestAborted));
+            var outcomes=string.Join(",",asked.Select(a => a.ConnectionId+"."+
+                (a.Run.IsCompletedSuccessfully ? a.Run.Result : a.Run.IsFaulted ? Refreshed.Failed : Refreshed.Running)));
+            return Results.Redirect(outcomes.Length==0 ? Home : Home+"?opdatering="+outcomes);
+        });
         const string Organise="/konti/grupper";
         routes.MapPost(Organise,async (HttpContext c) => {
             var form=c.Request.HasFormContentType ? await c.Request.ReadFormAsync(c.RequestAborted) : FormCollection.Empty;

@@ -7,6 +7,9 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
+// What came of the owner asking for new data.
+public enum Refreshed { Done, Recent, Running, Limited, Refused, Failed, Expired }
+
 // Persists the consent and imports accounts, balances and booked transactions.
 public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking api,
     IDataProtectionProvider protection, ILogger<BankStore> log, TimeProvider? clock = null)
@@ -18,6 +21,8 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
     public const string Connected = "Connected", Failed = "Failed", RenewalRequired = "RenewalRequired";
     static readonly TimeSpan Interval = TimeSpan.FromHours(24), Retry = TimeSpan.FromHours(6), Lease = TimeSpan.FromMinutes(10);
     static readonly TimeSpan Warning = TimeSpan.FromDays(14);
+    // Pressing again right after a successful fetch asks the bank for nothing.
+    static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
     // Page sizes are the bank's choice, so years of history can take thousands of pages. The bound only stops a runaway.
     const int MaxPages = 10_000;
     static readonly TimeSpan Heartbeat = TimeSpan.FromMinutes(1), PageTimeout = TimeSpan.FromMinutes(2);
@@ -140,8 +145,25 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         foreach (var id in due) await Sync(id, ct);
     }
 
+    // The owner's own request: fetches now, whether or not the daily run is due, under the same lease.
+    public async Task<Refreshed> Refresh(long connectionId, IReadOnlyDictionary<string,string>? present, CancellationToken ct)
+    {
+        SourceConnection? connection;
+        await using (var db = await factory.CreateDbContextAsync(ct))
+            connection = await db.SourceConnections.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.ConnectionId == connectionId && c.Provider == Provider, ct);
+        var now = DateTime.UtcNow;
+        if (connection?.ProtectedSession == null || NeedsRenewal(connection, now)) return Refreshed.Expired;
+        if (connection.LeaseUntilUtc > now) return Refreshed.Running;
+        if (connection.Status == Connected && connection.LastSuccessUtc > now - Pause) return Refreshed.Recent;
+        api.Present.Value = present;
+        return await Run(connectionId, asked: true, ct) ?? Refreshed.Running;
+    }
+
     // Returns false when the connection is not due or another worker holds it.
-    public async Task<bool> Sync(long connectionId, CancellationToken ct)
+    public async Task<bool> Sync(long connectionId, CancellationToken ct) => await Run(connectionId, asked: false, ct) != null;
+
+    async Task<Refreshed?> Run(long connectionId, bool asked, CancellationToken ct)
     {
         var lease = Guid.NewGuid();
         SourceConnection connection;
@@ -149,16 +171,17 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         {
             // DateTime.UtcNow inside the query is database time.
             var claimed = await db.SourceConnections.Where(c => c.ConnectionId == connectionId && c.ProtectedSession != null
-                    && c.Status != RenewalRequired && c.NextDueUtc <= DateTime.UtcNow
+                    && c.Status != RenewalRequired && (asked || c.NextDueUtc <= DateTime.UtcNow)
                     && (c.LeaseUntilUtc == null || c.LeaseUntilUtc < DateTime.UtcNow))
                 .ExecuteUpdateAsync(u => u.SetProperty(c => c.LeaseId, lease)
                     .SetProperty(c => c.LeaseUntilUtc, c => DateTime.UtcNow.AddMinutes(Lease.TotalMinutes))
                     .SetProperty(c => c.LastAttemptUtc, c => DateTime.UtcNow), ct);
-            if (claimed == 0) return false;
+            if (claimed == 0) return null;
             connection = await db.SourceConnections.AsNoTracking().SingleAsync(c => c.ConnectionId == connectionId, ct);
         }
         var status = Connected;
         var next = Interval;
+        var problem = Refreshed.Done;
         DateTime? until = connection.ConsentUntilUtc;
         try
         {
@@ -179,13 +202,14 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
                 {
                     status = Failed;
                     next = e is BankApiException { Status: 429 } ? Interval : Retry;
+                    if (problem != Refreshed.Limited) problem = Problem(e);
                     Report(e);
                 }
             }
         }
-        catch (StaleLease) { return false; }
-        catch (BankApiException e) when (e.NeedsConsent) { status = RenewalRequired; Report(e); }
-        catch (Exception e) when (!ct.IsCancellationRequested) { status = Failed; next = Retry; Report(e); }
+        catch (StaleLease) { return null; }
+        catch (BankApiException e) when (e.NeedsConsent) { status = RenewalRequired; problem = Refreshed.Expired; Report(e); }
+        catch (Exception e) when (!ct.IsCancellationRequested) { status = Failed; next = Retry; problem = Problem(e); Report(e); }
         await using (var db = await factory.CreateDbContextAsync(ct))
         {
             var success = status == Connected ? DateTime.UtcNow : connection.LastSuccessUtc;
@@ -203,8 +227,14 @@ public sealed class BankStore(IDbContextFactory<AlfredDb> factory, EnableBanking
         }
         catch (Exception e) when (!ct.IsCancellationRequested) { log.LogWarning("Categorisation failed {Type}", e.GetType().Name); }
         log.LogInformation("Bank synchronization finished with status {Status}", status);
-        return true;
+        return problem;
     }
+
+    // Too many calls, a request the bank will not take, or something that may pass by itself.
+    static Refreshed Problem(Exception e) => e is BankApiException provider
+        ? provider.Status == 429 || provider.Code == "ASPSP_RATE_LIMIT_EXCEEDED" ? Refreshed.Limited
+            : provider.Status is >= 400 and < 500 ? Refreshed.Refused : Refreshed.Failed
+        : Refreshed.Failed;
 
     static bool IsAccountFailure(Exception e, CancellationToken ct) =>
         !ct.IsCancellationRequested && e is not StaleLease && e is not BankApiException { NeedsConsent: true };

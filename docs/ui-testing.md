@@ -491,3 +491,14 @@ Plan from the approved mockup. Baseline e38ceac. All data in tests is synthetic.
 | Receipt list | Dates are typed or picked. Currency is found by code or name; a receipt without one counts as DKK. | `pipeline.live.js` |
 
 Screenshot references of these popups and of the receipt page change on purpose.
+
+## "Opdater" on the account list
+
+The button of the mockup, enabled once a bank is connected, with the same spinner as other buttons that do work. Covered by `import.config.js` against the fake provider at 360 and 1024:
+
+- a press fetches at once, adds only new postings and keeps comments;
+- the caller's public address and browser headers go with the data calls, and nothing goes without a public address;
+- a recent success, a running fetch, a rate limit, a refusal and an expired consent each say so in Danish, and only the last offers Forny samtykke;
+- the button still works after a refusal, and a request from another origin is refused.
+
+Without a connected bank the button stays disabled (`app.config.js`).
