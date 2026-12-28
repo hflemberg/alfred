@@ -262,6 +262,54 @@ test('Opdater fetches from the bank now, without doubles or lost comments, and s
  await post(request,'/test/bank/clean')
 })
 
+const raw=page=>page.getByRole('button',{name:'Hent råt svar fra banken'})
+test('the raw answer of the bank is downloaded as one file, and nothing is imported',async({page,request})=>{
+ await plain(page,request)
+ await post(request,'/test/bank/plain')
+ const download=async()=>{
+  await page.goto(settings)
+  const [file,response]=await Promise.all([page.waitForEvent('download'),page.waitForResponse(host+'/konti/raa'),raw(page).click()])
+  expect(response.headers()['cache-control']).toContain('no-store')
+  expect(file.suggestedFilename()).toMatch(/^bank-raasvar-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
+  await expect(raw(page)).not.toHaveAttribute('aria-busy','true')
+  return require('node:fs').readFileSync(await file.path(),'utf8')
+ }
+ await page.setExtraHTTPHeaders({'X-Forwarded-For':'203.0.113.7:50123'})
+ const text=await download()
+ expect((await (await request.get(host+'/test/present')).json())['Psu-Ip-Address']).toBe('203.0.113.7')
+ await page.setExtraHTTPHeaders({})
+ // The bank's own text, spacing and escapes included.
+ expect(text).toContain('"status":"PDNG", "transaction_amount"')
+ expect(text).toContain('Reserveret k\\u00f8b')
+ const answers=JSON.parse(text).accounts[0].responses
+ expect(answers.map(a=>[a.request.replace(/\d{4}-\d{2}-\d{2}/,'<date>'),a.page,a.status])).toEqual([
+  ['balances',1,200],
+  ['transactions?date_from=<date>',1,200],
+  ['transactions?date_from=<date>',2,200],
+  ['transactions?date_from=<date>&transaction_status=PDNG',1,200],
+  ['transactions?date_from=<date>&transaction_status=HOLD',1,422]])
+ expect(answers[4].body).toEqual({error:'WRONG_REQUEST_PARAMETERS'})
+ // Nothing from the fetch is kept: the reserved purchase is not among the postings.
+ await page.goto(bank)
+ await budget(page).click()
+ await expect(page.locator('#entries')).not.toContainText('42,50')
+
+ await page.goto(settings)
+ const refused=async(mode,words)=>{
+  await post(request,'/test/bank/'+mode)
+  await raw(page).click()
+  await expect(page.locator('#bank-raw [role=alert]')).toHaveText(words)
+  await expect(raw(page)).not.toHaveAttribute('aria-busy','true')
+ }
+ await refused('limit','Banken tillader ikke flere forespørgsler lige nu. Prøv igen senere.')
+ await refused('refuse','Banken kunne ikke give et svar. Prøv igen senere.')
+ await refused('expired','Samtykket hos banken er udløbet. Vælg Forny samtykke, og prøv igen.')
+ await livePage(page,'Indstillinger')
+ expect((await request.post(host+'/konti/raa',{headers:{Origin:'https://other.invalid'}})).status()).toBe(403)
+ await post(request,'/test/bank/clean')
+ await approve(page,()=>page.getByRole('button',{name:'Forny samtykke'}).click())
+})
+
 const organise=bank+'/grupper'
 const mockup=pathToFileURL(resolve('../index.html')).href
 async function newGroup(page,name){

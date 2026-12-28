@@ -532,3 +532,15 @@ The approved mockup round in the app. All data is synthetic, the PDF is written 
 | The receipt list says Billede, PDF or both. | `pipeline.live.js`, `receipt-pages.test.js` |
 
 Screenshot references of the receipt list, the posting list and the "+ Match" popup changed on purpose.
+
+## The bank's raw answer (temporary)
+
+Plan written before implementation, from the owner's words. Baseline 0c1482e. All data is synthetic. The button goes again when the owner has seen what the bank returns.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Indstillinger offers "Hent råt svar fra banken" for a connected bank, with a spinner while it works. | `raw-answer.spec.js`, `import.live.js` |
+| One press downloads one JSON file with the bank's balances and transactions for the last 30 days, byte for byte, without a status filter and for PDNG and HOLD, following continuation keys. A refusal of one call is in the file with its status. | `import.live.js` |
+| The owner's `Psu-*` headers go with the calls. Nothing is stored or imported, the answer is not cached and a post from another origin is refused. | `import.live.js` |
+| Expired consent, too many calls and a bank that does not answer say so in Danish, without a file. | `import.live.js` |
+| The local copy of real data sends nothing to the bank. | `Local.Tests` |

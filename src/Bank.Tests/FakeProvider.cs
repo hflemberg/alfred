@@ -27,6 +27,11 @@ public sealed class FakeProvider : HttpMessageHandler
             if (Refusal != 0) return new HttpResponseMessage((HttpStatusCode)Refusal)
                 {Content = JsonContent.Create(new {error = Refusal == 429 ? "ASPSP_RATE_LIMIT_EXCEEDED" : "WRONG_REQUEST_PARAMETERS"})};
         }
+        // A status filter: one reserved card purchase, and the bank does not take HOLD.
+        if (path.StartsWith("/accounts/", StringComparison.Ordinal) && req.RequestUri.Query.Contains("transaction_status="))
+            return req.RequestUri.Query.Contains("transaction_status=PDNG")
+                ? Json(HttpStatusCode.OK, "{\"transactions\":[{\"status\":\"PDNG\", \"transaction_amount\":{\"amount\":\"42.50\",\"currency\":\"DKK\"}, \"note\":\"Reserveret k\\u00f8b\"}]}")
+                : Json(HttpStatusCode.UnprocessableEntity, "{\"error\":\"WRONG_REQUEST_PARAMETERS\"}");
         // Partial: one row arrives in another currency.
         var other = new {entry_reference="secret-ref-3", status="BOOK", booking_date="2026-01-03", remittance_information=new[]{"Udenlandsk"}, credit_debit_indicator="DBIT", transaction_amount=new{amount="5.00", currency="EUR"}};
         var more = req.RequestUri.Query.Contains("continuation_key=next");
@@ -48,4 +53,7 @@ public sealed class FakeProvider : HttpMessageHandler
         };
         return new HttpResponseMessage(HttpStatusCode.OK){Content=JsonContent.Create(response)};
     }
+
+    static HttpResponseMessage Json(HttpStatusCode status, string body) =>
+        new(status) {Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")};
 }

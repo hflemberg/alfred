@@ -47,6 +47,8 @@ public static class BankRoutes
         return headers;
     }
 
+    const string RawAnswer = "<div class=source id=bank-raw><h2>Råt svar fra banken</h2><p>Midlertidigt. Henter saldi og posteringer for de sidste 30 dage, også reserverede, og lægger bankens svar uændret i en fil på din enhed. Alfred gemmer og importerer intet. Et tryk koster mindst fire forespørgsler til banken pr. konto.</p><button type=button data-raw-answer>Hent råt svar fra banken</button></div>";
+
     static bool IsPublic(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
@@ -128,6 +130,28 @@ public static class BankRoutes
                 (a.Run.IsCompletedSuccessfully ? a.Run.Result : a.Run.IsFaulted ? Refreshed.Failed : Refreshed.Running)));
             return Results.Redirect(outcomes.Length==0 ? Home : Home+"?opdatering="+outcomes);
         });
+        // Temporary: the bank's own answers as one file, for the owner only. See BankRaw.cs.
+        routes.MapPost("/konti/raa",async (HttpContext c) => {
+            static IResult Say(string text, int status) => Results.Text(text,"text/plain; charset=utf-8",statusCode:status);
+            if((await store!.Connections(c.RequestAborted)).All(x => x.ProtectedSession==null))
+                return Say("Der er ingen bank tilsluttet med et samtykke. Tilslut banken ovenfor, og prøv igen.",409);
+            try
+            {
+                var answer=await store.Raw(PresentHeaders(c),c.RequestAborted);
+                if(answer.File!=null)
+                    return Results.File(answer.File,"application/json",$"bank-raasvar-{DateTime.UtcNow:yyyy-MM-dd-HHmm}.json");
+                return answer.Problem switch {
+                    Refreshed.Limited => Say("Banken tillader ikke flere forespørgsler lige nu. Prøv igen senere.",429),
+                    Refreshed.Expired => Say("Samtykket hos banken er udløbet. Vælg Forny samtykke, og prøv igen.",409),
+                    _ => Say("Banken kunne ikke give et svar. Prøv igen senere.",502)
+                };
+            }
+            catch(Exception e) when (!c.RequestAborted.IsCancellationRequested)
+            {
+                log.LogWarning("Bank request error {Type}",e.GetType().Name);
+                return Say("Banken kunne ikke give et svar. Prøv igen senere.",502);
+            }
+        });
         const string Organise="/konti/grupper";
         routes.MapPost(Organise,async (HttpContext c) => {
             var form=c.Request.HasFormContentType ? await c.Request.ReadFormAsync(c.RequestAborted) : FormCollection.Empty;
@@ -191,7 +215,7 @@ public static class BankRoutes
                 var form="";
                 try { form=ConnectForm(await Banks(c.RequestAborted)); }
                 catch(Exception) when (!c.RequestAborted.IsCancellationRequested) { form=Unavailable; }
-                return open+SavedBankPages.Connections(connections)+form+"</div>";
+                return open+SavedBankPages.Connections(connections)+(connections.Count==0 ? "" : RawAnswer)+form+"</div>";
             }
             catch(Exception e) when (!c.RequestAborted.IsCancellationRequested)
             {

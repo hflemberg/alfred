@@ -62,6 +62,9 @@ public static class CopiedData
         // Everything that would call the bank answers here instead.
         app.Use((context, next) => context.Request.Path == "/konti/connect" || context.Request.Path == "/live/bank/callback"
             ? Shell.Page(Area.Settings, ReceiptPages.Notice(Disabled, true), 409).ExecuteAsync(context)
+            // The button for the bank's raw answer shows the text it gets, so it gets the words alone.
+            : context.Request.Path == "/konti/raa"
+            ? Results.Text(Disabled, "text/plain; charset=utf-8", statusCode: 409).ExecuteAsync(context)
             : next());
         // Groups, names or order chosen here are marked, so the next copy keeps them.
         app.Use(async (context, next) =>

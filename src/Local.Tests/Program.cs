@@ -157,6 +157,7 @@ try
 
         Require(await Post("/konti/connect", ("bank", "Testbank")) == HttpStatusCode.Conflict);
         Require((await client.GetAsync("/live/bank/callback?code=synthetic&state=x")).StatusCode == HttpStatusCode.Conflict);
+        Require(await Post("/konti/raa") == HttpStatusCode.Conflict);
         await using (var db = Copy()) await db.ReceiptImages.Where(i => i.ReceiptImageId == imageId)
             .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, ReceiptPipeline.Pending));
         Require(await Post($"/kvitteringer/{imageId}/analyze", ("confirm", "yes")) == HttpStatusCode.Conflict);
