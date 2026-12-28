@@ -26,7 +26,7 @@ const openPicker=async(page,store)=>{
 }
 const amounts=page=>dialog(page).locator('tbody .amount').allTextContents()
 const number=text=>Math.abs(Number(text.replace(/[^0-9,]/g,'').replace(',','.')))
-const min=page=>dialog(page).getByLabel('Min. beløb (kr.)'),max=page=>dialog(page).getByLabel('Maks. beløb (kr.)')
+const min=page=>dialog(page).getByLabel(/^Min\. beløb/),max=page=>dialog(page).getByLabel(/^Maks\. beløb/)
 const text=page=>dialog(page).getByRole('searchbox')
 
 test('the receipt picker shows the same list however close a match is, with empty filters and newest first',async({page})=>{
@@ -110,30 +110,81 @@ test('the filters reach past the 200 that are shown',async({page})=>{
  await expect(choices(page)).toHaveCount(1)
 })
 
-test('a posting that nothing fits lists every free receipt, narrowed by search and money back',async({page})=>{
+test('a posting always lists every free receipt, whether or not one fits, with empty filters and newest first',async({page})=>{
+ await account(page)
+ const counts=[]
+ // One receipt fits Kvickly, none fits Gavebutikken.
+ for(const name of ['Kvickly','Gavebutikken']){
+  await line(page,name).locator('button[data-tx]').click()
+  await expect(dialog(page)).not.toContainText('passer')
+  await expect(dialog(page).getByLabel('Konto')).toHaveCount(0)
+  await expect(dialog(page).getByRole('columnheader')).toHaveText(['Dato','Butik','Beløb'])
+  for(const field of [min(page),max(page),text(page),dialog(page).getByLabel('Vis')])
+   await expect(field).toHaveValue('')
+  counts.push(await choices(page).count())
+  await expect(dialog(page).locator('tbody tr').first()).toContainText('18. dec.')
+  await noOverflow(page)
+  await dialog(page).getByRole('button',{name:'Luk'}).click()
+ }
+ expect(counts[0]).toBe(counts[1])
+ expect(counts[0]).toBeGreaterThan(5)
+})
+
+test('money back, an amount interval and a text narrow the free receipts together, and reset clears them',async({page})=>{
  await account(page)
  await line(page,'Gavebutikken').locator('button[data-tx]').click()
- await expect(dialog(page)).not.toContainText('passer')
- await expect(dialog(page).getByLabel('Konto')).toHaveCount(0)
- await expect(dialog(page).getByRole('columnheader')).toHaveText(['Dato','Butik','Beløb'])
- expect(await choices(page).count()).toBeGreaterThan(5)
- await noOverflow(page)
+ const all=await choices(page).count(),names=dialog(page).locator('tbody .what'),reset=dialog(page).getByRole('button',{name:'Nulstil filtre'})
  await dialog(page).getByLabel('Vis').selectOption({label:'Indbetalinger'})
- await expect(dialog(page).locator('tbody .what')).toHaveText(['Magasin','Magasin'])
+ await expect(names).toHaveText(['Magasin','Magasin'])
  await dialog(page).getByLabel('Vis').selectOption({label:'Alle kvitteringer'})
- await search(page).fill('jysk')
- await expect(choices(page)).toHaveCount(1)
+ // Either end may be left empty, and the sign does not count.
+ await min(page).fill('275,00')
+ for(const amount of await amounts(page))expect(number(amount)).toBeGreaterThanOrEqual(275)
+ expect((await amounts(page)).join()).toContain('−')
+ await max(page).fill('275,00')
+ await expect(names).toHaveText(['DSB'])
+ await max(page).fill('1')
+ await expect(dialog(page).locator('.found p')).toHaveText('Minimumsbeløbet må ikke overstige maksimumsbeløbet.')
+ await min(page).fill('-5')
+ await expect(dialog(page).locator('.found p')).toHaveText('Brug beløb uden fortegn, fx 1.250,50.')
+ await reset.click()
+ await expect(choices(page)).toHaveCount(all)
+ // The store, the file, or what was bought.
+ const file=await page.evaluate(()=>receipts.find(receipt=>receipt.store==='DSB').file);
+ for(const [term,store] of [['jysk','JYSK'],[file,'DSB'],['rugbrød','Kvickly']]){
+  await text(page).fill(term)
+  await expect(names.first()).toHaveText(store)
+  expect(await choices(page).count()).toBeLessThan(all)
+ }
+ await text(page).fill('findes ikke')
+ await expect(dialog(page).locator('.found p')).toHaveText('Ingen ledige kvitteringer matcher søgningen.')
+ await reset.click()
+ await expect(text(page)).toHaveValue('')
+ await expect(choices(page)).toHaveCount(all)
+ await text(page).fill('jysk')
  await choices(page).click()
  await expect(dialog(page)).toBeHidden()
  await line(page,'Gavebutikken').locator('button[data-tx]').click()
  await expect(dialog(page).locator('tbody .what')).toContainText('JYSK')
 })
 
-test('a posting that something fits still lists only that',async({page})=>{
- await account(page)
- await line(page,'Kvickly').locator('button[data-tx]').click()
- await expect(choices(page)).toHaveCount(1)
- await expect(search(page)).toHaveCount(0)
+test('reset clears the receipt picker and keeps the chosen posting',async({page})=>{
+ await receipts(page)
+ await openPicker(page,'IKEA')
+ await choices(page).first().click()
+ await page.locator('.tag').click()
+ const all=await dialog(page).locator('tbody tr').count()
+ await dialog(page).getByRole('combobox',{name:'Konto'}).selectOption({label:'Lån til Dan'})
+ await dialog(page).getByLabel('Vis').selectOption({label:'Indbetalinger'})
+ await min(page).fill('1')
+ await max(page).fill('2')
+ await text(page).fill('x')
+ await dialog(page).getByRole('button',{name:'Nulstil filtre'}).click()
+ for(const field of [min(page),max(page),text(page),dialog(page).getByRole('combobox',{name:'Konto'}),dialog(page).getByLabel('Vis')])
+  await expect(field).toHaveValue('')
+ await expect(dialog(page).locator('tbody tr')).toHaveCount(all)
+ await expect(dialog(page).locator('tbody tr').first()).toContainText('✓ Valgt')
+ await noOverflow(page)
 })
 
 test('the link popup can be searched within its account and direction',async({page})=>{
@@ -147,6 +198,13 @@ test('the link popup can be searched within its account and direction',async({pa
  await expect(dialog(page).locator('p')).toHaveText(['Ingen ledige posteringer matcher søgningen.'])
  await search(page).fill('200,00')
  await expect(choices(page)).toHaveCount(1)
+ // Reset goes back to the line's own account and every direction.
+ const account_=dialog(page).getByRole('combobox',{name:'Konto'}),own=await account_.inputValue()
+ await account_.selectOption({index:own==='1'?1:0})
+ await dialog(page).getByRole('button',{name:'Nulstil filtre'}).click()
+ await expect(account_).toHaveValue(own)
+ await expect(search(page)).toHaveValue('')
+ await expect(dialog(page).getByLabel('Vis')).toHaveValue('')
  await noOverflow(page)
 })
 

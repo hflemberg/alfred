@@ -7,6 +7,8 @@ Plan written before the mockup change; the app still lists suggestions first. `d
 - The popup lists every free transaction, newest first, with empty filters, whether or not one fits the receipt.
 - Account, direction, an amount interval (either end empty, Danish numbers, without sign) and a search in the bank's text narrow it together. The chosen transaction stays on top.
 - The filters reach past the 200 rows shown. No sideways scrolling.
+- "+ Kvittering" on a transaction works the same: every free receipt, newest first, narrowed by money back, a text (store, file, lines, comments) and an amount interval. A receipt without a total is left out once an amount is given.
+- "Nulstil filtre" in all three popups puts every filter back to how the popup opened and keeps what is chosen.
 
 ## Receipt page pictures, date pickers and currency (mockup)
 

@@ -115,7 +115,7 @@ const note=page=>page.getByRole('textbox',{name:'Kommentar til kvitteringen'})
 const kvittering=page=>row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/})
 async function attach(page){
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await match(page).getByRole('button',{name:/^Vælg /}).click()
+ await match(page).getByRole('button',{name:/^Vælg .*Kvickly/}).click()
  await expect(kvittering(page)).toBeVisible()
  await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
 }

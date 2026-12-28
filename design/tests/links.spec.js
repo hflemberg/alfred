@@ -113,18 +113,17 @@ test('every popup that lists receipts or postings shades every second line, and 
  await tag(page,'Gavebutikken').click()
  await check()
  await close(page)
- // One line alone is not shaded, and the chosen one keeps its own colour.
+ // The free receipts.
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
- await page.mouse.move(0,0)
- await expect(lines).toHaveCount(1)
- await expect(lines.first()).toHaveCSS('background-color',plain)
- await choices(page).first().click()
+ await check()
+ // The chosen one, alone, keeps its own colour.
+ await dialog(page).getByRole('button',{name:/^Vælg .*Kvickly/}).click()
  await expect(dialog(page)).toBeHidden()
  await row(page,'Kvickly').getByRole('button',{name:/^Matchet med kvittering/}).click()
  await page.mouse.move(0,0)
  await expect(lines.first()).toHaveCSS('background-color',chosen)
  await close(page)
- // The example data gives two receipts to choose between, and two postings for one receipt.
+ // Also on lines that receipts fit, and on the receipt's side.
  for(const name of ['Magasin','Bageren']){
   await row(page,name).getByRole('button',{name:/^Tilknyt kvittering til/}).click()
   await check()

@@ -255,7 +255,8 @@ aside.open span{display:inline}
 /* Many filters stand two by two, also on a phone, so the list keeps its room. The text search has a line of its own. */
 .choose-filters.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .pairs .choose-account{max-width:none}
-.pairs .choose-account:last-child{grid-column:1/-1}
+.choose-filters .filter-reset{align-self:end;justify-self:start;min-height:40px;background:#e1eaff;color:#164796;border-radius:6px}
+.choose-filters .filter-reset:hover{background:#285dc3;color:white}
 /* A long list scrolls inside the popup, under the filters, with its column names in place. */
 #match-dialog .found{max-height:min(50vh,480px);overflow:auto;overscroll-behavior:contain;margin-top:10px}
 .found .choose{margin-top:0}
@@ -1679,9 +1680,25 @@ function browse(fields,list){
   results.replaceChildren(...[list()].flat());
   results.scrollTop=0;
  };
+ // Reset goes back to what the popup opened with. What is already chosen is not a filter and stays.
+ const start=fields.map(([,field])=>field.value);
+ const reset=make('button',{type:'button',className:'filter-reset',textContent:'Nulstil filtre'});
+ reset.onclick=()=>{fields.forEach(([,field],i)=>field.value=start[i]);show()};
  for(const [,field] of fields)field.oninput=show;
  show();
- return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>make('label',{className:'choose-account'},label,field))),results];
+ return [make('div',{className:'choose-filters'},...fields.map(([label,field])=>make('label',{className:'choose-account'},label,field)),reset),results];
+}
+// An amount interval for the popups. Either end may be left empty, and the sign does not count.
+function amountRange(){
+ const field=placeholder=>make('input',{inputMode:'decimal',placeholder,autocomplete:'off'});
+ const minimum=field('0,00'), maximum=field('1.000,00');
+ const read=()=>{
+  const min=amountBound(minimum,0), max=amountBound(maximum,Infinity);
+  const wrong=Number.isNaN(min)||Number.isNaN(max)?'Brug beløb uden fortegn, fx 1.250,50.':
+   min>max?'Minimumsbeløbet må ikke overstige maksimumsbeløbet.':'';
+  return {wrong,set:!!(minimum.value.trim()||maximum.value.trim()),holds:value=>Math.abs(value)>=min&&Math.abs(value)<=max};
+ };
+ return {minimum,maximum,read};
 }
 const nothing=text=>make('p',{textContent:text});
 const freeLimit=200;
@@ -1768,18 +1785,21 @@ function openMatch(tx){
   matchDialog.append(make('p',{className:'matched-actions'},see,remove));
  }else{
   const rows=items=>chooseTable(heads,items.map(item=>receiptRow(item,false,()=>{link(item,tx);renderTransactions();matchDialog.close();announce('Matchet er gemt.')})));
-  const candidates=receipts.filter(item=>item.tx==null&&choosable(item,tx)).sort((a,b)=>foreign(a)-foreign(b));
-  if(candidates.length)matchDialog.append(rows(candidates));
-  else{
-   // A receipt has no account. A total below zero is money back.
-   const flow=flowList('Alle kvitteringer'), term=searchField('Butik, beløb eller fil');
-   const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
-   matchDialog.append(...browse([['Vis',flow],['Søg',term]],()=>{
-    const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
-     &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.total==null?'':money(item,item.total),item.file));
-    return items.length?rows(items):nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.');
-   }));
-  }
+  // The same list however close a match is: every free receipt, narrowed only by what the owner fills in.
+  // A receipt has no account. A total below zero is money back.
+  const flow=flowList('Alle kvitteringer'), term=searchField('Butik eller vare'), {minimum,maximum,read}=amountRange();
+  const free=receipts.filter(item=>item.tx==null).sort((a,b)=>(b.day??-1e6)-(a.day??-1e6));
+  const filters=browse([['Vis',flow],['Tekst',term],['Min. beløb',minimum],['Maks. beløb',maximum]],()=>{
+   const {wrong,set,holds}=read();
+   if(wrong)return make('p',{className:'line-error',textContent:wrong});
+   const items=free.filter(item=>(!flow.value||item.total!=null&&Math.sign(item.total)===-Number(flow.value))
+    &&(!set||item.total!=null&&holds(item.total))
+    &&found(term,item.store||'Ukendt butik',item.day==null?'Uden dato':weekdayDate(item.day),item.file,item.files,item.comment??'',
+     ...item.items.map(([name])=>name),...Object.values(item.notes??{})));
+   return items.length?rows(items):nothing(free.length?'Ingen ledige kvitteringer matcher søgningen.':'Der er ingen ledige kvitteringer.');
+  });
+  filters[0].classList.add('pairs');
+  matchDialog.append(...filters);
  }
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
@@ -2037,16 +2057,12 @@ function openBank(receipt,draft,area){
  // The same list however close a match is: everything free, narrowed only by what the owner fills in.
  const account=pickList([['','Alle konti'],...accounts.map((name,index)=>[index,name]).slice(1)]);
  const flow=flowList('Alle posteringer'), term=searchField('Søg i bankens tekst');
- const amountField=placeholder=>make('input',{inputMode:'decimal',placeholder,autocomplete:'off'});
- const minimum=amountField('0,00'), maximum=amountField('1.000,00');
+ const {minimum,maximum,read}=amountRange();
  const filters=browse([['Konto',account],['Vis',flow],['Min. beløb (kr.)',minimum],['Maks. beløb (kr.)',maximum],['Tekst',term]],()=>{
-  // As on the account page, an amount is compared without its sign.
-  const min=amountBound(minimum,0), max=amountBound(maximum,Infinity);
-  const wrong=Number.isNaN(min)||Number.isNaN(max)?'Brug beløb uden fortegn, fx 1.250,50.':
-   min>max?'Minimumsbeløbet må ikke overstige maksimumsbeløbet.':'';
+  const {wrong,holds}=read();
   if(wrong)return make('p',{className:'line-error',textContent:wrong});
   const items=transactions.filter(item=>item.id!==draft.tx&&free(item)&&(!account.value||item.account===Number(account.value))
-   &&(!flow.value||Math.sign(item.value)===Number(flow.value))&&Math.abs(item.value)>=min&&Math.abs(item.value)<=max&&found(term,bankText(item)))
+   &&(!flow.value||Math.sign(item.value)===Number(flow.value))&&holds(item.value)&&found(term,bankText(item)))
    .sort((a,b)=>b.day-a.day||b.id-a.id);
   // The chosen one stays on top, whatever the filters say.
   const current=transactions.filter(item=>item.id===draft.tx);
