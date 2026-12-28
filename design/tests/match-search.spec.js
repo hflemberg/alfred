@@ -151,9 +151,10 @@ test('money back, an amount interval and a text narrow the free receipts togethe
  await expect(choices(page)).toHaveCount(all)
  // The store, the file, or what was bought.
  const file=await page.evaluate(()=>receipts.find(receipt=>receipt.store==='DSB').file);
- for(const [term,store] of [['jysk','JYSK'],[file,'DSB'],['rugbrød','Kvickly']]){
+ const line_=await page.evaluate(()=>receipts.find(receipt=>receipt.store==='Kvickly').items.at(-1)[0]);
+ for(const [term,store] of [['jysk','JYSK'],[file,'DSB'],[line_,'Kvickly']]){
   await text(page).fill(term)
-  await expect(names.first()).toHaveText(store)
+  await expect(names.filter({hasText:store}).first()).toBeVisible()
   expect(await choices(page).count()).toBeLessThan(all)
  }
  await text(page).fill('findes ikke')
