@@ -567,3 +567,19 @@ Plan written before implementation, from the owner's report.
 | "Kvitteringer fra Google Drive" and "Bankforbindelse" are as wide as "Google Kalender", which fills the page. The mockup has no Kalender section, so its two sections fill the page. | `app.live.js`, `settings-width.spec.js` |
 
 The Indstillinger reference images change on purpose.
+
+## Mockup of the budget under Økonomi (Budget)
+
+Plan written before implementation, from the owner's words. Mockup only. Committed data is invented. A git-ignored `design/local/budget.json` replaces it when the mockup is served on this PC; the tests open the mockup as a file and never read it.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Økonomi has the tabs Konti, Analyse and Budget, moved between by click and keys. | `budget.spec.js` |
+| A grid with one column per month, costs grouped in sections, sums per cost and year, per section and per month, and an average per month. | `budget.spec.js` |
+| The name column, the month headings and the expected balance stay in view while the grid scrolls; the page itself never scrolls sideways. | `budget.spec.js` |
+| The balance of a month is what was left, plus the transfer, less the costs. A negative balance is marked. | `budget.spec.js` |
+| The transfer is set per month, also for the rest of the year. A known balance at the start of a month replaces the calculated one. The account is chosen from the account list. | `budget.spec.js` |
+| A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. Credits reduce the costs. | `budget.spec.js` |
+| Sections are added, renamed and deleted after a question, and can be folded away. | `budget.spec.js` |
+| A year without a budget can be copied from the year before. | `budget.spec.js` |
+| The local file is used when served on this PC, and the invented data otherwise. | `budget.spec.js` |
