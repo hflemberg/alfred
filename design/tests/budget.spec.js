@@ -107,7 +107,6 @@ test('the balance follows transfers and costs, and a negative month is marked',a
  expect(end.slice(0,12).some(v=>v<0)).toBe(true)
  const marked=await row(page,'Saldo ultimo').locator('td').evaluateAll(tds=>tds.slice(0,12).map(td=>td.classList.contains('minus')))
  expect(marked).toEqual(end.slice(0,12).map(v=>v<0))
- await expect(page.locator('.bud-advice')).toContainText('Laveste saldo')
 })
 
 test('the grid has no scrolling box of its own, and keeps names, headings and balance in view',async({page,isMobile})=>{
@@ -228,11 +227,10 @@ test('with a cell open, the first click on a button works',async({page})=>{
  expect((await cells(page,'Internet'))[2]).toBe('-600,00')
 })
 
-test('past months can be typed in, and the recommendation follows',async({page})=>{
- const recommended=async()=>amount((await page.locator('.bud-recommended b').textContent()).replace('kr.',''))
- const first=await recommended()
+test('past months can be typed in, and the balance follows',async({page})=>{
+ const before=(await numbers(page,'Saldo ultimo'))[4]
  await type(page,'Internet',1,'-9.000')
- expect(await recommended()).toBeGreaterThan(first)
+ expect((await numbers(page,'Saldo ultimo'))[4]).toBeLessThan(before)
  await type(page,'Overførsel',2,'15.000')
  expect((await numbers(page,'Overførsel'))[1]).toBe(15000)
  await type(page,'Rest fra forrige md.',1,'-500')
@@ -245,49 +243,30 @@ test('cells are coloured by sign, as in the spreadsheet',async({page})=>{
  await expect(row(page,'Bil').locator('th')).toHaveCSS('background-color','rgb(242, 242, 242)')
 })
 
-test('the recommended transfer keeps every remaining month from going below zero',async({page})=>{
- const bar=page.locator('.bud-recommended')
- await expect(bar).toContainText('fra jun')
- const recommended=async()=>amount((await bar.locator('b').textContent()).replace('kr.',''))
- const first=await recommended()
- expect(first%100).toBe(0)
- await expect(page.locator('.bud-grid')).not.toContainText('Anbefalet')
- const planned=await numbers(page,'Overførsel')
- await button(page,'Brug anbefalingen').click()
- await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
- const transfer=await numbers(page,'Overførsel'),end=(await numbers(page,'Saldo ultimo')).slice(5,12)
- expect(transfer[4]).toBe(planned[4]);expect(transfer[5]).toBe(first)
- expect(Math.min(...end)).toBeGreaterThanOrEqual(0)
- // No smaller hundred would do.
- expect(end.some((left,i)=>left<100*(i+1))).toBe(true)
- await expect(button(page,'Brug anbefalingen')).toHaveCount(0)
- await type(page,'Internet',9,'-5.000')
- expect(await recommended()).toBeGreaterThan(first)
- await expect(page.locator('.bud-changed')).toContainText('Internet, Sep blev rettet')
+test('nothing but the year bar stands above the sheet',async({page})=>{
+ await expect(button(page,'Overførsel og saldo')).toHaveCount(0)
+ await expect(page.locator('#budget')).not.toContainText(/Sådan regnes der|Budget-udkast|Anbefal/)
+ const bar=await page.locator('.bud-bar').boundingBox(),sheet=await page.locator('.bud-scroll').boundingBox()
+ expect(sheet.y-bar.y-bar.height).toBeLessThan(20)
 })
 
-test('the transfer is set per month and a known balance replaces the calculated one',async({page})=>{
- await button(page,'Overførsel og saldo').click()
- await expect(dialog(page).getByLabel('Måned',{exact:true})).toHaveValue('5')
- await dialog(page).getByLabel('Måned',{exact:true}).selectOption('3')
- await dialog(page).getByLabel('Overførsel, kr.').fill('abc')
- await work(button(page,'Gem'))
- await expect(dialog(page).getByRole('alert')).toContainText('Skriv et beløb')
- await dialog(page).getByLabel('Overførsel, kr.').fill('15.000,50')
- await work(button(page,'Gem'))
- let transfer=await numbers(page,'Overførsel')
- expect(transfer[1]).not.toBeCloseTo(15000.5,2)
- for(const i of [2,11])expect(transfer[i]).toBeCloseTo(15000.5,2)
- await button(page,'Overførsel og saldo').click()
- await dialog(page).getByLabel('Måned',{exact:true}).selectOption('5')
- await dialog(page).getByLabel('Kun denne måned').check()
- await dialog(page).getByLabel('Overførsel, kr.').fill('100')
- await dialog(page).getByLabel('Kendt saldo ved månedens start, kr.').fill('2500')
- await work(button(page,'Gem'))
- transfer=await numbers(page,'Overførsel')
- expect(transfer[4]).toBe(100);expect(transfer[5]).toBeCloseTo(15000.5,2)
+test('the parts of a cost stand clearly to the right of it',async({page})=>{
+ await button(page,'Vis underposter for Realkredit').click()
+ const left=async name=>(await row(page,name).locator('th .bud-name').boundingBox()).x
+ expect(await left('Afdrag')-await left('Realkredit')).toBeGreaterThanOrEqual(12)
+})
+
+test('the transfer is typed per month and a known balance replaces the calculated one',async({page})=>{
+ const before=await numbers(page,'Overførsel')
+ await type(page,'Overførsel',3,'abc')
+ await expect(cell(page,'Overførsel',3).getByRole('textbox')).toHaveAttribute('aria-invalid','true')
+ await page.keyboard.press('Escape')
+ await type(page,'Overførsel',3,'15.000,50')
+ const transfer=await numbers(page,'Overførsel')
+ expect(transfer[2]).toBeCloseTo(15000.5,2);expect(transfer[3]).toBe(before[3])
+ await type(page,'Rest fra forrige md.',5,'2500')
  expect((await numbers(page,'Rest fra forrige md.'))[4]).toBe(2500)
- await expect(row(page,'Rest fra forrige md.').locator('td').nth(4)).toHaveClass(/known/)
+ await expect(cell(page,'Rest fra forrige md.',5)).toHaveClass(/known/)
  await type(page,'Rest fra forrige md.',5,'')
  expect((await numbers(page,'Rest fra forrige md.'))[4]).not.toBe(2500)
 })
@@ -455,7 +434,6 @@ test('the local file is used when served on this PC',async({page})=>{
  expect((await cells(page,'Lokal post'))[0]).toBe('')
  await expect(row(page,'Ingen posteringer endnu')).toBeVisible()
  await expect(row(page,'Eksempel: gave')).toHaveCount(0)
- await expect(page.locator('#budget')).toContainText('Egne tal fra denne pc')
  await page.route(served+'local/budget.json',route=>route.fulfill({status:404,body:''}))
  await open(page,served+'?again')
  await expect(row(page,'Internet')).toBeVisible()
@@ -470,12 +448,4 @@ test('the budget account is chosen under Indstillinger',async({page})=>{
  await open(page)
  await button(page,'Indstillinger').click()
  await expect(page.getByLabel('Budgetkonto')).toHaveValue('Løn')
-})
-
-test('after the last month there is nothing to recommend until next year',async({page})=>{
- await page.clock.setFixedTime(new Date('2026-12-20T12:00:00'))
- await open(page)
- await expect(page.locator('.bud-advice')).toContainText('Opret 2027 med Nyt år')
- await create(page,2027)
- await expect(page.locator('.bud-recommended')).toContainText('fra jan')
 })

@@ -583,8 +583,8 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 | All months can be typed in. Enter saves and moves down, Esc cancels; sums and balances follow. Computed cells are fixed. | `budget.spec.js` |
 | Arrow keys move between the cells that can be typed in, also from an open one; left and right first move within typed text. The cell reached is not hidden behind the fixed rows. With a cell open, the first click on a button works. | `budget.spec.js` |
 | The balance of a month is what was left, plus the transfer and the costs. A negative balance is marked. | `budget.spec.js` |
-| The recommended transfer is the smallest equal amount, in whole hundreds, that keeps every month after today's from ending below zero. It is shown above the grid, apart from the planned transfer, can be applied, and says why it changed. Earlier months count as typed. | `budget.spec.js` |
-| The transfer is set per month, also for the rest of the year. A typed balance at the start of a month replaces the calculated one. | `budget.spec.js` |
+| The transfer is typed per month. A typed balance at the start of a month replaces the calculated one. Only the year bar stands above the sheet. | `budget.spec.js` |
+| The parts of a cost are indented clearly further than the cost itself. | `budget.spec.js` |
 | The budget account is chosen under Indstillinger, at first the account named Budget. | `budget.spec.js`, `settings-width.spec.js` |
 | A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. The dialog says whether an amount is a cost or income. | `budget.spec.js` |
 | Sections are added, renamed and deleted after a question, and can be folded away. | `budget.spec.js` |
