@@ -12,6 +12,8 @@ const open=async(page,url=mockup)=>{
 }
 test.beforeEach(async({page})=>{
  errors=[]
+ // The budget works from today's date: here it is May 2026.
+ await page.clock.setFixedTime(new Date('2026-05-15T12:00:00'))
  page.on('pageerror',e=>errors.push(e.message))
  await open(page)
 })
@@ -45,17 +47,37 @@ test('the three tabs are reached by click and keys',async({page})=>{
  await expect(page.locator('.bud-grid')).toBeVisible()
 })
 
-test('the grid sums each cost, section and month',async({page})=>{
+test('the grid sums each cost and month, with no numbers on section rows',async({page})=>{
  await expect(page.locator('.bud-grid thead th')).toHaveText(['Post','Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec','Pr. år','Pr. md.'])
- for(const name of ['Bolig','Bil','Forsikringer','Diverse'])await expect(row(page,name)).toBeVisible()
+ for(const name of ['Bolig','Bil','Forsikringer','Diverse','Ikke budgetteret'])expect((await cells(page,name)).join('')).toBe('')
  const internet=await numbers(page,'Internet')
+ for(const v of internet.slice(0,13))expect(v).toBeLessThan(0)
  expect(internet[12]).toBeCloseTo(internet.slice(0,12).reduce((a,b)=>a+b),2)
  expect(internet[13]).toBeCloseTo(internet[12]/12,2)
- const names=['Forsikring','Opladning','Grøn ejerafgift'],parts=await Promise.all(names.map(n=>numbers(page,n))),section=await numbers(page,'Bil')
- for(let i=0;i<13;i++)expect(section[i]).toBeCloseTo(parts.reduce((a,p)=>a+p[i],0),2)
- const total=await numbers(page,'Udgifter i alt'),sections=await Promise.all(['Bolig','Bil','Forsikringer','Diverse'].map(n=>numbers(page,n)))
- for(const v of internet.slice(0,13))expect(v).toBeLessThan(0)
- for(let i=0;i<13;i++)expect(total[i]).toBeCloseTo(sections.reduce((a,p)=>a+p[i],0),2)
+ // Every cost row and the rows outside the budget add up to the total.
+ const rowsOfCosts=page.locator('.bud-grid tbody').nth(1).locator('tr:not(.bud-section):not(.bud-gap)')
+ const all=await rowsOfCosts.evaluateAll(rows=>rows.map(r=>[...r.cells].slice(1).map(c=>c.textContent)))
+ const total=await numbers(page,'Udgifter i alt')
+ for(let i=0;i<13;i++)expect(total[i]).toBeCloseTo(all.reduce((a,r)=>a+amount(r[i]),0),2)
+})
+
+test('blank rows part the sections, and Ikke budgetteret is always last and fixed',async({page})=>{
+ const kinds=await page.locator('.bud-grid tbody tr').evaluateAll(rows=>rows.map(r=>r.classList.contains('bud-gap')?'gap':r.classList.contains('bud-section')?'section':'row'))
+ // One blank row before every section heading, and no other.
+ expect(kinds.filter(k=>k==='gap')).toHaveLength(5)
+ kinds.forEach((kind,i)=>{if(kind==='section')expect(kinds[i-1]).toBe('gap')})
+ expect(await page.locator('.bud-grid tbody tr.bud-section th').allTextContents()).toEqual(expect.arrayContaining([expect.stringContaining('Ikke budgetteret')]))
+ await expect(page.locator('.bud-grid tbody tr.bud-section').last()).toContainText('Ikke budgetteret')
+ await expect(button(page,'Rediger sektionen Ikke budgetteret')).toHaveCount(0)
+ await expect(page.locator('.bud-outside td button')).toHaveCount(0)
+ expect((await numbers(page,'Eksempel: gave'))[2]).toBe(-400)
+ await button(page,'Ny udgift').click()
+ await expect(dialog(page).getByLabel('Sektion').locator('option')).toHaveText(['Bolig','Bil','Forsikringer','Diverse'])
+ await button(page,'Annuller').click()
+ await button(page,'Ny sektion').click()
+ await dialog(page).getByLabel('Navn').fill('Ikke budgetteret')
+ await work(button(page,'Gem'))
+ await expect(dialog(page).getByRole('alert')).toContainText('faste sektion')
 })
 
 test('the balance follows transfers and costs, and a negative month is marked',async({page})=>{
@@ -87,13 +109,13 @@ test('the grid has no scrolling box of its own, and keeps names, headings and ba
  expect((await at('.bud-grid tbody th')).x).toBeCloseTo(name.x,0)
 })
 
-test('all twelve months and both sums fit a desktop screen without scrolling',async({page})=>{
+// The rows are roomy, so the page may scroll down; never sideways.
+test('all twelve months and both sums fit the width of a desktop screen',async({page})=>{
  for(const [width,height] of [[1920,960],[1440,900]]){
   await page.setViewportSize({width,height})
   await expect.poll(()=>page.locator('.bud-scroll').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1)
   const last=await page.locator('.bud-grid thead th').last().boundingBox()
   expect(last.x+last.width).toBeLessThanOrEqual(width)
-  if(height===960)expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight)).toBeLessThanOrEqual(0)
  }
 })
 
@@ -108,17 +130,18 @@ test('the sum columns can be hidden, and the choice is remembered',async({page})
  await expect(page.locator('.bud-total').first()).toBeVisible()
 })
 
-test('a cell is typed into: Enter saves, Esc cancels, and computed cells are fixed',async({page})=>{
+test('a cell is typed into: the sign typed is the sign, Enter saves, Esc cancels',async({page})=>{
  const before=await numbers(page,'Saldo ultimo')
- await type(page,'Internet',3,'400')
+ await type(page,'Internet',3,'-400')
  expect((await numbers(page,'Internet'))[2]).toBe(-400)
  expect((await numbers(page,'Saldo ultimo'))[11]).toBeCloseTo(before[11]-101,2)
  // Enter moves to the cell below.
  await expect(cell(page,'Forsikring',3).getByRole('button')).toBeFocused()
  await type(page,'Internet',3,'999','Escape')
  expect((await numbers(page,'Internet'))[2]).toBe(-400)
- await type(page,'Internet',3,'+1.250,50')
+ await type(page,'Internet',3,'1.250,50')
  expect((await numbers(page,'Internet'))[2]).toBe(1250.5)
+ await expect(cell(page,'Internet',3)).toHaveClass(/plus/)
  await type(page,'Internet',3,'')
  expect((await cells(page,'Internet'))[2]).toBe('')
  await cell(page,'Internet',4).getByRole('button').click()
@@ -126,12 +149,68 @@ test('a cell is typed into: Enter saves, Esc cancels, and computed cells are fix
  await page.keyboard.press('Enter')
  await expect(cell(page,'Internet',4).getByRole('textbox')).toHaveAttribute('aria-invalid','true')
  // Clicking another cell saves the open one first.
- await cell(page,'Internet',4).getByRole('textbox').fill('77')
+ await cell(page,'Internet',4).getByRole('textbox').fill('-77')
  await cell(page,'Internet',5).getByRole('button').click()
  await expect(cell(page,'Internet',5).getByRole('textbox')).toBeFocused()
  expect((await cells(page,'Internet'))[3]).toBe('-77,00')
  await page.keyboard.press('Escape')
  for(const name of ['Bil','Realkredit','Udgifter i alt','Saldo ultimo','Til rådighed','Anbefalet overførsel'])await expect(row(page,name).locator('td button')).toHaveCount(0)
+})
+
+test('the arrow keys move between cells that can be typed in, also from an open one',async({page})=>{
+ const at=(name,month)=>expect(cell(page,name,month).getByRole('button')).toBeFocused()
+ await cell(page,'Overførsel',1).getByRole('button').focus()
+ // Down skips the computed, blank and heading rows, and costs with parts.
+ await page.keyboard.press('ArrowDown');await at('El',1)
+ await page.keyboard.press('ArrowRight');await at('El',2)
+ await page.keyboard.press('ArrowDown');await at('Internet',2)
+ await page.keyboard.press('ArrowLeft');await at('Internet',1)
+ await page.keyboard.press('ArrowUp');await at('El',1)
+ await page.keyboard.press('ArrowLeft');await at('El',1)
+ // A digit starts typing over; an arrow saves and moves.
+ await page.keyboard.type('-12')
+ await page.keyboard.press('ArrowDown')
+ await at('Internet',1)
+ expect((await cells(page,'El'))[0]).toBe('-12,00')
+ // Opened with Enter the whole value is marked: an arrow moves on at once.
+ await page.keyboard.press('Enter')
+ await page.keyboard.press('ArrowRight');await at('Internet',2)
+ // While typing, left and right first move within the text.
+ await page.keyboard.type('-45')
+ await page.keyboard.press('ArrowLeft')
+ await page.keyboard.type('1')
+ await expect(cell(page,'Internet',2).getByRole('textbox')).toHaveValue('-415')
+ await page.keyboard.press('Tab');await at('Internet',3)
+ expect((await cells(page,'Internet'))[1]).toBe('-415,00')
+ await page.keyboard.press('Delete')
+ expect((await cells(page,'Internet'))[2]).toBe('')
+ await at('Internet',3)
+})
+
+test('with a cell open, the first click on a button works',async({page})=>{
+ await cell(page,'Internet',2).getByRole('button').click()
+ await cell(page,'Internet',2).getByRole('textbox').fill('-500')
+ await button(page,'Ny udgift').click()
+ await expect(dialog(page)).toContainText('Ny udgift')
+ await button(page,'Annuller').click()
+ expect((await cells(page,'Internet'))[1]).toBe('-500,00')
+ await cell(page,'Internet',3).getByRole('button').click()
+ await cell(page,'Internet',3).getByRole('textbox').fill('-600')
+ await button(page,'Vis underposter for Realkredit').click()
+ await expect(row(page,'Afdrag')).toBeVisible()
+ expect((await cells(page,'Internet'))[2]).toBe('-600,00')
+})
+
+test('past months can be typed in, and the recommendation follows',async({page})=>{
+ const recommended=async()=>amount((await page.locator('.bud-recommended b').textContent()).replace('kr.',''))
+ const first=await recommended()
+ await type(page,'Internet',1,'-9.000')
+ expect(await recommended()).toBeGreaterThan(first)
+ expect((await numbers(page,'Anbefalet overførsel'))[0]).toBe(0)
+ await type(page,'Overførsel',2,'15.000')
+ expect((await numbers(page,'Overførsel'))[1]).toBe(15000)
+ await type(page,'Rest fra forrige md.',1,'-500')
+ expect((await numbers(page,'Rest fra forrige md.'))[0]).toBe(-500)
 })
 
 test('cells are coloured by sign, as in the spreadsheet',async({page})=>{
@@ -157,16 +236,14 @@ test('the recommended transfer keeps every remaining month from going below zero
  // No smaller hundred would do.
  expect(end.some((left,i)=>left<100*(i+1))).toBe(true)
  await expect(button(page,'Brug anbefalingen')).toHaveCount(0)
- await type(page,'Internet',9,'5.000')
+ await type(page,'Internet',9,'-5.000')
  expect(await recommended()).toBeGreaterThan(first)
  await expect(page.locator('.bud-changed')).toContainText('Internet, Sep blev rettet')
- await page.getByLabel('Mockup: beregn som om det er').selectOption('12')
- await expect(page.locator('.bud-advice')).toContainText('Ingen måneder tilbage')
 })
 
 test('the transfer is set per month and a known balance replaces the calculated one',async({page})=>{
  await button(page,'Overførsel og saldo').click()
- await expect(dialog(page).getByLabel('Måned',{exact:true})).toHaveValue('6')
+ await expect(dialog(page).getByLabel('Måned',{exact:true})).toHaveValue('5')
  await dialog(page).getByLabel('Måned',{exact:true}).selectOption('3')
  await dialog(page).getByLabel('Overførsel, kr.').fill('abc')
  await work(button(page,'Gem'))
@@ -196,14 +273,16 @@ test('a cost is added with its months, changed and deleted',async({page})=>{
  await expect(dialog(page).getByRole('alert')).toContainText('navn')
  await dialog(page).getByLabel('Navn').fill('Prøvepost')
  await dialog(page).getByLabel('Sektion').selectOption({label:'Bil'})
- await dialog(page).getByLabel('Beløb, kr.').fill('300')
+ await dialog(page).getByLabel('Beløb, kr.').fill('-300')
+ await expect(dialog(page).locator('.bud-sign')).toHaveText('Udgift på 300,00 kr.')
  await dialog(page).getByLabel('Gentagelse').selectOption({label:'Hvert kvartal'})
  await dialog(page).getByText('Beløb måned for måned').click()
- await dialog(page).getByLabel('Jun, kr.').fill('450')
+ await dialog(page).getByLabel('Jun, kr.').fill('-450')
  await work(button(page,'Gem'))
  expect((await numbers(page,'Prøvepost')).slice(0,13)).toEqual([0,0,-300,0,0,-450,0,0,-300,0,0,-300,-1350])
  await row(page,'Prøvepost').getByRole('button',{name:'Prøvepost',exact:true}).click()
- await dialog(page).getByLabel('Beløb, kr.').fill('+300')
+ await dialog(page).getByLabel('Beløb, kr.').fill('300')
+ await expect(dialog(page).locator('.bud-sign')).toHaveText('Indtægt på 300,00 kr.')
  await work(button(page,'Gem'))
  expect((await numbers(page,'Prøvepost')).slice(0,13)).toEqual([0,0,300,0,0,-450,0,0,300,0,0,300,450])
  await row(page,'Prøvepost').getByRole('button',{name:'Prøvepost',exact:true}).click()
@@ -223,7 +302,7 @@ test('a cost with parts shows their sum and opens',async({page})=>{
  await dialog(page).getByLabel('Navn').fill('Router')
  await dialog(page).getByLabel('Del af').selectOption({label:'Internet'})
  await expect(dialog(page)).toContainText('beholdes som underposten')
- await dialog(page).getByLabel('Beløb, kr.').fill('10')
+ await dialog(page).getByLabel('Beløb, kr.').fill('-10')
  await work(button(page,'Gem'))
  expect((await numbers(page,'Internet'))[12]).toBeCloseTo(before[12]-120,2)
 })
@@ -240,10 +319,10 @@ test('sections are added, renamed, folded and deleted',async({page})=>{
  await button(page,'Slet').click()
  await work(dialog(page).getByRole('button',{name:'Slet',exact:true}))
  await expect(row(page,'Rejser')).toHaveCount(0)
- const sum=await numbers(page,'Bil')
+ const total=await numbers(page,'Udgifter i alt')
  await row(page,'Bil').getByRole('button',{name:'Bil',exact:true}).click()
  await expect(row(page,'Opladning')).toHaveCount(0)
- expect(await numbers(page,'Bil')).toEqual(sum)
+ expect(await numbers(page,'Udgifter i alt')).toEqual(total)
 })
 
 test('next year is copied from this one',async({page})=>{
@@ -258,7 +337,7 @@ test('next year is copied from this one',async({page})=>{
 
 test('the local file is used when served on this PC',async({page})=>{
  const served='http://localhost:8765/'
- const local={sections:[{id:1,name:'Prøve'}],costs:[{id:2,section:1,name:'Lokal post',amounts:{2026:{5:-12.5}}}],years:{2026:{start:5,opening:100,transfer:{5:50},known:{}}}}
+ const local={unbudgeted:[],sections:[{id:1,name:'Prøve'}],costs:[{id:2,section:1,name:'Lokal post',amounts:{2026:{5:-12.5}}}],years:{2026:{opening:0,transfer:{5:50},known:{5:100}}}}
  await page.route(served+'**',route=>route.fulfill({contentType:'text/html; charset=utf-8',path:resolve('../index.html')}))
  await page.route(served+'local/budget.json',route=>route.fulfill({json:local}))
  await open(page,served+'?budget')
@@ -266,6 +345,8 @@ test('the local file is used when served on this PC',async({page})=>{
  await expect(page.locator('.bud-grid thead th')).toHaveCount(15)
  expect((await numbers(page,'Saldo ultimo'))[4]).toBeCloseTo(137.5,2)
  expect((await cells(page,'Lokal post'))[0]).toBe('')
+ await expect(row(page,'Ingen posteringer endnu')).toBeVisible()
+ await expect(row(page,'Eksempel: gave')).toHaveCount(0)
  await expect(page.locator('#budget')).toContainText('Egne tal fra denne pc')
  await page.route(served+'local/budget.json',route=>route.fulfill({status:404,body:''}))
  await open(page,served+'?again')
@@ -281,4 +362,13 @@ test('the budget account is chosen under Indstillinger',async({page})=>{
  await open(page)
  await button(page,'Indstillinger').click()
  await expect(page.getByLabel('Budgetkonto')).toHaveValue('Løn')
+})
+
+test('after the last month there is nothing to recommend until next year',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-20T12:00:00'))
+ await open(page)
+ await expect(page.locator('.bud-advice')).toContainText('Vælg 2027')
+ await page.getByLabel('År',{exact:true}).selectOption('2027')
+ await work(button(page,'Kopiér fra 2026'))
+ await expect(page.locator('.bud-recommended')).toContainText('fra jan')
 })
