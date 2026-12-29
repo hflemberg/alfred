@@ -575,13 +575,13 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
 | Økonomi has the tabs Konti, Analyse and Budget, moved between by click and keys. | `budget.spec.js` |
-| A grid with all twelve months, costs grouped in sections, sums per cost and year and per month, and an average per month. Section headings have no numbers. A blank row parts the balance rows and each section. | `budget.spec.js` |
+| A grid with all twelve months, costs grouped in sections, sums per cost and year and per month, and an average per month. Section headings have no numbers; each section ends with a row of its sums, not counted again in the totals. A blank row parts the balance rows and each section. | `budget.spec.js` |
 | The section Ikke budgetteret is always last, cannot be renamed, deleted or typed in, and counts in the monthly totals. | `budget.spec.js` |
 | Cells are coloured by sign as in the spreadsheet, and section names are grey. The sign typed is the sign: minus is a cost. | `budget.spec.js` |
 | The grid has no scrolling box of its own. Where the months do not fit, it scrolls sideways with the names fixed, and headings and balance follow the page. | `budget.spec.js` |
 | The sum columns can be hidden, and the choice is remembered. | `budget.spec.js` |
 | All months can be typed in. Enter saves and moves down, Esc cancels; sums and balances follow. Computed cells are fixed. | `budget.spec.js` |
-| Arrow keys move between the cells that can be typed in, also from an open one; left and right first move within typed text. With a cell open, the first click on a button works. | `budget.spec.js` |
+| Arrow keys move between the cells that can be typed in, also from an open one; left and right first move within typed text. The cell reached is not hidden behind the fixed rows. With a cell open, the first click on a button works. | `budget.spec.js` |
 | The balance of a month is what was left, plus the transfer and the costs. A negative balance is marked. | `budget.spec.js` |
 | The recommended transfer is the smallest equal amount, in whole hundreds, that keeps every month after today's from ending below zero. It is shown apart from the planned transfer, can be applied, and says why it changed. Earlier months count as typed. | `budget.spec.js` |
 | The transfer is set per month, also for the rest of the year. A typed balance at the start of a month replaces the calculated one. | `budget.spec.js` |

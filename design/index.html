@@ -5195,7 +5195,7 @@ main:has(>#budget:not([hidden])) #econ-tabs{max-width:none;margin-bottom:8px;pad
 .bud-advice details p{max-width:70ch;margin:4px 0}
 .bud-scroll{background:white;border:1px solid #c8d6ea;border-radius:6px}
 /* Kun hvor månederne ikke kan være der, ruller tabellen til siden. Højden har den altid selv. */
-.bud-scroll.bud-narrow{overflow-x:auto;overflow-y:hidden}
+.bud-scroll.bud-narrow{overflow-x:auto;overflow-y:hidden;scroll-padding-left:125px}
 .bud-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;font-variant-numeric:tabular-nums;color:#142c52}
 .bud-grid th,.bud-grid td{height:27px;padding:0;border-bottom:1px solid #d5deee;border-right:1px solid #e4ebf7;white-space:nowrap;line-height:26px;background:var(--row,white)}
 .bud-grid td{text-align:right;width:6.5%}
@@ -5218,6 +5218,7 @@ main:has(>#budget:not([hidden])) #econ-tabs{max-width:none;margin-bottom:8px;pad
 .bud-grid td.minus{background:#fbe4d5}
 .bud-grid td.off{background:#eef0f4}
 .bud-grid tr.bud-section>*{--row:#f2f2f2;font-weight:700;border-top:1px solid #9fb0cc}
+.bud-grid tr.bud-subtotal>*{--row:#f7f9fd;font-weight:600;border-top:1px solid #9fb0cc}
 .bud-grid tr.bud-gap>*{height:14px;--row:white}
 .bud-grid tr.bud-outside th span:not(.bud-fold){font-style:italic;color:#40577c}
 .bud-grid tr.bud-part th{padding-left:26px;color:#40577c}
@@ -5498,6 +5499,14 @@ function neighbour(td,key){
 }
 const find=key=>root.querySelector('[data-cell="'+key+'"]');
 const focusCell=key=>find(key)?.querySelector('button')?.focus();
+// Et felt, der får fokus, må ikke ligge skjult bag de faste rækker.
+function reveal(node){
+ // De faste rækker sættes først på plads efter det, browseren selv har rullet.
+ follow();
+ const table=node.closest('table'),at=node.getBoundingClientRect();
+ const top=table.tHead.rows[0].cells[0].getBoundingClientRect().bottom,bottom=table.tFoot.rows[0].cells[0].getBoundingClientRect().top;
+ if(at.bottom>bottom)scrollBy(0,at.bottom-bottom);else if(at.top<top)scrollBy(0,at.top-top);
+}
 // Et felt, der kan rettes. Piletaster flytter mellem felterne; et tal, Enter eller et klik begynder at rette.
 function input(number,key,label,store,className='',empty=''){
  const show=button(number==null?'':number?money(number):empty,'',null,{ariaLabel:label+': '+(number==null?'tom':money(number))});
@@ -5538,6 +5547,7 @@ function input(number,key,label,store,className='',empty=''){
   if(typed!=null)field.value=typed;else field.select();
  };
  show.onclick=()=>open();
+ show.onfocus=()=>{if(!down)reveal(show)};
  show.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key.startsWith('Arrow')){e.preventDefault();focusCell(neighbour(td,e.key))}
@@ -5603,10 +5613,13 @@ function grid(rec){
  };
  // En sektions overskrift har ingen tal.
  const heading=(...content)=>body.append(el('tr',{className:'bud-section'},head(...content),...all.map(()=>el('td')),...none()));
+ // Hver sektion slutter med sin sum, også når den er foldet sammen.
+ const subtotal=(name,of)=>{const values=list.map(of);body.append(el('tr',{className:'bud-subtotal'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'I alt '+name.toLowerCase()})),...all.map(m=>cell(at(m,of(m)),'','0,00')),...sums(values)))};
  for(const section of data.sections){
   const [shut,arrow,fold]=folder(section.id,section.name);
   heading(arrow,fold,button('✎','bud-edit bud-end',()=>editSection(section),{ariaLabel:'Rediger sektionen '+section.name}));
   if(!shut)for(const cost of costsOf(section))costRow(cost);
+  subtotal(section.name,m=>sum(costsOf(section).map(c=>value(c,m))));
   body.append(gap());
  }
  // Den faste sektion. Senere kommer budgetkontoens øvrige posteringer her; de kan ikke rettes.
@@ -5617,6 +5630,7 @@ function grid(rec){
   for(const item of found){const values=list.map(m=>item.amounts[year]?.[m]||0);body.append(el('tr',{className:'bud-outside'},head(el('span',{className:'bud-fold'}),el('span',{textContent:item.name})),...values.map(v=>cell(v)),...sums(values)))}
   if(!found.length)body.append(el('tr',{className:'bud-outside'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'Ingen posteringer endnu'})),...all.map(()=>el('td')),...none()));
  }
+ subtotal('Ikke budgetteret',m=>outside(m));
  return el('div',{className:'bud-scroll',role:'region',ariaLabel:'Budget '+year},el('table',{className:'bud-grid'+(showSums?'':' no-sums')},
   el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Post'}),...months.map(name=>el('th',{scope:'col',textContent:name})),el('th',{scope:'col',className:'bud-total first',textContent:'Pr. år'}),el('th',{scope:'col',className:'bud-total',textContent:'Pr. md.'}))),
   top,body,

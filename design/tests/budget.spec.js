@@ -31,6 +31,8 @@ const amount=text=>text.trim()?Number(text.replace(/[^\d,\-−]/g,'').replace('�
 const numbers=async(page,name)=>(await cells(page,name)).map(amount)
 const cell=(page,name,month)=>row(page,name).locator('td').nth(month-1)
 const type=async(page,name,month,text,key='Enter')=>{
+ // Clear of the rows that stay on screen.
+ await cell(page,name,month).evaluate(e=>e.scrollIntoView({block:'center'}))
  await cell(page,name,month).getByRole('button').click()
  await cell(page,name,month).getByRole('textbox').fill(text)
  await page.keyboard.press(key)
@@ -55,10 +57,24 @@ test('the grid sums each cost and month, with no numbers on section rows',async(
  expect(internet[12]).toBeCloseTo(internet.slice(0,12).reduce((a,b)=>a+b),2)
  expect(internet[13]).toBeCloseTo(internet[12]/12,2)
  // Every cost row and the rows outside the budget add up to the total.
- const rowsOfCosts=page.locator('.bud-grid tbody').nth(1).locator('tr:not(.bud-section):not(.bud-gap)')
+ const rowsOfCosts=page.locator('.bud-grid tbody').nth(1).locator('tr:not(.bud-section):not(.bud-gap):not(.bud-subtotal)')
  const all=await rowsOfCosts.evaluateAll(rows=>rows.map(r=>[...r.cells].slice(1).map(c=>c.textContent)))
  const total=await numbers(page,'Udgifter i alt')
  for(let i=0;i<13;i++)expect(total[i]).toBeCloseTo(all.reduce((a,r)=>a+amount(r[i]),0),2)
+})
+
+test('each section ends with its sum, which cannot be typed in',async({page})=>{
+ const names=['Bolig','Bil','Forsikringer','Diverse','Ikke budgetteret'],label=name=>'I alt '+name.toLowerCase()
+ await expect(page.locator('.bud-subtotal th')).toHaveText(names.map(label))
+ await expect(page.locator('.bud-subtotal button')).toHaveCount(0)
+ const sums=await Promise.all(names.map(name=>numbers(page,label(name)))),total=await numbers(page,'Udgifter i alt')
+ for(let i=0;i<14;i++)if(i!==13)expect(total[i]).toBeCloseTo(sums.reduce((a,s)=>a+s[i],0),2)
+ const parts=await Promise.all(['Forsikring','Opladning','Grøn ejerafgift'].map(name=>numbers(page,name)))
+ for(let i=0;i<13;i++)expect(sums[1][i]).toBeCloseTo(parts.reduce((a,p)=>a+p[i],0),2)
+ await expect(row(page,label('Bil')).locator('td').first()).toHaveClass(/minus/)
+ // The sum stays when the section is folded away.
+ await row(page,'Bil').getByRole('button',{name:'Bil',exact:true}).click()
+ expect((await numbers(page,label('Bil')))[12]).toBeCloseTo(sums[1][12],2)
 })
 
 test('blank rows part the sections, and Ikke budgetteret is always last and fixed',async({page})=>{
@@ -185,6 +201,16 @@ test('the arrow keys move between cells that can be typed in, also from an open 
  await page.keyboard.press('Delete')
  expect((await cells(page,'Internet'))[2]).toBe('')
  await at('Internet',3)
+})
+
+test('the cell reached by the arrow keys is not hidden behind the fixed rows',async({page})=>{
+ await page.setViewportSize({width:page.viewportSize().width,height:520})
+ await cell(page,'Overførsel',2).getByRole('button').focus()
+ const clear=()=>page.evaluate(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})
+ for(const key of ['ArrowDown','ArrowUp'])for(let i=0;i<14;i++){
+  await page.keyboard.press(key)
+  await expect.poll(clear,key+' '+i).toBe(true)
+ }
 })
 
 test('with a cell open, the first click on a button works',async({page})=>{
