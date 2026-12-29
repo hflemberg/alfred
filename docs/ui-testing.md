@@ -574,7 +574,7 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
-| Økonomi has the tabs Konti, Analyse and Budget, moved between by click and keys. | `budget.spec.js` |
+| Økonomi has the tabs Konti, Analyse, Budget and Budget status, moved between by click and keys. | `budget.spec.js` |
 | A grid with all twelve months, costs grouped in sections, sums per cost and year and per month, and an average per month. Section headings have no numbers; each section ends with a row of its sums on white, not counted again in the totals. A blank row parts the balance rows and each section. | `budget.spec.js` |
 | The section Ikke budgetteret is always last, cannot be renamed, deleted or typed in, and counts in the monthly totals. | `budget.spec.js` |
 | Cells are coloured by sign as in the spreadsheet, and section names are grey. The sign typed is the sign: minus is a cost. | `budget.spec.js` |
@@ -592,3 +592,13 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 | Heading and tabs keep size and place between Konti, Analyse and Budget; only the sheet is full width. | `budget.spec.js` |
 | The left menu opens over the whole sheet, also with a cell open. | `budget.spec.js` |
 | The local file is used when served on this PC, and the invented data otherwise. | `budget.spec.js` |
+
+## Mockup of Budget status under Økonomi
+
+Plan from the owner's words. Mockup only; all transactions are invented, and links are not saved.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Year and month are chosen at the top right, at first today's, else the nearest budget year. | `budget-status.spec.js` |
+| One signed line per cost with an amount in the month, a cost with parts as one line naming them, and the transfer as income. No dates. | `budget-status.spec.js` |
+| A line is linked to transactions on the budget account chosen under Indstillinger, searched by direction, text, dates and amounts, starting a week either side of the month. A line takes several; a transaction belongs to one line and shows where it is used. A link can be removed. | `budget-status.spec.js` |

@@ -1,0 +1,107 @@
+const {test,expect}=require('@playwright/test')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+// Økonomi · Budget status: what is expected on the budget account in a month. All data here is made up.
+const mockup=pathToFileURL(resolve('../index.html')).href
+let errors
+
+test.beforeEach(async({page})=>{
+ errors=[]
+ await page.clock.setFixedTime(new Date('2026-05-15T12:00:00'))
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(mockup)
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click()
+ await page.getByRole('tab',{name:'Budget status',exact:true}).click()
+})
+test.afterEach(async({page})=>{
+ expect(errors).toEqual([])
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
+})
+
+const status=page=>page.locator('#budget-status')
+const rows=page=>status(page).locator('li')
+const row=(page,name)=>rows(page).filter({has:page.locator('.name').getByText(name,{exact:true})})
+const dialog=page=>page.locator('#match-dialog')
+const work=async locator=>{await locator.click();await expect(locator.page().locator('[aria-busy=true]')).toHaveCount(0)}
+
+test('today is chosen, and each budgeted cost of the month is one signed line',async({page})=>{
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Budget status')
+ await expect(status(page).getByLabel('År')).toHaveValue('2026')
+ await expect(status(page).getByLabel('Måned')).toHaveValue('5')
+ await expect(status(page).getByLabel('Måned').locator('option')).toHaveCount(12)
+ await expect(row(page,'Internet').locator('.amount')).toHaveText('−299,00')
+ await expect(row(page,'Internet').locator('.amount')).toHaveClass(/neg/)
+ await expect(row(page,'Overførsel').locator('.amount')).toHaveClass(/pos/)
+ // A cost with parts is one line that names the parts; nothing without an amount is listed.
+ await expect(row(page,'Ejerforening')).toContainText('Varmeafregning')
+ await expect(row(page,'Varmeafregning')).toHaveCount(0)
+ await expect(row(page,'Realkredit')).toHaveCount(0)
+ await status(page).getByLabel('Måned').selectOption('3')
+ await expect(row(page,'Realkredit')).toContainText('Afdrag, Bidrag og renter, Kundebonus')
+})
+
+test('the dropdowns stand to the right and list every budget year',async({page})=>{
+ const bar=await status(page).locator('.stat-bar').boundingBox(),month=await status(page).getByLabel('Måned').boundingBox(),year=await status(page).getByLabel('År').boundingBox()
+ expect(bar.x+bar.width-month.x-month.width).toBeLessThan(2)
+ expect(year.x).toBeLessThan(month.x)
+ await expect(status(page).getByLabel('År').locator('option')).toHaveText(['2026'])
+})
+
+test('a line is linked to transactions, which then cannot be used elsewhere, and unlinked',async({page})=>{
+ await row(page,'Internet').getByRole('button').click()
+ await expect(dialog(page).getByLabel('Fra dato')).toHaveValue('24-04-2026')
+ await expect(dialog(page).getByLabel('Til dato')).toHaveValue('07-06-2026')
+ await dialog(page).getByLabel('Tekst').fill('internet')
+ await work(dialog(page).locator('.choose tbody button').first())
+ await expect(dialog(page)).toBeHidden()
+ await expect(row(page,'Internet').getByRole('button')).toHaveText('✓ Link')
+ await expect(row(page,'Internet').locator('.stat-linked')).toContainText('Betalingsservice Internet · −299,00')
+ // Taken: shown with where it is used, and not choosable.
+ await row(page,'Fitness').getByRole('button').click()
+ await dialog(page).getByLabel('Tekst').fill('internet')
+ await expect(dialog(page).locator('tr.used').first()).toContainText('Brugt på Internet, maj 2026')
+ await expect(dialog(page).locator('tr.used button').first()).toBeDisabled()
+ // The same line takes more than one.
+ await dialog(page).getByRole('button',{name:'Nulstil filtre'}).click()
+ await expect(dialog(page).getByLabel('Tekst')).toHaveValue('')
+ await dialog(page).getByLabel('Tekst').fill('fitness')
+ await work(dialog(page).locator('.choose tbody button').first())
+ await row(page,'Fitness').getByRole('button').click()
+ await dialog(page).getByLabel('Tekst').fill('mobil')
+ await work(dialog(page).locator('.choose tbody button').first())
+ await expect(row(page,'Fitness').locator('.stat-linked')).toHaveCount(2)
+ await row(page,'Internet').getByRole('button').click()
+ await work(dialog(page).getByRole('button',{name:/^Fjern link/}))
+ await page.mouse.click(2,2)
+ await expect(dialog(page)).toBeHidden()
+ await expect(row(page,'Internet').getByRole('button')).toHaveText('+ Link')
+})
+
+test('the dates, amounts and direction narrow the transactions',async({page})=>{
+ await row(page,'Internet').getByRole('button').click()
+ const found=dialog(page).locator('.choose tbody tr')
+ await dialog(page).getByLabel('Vis').selectOption('1')
+ await expect(found.first()).toContainText('+')
+ await dialog(page).getByLabel('Vis').selectOption('')
+ await dialog(page).getByLabel('Min. beløb').fill('299')
+ await dialog(page).getByLabel('Maks. beløb').fill('299')
+ for(const text of await found.allTextContents())expect(text).toContain('299,00')
+ await dialog(page).getByLabel('Fra dato').fill('32-13-2026')
+ await expect(dialog(page)).toContainText('dd-mm-åååå.')
+})
+
+test('the account chosen under Indstillinger is the one searched',async({page})=>{
+ await page.getByRole('button',{name:'Indstillinger',exact:true}).click()
+ await page.getByLabel('Budgetkonto').selectOption('Løn')
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click()
+ await page.getByRole('tab',{name:'Budget status',exact:true}).click()
+ await row(page,'Internet').getByRole('button').click()
+ await expect(dialog(page)).toContainText('Ingen posteringer på kontoen matcher.')
+})
+
+test('the four tabs are one size and stay put',async({page})=>{
+ const tabs=page.getByRole('tablist',{name:'Økonomi'}).getByRole('tab')
+ await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status'])
+ const boxes=await Promise.all([0,1,2,3].map(i=>tabs.nth(i).boundingBox()))
+ for(const box of boxes){expect(box.width).toBeCloseTo(boxes[0].width,0);expect(box.height).toBeCloseTo(boxes[0].height,0)}
+})

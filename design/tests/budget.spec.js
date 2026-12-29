@@ -38,15 +38,15 @@ const type=async(page,name,month,text,key='Enter')=>{
  await page.keyboard.press(key)
 }
 
-test('the three tabs are reached by click and keys',async({page})=>{
+test('the four tabs are reached by click and keys',async({page})=>{
  const tabs=page.getByRole('tablist',{name:'Økonomi'}).getByRole('tab')
- await expect(tabs).toHaveText(['Konti','Analyse','Budget'])
- await tabs.nth(2).press('ArrowRight')
+ await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status'])
+ await tabs.nth(3).press('ArrowRight')
  await expect(tabs.nth(0)).toHaveAttribute('aria-selected','true')
  await expect(page.locator('#budget')).toBeHidden()
  await tabs.nth(0).press('End')
- await expect(page.getByRole('heading',{level:1})).toHaveText('Budget')
- await expect(page.locator('.bud-grid')).toBeVisible()
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Budget status')
+ await expect(page.locator('#budget-status')).toBeVisible()
 })
 
 test('the grid sums each cost and month, with no numbers on section rows',async({page})=>{
@@ -219,7 +219,8 @@ test('with a cell open, the first click on a button works',async({page})=>{
  await button(page,'Ny udgift').click()
  await expect(dialog(page)).toContainText('Ny udgift')
  await button(page,'Annuller').click()
- expect((await cells(page,'Internet'))[1]).toBe('-500,00')
+ // The sheet is redrawn just after the popup has closed.
+ await expect.poll(async()=>(await cells(page,'Internet'))[1]).toBe('-500,00')
  await cell(page,'Internet',3).getByRole('button').click()
  await cell(page,'Internet',3).getByRole('textbox').fill('-600')
  await button(page,'Vis underposter for Realkredit').click()
@@ -407,7 +408,7 @@ test('heading and tabs stand still and keep their size between Konti, Analyse an
  for(const [width,height] of [[1440,900],[1920,1000],[375,760]]){
   await page.setViewportSize({width,height})
   const places=[]
-  for(const name of ['Konti','Analyse','Budget']){
+  for(const name of ['Konti','Analyse','Budget','Budget status']){
    await page.getByRole('tab',{name,exact:true}).click()
    await page.evaluate(()=>scrollTo(0,0))
    places.push(await page.evaluate(()=>{const box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const h=document.querySelector('h1'),s=getComputedStyle(h),hb=h.getBoundingClientRect();return {heading:[Math.round(hb.x),Math.round(hb.y),Math.round(hb.height),s.fontSize,s.fontWeight,s.letterSpacing],tabs:[...document.querySelectorAll('#econ-tabs [role=tab]')].map(box)}}))
