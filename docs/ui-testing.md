@@ -575,11 +575,16 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
 | Økonomi has the tabs Konti, Analyse and Budget, moved between by click and keys. | `budget.spec.js` |
-| A grid with one column per month, costs grouped in sections, sums per cost and year, per section and per month, and an average per month. | `budget.spec.js` |
-| The name column, the month headings and the expected balance stay in view while the grid scrolls; the page itself never scrolls sideways. | `budget.spec.js` |
-| The balance of a month is what was left, plus the transfer, less the costs. A negative balance is marked. | `budget.spec.js` |
-| The transfer is set per month, also for the rest of the year. A known balance at the start of a month replaces the calculated one. The account is chosen from the account list. | `budget.spec.js` |
-| A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. Credits reduce the costs. | `budget.spec.js` |
+| A grid with all twelve months, costs grouped in sections, sums per cost and year, per section and per month, and an average per month. Costs are negative, income positive. | `budget.spec.js` |
+| Cells are coloured by sign as in the spreadsheet, and section names are grey. | `budget.spec.js` |
+| The grid has no scrolling box of its own; twelve months and both sums fit a desktop screen. Narrower, it scrolls sideways with the names fixed, and headings and balance follow the page. | `budget.spec.js` |
+| The sum columns can be hidden, and the choice is remembered. | `budget.spec.js` |
+| A cell is edited by click and typing; Enter saves, Esc cancels, another cell saves first. Sums and balances follow. Computed cells are fixed. | `budget.spec.js` |
+| The balance of a month is what was left, plus the transfer and the costs. A negative balance is marked. | `budget.spec.js` |
+| The recommended transfer is the smallest equal amount, in whole hundreds, that keeps every remaining month from ending below zero. It is shown apart from the planned transfer, can be applied, and says why it changed. | `budget.spec.js` |
+| The transfer is set per month, also for the rest of the year. A typed balance at the start of a month replaces the calculated one. | `budget.spec.js` |
+| The budget account is chosen under Indstillinger, at first the account named Budget. | `budget.spec.js`, `settings-width.spec.js` |
+| A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. A cost typed without minus is a cost; income is typed with plus. | `budget.spec.js` |
 | Sections are added, renamed and deleted after a question, and can be folded away. | `budget.spec.js` |
 | A year without a budget can be copied from the year before. | `budget.spec.js` |
 | The local file is used when served on this PC, and the invented data otherwise. | `budget.spec.js` |
