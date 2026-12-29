@@ -456,3 +456,22 @@ test('the budget account is chosen under Indstillinger',async({page})=>{
  await button(page,'Indstillinger').click()
  await expect(page.getByLabel('Budgetkonto')).toHaveValue('Løn')
 })
+
+test('a sum stands only where an amount is entered, and a typed 0 counts',async({page})=>{
+ const subtotals=['Bil','Forsikringer','Diverse','Ikke budgetteret'].map(name=>'I alt '+name.toLowerCase())
+ // An empty month in a new year: typing in one section gives no zeros in the others.
+ await button(page,'Nyt år').click()
+ await dialog(page).getByLabel('Start med').selectOption({label:'Tomt budget'})
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
+ await type(page,'Internet',3,'-100')
+ expect((await cells(page,'I alt bolig'))[2]).toBe('-100,00')
+ expect((await cells(page,'I alt bolig'))[3]).toBe('')
+ for(const name of subtotals)expect((await cells(page,name)).join('')).toBe('')
+ expect((await cells(page,'Udgifter i alt'))[3]).toBe('')
+ expect((await cells(page,'Ejerforening')).join('')).toBe('')
+ await type(page,'Forsikring',4,'0')
+ expect((await cells(page,'Forsikring'))[3]).toBe('0,00')
+ expect((await cells(page,'I alt bil'))[3]).toBe('0,00')
+ expect((await cells(page,'I alt bil'))[12]).toBe('0,00')
+ expect((await cells(page,'I alt bil'))[2]).toBe('')
+})

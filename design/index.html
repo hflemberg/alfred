@@ -5317,6 +5317,8 @@ const outside=(month,of=year)=>sum((data.unbudgeted||[]).map(row=>row.amounts[of
 const active=()=>{const b=budget(),first=range().find(m=>b.transfer[m]||b.known[m]||spent(m));return first?13-first:12};
 const parts=cost=>data.costs.filter(c=>c.parent===cost.id);
 const value=(cost,month,of=year)=>{const own=parts(cost);return own.length?sum(own.map(part=>value(part,month,of))):cost.amounts[of]?.[month]||0};
+// Er der skrevet noget, også et 0? Uden det står en sum tom.
+const has=(cost,month,of=year)=>parts(cost).length?parts(cost).some(part=>has(part,month,of)):cost.amounts[of]?.[month]!=null;
 const costsOf=section=>data.costs.filter(c=>c.section===section.id&&!c.parent);
 const spent=(month,of=year)=>sum([...data.costs.filter(c=>!c.parent).map(c=>value(c,month,of)),outside(month,of)]);
 // Saldoen måned for måned. En kendt saldo afløser den beregnede.
@@ -5533,7 +5535,7 @@ function grid(){
  const b=budget(),list=range(),rows=balances(),count=active();
  // Måneder før budgettets første tal står tomme, men kan stadig udfyldes.
  const early=m=>m<13-count,at=(m,number)=>early(m)&&!number?null:number;
- const sums=(values,className='')=>{const total=sum(values);return [cell(total,'bud-total first '+className),cell(Math.sign(total)*Math.round(Math.abs(total*100)/count+1e-6)/100,'bud-total '+className)]};
+ const sums=(values,entered)=>{if(entered===false)return none();const total=sum(values),zero=entered?'0,00':'';return [cell(total,'bud-total first',zero),cell(Math.sign(total)*Math.round(Math.abs(total*100)/count+1e-6)/100,'bud-total',zero)]};
  const none=()=>[el('td',{className:'bud-total first'}),el('td',{className:'bud-total'})];
  const month=(m,make)=>make(m);
  const gap=()=>el('tr',{className:'bud-gap',ariaHidden:'true'},el('th'),...all.map(()=>el('td')),...none());
@@ -5552,6 +5554,7 @@ function grid(){
   row('Overførsel',m=>input(at(m,rows[m].transfer),'transfer:'+m,'Overførsel '+months[m-1],text=>transfer(m,text),'','0,00'),sums(list.map(m=>rows[m].transfer))),
   row('Til rådighed',m=>cell(at(m,rows[m].available),'','0,00'),none()));
  const body=el('tbody');
+ const outsideHas=m=>(data.unbudgeted||[]).some(item=>item.amounts[year]?.[m]!=null),anyCost=m=>outsideHas(m)||data.costs.some(c=>has(c,m));
  const costRow=(cost,part)=>{
   const own=parts(cost),values=list.map(m=>value(cost,m));
   const fold=own.length?button(opened.has(cost.id)?'▾':'▸','bud-fold',()=>{opened.has(cost.id)?opened.delete(cost.id):opened.add(cost.id);draw();root.querySelector('[data-fold="'+cost.id+'"]').focus({preventScroll:true})},{ariaLabel:(opened.has(cost.id)?'Skjul':'Vis')+' underposter for '+cost.name}):part?'':el('span',{className:'bud-fold'});
@@ -5560,10 +5563,10 @@ function grid(){
    const n=text?signed(text):0;
    if(Number.isNaN(n))return invalid;
    const amounts=cost.amounts[year]??={};
-   if(n)amounts[m]=n;else delete amounts[m];
+   if(text)amounts[m]=n;else delete amounts[m];
   };
   body.append(el('tr',{className:part?'bud-part':''},head(fold,button(cost.name,'bud-name',()=>editCost(cost),{title:'Rediger '+cost.name})),
-   ...all.map(m=>month(m,()=>own.length?cell(value(cost,m)):input(value(cost,m)||null,'cost'+cost.id+':'+m,cost.name+', '+months[m-1],text=>store(m,text)))),...sums(values)));
+   ...all.map(m=>month(m,()=>own.length?cell(has(cost,m)?value(cost,m):null,'','0,00'):input(has(cost,m)?value(cost,m):null,'cost'+cost.id+':'+m,cost.name+', '+months[m-1],text=>store(m,text),'','0,00'))),...sums(values,all.some(m=>has(cost,m)))));
   if(opened.has(cost.id))for(const child of own)costRow(child,true);
  };
  body.append(gap());
@@ -5576,12 +5579,12 @@ function grid(){
  // En sektions overskrift har ingen tal.
  const heading=(...content)=>body.append(el('tr',{className:'bud-section'},head(...content),...all.map(()=>el('td')),...none()));
  // Hver sektion slutter med sin sum, også når den er foldet sammen.
- const subtotal=(name,of)=>{const values=list.map(of);body.append(el('tr',{className:'bud-subtotal'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'I alt '+name.toLowerCase()})),...all.map(m=>cell(at(m,of(m)),'','0,00')),...sums(values)))};
+ const subtotal=(name,of,entered)=>{const values=list.map(of);body.append(el('tr',{className:'bud-subtotal'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'I alt '+name.toLowerCase()})),...all.map(m=>cell(entered(m)?of(m):null,'','0,00')),...sums(values,all.some(entered))))};
  for(const section of data.sections){
   const [shut,arrow,fold]=folder(section.id,section.name);
   heading(arrow,fold,button('✎','bud-edit bud-end',()=>editSection(section),{ariaLabel:'Rediger sektionen '+section.name}));
   if(!shut)for(const cost of costsOf(section))costRow(cost);
-  subtotal(section.name,m=>sum(costsOf(section).map(c=>value(c,m))));
+  subtotal(section.name,m=>sum(costsOf(section).map(c=>value(c,m))),m=>costsOf(section).some(c=>has(c,m)));
   body.append(gap());
  }
  // Den faste sektion. Senere kommer budgetkontoens øvrige posteringer her; de kan ikke rettes.
@@ -5592,11 +5595,11 @@ function grid(){
   for(const item of found){const values=list.map(m=>item.amounts[year]?.[m]||0);body.append(el('tr',{className:'bud-outside'},head(el('span',{className:'bud-fold'}),el('span',{textContent:item.name})),...values.map(v=>cell(v)),...sums(values)))}
   if(!found.length)body.append(el('tr',{className:'bud-outside'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'Ingen posteringer endnu'})),...all.map(()=>el('td')),...none()));
  }
- subtotal('Ikke budgetteret',m=>outside(m));
+ subtotal('Ikke budgetteret',m=>outside(m),outsideHas);
  return el('div',{className:'bud-scroll',role:'region',ariaLabel:'Budget '+year},el('table',{className:'bud-grid'+(showSums?'':' no-sums')},
   el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Post'}),...months.map(name=>el('th',{scope:'col',textContent:name})),el('th',{scope:'col',className:'bud-total first',textContent:'Pr. år'}),el('th',{scope:'col',className:'bud-total',textContent:'Pr. md.'}))),
   top,body,
-  el('tfoot',{},row('Udgifter i alt',m=>cell(at(m,rows[m].costs),'','0,00'),sums(list.map(m=>rows[m].costs))),
+  el('tfoot',{},row('Udgifter i alt',m=>cell(anyCost(m)?rows[m].costs:null,'','0,00'),sums(list.map(m=>rows[m].costs),all.some(anyCost))),
    row('Saldo ultimo',m=>cell(at(m,rows[m].end),'','0,00'),none()))));
 }
 // Hvor tabellen ruller til siden, følger overskrift og saldo med, når siden rulles.
