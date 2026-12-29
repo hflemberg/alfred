@@ -245,9 +245,13 @@ test('cells are coloured by sign, as in the spreadsheet',async({page})=>{
 
 test('nothing but the year bar stands above the sheet',async({page})=>{
  await expect(button(page,'Overførsel og saldo')).toHaveCount(0)
- await expect(page.locator('#budget')).not.toContainText(/Sådan regnes der|Budget-udkast|Anbefal/)
+ await expect(page.locator('#budget')).not.toContainText(/Sådan regnes der|Budget-udkast|Anbefal|måneder tilbage|Saldo ved årets udgang|Laveste saldo/)
  const bar=await page.locator('.bud-bar').boundingBox(),sheet=await page.locator('.bud-scroll').boundingBox()
  expect(sheet.y-bar.y-bar.height).toBeLessThan(20)
+ // Nor in December, when the year has no months left.
+ await page.clock.setFixedTime(new Date('2026-12-20T12:00:00'))
+ await open(page)
+ await expect(page.locator('#budget')).not.toContainText(/måneder tilbage|Saldo ved årets udgang/)
 })
 
 test('the parts of a cost stand clearly to the right of it',async({page})=>{
@@ -266,7 +270,10 @@ test('the transfer is typed per month and a known balance replaces the calculate
  expect(transfer[2]).toBeCloseTo(15000.5,2);expect(transfer[3]).toBe(before[3])
  await type(page,'Rest fra forrige md.',5,'2500')
  expect((await numbers(page,'Rest fra forrige md.'))[4]).toBe(2500)
- await expect(cell(page,'Rest fra forrige md.',5)).toHaveClass(/known/)
+ await page.mouse.move(0,0)
+ // A typed balance is not marked with a coloured edge.
+ await expect(cell(page,'Rest fra forrige md.',5).getByRole('button')).toHaveCSS('box-shadow','none')
+ await expect(cell(page,'Rest fra forrige md.',5)).toHaveCSS('box-shadow','none')
  await type(page,'Rest fra forrige md.',5,'')
  expect((await numbers(page,'Rest fra forrige md.'))[4]).not.toBe(2500)
 })

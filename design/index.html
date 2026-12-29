@@ -5218,7 +5218,6 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 .bud-grid tr.bud-gap>*{height:14px;--row:white}
 .bud-grid tr.bud-outside th span:not(.bud-fold){font-style:italic;color:#40577c}
 .bud-grid tr.bud-part th{padding-left:52px;color:#40577c}
-.bud-grid .known{box-shadow:inset 0 -3px #c98a00}
 #budget .bud-grid button{min-height:26px;margin:0;padding:0 3px;border-radius:2px;background:none;color:inherit;font:inherit;line-height:26px;justify-content:flex-start;min-width:0}
 #budget .bud-grid button:hover{background:#285dc3;color:white}
 #budget .bud-grid td button{display:block;width:100%;height:26px;padding:0 9px;text-align:right;cursor:cell}
@@ -5321,12 +5320,12 @@ const value=(cost,month,of=year)=>{const own=parts(cost);return own.length?sum(o
 const costsOf=section=>data.costs.filter(c=>c.section===section.id&&!c.parent);
 const spent=(month,of=year)=>sum([...data.costs.filter(c=>!c.parent).map(c=>value(c,month,of)),outside(month,of)]);
 // Saldoen måned for måned. En kendt saldo afløser den beregnede.
-function balances(of=year,transferFor){
+function balances(of=year){
  const b=data.years[of],rows={};
  let left=data.years[of-1]?balances(of-1)[12].end:b.opening??0;
  for(let month=1;month<=12;month++){
   const known=b.known?.[month];
-  const rest=known??left,transfer=transferFor?.(month)??(b.transfer[month]||0),available=sum([rest,transfer]),costs=spent(month,of);
+  const rest=known??left,transfer=b.transfer[month]||0,available=sum([rest,transfer]),costs=spent(month,of);
   left=sum([available,costs]);
   rows[month]={rest,known:known!=null,transfer,available,costs,end:left};
  }
