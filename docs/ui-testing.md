@@ -567,3 +567,12 @@ Plan written before implementation, from the owner's report.
 | "Kvitteringer fra Google Drive" and "Bankforbindelse" are as wide as "Google Kalender", which fills the page. The mockup has no Kalender section, so its two sections fill the page. | `app.live.js`, `settings-width.spec.js` |
 
 The Indstillinger reference images change on purpose.
+
+## Mockup of grouped filters on the account page
+
+Plan written before implementation, from the owner's words. Mockup only.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Each with/without pair (kvittering, kategori, link, kommentar) is shown as one named group, apart from the others. | `filter-groups.spec.js` |
+| As before, a pair excludes itself, pairs combine and Nulstil filtre clears them. | `filter-groups.spec.js` |
