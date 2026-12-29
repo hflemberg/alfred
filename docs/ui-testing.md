@@ -574,5 +574,5 @@ Plan written before implementation, from the owner's words. Mockup only.
 
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
-| Each with/without pair (kvittering, kategori, link, kommentar) is shown as one named group, apart from the others. | `filter-groups.spec.js` |
+| Each with/without pair (kvittering, kategori, link, kommentar) is shown in one box with a soft background, apart from the others, without border or visible title; the group keeps its accessible name. | `filter-groups.spec.js` |
 | As before, a pair excludes itself, pairs combine and Nulstil filtre clears them. | `filter-groups.spec.js` |

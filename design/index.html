@@ -444,8 +444,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #match-dialog .save-row button[type=submit]{background:#2159b6;color:white}
 /* Med og uden hører sammen og står i hver sin ramme. */
 #filter-box .ticks{margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}
-#filter-box .ticks fieldset{min-width:0;margin:0;padding:0 12px 2px;border:1px solid #d5e0f5;border-radius:8px}
-#filter-box .ticks legend{padding:0 4px;font-size:12px;font-weight:600;color:#536988}
+#filter-box .ticks>div{min-width:0;padding:2px 12px;background:#f1f5fc;border-radius:8px}
 .choose-filters .date-field{gap:4px}
 .choose-filters .date-field>input{padding-inline:4px}
 .choose-filters .pick{width:34px}
@@ -714,22 +713,22 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
   </div>
   <small id="filter-note">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>
   <div class="ticks">
-   <fieldset><legend>Kvittering</legend>
+   <div role="group" aria-label="Kvittering">
     <label><input type="checkbox" id="with-none">Kun uden kvittering</label>
     <label><input type="checkbox" id="with-receipt">Kun med kvittering</label>
-   </fieldset>
-   <fieldset><legend>Kategori</legend>
+   </div>
+   <div role="group" aria-label="Kategori">
     <label><input type="checkbox" id="without-category">Kun uden kategori</label>
     <label><input type="checkbox" id="with-category">Kun med kategori</label>
-   </fieldset>
-   <fieldset><legend>Link</legend>
+   </div>
+   <div role="group" aria-label="Link">
     <label><input type="checkbox" id="without-link">Kun uden link</label>
     <label><input type="checkbox" id="with-link">Kun med link</label>
-   </fieldset>
-   <fieldset><legend>Kommentar</legend>
+   </div>
+   <div role="group" aria-label="Kommentar">
     <label><input type="checkbox" id="without-comment">Kun uden kommentar</label>
     <label><input type="checkbox" id="with-comment">Kun med kommentar</label>
-   </fieldset>
+   </div>
   </div>
   <button id="reset">Nulstil filtre</button>
   </div>

@@ -19,7 +19,10 @@ test('each with and without pair is one named group, set apart from the others',
   await expect(group.getByRole('checkbox')).toHaveCount(2)
   await expect(group.getByLabel('Kun uden '+topic)).toBeVisible()
   await expect(group.getByLabel('Kun med '+topic)).toBeVisible()
-  expect(await group.evaluate(e=>getComputedStyle(e).borderTopStyle)).toBe('solid')
+  // A soft box, without a border or a visible title.
+  await expect(group).toHaveCSS('background-color','rgb(241, 245, 252)')
+  await expect(group).toHaveCSS('border-top-style','none')
+  await expect(group.getByText(name,{exact:true})).toHaveCount(0)
   frames.push(await group.boundingBox())
  }
  for(const [i,a] of frames.entries())for(const b of frames.slice(i+1))
