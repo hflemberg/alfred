@@ -5163,12 +5163,15 @@ if(location.hash==='#pdf'){
 </script>
 <!-- Budget: start -->
 <style>
+/* Kun arket bruger hele bredden. Overskrift og faner står præcis, hvor de står på Konti. */
 body:has(#budget:not([hidden])) main{max-width:none;padding-inline:10px}
-body:has(#budget:not([hidden])) main>.title{margin:2px 0}
-body:has(#budget:not([hidden])) main>.title h1{font-size:24px;letter-spacing:-.6px}
-body:has(#budget:not([hidden])) main>.title small,body:has(#budget:not([hidden])) #demo,body:has(#budget:not([hidden])) footer{display:none}
-main:has(>#budget:not([hidden])) #econ-tabs{max-width:none;margin-bottom:8px;padding:3px}
-@media(min-width:601px){main:has(>#budget:not([hidden])) #econ-tabs button{min-height:34px}#budget .bud-bar .bud-btn,#budget .bud-advice .bud-btn{min-height:30px;padding-block:3px}.bud-bar select,.bud-bar label{min-height:30px!important}}
+body:has(#budget:not([hidden])) main>.title{padding-inline:0}
+body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#econ-tabs{width:calc(min(1080px,100% + 20px) - 6% - 1.2px);margin-left:calc((100% + 20px - min(1080px,100% + 20px))/2 + 3% + .6px - 10px);margin-right:0}
+@media(max-width:640px){body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#econ-tabs{width:calc(92% + 18.4px);margin-left:calc(4% - 9.2px)}}
+body:has(#budget:not([hidden])) #demo,body:has(#budget:not([hidden])) footer{display:none}
+/* En rullebjælke må ikke skubbe fanerne, når man skifter mellem dem. */
+html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
+@media(min-width:601px){#budget .bud-bar .bud-btn,#budget .bud-advice .bud-btn{min-height:30px;padding-block:3px}.bud-bar select,.bud-bar label{min-height:30px!important}}
 #budget{margin-bottom:2px}
 #budget[hidden]{display:none}
 .bud-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 6px}
@@ -5193,7 +5196,7 @@ main:has(>#budget:not([hidden])) #econ-tabs{max-width:none;margin-bottom:8px;pad
 .bud-advice details{margin:0 0 0 auto;padding:0;border:0}
 .bud-advice summary{cursor:pointer;color:#174eae;margin:0;padding:0;min-height:26px;line-height:26px}
 .bud-advice details p{max-width:70ch;margin:4px 0}
-.bud-scroll{background:white;border:1px solid #c8d6ea;border-radius:6px}
+.bud-scroll{isolation:isolate;background:white;border:1px solid #c8d6ea;border-radius:6px}
 /* Kun hvor månederne ikke kan være der, ruller tabellen til siden. Højden har den altid selv. */
 .bud-scroll.bud-narrow{overflow-x:auto;overflow-y:hidden;scroll-padding-left:125px}
 .bud-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;font-variant-numeric:tabular-nums;color:#142c52}
@@ -5218,11 +5221,11 @@ main:has(>#budget:not([hidden])) #econ-tabs{max-width:none;margin-bottom:8px;pad
 .bud-grid td.minus{background:#fbe4d5}
 .bud-grid td.off{background:#eef0f4}
 .bud-grid tr.bud-section>*{--row:#f2f2f2;font-weight:700;border-top:1px solid #9fb0cc}
-.bud-grid tr.bud-subtotal>*{--row:#f7f9fd;font-weight:600;border-top:1px solid #9fb0cc}
+.bud-grid tr.bud-subtotal>*{--row:white;font-weight:600;border-top:1px solid #9fb0cc}
+.bud-grid tr.bud-subtotal>td.plus,.bud-grid tr.bud-subtotal>td.minus{background:white}
 .bud-grid tr.bud-gap>*{height:14px;--row:white}
 .bud-grid tr.bud-outside th span:not(.bud-fold){font-style:italic;color:#40577c}
 .bud-grid tr.bud-part th{padding-left:26px;color:#40577c}
-.bud-grid tr.bud-advised th,.bud-grid tr.bud-advised td{font-style:italic;color:#36507a}
 .bud-grid .known{box-shadow:inset 0 -3px #c98a00}
 #budget .bud-grid button{min-height:26px;margin:0;padding:0 3px;border-radius:2px;background:none;color:inherit;font:inherit;line-height:26px;justify-content:flex-start;min-width:0}
 #budget .bud-grid button:hover{background:#285dc3;color:white}
@@ -5308,7 +5311,8 @@ function demo(){
 
 const thisYear=()=>new Date().getFullYear(),thisMonth=()=>new Date().getMonth()+1;
 let data=demo(),own=false,loaded=false;
-const pickDefault=()=>data.years[thisYear()]?thisYear():Math.max(...Object.keys(data.years).map(Number));
+const budgetYears=()=>Object.keys(data.years).map(Number).sort((a,b)=>a-b);
+const pickDefault=()=>data.years[thisYear()]||!budgetYears().length?thisYear():budgetYears().at(-1);
 let year=pickDefault(),pending='',showSums=localStorage.getItem('alfred.budget.sums')!=='0';
 const shown={},changed={};
 const folded=new Set(),opened=new Set();
@@ -5328,7 +5332,7 @@ const spent=(month,of=year)=>sum([...data.costs.filter(c=>!c.parent).map(c=>valu
 // Saldoen måned for måned. En kendt saldo afløser den beregnede.
 function balances(of=year,transferFor){
  const b=data.years[of],rows={};
- let left=b.opening??(data.years[of-1]?balances(of-1)[12].end:0);
+ let left=data.years[of-1]?balances(of-1)[12].end:b.opening??0;
  for(let month=1;month<=12;month++){
   const known=b.known?.[month];
   const rest=known??left,transfer=transferFor?.(month)??(b.transfer[month]||0),available=sum([rest,transfer]),costs=spent(month,of);
@@ -5586,7 +5590,6 @@ function grid(rec){
  const transfer=(m,text)=>{const n=text?signed(text):0;if(Number.isNaN(n))return invalid;b.transfer[m]=n};
  const top=el('tbody',{},
   row('Rest fra forrige md.',m=>{const td=input(at(m,rows[m].rest),'rest:'+m,'Rest fra forrige md., '+months[m-1],text=>known(m,text),rows[m].known?'known':'','0,00');if(rows[m].known)td.title='Kendt saldo, skrevet ind';return td},none()),
-  row('Anbefalet overførsel',m=>cell(rec&&m>=rec.from?rec.amount:null,'', '0,00'),none(),'bud-advised'),
   row('Overførsel',m=>input(at(m,rows[m].transfer),'transfer:'+m,'Overførsel '+months[m-1],text=>transfer(m,text),'','0,00'),sums(list.map(m=>rows[m].transfer))),
   row('Til rådighed',m=>cell(at(m,rows[m].available),'','0,00'),none()));
  const body=el('tbody');
@@ -5650,7 +5653,7 @@ function adviceBar(rec){
    use.dataset.op='';
    content.push(use);
   }
- }else content.push(el('span',{textContent:'Ingen måneder tilbage i '+year+' at overføre til. '+(data.years[year+1]?'Vælg '+(year+1)+' for at se anbefalingen.':'Vælg '+(year+1)+' og kopiér budgettet for at få en anbefaling.')}));
+ }else content.push(el('span',{textContent:'Ingen måneder tilbage i '+year+' at overføre til. '+(data.years[year+1]?'Vælg '+(year+1)+' for at se anbefalingen.':'Opret '+(year+1)+' med Nyt år for at få en anbefaling.')}));
  if(changed[year])content.push(el('span',{className:'bud-changed',role:'status',textContent:changed[year]}));
  content.push(el('span',{},'Saldo ved årets udgang ',kr(rows[12].end)));
  if(rows[low].end<0)content.push(el('span',{},'Laveste saldo ',kr(rows[low].end),' i '+months[low-1].toLowerCase()));
@@ -5679,16 +5682,51 @@ function follow(){
 }
 addEventListener('resize',fit);
 addEventListener('scroll',follow,{passive:true});
+// Et budgetår oprettes tomt eller som kopi af et andet. Posterne og sektionerne er fælles for årene.
+function newYear(){
+ const existing=budgetYears();
+ const name=el('input',{inputMode:'numeric',maxLength:4,value:existing.length?existing.at(-1)+1:thisYear()});
+ const from=el('select',{},el('option',{value:'',textContent:'Tomt budget'}),...existing.map(y=>el('option',{value:y,textContent:'Kopi af '+y})));
+ const nearest=()=>{const y=+name.value,before=existing.filter(other=>other<y).at(-1);from.value=before??existing[0]??''};
+ nearest();name.oninput=nearest;
+ const error=el('p',{role:'alert'});
+ popup('Nyt budgetår',field('År',name),field('Start med',from),
+  el('small',{className:'bud-note',textContent:'En kopi får det valgte års beløb og hver måned den overførsel, det år sluttede med. Indtastede saldi kopieres ikke.'}),error,
+  buttons(cancel(),save(()=>{
+   const y=Number(name.value.trim());
+   const wrong=!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':data.years[y]?'Der findes allerede et budget for '+y+'.':'';
+   name.setAttribute('aria-invalid',String(!!wrong));
+   if(wrong){error.textContent=wrong;return}
+   const source=from.value?data.years[from.value]:null;
+   if(source)for(const cost of data.costs)if(cost.amounts[from.value])cost.amounts[y]={...cost.amounts[from.value]};
+   data.years[y]={opening:null,transfer:source?Object.fromEntries(all.map(m=>[m,source.transfer[12]||0])):{},known:{}};
+   year=y;delete shown[y];delete changed[y];
+   dialog.close();done('Budgettet for '+y+' er oprettet','');
+  })));
+}
+function removeYear(){
+ const gone=year,next=data.years[gone+1];
+ ask('Slet budgettet for '+gone+'?','Alle beløb, overførsler og indtastede saldi for '+gone+' slettes. Poster, sektioner og indstillinger bliver.'+
+  (next?' '+(gone+1)+' begynder derefter med '+(next.opening?money(next.opening)+' kr.':'0,00 kr.')+', medmindre en saldo er skrevet ind.':''),()=>{
+  delete data.years[gone];
+  for(const cost of data.costs)delete cost.amounts[gone];
+  delete shown[gone];delete changed[gone];
+  const left=budgetYears();
+  year=left.filter(y=>y<gone).at(-1)??left[0]??thisYear();
+  done('Budgettet for '+gone+' er slettet','');
+ });
+}
 function draw(){
  const scrolled=root.querySelector('.bud-scroll'),at=scrolled?.scrollLeft||0;
  editing=null;
- const years=[...new Set([...Object.keys(data.years).map(Number),thisYear(),thisYear()+1])].sort();
+ const years=budgetYears();
  const pickYear=el('select',{ariaLabel:'År'},...years.map(y=>el('option',{value:y,textContent:y,selected:y===year})));
  pickYear.onchange=()=>{year=+pickYear.value;draw();root.querySelector('select').focus({preventScroll:true})};
  const sumsBox=el('input',{type:'checkbox',checked:showSums});
  sumsBox.onchange=()=>{showSums=sumsBox.checked;localStorage.setItem('alfred.budget.sums',showSums?'1':'0');draw()};
- const bar=el('div',{className:'bud-bar'},el('label',{},'År',pickYear),el('label',{},sumsBox,'Vis Pr. år og Pr. md.'),
-  el('small',{textContent:'Budget-udkast 3 · '+(own?'Egne tal fra denne pc, gemmes ikke':'Opdigtede tal, gemmes ikke')}),
+ const bar=el('div',{className:'bud-bar'},...(years.length?[el('label',{},'År',pickYear)]:[]),button('Nyt år','bud-btn',newYear),
+  ...(budget()?[button('Slet år','bud-btn',removeYear),el('label',{},sumsBox,'Vis Pr. år og Pr. md.')]:[]),
+  el('small',{textContent:'Budget-udkast 4 · '+(own?'Egne tal fra denne pc, gemmes ikke':'Opdigtede tal, gemmes ikke')}),
   ...(budget()?[el('div',{className:'bud-actions'},button('Overførsel og saldo','bud-btn',()=>editMonth(year===thisYear()?thisMonth():1)),button('Ny sektion','bud-btn',()=>editSection()),
    button('Ny udgift','bud-btn primary',()=>data.sections.length?editCost():editSection()))]:[]));
  let content;
@@ -5697,18 +5735,7 @@ function draw(){
   if(pending&&before&&rec&&before.amount!==rec.amount)changed[year]='Anbefalingen er ændret fra '+money(before.amount)+' til '+money(rec.amount)+' kr., fordi '+pending+'.';
   shown[year]=rec;
   content=[adviceBar(rec),grid(rec)];
- }else{
-  const copy=!data.years[year-1]?'':button('Kopiér fra '+(year-1),'bud-btn primary',()=>{
-   const from=data.years[year-1];
-   for(const cost of data.costs)if(cost.amounts[year-1])cost.amounts[year]={...cost.amounts[year-1]};
-   const last=from.transfer[12]||0;
-   // Intet startbeløb: året begynder med saldoen fra året før.
-   data.years[year]={opening:null,transfer:Object.fromEntries(all.map(m=>[m,last])),known:{}};
-   done('Budgettet for '+year+' er oprettet','');
-  });
-  if(copy)copy.dataset.op='';
-  content=[el('p',{textContent:'Der er intet budget for '+year+' endnu.'}),copy];
- }
+ }else content=[el('p',{textContent:'Der er intet budget endnu. Opret et med Nyt år. Dine poster og sektioner er her stadig.'})];
  pending='';later=false;
  root.replaceChildren(bar,...content);
  fit();

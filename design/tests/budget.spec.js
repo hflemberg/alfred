@@ -71,7 +71,8 @@ test('each section ends with its sum, which cannot be typed in',async({page})=>{
  for(let i=0;i<14;i++)if(i!==13)expect(total[i]).toBeCloseTo(sums.reduce((a,s)=>a+s[i],0),2)
  const parts=await Promise.all(['Forsikring','Opladning','Grøn ejerafgift'].map(name=>numbers(page,name)))
  for(let i=0;i<13;i++)expect(sums[1][i]).toBeCloseTo(parts.reduce((a,p)=>a+p[i],0),2)
- await expect(row(page,label('Bil')).locator('td').first()).toHaveClass(/minus/)
+ // The sums stand on white, also where the amounts below zero would be coloured.
+ for(const cell of [row(page,label('Bil')).locator('th'),row(page,label('Bil')).locator('td').first(),row(page,label('Bil')).locator('td').nth(12)])await expect(cell).toHaveCSS('background-color','rgb(255, 255, 255)')
  // The sum stays when the section is folded away.
  await row(page,'Bil').getByRole('button',{name:'Bil',exact:true}).click()
  expect((await numbers(page,label('Bil')))[12]).toBeCloseTo(sums[1][12],2)
@@ -170,7 +171,7 @@ test('a cell is typed into: the sign typed is the sign, Enter saves, Esc cancels
  await expect(cell(page,'Internet',5).getByRole('textbox')).toBeFocused()
  expect((await cells(page,'Internet'))[3]).toBe('-77,00')
  await page.keyboard.press('Escape')
- for(const name of ['Bil','Realkredit','Udgifter i alt','Saldo ultimo','Til rådighed','Anbefalet overførsel'])await expect(row(page,name).locator('td button')).toHaveCount(0)
+ for(const name of ['Bil','Realkredit','Udgifter i alt','Saldo ultimo','Til rådighed'])await expect(row(page,name).locator('td button')).toHaveCount(0)
 })
 
 test('the arrow keys move between cells that can be typed in, also from an open one',async({page})=>{
@@ -232,7 +233,6 @@ test('past months can be typed in, and the recommendation follows',async({page})
  const first=await recommended()
  await type(page,'Internet',1,'-9.000')
  expect(await recommended()).toBeGreaterThan(first)
- expect((await numbers(page,'Anbefalet overførsel'))[0]).toBe(0)
  await type(page,'Overførsel',2,'15.000')
  expect((await numbers(page,'Overførsel'))[1]).toBe(15000)
  await type(page,'Rest fra forrige md.',1,'-500')
@@ -251,8 +251,7 @@ test('the recommended transfer keeps every remaining month from going below zero
  const recommended=async()=>amount((await bar.locator('b').textContent()).replace('kr.',''))
  const first=await recommended()
  expect(first%100).toBe(0)
- expect((await numbers(page,'Anbefalet overførsel'))[5]).toBe(first)
- expect((await cells(page,'Anbefalet overførsel'))[4]).toBe('')
+ await expect(page.locator('.bud-grid')).not.toContainText('Anbefalet')
  const planned=await numbers(page,'Overførsel')
  await button(page,'Brug anbefalingen').click()
  await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
@@ -351,14 +350,97 @@ test('sections are added, renamed, folded and deleted',async({page})=>{
  expect(await numbers(page,'Udgifter i alt')).toEqual(total)
 })
 
-test('next year is copied from this one',async({page})=>{
- const year=page.getByLabel('År',{exact:true})
+const yearPick=page=>page.locator('#budget').getByLabel('År',{exact:true})
+const create=async(page,year,from)=>{
+ await button(page,'Nyt år').click()
+ await dialog(page).getByLabel('År',{exact:true}).fill(String(year))
+ if(from!==undefined)await dialog(page).getByLabel('Start med').selectOption(from)
+ await work(button(page,'Gem'))
+}
+const removeYear=async(page,year)=>{
+ await button(page,'Slet år').click()
+ await expect(dialog(page)).toContainText('Slet budgettet for '+year+'?')
+ await work(dialog(page).getByRole('button',{name:'Slet',exact:true}))
+}
+
+test('next year is copied from this one and starts where it ends',async({page})=>{
  const end=(await numbers(page,'Saldo ultimo'))[11]
- await year.selectOption('2027')
- await expect(page.locator('.bud-grid')).toHaveCount(0)
- await work(button(page,'Kopiér fra 2026'))
+ await create(page,2027)
+ await expect(yearPick(page)).toHaveValue('2027')
  expect((await numbers(page,'Rest fra forrige md.'))[0]).toBeCloseTo(end,2)
+ expect((await numbers(page,'Internet'))[0]).toBeLessThan(0)
+ expect((await numbers(page,'Overførsel'))[0]).toBe(11700)
+})
+
+test('any year not there can be created, empty or copied',async({page})=>{
+ await button(page,'Nyt år').click()
+ await expect(dialog(page).getByLabel('År',{exact:true})).toHaveValue('2027')
+ await expect(dialog(page).getByLabel('Start med')).toHaveValue('2026')
+ await dialog(page).getByLabel('År',{exact:true}).fill('2026')
+ await work(button(page,'Gem'))
+ await expect(dialog(page).getByRole('alert')).toContainText('findes allerede')
+ await dialog(page).getByLabel('År',{exact:true}).fill('26')
+ await work(button(page,'Gem'))
+ await expect(dialog(page).getByRole('alert')).toContainText('Skriv et år')
+ await button(page,'Annuller').click()
+ const before=(await numbers(page,'Rest fra forrige md.'))[0]
+ await create(page,2024,'')
+ await expect(yearPick(page).locator('option')).toHaveText(['2024','2026'])
+ expect((await cells(page,'Internet')).slice(0,12).join('')).toBe('')
+ // Not the year before: 2026 keeps its own start until 2025 exists.
+ await yearPick(page).selectOption('2026')
+ expect((await numbers(page,'Rest fra forrige md.'))[0]).toBe(before)
+ await create(page,2025,'2026')
+ const end=(await numbers(page,'Saldo ultimo'))[11]
+ await yearPick(page).selectOption('2026')
+ expect((await numbers(page,'Rest fra forrige md.'))[0]).toBeCloseTo(end,2)
+})
+
+test('a year is deleted only after the question, and a click outside cancels',async({page})=>{
+ await create(page,2027)
+ await yearPick(page).selectOption('2026')
+ await button(page,'Slet år').click()
+ await expect(dialog(page)).toContainText('2027 begynder derefter med')
+ await page.mouse.click(2,2)
+ await expect(dialog(page)).toHaveCount(0)
+ await expect(yearPick(page).locator('option')).toHaveText(['2026','2027'])
+ await removeYear(page,2026)
+ await expect(yearPick(page)).toHaveValue('2027')
+ expect((await numbers(page,'Rest fra forrige md.'))[0]).toBe(0)
+ await removeYear(page,2027)
+ await expect(page.locator('.bud-grid')).toHaveCount(0)
+ await expect(page.locator('#budget')).toContainText('Der er intet budget endnu')
+ await expect(button(page,'Slet år')).toHaveCount(0)
+ // Rows and sections are still there, and the rows outside the budget come back.
+ await create(page,2026,'')
  await expect(row(page,'Internet')).toBeVisible()
+ expect((await numbers(page,'Eksempel: gave'))[2]).toBe(-400)
+})
+
+test('heading and tabs stand still and keep their size between Konti, Analyse and Budget',async({page})=>{
+ for(const [width,height] of [[1440,900],[1920,1000],[375,760]]){
+  await page.setViewportSize({width,height})
+  const places=[]
+  for(const name of ['Konti','Analyse','Budget']){
+   await page.getByRole('tab',{name,exact:true}).click()
+   await page.evaluate(()=>scrollTo(0,0))
+   places.push(await page.evaluate(()=>{const box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};const h=document.querySelector('h1'),s=getComputedStyle(h),hb=h.getBoundingClientRect();return {heading:[Math.round(hb.x),Math.round(hb.y),Math.round(hb.height),s.fontSize,s.fontWeight,s.letterSpacing],tabs:[...document.querySelectorAll('#econ-tabs [role=tab]')].map(box)}}))
+  }
+  for(const other of places.slice(1)){
+   expect(other.heading,String(width)).toEqual(places[0].heading)
+   other.tabs.forEach((tab,i)=>tab.forEach((v,j)=>expect(Math.abs(v-places[0].tabs[i][j]),width+' tab '+i).toBeLessThanOrEqual(1)))
+  }
+ }
+})
+
+test('the left menu opens over the sheet, also with a cell open',async({page,isMobile})=>{
+ await cell(page,'Internet',1).getByRole('button').click()
+ await page.locator('.bud-scroll').evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-20))
+ // The button, not the pointer alone, keeps the menu open on a touch screen.
+ if(isMobile)await page.locator('#menu').click();else await page.locator('aside').hover()
+ await expect(page.locator('aside')).toHaveClass(/open/)
+ const covered=await page.evaluate(()=>{const r=document.querySelector('aside').getBoundingClientRect(),out=[];for(let y=5;y<innerHeight;y+=12)for(let x=70;x<r.right-4;x+=20){const at=document.elementFromPoint(x,y);if(!at?.closest('aside'))out.push([x,y,at?.tagName])}return out})
+ expect(covered).toEqual([])
 })
 
 test('the local file is used when served on this PC',async({page})=>{
@@ -393,8 +475,7 @@ test('the budget account is chosen under Indstillinger',async({page})=>{
 test('after the last month there is nothing to recommend until next year',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-20T12:00:00'))
  await open(page)
- await expect(page.locator('.bud-advice')).toContainText('Vælg 2027')
- await page.getByLabel('År',{exact:true}).selectOption('2027')
- await work(button(page,'Kopiér fra 2026'))
+ await expect(page.locator('.bud-advice')).toContainText('Opret 2027 med Nyt år')
+ await create(page,2027)
  await expect(page.locator('.bud-recommended')).toContainText('fra jan')
 })
