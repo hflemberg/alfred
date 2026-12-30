@@ -38,15 +38,13 @@ const type=async(page,name,month,text,key='Enter')=>{
 // Would the browser ask before leaving?
 const warns=page=>page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);return e.defaultPrevented})
 
-test('Gem stands left of the other buttons and is off until something is changed',async({page})=>{
+test('Gem stands right of the other buttons and is off until something is changed',async({page})=>{
  await expect(save(page)).toBeDisabled()
  await expect(unsaved(page)).toBeHidden()
  expect(await warns(page)).toBe(false)
  const buttons=page.locator('.bud-actions button')
- await expect(buttons.first()).toHaveText('Gem')
- await expect(buttons.last()).toHaveText('Ny udgift')
- const x=await Promise.all([0,1].map(async i=>(await buttons.nth(i).boundingBox()).x))
- expect(x[0]).toBeLessThan(x[1])
+ await expect(buttons.first()).toHaveText('Ny udgift')
+ await expect(buttons.last()).toHaveText('Gem')
 })
 
 test('a change waits for Gem: it survives a reload only when saved',async({page})=>{
@@ -102,29 +100,90 @@ test('unsaved changes stay when moving between pages and years',async({page})=>{
  await expect(save(page)).toBeEnabled()
 })
 
-test('creating and deleting a year happen at once and leave other changes unsaved',async({page})=>{
- await type(page,'Internet',3,'-400')
+const years=page=>page.locator('#budget').getByLabel('År',{exact:true})
+const choice=(page,name)=>dialog(page).getByRole('button',{name,exact:true})
+const newYear=async page=>{
  await page.getByRole('button',{name:'Nyt år',exact:true}).click()
- await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
- await expect(save(page)).toBeEnabled()
- await open(page)
- const years=page.locator('#budget').getByLabel('År',{exact:true})
- await expect(years.locator('option')).toHaveText(['2026','2027'])
- await expect(cell(page,'Internet',3)).toHaveText('-299,00')
+ await work(choice(page,'Gem'))
+}
+
+test('leaving a year with changes asks first, and dismissing stays',async({page})=>{
+ await newYear(page)
+ await expect(years(page)).toHaveValue('2027')
+ await years(page).selectOption('2026')
  await type(page,'Internet',3,'-400')
- await years.selectOption('2027')
- await page.getByRole('button',{name:'Slet år',exact:true}).click()
- await work(dialog(page).getByRole('button',{name:'Slet',exact:true}))
- await expect(cell(page,'Internet',3)).toHaveText('-400,00')
- await expect(save(page)).toBeEnabled()
+ for(const dismiss of [()=>page.keyboard.press('Escape'),()=>page.mouse.click(2,2),()=>choice(page,'Annuller').click()]){
+  await years(page).selectOption('2027')
+  await expect(dialog(page)).toContainText('2026')
+  await dismiss()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(years(page)).toHaveValue('2026')
+  await expect(cell(page,'Internet',3)).toHaveText('-400,00')
+ }
+ await years(page).selectOption('2027')
+ await work(choice(page,'Gem'))
+ await expect(years(page)).toHaveValue('2027')
+ await expect(save(page)).toBeDisabled()
  await open(page)
- await expect(years.locator('option')).toHaveText(['2026'])
+ await years(page).selectOption('2026')
+ await expect(cell(page,'Internet',3)).toHaveText('-400,00')
+})
+
+test('the changes can be thrown away when leaving the year',async({page})=>{
+ await newYear(page)
+ await type(page,'Internet',3,'-400')
+ await years(page).selectOption('2026')
+ await choice(page,'Kassér').click()
+ await expect(years(page)).toHaveValue('2026')
+ await expect(save(page)).toBeDisabled()
+ await years(page).selectOption('2027')
+ await expect(dialog(page)).toHaveCount(0)
+ await expect(cell(page,'Internet',3)).toHaveText('-299,00')
+})
+
+test('creating or copying a year asks too, and a year is created saved',async({page})=>{
+ await type(page,'Internet',3,'-400')
+ await newYear(page)
+ await expect(dialog(page)).toContainText('2026')
+ await page.keyboard.press('Escape')
+ await expect(years(page).locator('option')).toHaveText(['2026'])
+ await expect(save(page)).toBeEnabled()
+ // Thrown away: the copy is of the saved figures.
+ await newYear(page)
+ await choice(page,'Kassér').click()
+ await expect(years(page)).toHaveValue('2027')
+ await expect(cell(page,'Internet',3)).toHaveText('-299,00')
+ await expect(save(page)).toBeDisabled()
+ await open(page)
+ await expect(years(page).locator('option')).toHaveText(['2026','2027'])
+ // Saved first: the copy has them.
+ await type(page,'Internet',3,'-500')
+ await page.getByRole('button',{name:'Nyt år',exact:true}).click()
+ await dialog(page).getByLabel('Start med').selectOption('2026')
+ await work(choice(page,'Gem'))
+ await work(choice(page,'Gem'))
+ await expect(years(page)).toHaveValue('2028')
+ await expect(cell(page,'Internet',3)).toHaveText('-500,00')
+})
+
+test('deleting the year shown needs no other question',async({page})=>{
+ await newYear(page)
+ await type(page,'Internet',3,'-400')
+ await page.getByRole('button',{name:'Slet år',exact:true}).click()
+ await work(choice(page,'Slet'))
+ await expect(dialog(page)).toHaveCount(0)
+ await expect(years(page)).toHaveValue('2026')
+ await expect(save(page)).toBeDisabled()
+ expect(await warns(page)).toBe(false)
 })
 
 const status=page=>page.locator('#budget-status')
 const line=(page,name)=>status(page).locator('li').filter({has:page.locator('.name').getByText(name,{exact:true})})
 const diff=(page,name)=>line(page,name).locator('.stat-diff')
 const update=(page,name)=>line(page,name).getByRole('button',{name:'Opdater i budget for '+name})
+const only=page=>dialog(page).getByRole('button',{name:'Kun maj',exact:true})
+const onward=page=>dialog(page).getByRole('button',{name:'Maj til december',exact:true})
+const apply=async(page,name,pick=only)=>{await update(page,name).click();await work(pick(page))}
 const link=async(page,name,text)=>{
  await line(page,name).getByRole('button',{name:/postering til|link for/}).click()
  await page.locator('#match-dialog').getByLabel('Tekst').fill(text)
@@ -156,7 +215,8 @@ test('Opdater i budget sets that month only, saves at once and keeps other chang
  await tab(page,'Budget status')
  await link(page,'Fitness','mobil')
  await update(page,'Fitness').click()
- await expect(update(page,'Fitness')).toHaveAttribute('aria-busy','true')
+ await only(page).click()
+ await expect(only(page)).toHaveAttribute('aria-busy','true')
  await idle(page)
  await expect(diff(page,'Fitness').locator('.stat-sum')).toHaveText('0,00')
  await expect(update(page,'Fitness')).toHaveCount(0)
@@ -179,7 +239,7 @@ test('an income line is updated in the same way',async({page})=>{
  await link(page,'Overførsel','overførsel')
  const sum=diff(page,'Overførsel').locator('.stat-sum')
  await expect(sum).toHaveClass(/pos/)
- await work(update(page,'Overførsel'))
+ await apply(page,'Overførsel')
  await expect(sum).toHaveText('0,00')
  await tab(page,'Budget')
  await expect(save(page)).toBeDisabled()
@@ -197,7 +257,7 @@ test('a line with parts puts the difference in the sub-line Difference and stays
  const before=await texts('Varme aconto'),whole=await texts('Ejerforening')
  await tab(page,'Budget status')
  await link(page,'Ejerforening','mobil')
- await work(update(page,'Ejerforening'))
+ await apply(page,'Ejerforening')
  await expect(diff(page,'Ejerforening').locator('.stat-sum')).toHaveText('0,00')
  await expect(line(page,'Ejerforening').locator('.amount')).toHaveText('−199,00')
  await parts()
@@ -209,7 +269,7 @@ test('a line with parts puts the difference in the sub-line Difference and stays
  // The same sub-line takes the next difference.
  await tab(page,'Budget status')
  await link(page,'Ejerforening','streaming')
- await work(update(page,'Ejerforening'))
+ await apply(page,'Ejerforening')
  await expect(line(page,'Ejerforening').locator('.amount')).toHaveText('−348,00')
  await parts()
  await expect(row(page,'Difference')).toHaveCount(1)
@@ -230,4 +290,78 @@ test('Budget status shows the saved budget, not changes that are not saved yet',
  await work(save(page))
  await tab(page,'Budget status')
  await expect(line(page,'Internet').locator('.amount')).toHaveText('−500,00')
+})
+
+test('Opdater i budget asks which months, and dismissing changes nothing',async({page})=>{
+ await tab(page,'Budget status')
+ await link(page,'Fitness','mobil')
+ for(const dismiss of [()=>page.keyboard.press('Escape'),()=>page.mouse.click(2,2),()=>dialog(page).getByRole('button',{name:'Annuller'}).click()]){
+  await update(page,'Fitness').click()
+  await expect(only(page)).toBeVisible()
+  await expect(onward(page)).toBeVisible()
+  await dismiss()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(line(page,'Fitness').locator('.amount')).toHaveText('−349,00')
+ }
+ // December has no later months to ask about.
+ await status(page).getByLabel('Måned').selectOption('12')
+ await link(page,'Fitness','mobil')
+ await update(page,'Fitness').click()
+ await expect(dialog(page).getByRole('button',{name:'Kun december',exact:true})).toBeVisible()
+ await expect(dialog(page).getByRole('button',{name:/til december/})).toHaveCount(0)
+})
+
+const months=async(page,name)=>(await row(page,name).locator('td').allTextContents()).slice(0,12)
+
+test('to December: the later months that have an amount get the actual, earlier ones stay',async({page})=>{
+ await type(page,'Fitness',8,'')
+ await work(save(page))
+ await type(page,'Internet',11,'-500')
+ await tab(page,'Budget status')
+ await link(page,'Fitness','mobil')
+ await apply(page,'Fitness',onward)
+ await tab(page,'Budget')
+ expect(await months(page,'Fitness')).toEqual([...Array(4).fill('-349,00'),...Array(3).fill('-199,00'),'',...Array(4).fill('-199,00')])
+ await expect(cell(page,'Internet',11)).toHaveText('-500,00')
+ await expect(save(page)).toBeEnabled()
+ await open(page)
+ await expect(cell(page,'Fitness',12)).toHaveText('-199,00')
+ await expect(cell(page,'Internet',11)).toHaveText('-299,00')
+})
+
+test('to December on a line with parts goes through Difference, month by month',async({page})=>{
+ const before=await months(page,'Ejerforening')
+ await tab(page,'Budget status')
+ await link(page,'Ejerforening','mobil')
+ await apply(page,'Ejerforening',onward)
+ await tab(page,'Budget')
+ const after=await months(page,'Ejerforening')
+ for(let i=0;i<12;i++)expect(after[i]).toBe(i>=4&&before[i]?'-199,00':before[i])
+ await page.getByRole('button',{name:'Vis underposter for Ejerforening',exact:true}).click()
+ const parts=await months(page,'Difference')
+ parts.forEach((text,i)=>expect(!!text).toBe(i>=4&&!!before[i]))
+ expect(new Set(parts.filter(Boolean)).size).toBeGreaterThan(1)
+})
+
+test('the difference and its button, and the two buttons of an unexpected one, keep to one line at every width',async({page})=>{
+ await tab(page,'Budget status')
+ await status(page).getByLabel('Måned').selectOption('3')
+ await link(page,'Realkredit','mobil')
+ const oneLine=async(cellOf,label)=>{
+  const [shape]=await Promise.all([cellOf.evaluate(e=>{
+   const shown=[...e.children].filter(c=>c.getBoundingClientRect().width>1).map(c=>c.getBoundingClientRect()),li=e.parentElement.getBoundingClientRect()
+   return {count:shown.length,apart:Math.max(...shown.map(r=>r.top+r.height/2))-Math.min(...shown.map(r=>r.top+r.height/2)),
+    inside:shown.every(r=>r.left>=li.left-1&&r.right<=li.right+1),wraps:[...e.querySelectorAll('button')].some(b=>b.getBoundingClientRect().height>40)}
+  })])
+  expect(shape.count,label).toBeGreaterThanOrEqual(2)
+  expect(shape.apart,label).toBeLessThanOrEqual(2)
+  expect(shape.inside,label).toBe(true)
+  expect(shape.wraps,label).toBe(false)
+ }
+ for(const width of [360,390,600,768,900,1024,1440,1920]){
+  await page.setViewportSize({width,height:900})
+  await oneLine(diff(page,'Realkredit'),'linked at '+width)
+  await oneLine(status(page).getByRole('region',{name:'Uventede'}).locator('.stat-diff').first(),'unexpected at '+width)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),String(width)).toBeLessThanOrEqual(0)
+ }
 })

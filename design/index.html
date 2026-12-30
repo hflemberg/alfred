@@ -5273,7 +5273,6 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget-status .ledger p{margin:4px 8px 8px}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px;grid-template-areas:'name meta status amount'}
 #budget-status .meta span{display:block}
-#budget-status .meta .stat-linked{color:#125948}
 @media(max-width:700px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status';gap:0 8px;padding:6px 8px}}
 #match-dialog .choose tr.used{opacity:.6;cursor:default}
 #match-dialog .choose tr.used button{cursor:default}
@@ -5281,8 +5280,8 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #match-dialog .stat-have .unlink{margin-top:6px}
 .bud-unsaved{align-self:center;font-size:12px;color:#7a5200}
 #budget .bud-bar .bud-btn:disabled{opacity:.5;cursor:default}
-#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px 130px;grid-template-areas:'name meta status amount diff'}
-#budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
+#budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
 .stat-diff small{font-size:11px;color:#536988}
 .stat-diff .stat-sum{font-weight:600;white-space:nowrap}
 .stat-diff .stat-sum.pos{color:#17613f}
@@ -5290,7 +5289,11 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget-status .stat-toggle{display:block;margin:6px 0 0 auto;min-height:36px;padding:4px 10px;font-size:13px;background:transparent;color:#47608a}
 #budget-status .stat-toggle:hover{background:#e6edf9}
 .stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
-@media(max-width:700px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff'}#budget-status .listrow>.stat-diff{flex-direction:row;align-items:center;justify-content:flex-end;gap:10px}#budget-status .listrow>.stat-diff:empty{display:none}}
+@media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
+@media(max-width:430px){.stat-diff small{display:none}}
+/* Forventede linjer har ingen kolonne med tekst: navn, link, beløb og forskel. */
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 250px;grid-template-areas:'name status amount diff'}
+@media(max-width:900px){#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'name status amount' 'diff diff diff'}}
 </style>
 <script>
 (()=>{
@@ -5430,12 +5433,29 @@ document.addEventListener('mouseup',()=>{down=false;setTimeout(flush)},true);
 dialog.addEventListener('close',()=>setTimeout(flush));
 // En celle, der står åben med et nyt indhold, er også en ændring.
 const pending=()=>!!editing&&editing.field.value.trim()!==editing.before;
-const dirty=()=>pending()||written_(data)!==written_(saved);
+// Kun det valgte år kan have ændringer, der ikke er gemt: før et andet år vises, spørges der.
+const slice=(d,y)=>({sections:d.sections.filter(s=>s.year===y),costs:d.costs.filter(c=>c.year===y),years:d.years[y]?{[y]:d.years[y]}:{}});
+function copyYear(from,to,y){
+ const rows=structuredClone(slice(from,y));
+ to.sections=[...to.sections.filter(s=>s.year!==y),...rows.sections];
+ to.costs=[...to.costs.filter(c=>c.year!==y),...rows.costs];
+ if(rows.years[y])to.years[y]=rows.years[y];else delete to.years[y];
+}
+const saveYear=()=>{copyYear(data,saved,year);keep()};
+const dirty=()=>pending()||written_(slice(data,year))!==written_(slice(saved,year));
+function leave(go){
+ if(editing&&!editing.commit())editing.close();
+ if(!dirty()){go();return}
+ const keepIt=button('Gem','bud-btn primary',()=>{saveYear();done('Budgettet er gemt');dialog.close();go()});
+ const drop=button('Kassér','bud-btn danger',()=>{copyYear(saved,data,year);if(!data.years[year])year=pickDefault();done('Ændringerne er kasseret');dialog.close();go()});
+ keepIt.dataset.op=drop.dataset.op='';
+ popup('Gem ændringerne i '+year+'?',el('p',{textContent:'Der er ændringer i '+year+', som ikke er gemt. Gem dem eller kassér dem, før du går til et andet år.'}),buttons(cancel(),drop,keepIt));
+}
 // Knappen og teksten er de samme fra tegning til tegning, så spinneren bliver stående.
 const unsavedNote=el('span',{className:'bud-unsaved',role:'status'});
 const saveAll=button('Gem','bud-btn primary bud-save',()=>{
  if(editing&&!editing.commit())editing.close();
- saved=structuredClone(data);keep();done('Budgettet er gemt');
+ saveYear();done('Budgettet er gemt');
 });
 saveAll.dataset.op='';
 function mark(){
@@ -5476,19 +5496,21 @@ function editCost(cost,from){
  const tell=()=>{const n=signed(amount.value);sign.className='bud-sign '+(n>0?'plus':n<0?'minus':'');sign.textContent=n>0?'Indtægt på '+money(n)+' kr.':n<0?'Udgift på '+money(-n)+' kr.':''};
  const hint=el('small',{className:'bud-note',textContent:'Skriv minus foran en udgift, fx -299. Uden minus er det en indtægt.'});
  const repeat=el('select',{},...repeats.map(([id,label])=>el('option',{value:id,textContent:label})));
- const boxes=months.map((label,i)=>check(label,{checked:cost?own[i+1]!=null:from?i+1===from.month:true,value:i+1}));
+ const boxes=months.map((label,i)=>check(label,{checked:cost?own[i+1]!=null:from?i+1===from.month:true,disabled:!!from&&i+1<from.month,value:i+1}));
+ // Fra Budget status kan en gentagelse aldrig nå måneder før den viste.
+ const repeated=(step,first)=>every(step,first).filter(m=>!from||m>=from.month);
  const chosen=()=>boxes.filter(([,box])=>box.checked).map(([,box])=>+box.value);
  const inputs=months.map((label,i)=>{const input=el('input',{inputMode:'decimal'});input.setAttribute('aria-label',label+', kr.');if(own[i+1]!=null)input.value=written(own[i+1]);return input});
  const perMonth=el('div',{className:'bud-months'},...inputs.map((input,i)=>el('label',{},months[i],input)));
  const show=()=>{const list=chosen();inputs.forEach((input,i)=>{const used=list.includes(i+1);input.parentElement.hidden=!used;if(used&&!input.value)input.value=amount.value})};
- const matching=()=>{const list=chosen();return repeats.find(([,,step])=>step&&list.length&&String(every(step,(list[0]-1)%step+1))===String(list))?.[0]||'chosen'};
+ const matching=()=>{const list=chosen();return repeats.find(([,,step])=>step&&list.length&&String(repeated(step,(list[0]-1)%step+1))===String(list))?.[0]||'chosen'};
  repeat.value=matching();
  repeat.onchange=()=>{
   const step=repeats.find(([id])=>id===repeat.value)[2];
   if(!step)return;
   // Ny gentagelse begynder i den første valgte måned, ellers i periodens sidste måned.
-  const current=chosen(),first=current.length&&current.length<12?(current[0]-1)%step+1:step;
-  boxes.forEach(([,box])=>box.checked=every(step,first).includes(+box.value));
+  const current=chosen(),first=from?from.month:current.length&&current.length<12?(current[0]-1)%step+1:step;
+  boxes.forEach(([,box])=>box.checked=repeated(step,first).includes(+box.value));
   show();
  };
  for(const [,box] of boxes)box.onchange=()=>{repeat.value=matching();show()};
@@ -5731,13 +5753,16 @@ function newYear(){
    const wrong=!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':data.years[y]?'Der findes allerede et budget for '+y+'.':'';
    name.setAttribute('aria-invalid',String(!!wrong));
    if(wrong){error.textContent=wrong;return}
+   dialog.close();
+   leave(()=>{
    const source=from.value?data.years[from.value]:null;
    if(source)copyRows(sectionsOf(+from.value),costsIn(+from.value),+from.value,y);
    data.years[y]={opening:null,transfer:source?Object.fromEntries(all.map(m=>[m,source.transfer[12]||0])):{},known:{}};
    year=y;
    // Et nyt år gemmes straks, uden at andre ændringer gemmes med.
-   saved.sections.push(...structuredClone(sectionsOf(y)));saved.costs.push(...structuredClone(costsIn(y)));saved.years[y]=structuredClone(data.years[y]);keep();
-   dialog.close();done('Budgettet for '+y+' er oprettet');
+   copyYear(data,saved,y);keep();
+   done('Budgettet for '+y+' er oprettet');
+   });
   })));
 }
 function removeYear(){
@@ -5783,14 +5808,22 @@ function importBook(){
    const wrong=!chosen?'Vælg en fil.':!/\.xlsx$/i.test(chosen.name)?'Filen har ikke samme opbygning som budgetarket. Intet er ændret.':!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':'';
    error.textContent=wrong;
    if(wrong)return;
-   if(!data.years[y])return load_(y);
-   const replace=save(()=>load_(y),'Erstat');
-   popup('Erstat budgettet for '+y+'?',el('p',{textContent:'Sektioner, poster, beløb, overførsler og saldi for '+y+' erstattes af regnearkets, og links i Budget status for året forsvinder, når du trykker Gem.'}),buttons(cancel(),replace));
+   const go=()=>{
+    if(!data.years[y])return load_(y);
+    const replace=save(()=>load_(y),'Erstat');
+    popup('Erstat budgettet for '+y+'?',el('p',{textContent:'Sektioner, poster, beløb, overførsler og saldi for '+y+' erstattes af regnearkets, og links i Budget status for året forsvinder, når du trykker Gem.'}),buttons(cancel(),replace));
+   };
+   if(y===year)return go();
+   dialog.close();leave(go);
   },'Importér')));
 }
 function exportBook(){
+ // Kolonnerne begynder i årets første måned med et beløb, og Pr. md. deler med antallet.
+ const count=active(),first=months[12-count];
  popup('Eksportér til Excel',
   el('p',{textContent:'budget-'+year+'.xlsx: budgettet for '+year+', som det vises her, også ændringer, der ikke er gemt. Summer og saldo står som formler, så de følger med, når et tal rettes i Excel.'}),
+  el('p',{textContent:'Kolonner: '+first+'–Dec, og Pr. md. er Pr. år divideret med '+count+'. Øverst står den faste månedlige overførsel, sat til Decembers budgetterede overførsel, som December henviser til.'}),
+  el('p',{textContent:'Udseende som budgetarket: grøn over nul, orange under nul og grå sektionsoverskrifter. Underposter er grupperet og skjult.'}),
   el('small',{className:'bud-note',textContent:'Ingen fil dannes i mockup’en.'}),buttons(button('Luk','bud-btn',()=>dialog.close(),{autofocus:true})));
 }
 function draw(){
@@ -5798,14 +5831,17 @@ function draw(){
  editing=null;
  const years=budgetYears();
  const pickYear=el('select',{ariaLabel:'År'},...years.map(y=>el('option',{value:y,textContent:y,selected:y===year})));
- pickYear.onchange=()=>{year=+pickYear.value;draw();root.querySelector('select').focus({preventScroll:true})};
+ pickYear.onchange=()=>{
+  const to=+pickYear.value;pickYear.value=year;
+  leave(()=>{year=to;draw();root.querySelector('select').focus({preventScroll:true})});
+ };
  const sumsBox=el('input',{type:'checkbox',checked:showSums});
  sumsBox.onchange=()=>{showSums=sumsBox.checked;localStorage.setItem('alfred.budget.sums',showSums?'1':'0');draw()};
  const bar=el('div',{className:'bud-bar'},...(years.length?[el('label',{},'År',pickYear)]:[]),button('Nyt år','bud-btn',newYear),
   ...(budget()?[button('Slet år','bud-btn',removeYear),el('label',{},sumsBox,'Vis Pr. år og Pr. md.')]:[]),
-  unsavedNote,el('div',{className:'bud-actions'},saveAll,button('Importér fra Excel','bud-btn',importBook),
-   ...(budget()?[button('Eksportér til Excel','bud-btn',exportBook),button('Ny sektion','bud-btn',()=>editSection()),
-    button('Ny udgift','bud-btn primary',()=>sectionsOf(year).length?editCost():editSection())]:[])));
+  unsavedNote,el('div',{className:'bud-actions'},
+   ...(budget()?[button('Ny udgift','bud-btn',()=>sectionsOf(year).length?editCost():editSection())]:[]),button('Importér fra Excel','bud-btn',importBook),
+   ...(budget()?[button('Eksportér til Excel','bud-btn',exportBook),button('Ny sektion','bud-btn',()=>editSection())]:[]),saveAll));
  let content;
  if(budget()){
   content=[grid()];
@@ -5867,32 +5903,43 @@ function expected(y,m){
  return fromSaved(()=>{
   const list=[],linked=key=>links.get(key)?.length;
   const transfer=data.years[y]?.transfer[m],first=y+'-'+m+'-transfer';
-  if(transfer||linked(first)&&transfer!=null)list.push({key:first,name:'Overførsel',note:'Til budgetkontoen',amount:transfer});
+  if(transfer||linked(first)&&transfer!=null)list.push({key:first,name:'Overførsel',amount:transfer});
   for(const section of sectionsOf(y))for(const cost of costsOf(section)){
    const amount=value(cost,m,y),key=y+'-'+m+'-'+cost.id;
    // En linje med links bliver stående, også hvis den er sat til 0.
-   if(amount||linked(key)&&has(cost,m,y))list.push({key,cost:cost.id,name:cost.name,amount,note:[section.name,parts(cost).filter(part=>value(part,m,y)).map(part=>part.name).join(', ')].filter(Boolean).join(' · ')});
+   if(amount||linked(key)&&has(cost,m,y))list.push({key,cost:cost.id,name:cost.name,amount});
   }
   return list;
  });
 }
-// Kun denne linje i denne måned, og gemt med det samme. Andre ændringer i arket forbliver, som de er.
-// En post med underposter er deres sum, så forskellen lægges i underposten “Difference”.
-function updateBudget(line,actual){
- const y=shownYear,m=shownMonth,gap=sum([actual,-line.amount]);
+// Den viste måned, eller også de senere, der har et beløb på linjen, så ingen tom måned får et. Gemt med det samme.
+// En post med underposter er deres sum, så forskellen i hver måned lægges i underposten “Difference”.
+function updateBudget(line,actual,onward){
+ const y=shownYear,m=shownMonth;
+ const total=n=>fromSaved(()=>line.cost==null?data.years[y].transfer[n]||0:value(data.costs.find(c=>c.id===line.cost),n,y));
+ const later=onward?range().filter(n=>n>m&&total(n)):[];
+ // Forskellene regnes, før noget rettes.
+ const gaps=[m,...later].map(n=>[n,sum([actual,-total(n)])]);
  let id=null;
  for(const d of [saved,data]){
-  if(line.cost==null){d.years[y].transfer[m]=actual;continue}
+  if(line.cost==null){for(const [n] of gaps)d.years[y].transfer[n]=actual;continue}
   const cost=d.costs.find(c=>c.id===line.cost);
   if(!cost)continue;
   const under=d.costs.filter(c=>c.parent===cost.id);
-  if(!under.length){(cost.amounts[y]??={})[m]=actual;continue}
+  if(!under.length){for(const [n] of gaps)(cost.amounts[y]??={})[n]=actual;continue}
   let part=under.find(c=>c.name==='Difference');
   if(!part){id??=++serial;d.costs.push(part={id,year:y,section:cost.section,parent:cost.id,name:'Difference',amounts:{}})}
   const amounts=part.amounts[y]??={};
-  amounts[m]=sum([amounts[m]||0,gap]);
+  for(const [n,gap] of gaps)if(gap)amounts[n]=sum([amounts[n]||0,gap]);
  }
  keep();status();mark();announce('Budgettet er opdateret for '+line.name+'.');
+}
+function askUpdate(line,actual){
+ const month=monthNames[shownMonth-1],low=month.toLowerCase();
+ const choice=(text,onward,className)=>{const node=button(text,'bud-btn '+className,()=>{dialog.close();updateBudget(line,actual,onward)});node.dataset.op='';return node};
+ popup('Opdater i budget',el('p',{textContent:line.name+' sættes til '+plus(actual)+' kr. i '+low+' '+shownYear+
+   (shownMonth<12?', eller også i de følgende måneder, der har et beløb på linjen. Tomme og tidligere måneder ændres ikke.':'.')}),
+  buttons(cancel(),choice('Kun '+low,false,'primary'),...(shownMonth<12?[choice(month+' til december',true,'primary')]:[])));
 }
 // Posteringer, der allerede er brugt, med navnet på linjen. Forsvinder linjen, er de fri igen.
 function taken(){
@@ -5963,13 +6010,10 @@ function status(){
    const actual=sum(linked.map(tx=>tx.value)),gap=sum([actual,-line.amount]);
    diff.append(el('small',{textContent:'Difference'}),el('span',{className:'stat-sum '+(gap>0?'pos':gap<0?'neg':''),textContent:plus(gap)}));
    if(gap){
-    const update=button('Opdater i budget','',()=>updateBudget(line,actual),{ariaLabel:'Opdater i budget for '+line.name});
-    update.dataset.op='';
-    diff.append(update);
+    diff.append(button('Opdater i budget','',()=>askUpdate(line,actual),{ariaLabel:'Opdater i budget for '+line.name}));
    }
   }else diff.append(button('Slet i budget','',()=>askRemove(line),{ariaLabel:'Slet i budget for '+line.name}));
-  return el('li',{className:'tx listrow'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
-   el('span',{className:'meta'},el('span',{textContent:line.note}),...linked.map(tx=>el('span',{className:'stat-linked',textContent:dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)}))),
+  return el('li',{className:'tx listrow stat-line'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
    el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),diff);
  };
  const group=(title,list,empty,make=row)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),

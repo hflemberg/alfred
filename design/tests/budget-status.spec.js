@@ -24,6 +24,13 @@ const row=(page,name)=>rows(page).filter({has:page.locator('.name').getByText(na
 const dialog=page=>page.locator('#match-dialog')
 const work=async locator=>{await locator.click();await expect(locator.page().locator('[aria-busy=true]')).toHaveCount(0)}
 
+// The transactions of a line are seen in its popup.
+const linkedOf=async(page,name)=>{
+ await row(page,name).locator('.status button').click()
+ return dialog(page).locator('.stat-have')
+}
+const closePopup=page=>dialog(page).getByRole('button',{name:'Luk'}).click()
+
 test('today is chosen, and each budgeted cost of the month is one signed line',async({page})=>{
  await expect(page.getByRole('heading',{level:1})).toHaveText('Budget status')
  await expect(status(page).getByLabel('År')).toHaveValue('2026')
@@ -32,12 +39,12 @@ test('today is chosen, and each budgeted cost of the month is one signed line',a
  await expect(row(page,'Internet').locator('.amount')).toHaveText('−299,00')
  await expect(row(page,'Internet').locator('.amount')).toHaveClass(/neg/)
  await expect(row(page,'Overførsel').locator('.amount')).toHaveClass(/pos/)
- // A cost with parts is one line that names the parts; nothing without an amount is listed.
- await expect(row(page,'Ejerforening')).toContainText('Varmeafregning')
+ // A cost with parts is one line; nothing without an amount is listed, and there is no column of text.
+ await expect(status(page).getByRole('region',{name:'Afventer'}).locator('li .meta')).toHaveCount(0)
  await expect(row(page,'Varmeafregning')).toHaveCount(0)
  await expect(row(page,'Realkredit')).toHaveCount(0)
  await status(page).getByLabel('Måned').selectOption('3')
- await expect(row(page,'Realkredit')).toContainText('Afdrag, Bidrag og renter, Kundebonus')
+ await expect(row(page,'Realkredit')).toHaveCount(1)
 })
 
 test('the dropdowns stand to the right and list every budget year',async({page})=>{
@@ -55,7 +62,8 @@ test('a line is linked to transactions, which then cannot be used elsewhere, and
  await work(dialog(page).locator('.choose tbody button').first())
  await expect(dialog(page)).toBeHidden()
  await expect(row(page,'Internet').locator('.status button')).toHaveText('✓ Link')
- await expect(row(page,'Internet').locator('.stat-linked')).toContainText('Betalingsservice Internet · −299,00')
+ await expect(await linkedOf(page,'Internet')).toContainText('Betalingsservice Internet · −299,00')
+ await closePopup(page)
  // Taken: shown with where it is used, and not choosable.
  await row(page,'Fitness').locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill('internet')
@@ -69,7 +77,8 @@ test('a line is linked to transactions, which then cannot be used elsewhere, and
  await row(page,'Fitness').locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill('mobil')
  await work(dialog(page).locator('.choose tbody button').first())
- await expect(row(page,'Fitness').locator('.stat-linked')).toHaveCount(2)
+ await expect(await linkedOf(page,'Fitness')).toHaveCount(2)
+ await closePopup(page)
  await row(page,'Internet').locator('.status button').click()
  await work(dialog(page).getByRole('button',{name:/^Fjern link/}))
  await page.mouse.click(2,2)

@@ -76,7 +76,7 @@ The Analyse tab beside the account list shows spending per group, category and e
 
 ## Budget
 
-The Budget and Budget status tabs under Økonomi; code in [`src/Alfred.Draft/Budget`](../src/Alfred.Draft/Budget). `BudgetYear` owns its `BudgetSection`, `BudgetCost` (a part has a parent cost), `BudgetAmount` (one per cost and month, negative is a cost) and `BudgetMonth` (typed transfer and typed balance), so a change in one year touches no other. A budget month is a calendar month. `BudgetLink` puts one transaction of the budget account on one line of one month, or on the month's transfer. `BudgetSetting` holds the chosen budget account; without it the account named Budget is used. The page saves a whole year at a time with the revision it read, so an older page cannot overwrite a newer one. A local copy keeps a budget typed locally.
+The Budget and Budget status tabs under Økonomi; code in [`src/Alfred.Draft/Budget`](../src/Alfred.Draft/Budget). `BudgetYear` owns its `BudgetSection`, `BudgetCost` (a part has a parent cost), `BudgetAmount` (one per cost and month, negative is a cost) and `BudgetMonth` (typed transfer and typed balance), so a change in one year touches no other. A budget month is a calendar month. `BudgetLink` puts one transaction of the budget account on one line of one month, or on the month's transfer. `BudgetSetting` holds the chosen budget account; without it the account named Budget is used. The page saves a whole year at a time with the revision it read, so an older page cannot overwrite a newer one. A local copy keeps a budget typed locally. Excel export is not built yet; see its [requirements](budget-excel.md).
 
 ## Receipt workflow
 

@@ -34,8 +34,11 @@ const choose=async(page,year,name='budget.xlsx')=>{
  await work(dialog(page).getByRole('button',{name:'Importér',exact:true}))
 }
 
-test('the Excel buttons stand between Gem and Ny sektion',async({page})=>{
- await expect(page.locator('.bud-actions button')).toHaveText(['Gem','Importér fra Excel','Eksportér til Excel','Ny sektion','Ny udgift'])
+test('Ny udgift stands first and Gem last, with the Excel buttons before Ny sektion',async({page})=>{
+ await expect(page.locator('.bud-actions button')).toHaveText(['Ny udgift','Importér fra Excel','Eksportér til Excel','Ny sektion','Gem'])
+ const colour=name=>action(page,name).evaluate(e=>getComputedStyle(e).backgroundColor)
+ expect(await colour('Ny udgift')).toBe(await colour('Ny sektion'))
+ expect(await colour('Gem')).not.toBe(await colour('Ny sektion'))
 })
 
 test('a new year is imported as changes that wait for Gem',async({page})=>{
@@ -83,7 +86,7 @@ test('a missing or wrongly built file, or a wrong year, changes nothing',async({
 test('a budget can be imported when there is none',async({page})=>{
  await page.getByRole('button',{name:'Slet år',exact:true}).click()
  await work(dialog(page).getByRole('button',{name:'Slet',exact:true}))
- await expect(page.locator('.bud-actions button')).toHaveText(['Gem','Importér fra Excel'])
+ await expect(page.locator('.bud-actions button')).toHaveText(['Importér fra Excel','Gem'])
  await choose(page,2026)
  await expect(cell(page,'Internet',1)).toHaveText('-319,00')
 })
@@ -96,4 +99,46 @@ test('export says which year and file it would be',async({page})=>{
  await dialog(page).getByRole('button',{name:'Luk'}).click()
  await expect(dialog(page)).toHaveCount(0)
  await expect(action(page,'Gem')).toBeDisabled()
+})
+
+const exported=async page=>{await action(page,'Eksportér til Excel').click();return dialog(page)}
+
+test('the export says which months it holds and what it is built like',async({page})=>{
+ const all=await exported(page)
+ for(const text of ['Jan–Dec','divideret med 12','Decembers budgetterede overførsel','grøn','orange','Underposter','skjult','formler'])await expect(all).toContainText(text)
+ await all.getByRole('button',{name:'Luk'}).click()
+ // A year that begins later: the columns start at the first month with an amount.
+ await page.getByRole('button',{name:'Nyt år',exact:true}).click()
+ await dialog(page).getByLabel('Start med').selectOption({label:'Tomt budget'})
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
+ await cell(page,'Overførsel',5).getByRole('button').click()
+ await cell(page,'Overførsel',5).getByRole('textbox').fill('1000')
+ await page.keyboard.press('Enter')
+ const later=await exported(page)
+ await expect(later).toContainText('Maj–Dec')
+ await expect(later).toContainText('divideret med 8')
+})
+
+test('a line with parts counts once in the expenses of July',async({page})=>{
+ const number=async name=>Number((await cell(page,name,7).textContent()).replace(/\./g,'').replace(',','.'))
+ await page.getByRole('button',{name:'Nyt år',exact:true}).click()
+ await dialog(page).getByLabel('Start med').selectOption({label:'Tomt budget'})
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
+ await action(page,'Ny sektion').click()
+ await dialog(page).getByLabel('Navn').fill('Bolig')
+ await work(dialog(page).getByRole('button',{name:'OK',exact:true}))
+ const add=async(name,amount,part)=>{
+  await action(page,'Ny udgift').click()
+  await dialog(page).getByLabel('Navn').fill(name)
+  if(part)await dialog(page).getByLabel('Del af').selectOption({label:part})
+  await dialog(page).getByLabel('Beløb, kr.').fill(amount)
+  await work(dialog(page).getByRole('button',{name:'OK',exact:true}))
+ }
+ // The first part keeps what the line had, as the part Øvrigt.
+ await add('Husleje','-100')
+ await add('Varme','-50','Husleje')
+ await add('Internet','-10')
+ expect(await number('Husleje')).toBe(-150)
+ expect(await number('Udgifter i alt')).toBe(-160)
+ expect(await number('I alt bolig')).toBe(-160)
 })
