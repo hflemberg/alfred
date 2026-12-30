@@ -50,7 +50,7 @@ const type=async(page,name,m,text)=>{
  await cell.getByRole('textbox').fill(text)
  await page.keyboard.press('Enter')
 }
-const unexpected=(page,text)=>group(page,'Uventede').locator('li').filter({hasText:text})
+const unexpected=(page,text)=>group(page,'Uden for budget').locator('li').filter({hasText:text})
 
 test('Slet i budget is offered on the lines that wait, and only there',async({page})=>{
  const waiting=group(page,'Afventer').locator('li')
@@ -107,9 +107,9 @@ test('the transfer can be removed too',async({page})=>{
  expect((await texts(page,'Overførsel')).slice(3,6)).toEqual(['11.700,00','0,00','0,00'])
 })
 
-test('every transaction of the month is either linked or under Uventede',async({page})=>{
- await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer','Uventede'])
- const rows=group(page,'Uventede').locator('li'),all=await rows.count()
+test('every transaction of the month is either linked or under Uden for budget',async({page})=>{
+ await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer','Uden for budget'])
+ const rows=group(page,'Uden for budget').locator('li'),all=await rows.count()
  expect(all).toBeGreaterThan(3)
  for(const text of await rows.locator('.meta').allTextContents())expect(text).toContain('maj 2026')
  await expect(unexpected(page,'Betalingsservice Internet')).toHaveCount(1)
@@ -186,7 +186,7 @@ test('a transaction is suppressed, found again under Undertrykte and brought bac
  await tab(page,'Budget')
  await type(page,'Mobil',7,'-500')
  await tab(page,'Budget status')
- const rows=group(page,'Uventede').locator('li'),all=await rows.count()
+ const rows=group(page,'Uden for budget').locator('li'),all=await rows.count()
  await expect(toggle(page)).toHaveCount(0)
  await expect(hide(page,'Betalingsservice Internet')).toHaveText('Undertryk')
  await hide(page,'Betalingsservice Internet').click()
@@ -195,7 +195,7 @@ test('a transaction is suppressed, found again under Undertrykte and brought bac
  // Hidden until asked for, with its button below the table.
  await expect(toggle(page)).toHaveText('Vis undertrykte (1)')
  await expect(group(page,'Undertrykte')).toHaveCount(0)
- const table=await group(page,'Uventede').boundingBox(),button=await toggle(page).boundingBox()
+ const table=await group(page,'Uden for budget').boundingBox(),button=await toggle(page).boundingBox()
  expect(button.y).toBeGreaterThanOrEqual(table.y+table.height-1)
  await toggle(page).click()
  await expect(toggle(page)).toHaveText('Skjul undertrykte')

@@ -163,7 +163,7 @@ const unlink=async(page,line)=>{
 const inGroup=(page,name,line)=>group(page,name).locator('.name').getByText(line,{exact:true})
 
 test('a line stands under Afventer until it has a linked transaction',async({page})=>{
- await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer','Uventede'])
+ await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer','Uden for budget'])
  await expect(group(page,'Gennemført').locator('li')).toHaveCount(0)
  const total=await group(page,'Afventer').locator('li').count()
  await link(page,'Internet','internet')

@@ -30,13 +30,13 @@ const link=async(page,name,text)=>{
 const headings={
  'Gennemført':['Tekst','Link','Forv. beløb','Fak. beløb','Diff.'],
  'Afventer':['Tekst','Link','Forv. beløb'],
- 'Uventede':['Tekst','Dato','Beløb'],
+ 'Uden for budget':['Tekst','Dato','Beløb'],
  'Undertrykte':['Tekst','Dato','Beløb']
 }
 const fill=async page=>{
  await link(page,'Internet','fitness')
  await link(page,'Overførsel','overførsel')
- await work(group(page,'Uventede').getByRole('button',{name:/^Undertryk:/}).first())
+ await work(group(page,'Uden for budget').getByRole('button',{name:/^Undertryk:/}).first())
  await status(page).getByRole('button',{name:/^Vis undertrykte/}).click()
 }
 
@@ -68,6 +68,18 @@ test('Fak. beløb is what was drawn or put in, the sum of the linked transaction
  await page.reload()
  await openStatus(page)
  await expect(line(page,'Internet').locator('.stat-actual')).toHaveText('−498,00')
+})
+
+test('under Gennemført the expected and actual amounts have the colour of text, and only the difference is coloured',async({page})=>{
+ await fill(page)
+ const colour=(name,cell)=>line(page,name).locator(cell).evaluate(e=>getComputedStyle(e).color)
+ const text=await colour('Internet','.name')
+ for(const name of ['Internet','Overførsel'])for(const cell of ['.amount','.stat-actual'])expect(await colour(name,cell),name+cell).toBe(text)
+ await expect(line(page,'Internet').locator('.stat-actual')).toHaveText('−349,00')
+ expect(await colour('Internet','.stat-gap .stat-sum')).not.toBe(text)
+ // The other sections keep their red and green.
+ expect(await group(page,'Afventer').locator('li .amount.neg').first().evaluate(e=>getComputedStyle(e).color)).not.toBe(text)
+ expect(await group(page,'Uden for budget').locator('li .amount.neg').first().evaluate(e=>getComputedStyle(e).color)).not.toBe(text)
 })
 
 test('the headers stand over their columns at every width, and no button wraps',async({page})=>{

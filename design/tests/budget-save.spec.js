@@ -188,9 +188,10 @@ const relink=async(page,name,text)=>{
  await work(page.locator('#match-dialog .choose tbody tr:not(.used) button').first())
 }
 const update=(page,name)=>line(page,name).getByRole('button',{name:'Opdater i budget for '+name})
-const only=page=>dialog(page).getByRole('button',{name:'Kun maj',exact:true})
-const onward=page=>dialog(page).getByRole('button',{name:'Maj til december',exact:true})
-const apply=async(page,name,pick=only)=>{await update(page,name).click();await work(pick(page))}
+const only=page=>dialog(page).getByRole('radio',{name:'Kun denne måned'})
+const onward=page=>dialog(page).getByRole('radio',{name:'Denne og følgende måneder'})
+const confirm=page=>dialog(page).getByRole('button',{name:'Opdater',exact:true})
+const apply=async(page,name,pick=only)=>{await update(page,name).click();await pick(page).check();await work(confirm(page))}
 const link=async(page,name,text)=>{
  await line(page,name).getByRole('button',{name:/postering til|link for/}).click()
  await page.locator('#match-dialog').getByLabel('Tekst').fill(text)
@@ -224,8 +225,8 @@ test('Opdater i budget sets that month only, saves at once and keeps other chang
  await tab(page,'Budget status')
  await link(page,'Fitness','mobil')
  await update(page,'Fitness').click()
- await only(page).click()
- await expect(only(page)).toHaveAttribute('aria-busy','true')
+ await confirm(page).click()
+ await expect(confirm(page)).toHaveAttribute('aria-busy','true')
  await idle(page)
  await expect(diff(page,'Fitness').locator('.stat-sum')).toHaveText('0,00')
  await expect(update(page,'Fitness')).toHaveCount(0)
@@ -317,8 +318,8 @@ test('Opdater i budget asks which months, and dismissing changes nothing',async(
  await status(page).getByLabel('Måned').selectOption('12')
  await link(page,'Fitness','mobil')
  await update(page,'Fitness').click()
- await expect(dialog(page).getByRole('button',{name:'Kun december',exact:true})).toBeVisible()
- await expect(dialog(page).getByRole('button',{name:/til december/})).toHaveCount(0)
+ await expect(confirm(page)).toBeVisible()
+ await expect(dialog(page).getByRole('radio')).toHaveCount(0)
 })
 
 const months=async(page,name)=>(await row(page,name).locator('td').allTextContents()).slice(0,12)
@@ -392,7 +393,7 @@ test('differences stand left in their own column, and every button keeps to one 
    }else expect(place.below,String(width)).toBe(true)
    expect(place.tall,String(width)).toBeLessThanOrEqual(40)
   }
-  await oneLine(status(page).getByRole('region',{name:'Uventede'}).locator('.stat-diff').first(),'unexpected at '+width)
+  await oneLine(status(page).getByRole('region',{name:'Uden for budget'}).locator('.stat-diff').first(),'unexpected at '+width)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),String(width)).toBeLessThanOrEqual(0)
  }
 })
