@@ -6709,4 +6709,242 @@ if(location.hash==='#alfred')open();
 })();
 </script>
 <!-- Alfred-chat: end -->
+<!-- Aula: start. Kun mockup: alt indhold er opdigtet, intet hentes fra Aula. Se docs/aula.md. -->
+<style>
+main:has(#aula:not([hidden]))>#demo{display:none}
+#aula{container-type:inline-size;min-width:0}
+#aula>small{display:block;margin-bottom:8px}
+#aula .aula-card{background:white;border-radius:9px;padding:18px;min-width:0}
+#aula h2{margin:0}
+#aula h3{margin:0;font-size:14px}
+#aula ul{list-style:none;margin:0;padding:0}
+#aula-week-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#aula-week-nav{display:flex;gap:6px}
+#aula-week-nav button{justify-content:center;min-width:44px;min-height:44px;border-radius:8px;background:#e2ebfb}
+#aula-week-nav button:hover{background:#173978}
+#aula-previous,#aula-next{font-size:22px!important}
+.aula-days{display:grid;gap:8px;margin-top:12px}
+.aula-day{border:1px solid #dce5f2;border-radius:9px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.aula-day[aria-current]{border:2px solid #285dc3;padding:9px}
+.aula-day.closed{background:#f1f5fc;border-style:dashed}
+.aula-day>small{display:block}
+.aula-lessons{margin-top:6px!important;font-size:13px}
+.aula-lessons li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;padding:2px 0;font-variant-numeric:tabular-nums}
+.aula-lessons li span:first-child{color:#536988}
+.aula-plan{margin-top:8px!important;padding-top:6px!important;border-top:1px solid #dce5f2;font-size:13px}
+.aula-plan li{padding:2px 0}
+.aula-plan b{display:block;font-size:12px;font-weight:650;letter-spacing:0;color:#254778}
+/* b har logoets prik andre steder på siden. */
+#aula .aula-plan b:before{content:none}
+.aula-shut{display:inline-block;margin:6px 6px 0 0;padding:1px 8px;border-radius:9px;background:#dbe5f7;color:#254778;font-size:12px;font-weight:650}
+.aula-note{margin-top:12px;color:#536988;font-size:14px}
+.aula-lower{display:grid;gap:16px;margin-top:16px}
+.aula-lower li{padding:11px 0;border-top:1px solid #e1e9fa;overflow-wrap:anywhere}
+.aula-lower li:first-child{border-top:0}
+.aula-lower li small{display:block}
+.aula-lower li p{margin-top:3px;font-size:14px}
+.aula-lower h2{margin-bottom:4px}
+.aula-mail{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.aula-mail a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;background:#e1eaff;color:#164796;font-size:13px;font-weight:550;text-decoration:none}
+.aula-mail a:hover{background:#173978;color:white}
+#aula-demo{margin-top:28px;border:1px dashed #9fb4dd;border-radius:9px;padding:10px 14px;font-size:13px;color:#47608a}
+#aula-demo label{display:block;margin-top:8px}
+#aula-demo select{display:block;font:inherit;width:100%;max-width:420px;padding:10px;margin-top:5px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
+@container (min-width:760px){.aula-days{grid-template-columns:repeat(5,minmax(0,1fr))}.aula-lower{grid-template-columns:1fr 1fr;align-items:start}}
+</style>
+<template id="aula-template">
+<div id="aula" hidden>
+ <small>Aula-udkast 3 · Opdigtede oplysninger</small>
+ <div class="aula-card" role="region" aria-label="Ugen">
+  <div id="aula-week-head">
+   <div><h2 id="aula-week-title"></h2><small id="aula-week-range" role="status"></small></div>
+   <div id="aula-week-nav">
+    <button id="aula-now" type="button">Denne uge</button>
+    <button id="aula-previous" type="button" aria-label="Forrige uge" title="Forrige uge">‹</button>
+    <button id="aula-next" type="button" aria-label="Næste uge" title="Næste uge">›</button>
+   </div>
+  </div>
+  <p id="aula-week-note" class="aula-note"></p>
+  <div id="aula-days" class="aula-days"></div>
+ </div>
+ <div class="aula-lower">
+  <div class="aula-card" role="region" aria-labelledby="aula-posts-title">
+   <h2 id="aula-posts-title">Opslag</h2>
+   <ul id="aula-posts"></ul>
+  </div>
+  <div class="aula-card" role="region" aria-labelledby="aula-mail-title">
+   <h2 id="aula-mail-title">Beskeder</h2>
+   <small>Tråden åbnes i Aula. Alfred åbner den ikke, så intet bliver markeret som læst her.</small>
+   <ul id="aula-mail"></ul>
+  </div>
+ </div>
+ <details id="aula-demo">
+  <summary>Mockup: Aulas tilstande (findes ikke i appen)</summary>
+  <label>Aula-data<select>
+   <option value="">Weekend · lørdag 19. december</option>
+   <option value="school">Skoledag · torsdag 17. december</option>
+   <option value="empty">Ingen opslag og beskeder</option>
+  </select></label>
+ </details>
+</div>
+</template>
+<script>
+(()=>{
+const names=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag'];
+const months=['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+const times=['08:00','09:00','10:15','11:15','12:15'], ends=['09:00','10:00','11:15','12:00','13:00'];
+const timetable=[
+ ['Dansk','Matematik','Engelsk','Natur/teknologi','Idræt'],
+ ['Matematik','Dansk','Musik','Billedkunst','Billedkunst'],
+ ['Dansk','Engelsk','Matematik','Idræt','Idræt'],
+ ['Natur/teknologi','Dansk','Matematik','Håndværk og design','Håndværk og design'],
+ ['Dansk','Matematik','Klassens tid','Musik']
+];
+const day=(lessons,plan=[])=>({lessons,plan}), shut=reason=>({closed:reason});
+// Uger efter mandagens dato. En uge, der ikke står her, er ikke hentet.
+const weeks={
+ '2026-12-07':[
+  day(timetable[0],[['Dansk','Vi begynder på en ny bog om vinteren.']]),
+  day(timetable[1],[['Matematik','Vi arbejder med vinkler.']]),
+  day(timetable[2],[['Idræt','Husk indendørs sko.']]),
+  day(timetable[3],[['Natur/teknologi','Forsøg med is og salt.']]),
+  day(timetable[4],[['Klassens tid','Vi planlægger julehyggen.']])
+ ],
+ '2026-12-14':[
+  day(timetable[0],[['Dansk','Læs 15 minutter i frilæsningsbogen.'],['Idræt','Vi er ude. Husk varmt tøj.']]),
+  day(timetable[1],[['Matematik','Regnehæftet side 12–13.']]),
+  day(timetable[2],[['Engelsk','Vi øver julesange på engelsk.']]),
+  day(timetable[3],[['Håndværk og design','Vi laver julepynt færdigt.']]),
+  day(timetable[4],[['Klassens tid','Julehygge. Tag gerne et tæppe med.']])
+ ],
+ '2026-12-21':[
+  day(timetable[0],[['Dansk','Vi afslutter bogen og taler om den.']]),
+  day(timetable[1].slice(0,4),[['Fælles','Sidste skoledag før jul. Skoledagen slutter kl. 12:00.']]),
+  shut('Juleferie'),shut('Juleferie'),shut('Juleferie')
+ ],
+ '2026-12-28':names.map(()=>shut('Juleferie')),
+ '2027-01-04':timetable.map(lessons=>day(lessons))
+};
+// Nyeste først.
+const posts=[
+ ['Julehygge fredag','Kontaktlæreren','17. december','Vi slutter ugen med julehygge i klassen. Tag gerne et tæppe og en kop med.'],
+ ['Husk skiftetøj','Fritidsordningen','15. december','Det er vådt på legepladsen. Læg et sæt skiftetøj i garderoben.'],
+ ['Nyt fra legepladsen','Skolens kontor','9. december','Den nye klatrebane er klar til brug efter juleferien.']
+];
+// Kun afsender, emne og dato. Beskedens tekst hentes ikke.
+const mail=[
+ ['Tur i januar','Kontaktlæreren','18. december'],
+ ['Glemt tøj i garderoben','Fritidsordningen','16. december'],
+ ['Åbningstider i juleferien','Skolens kontor','10. december']
+];
+const root=document.querySelector('#aula-template').content.firstElementChild;
+const date=document.querySelector('.title small'), usualDate=date.textContent;
+const find=id=>root.querySelector('#aula-'+id);
+const make=(tag,text,props)=>Object.assign(document.createElement(tag),{textContent:text},props);
+const list=(label,className,items)=>{const ul=make('ul','',{className});ul.setAttribute('aria-label',label);ul.append(...items);return ul};
+// Mockuppens i dag er lørdag 19. december 2026 i uge 51.
+const thisWeek='2026-12-14';
+let today='2026-12-19', offset=0, empty=false;
+const plus=(iso,n)=>{const d=new Date(iso+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const parts=iso=>{const [year,month,day]=iso.split('-').map(Number);return{year,month:months[month-1],day}};
+const weekNumber=monday=>{const thursday=plus(monday,3);return Math.floor((Date.parse(thursday)-Date.parse(thursday.slice(0,4)+'-01-01'))/6048e5)+1};
+function range(monday){
+ const a=parts(monday), b=parts(plus(monday,4));
+ const from=a.day+'.'+(a.month===b.month?'':' '+a.month)+(a.year===b.year?'':' '+a.year);
+ return from+'–'+b.day+'. '+b.month+' '+b.year;
+}
+function dayBox(info,i,iso){
+ const {day:number,month}=parts(iso);
+ const box=make('div','',{className:'aula-day'+(info.closed?' closed':'')});
+ box.setAttribute('role','group');
+ box.setAttribute('aria-label',names[i]+' '+number+'. '+month);
+ if(iso===today)box.setAttribute('aria-current','date');
+ box.append(make('h3',names[i]+' '+number+'.'+(iso===today?' · i dag':'')));
+ if(info.closed){
+  box.append(make('span','Lukket',{className:'aula-shut'}),make('small',info.closed));
+  return box;
+ }
+ box.append(make('small','08:00–'+ends[info.lessons.length-1]),list('Skema','aula-lessons',info.lessons.map((subject,n)=>{
+  const item=make('li','');
+  item.append(make('span',times[n]),make('span',subject));
+  return item;
+ })));
+ if(info.plan.length)box.append(list('Ugeplan','aula-plan',info.plan.map(([subject,text])=>{
+  const item=make('li','');
+  item.append(make('b',subject),text);
+  return item;
+ })));
+ return box;
+}
+function render(){
+ const monday=plus(thisWeek,offset*7), week=weeks[monday];
+ find('week-title').textContent='Uge '+weekNumber(monday);
+ find('week-range').textContent=range(monday)+(offset?'':' · denne uge');
+ find('now').hidden=!offset;
+ const allShut=week?.every(info=>info.closed);
+ find('week-note').textContent=!week?'Der er ikke hentet noget for denne uge.':
+  allShut?'Lukket hele ugen · '+week[0].closed:
+  week.every(info=>!info.plan?.length)?'Der er ingen ugeplan for denne uge.':'';
+ find('week-note').hidden=!find('week-note').textContent;
+ find('days').hidden=!week||allShut;
+ find('days').replaceChildren(...(week&&!allShut?week.map((info,i)=>dayBox(info,i,plus(monday,i))):[]));
+ find('posts').replaceChildren(...(empty?[make('li','Ingen nye opslag.')]:posts.map(([title,from,when,text])=>{
+  const item=make('li','');
+  item.append(make('h3',title),make('small',from+' · '+when),make('p',text));
+  return item;
+ })));
+ find('mail').replaceChildren(...(empty?[make('li','Ingen beskeder.')]:mail.map(([subject,from,when])=>{
+  const item=make('li','',{className:'aula-mail'}), words=make('div','');
+  words.append(make('h3',subject),make('small',from+' · '+when));
+  const link=make('a','Åbn i Aula',{href:'https://www.aula.dk/portal/#/beskeder',target:'_blank',rel:'noopener noreferrer'});
+  link.setAttribute('aria-label','Åbn i Aula: '+subject);
+  item.append(words,link);
+  return item;
+ })));
+}
+find('previous').onclick=()=>{offset--;render()};
+find('next').onclick=()=>{offset++;render()};
+find('now').onclick=()=>{offset=0;render();find('next').focus()};
+root.querySelector('select').onchange=e=>{
+ today=e.target.value==='school'?'2026-12-17':'2026-12-19';
+ empty=e.target.value==='empty';
+ date.textContent=today==='2026-12-17'?'TORSDAG · 17. DECEMBER 2026':usualDate;
+ offset=0;
+ render();
+};
+document.querySelector('main').insertBefore(root,document.querySelector('main>footer'));
+
+const entry=make('button','');
+entry.setAttribute('aria-label','Aula');
+entry.setAttribute('aria-pressed','false');
+entry.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V11Q6 6 12 6T18 11V21ZM9 6V4Q9 3 12 3T15 4V6M9 21V15H15V21M9 11H15"/></svg><span>Aula</span>';
+document.querySelector('nav [aria-label=Kalender]').after(entry);
+
+const showBefore=show;
+show=n=>{
+ if(!root.hidden){root.hidden=true;date.textContent=usualDate}
+ entry.setAttribute('aria-pressed','false');
+ showBefore(n);
+};
+function showAula(){
+ show(0);
+ document.querySelector('#home-notice')?.remove();
+ document.querySelector('section').hidden=true;
+ document.querySelector('#city').hidden=true;
+ tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));
+ entry.setAttribute('aria-pressed','true');
+ root.hidden=false;
+ offset=0;
+ today='2026-12-19';empty=false;
+ root.querySelector('select').value='';
+ render();
+ document.querySelector('h1').textContent='Aula';
+ document.title='Alfred · Aula';
+}
+entry.onclick=()=>leave(showAula);
+// http://localhost:8765/#aula åbner siden direkte.
+if(location.hash==='#aula')showAula();
+})();
+</script>
+<!-- Aula: end -->
 </html>

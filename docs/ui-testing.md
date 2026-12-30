@@ -628,3 +628,20 @@ The behaviour is the mockup's, approved by the owner. This plan was written afte
 | Each with/without pair of the account page's filters stands in its own box. | `pipeline.live.js` |
 
 New reference images: `budget-{360,1024}` and `budget-status-{360,1024}`.
+
+## Mockup of the Aula page (Aula-udkast 3)
+
+Plan written before the mockup change. Mockup only; nothing in the app. All data is invented. `design/tests/aula.spec.js` runs at 360 and 1024 pixels.
+
+| Component or state | Observable outcome |
+| --- | --- |
+| Menu | "Aula" stands after Kalender and opens the page; `#aula` opens it directly. Leaving it restores the other pages. |
+| Week | The current week with Monday to Friday: lessons with times and the week plan's entries under their day. Today is marked when it is a school day. |
+| Moving | Arrow buttons go to the previous and next week, also by keyboard. "Denne uge" leads back and is only there elsewhere. Leaving the page starts over. |
+| Closed days | A closed day says Lukket and why, without lessons. A week that is closed throughout says so in one line. |
+| Empty weeks | A week without a week plan says so and keeps the timetable. A week nothing was fetched for says so. |
+| Posts | Newest first, with title, sender, date and text. An empty state. |
+| Messages | Sender, subject, date and a link that opens Aula in a new tab. No message text and no read marking. An empty state. |
+| Layout | Days side by side on a wide screen, stacked at 360 pixels. No sideways scroll. |
+
+The new menu entry moves the icons below it, so ten mockup reference images change: `mockup-groups` in `accounts.spec.js-snapshots`, and `badge-confirmation`, `badge-inbox`, `badge-receipts` and `badge-viewer` in `grouping.spec.js-snapshots`, each at both widths. A pixel comparison with a5f5981 found changes in the menu rail only. The previous images are in revision a5f5981. These and the new `aula-week` and `aula-closed-days` images are proposals that need reviewer acceptance.
