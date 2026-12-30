@@ -179,7 +179,14 @@ test('deleting the year shown needs no other question',async({page})=>{
 
 const status=page=>page.locator('#budget-status')
 const line=(page,name)=>status(page).locator('li').filter({has:page.locator('.name').getByText(name,{exact:true})})
-const diff=(page,name)=>line(page,name).locator('.stat-diff')
+const diff=(page,name)=>line(page,name).locator('.stat-gap')
+// A linked line shows no transactions until its link is removed; then another can be chosen.
+const relink=async(page,name,text)=>{
+ await line(page,name).getByRole('button',{name:'Vis link for '+name}).click()
+ await work(page.locator('#match-dialog').getByRole('button',{name:/^Fjern link/}))
+ await page.locator('#match-dialog').getByLabel('Tekst').fill(text)
+ await work(page.locator('#match-dialog .choose tbody tr:not(.used) button').first())
+}
 const update=(page,name)=>line(page,name).getByRole('button',{name:'Opdater i budget for '+name})
 const only=page=>dialog(page).getByRole('button',{name:'Kun maj',exact:true})
 const onward=page=>dialog(page).getByRole('button',{name:'Maj til december',exact:true})
@@ -190,7 +197,7 @@ const link=async(page,name,text)=>{
  await work(page.locator('#match-dialog .choose tbody tr:not(.used) button').first())
 }
 
-test('a linked line shows the difference, in the far right column',async({page})=>{
+test('a linked line shows the difference, in a column before the button',async({page})=>{
  await tab(page,'Budget status')
  await expect(diff(page,'Fitness').locator('.stat-sum')).toHaveCount(0)
  await link(page,'Internet','internet')
@@ -202,11 +209,13 @@ test('a linked line shows the difference, in the far right column',async({page})
  await expect(diff(page,'Fitness').locator('.stat-sum')).toHaveClass(/pos/)
  await expect(update(page,'Fitness')).toHaveText('Opdater i budget')
  // More was paid: minus.
- await link(page,'Internet','fitness')
- await expect(diff(page,'Internet').locator('.stat-sum')).toHaveText('−349,00')
- await expect(diff(page,'Internet').locator('.stat-sum')).toHaveClass(/neg/)
- const [amount,far]=await Promise.all([line(page,'Internet').locator('.amount').boundingBox(),diff(page,'Internet').boundingBox()])
- expect(far.x+far.width).toBeGreaterThanOrEqual(amount.x+amount.width-1)
+ await link(page,'Streaming','fitness')
+ await expect(diff(page,'Streaming').locator('.stat-sum')).toHaveText('−220,00')
+ await expect(diff(page,'Streaming').locator('.stat-sum')).toHaveClass(/neg/)
+ // The number alone, left in its column; the button is in the next one.
+ await expect(diff(page,'Streaming')).toHaveText('−220,00')
+ await expect(diff(page,'Streaming').locator('button')).toHaveCount(0)
+ const [amount,far]=await Promise.all([line(page,'Streaming').locator('.amount').boundingBox(),diff(page,'Streaming').boundingBox()])
  expect(far.x>amount.x||far.y>amount.y).toBe(true)
 })
 
@@ -234,8 +243,9 @@ test('Opdater i budget sets that month only, saves at once and keeps other chang
 })
 
 test('an income line is updated in the same way',async({page})=>{
+ await type(page,'Overførsel',5,'11000')
+ await work(save(page))
  await tab(page,'Budget status')
- await link(page,'Overførsel','overførsel')
  await link(page,'Overførsel','overførsel')
  const sum=diff(page,'Overførsel').locator('.stat-sum')
  await expect(sum).toHaveClass(/pos/)
@@ -268,17 +278,17 @@ test('a line with parts puts the difference in the sub-line Difference and stays
  expect((await texts('Ejerforening'))[5]).toBe(whole[5])
  // The same sub-line takes the next difference.
  await tab(page,'Budget status')
- await link(page,'Ejerforening','streaming')
+ await relink(page,'Ejerforening','streaming')
  await apply(page,'Ejerforening')
- await expect(line(page,'Ejerforening').locator('.amount')).toHaveText('−348,00')
+ await expect(line(page,'Ejerforening').locator('.amount')).toHaveText('−149,00')
  await parts()
  await expect(row(page,'Difference')).toHaveCount(1)
- await expect(cell(page,'Ejerforening',5)).toHaveText('-348,00')
+ await expect(cell(page,'Ejerforening',5)).toHaveText('-149,00')
  await expect(cell(page,'Internet',6)).toHaveText('-500,00')
  await expect(save(page)).toBeEnabled()
  await open(page)
  await parts()
- await expect(cell(page,'Ejerforening',5)).toHaveText('-348,00')
+ await expect(cell(page,'Ejerforening',5)).toHaveText('-149,00')
  await expect(cell(page,'Internet',6)).toHaveText('-299,00')
 })
 
@@ -343,24 +353,40 @@ test('to December on a line with parts goes through Difference, month by month',
  expect(new Set(parts.filter(Boolean)).size).toBeGreaterThan(1)
 })
 
-test('the difference and its button, and the two buttons of an unexpected one, keep to one line at every width',async({page})=>{
+test('differences stand left in their own column, and every button keeps to one line at every width',async({page})=>{
  await tab(page,'Budget status')
  await status(page).getByLabel('Måned').selectOption('3')
  await link(page,'Realkredit','mobil')
- const oneLine=async(cellOf,label)=>{
-  const [shape]=await Promise.all([cellOf.evaluate(e=>{
-   const shown=[...e.children].filter(c=>c.getBoundingClientRect().width>1).map(c=>c.getBoundingClientRect()),li=e.parentElement.getBoundingClientRect()
-   return {count:shown.length,apart:Math.max(...shown.map(r=>r.top+r.height/2))-Math.min(...shown.map(r=>r.top+r.height/2)),
+ await link(page,'Internet','fitness')
+ await link(page,'Fitness','streaming')
+ const done=status(page).getByRole('region',{name:'Gennemført'})
+ await expect(done).not.toContainText('Difference')
+ const oneLine=async(cells,label)=>{
+  const shape=await cells.evaluate(e=>{
+   const shown=[...e.children].map(c=>c.getBoundingClientRect()),li=e.parentElement.getBoundingClientRect()
+   return {apart:Math.max(...shown.map(r=>r.top+r.height/2))-Math.min(...shown.map(r=>r.top+r.height/2)),
     inside:shown.every(r=>r.left>=li.left-1&&r.right<=li.right+1),wraps:[...e.querySelectorAll('button')].some(b=>b.getBoundingClientRect().height>40)}
-  })])
-  expect(shape.count,label).toBeGreaterThanOrEqual(2)
+  })
   expect(shape.apart,label).toBeLessThanOrEqual(2)
   expect(shape.inside,label).toBe(true)
   expect(shape.wraps,label).toBe(false)
  }
  for(const width of [360,390,600,768,900,1024,1440,1920]){
   await page.setViewportSize({width,height:900})
-  await oneLine(diff(page,'Realkredit'),'linked at '+width)
+  const places=await done.locator('li').evaluateAll(all=>all.map(li=>{
+   const box=c=>li.querySelector(c).getBoundingClientRect()
+   const number=li.querySelector('.stat-gap .stat-sum').getBoundingClientRect(),button=li.querySelector('.stat-diff button').getBoundingClientRect()
+   return {left:Math.round(number.left),cell:Math.round(box('.stat-gap').left),before:number.right<=button.left,
+    apart:Math.abs(number.top+number.height/2-button.top-button.height/2),tall:button.height}
+  }))
+  expect(places.length).toBe(3)
+  expect(new Set(places.map(p=>p.left)).size,'numbers aligned at '+width).toBe(1)
+  for(const place of places){
+   expect(place.left-place.cell,'left in its column at '+width).toBeLessThanOrEqual(1)
+   expect(place.before,String(width)).toBe(true)
+   expect(place.apart,String(width)).toBeLessThanOrEqual(3)
+   expect(place.tall,String(width)).toBeLessThanOrEqual(40)
+  }
   await oneLine(status(page).getByRole('region',{name:'Uventede'}).locator('.stat-diff').first(),'unexpected at '+width)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),String(width)).toBeLessThanOrEqual(0)
  }

@@ -5282,18 +5282,17 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget .bud-bar .bud-btn:disabled{opacity:.5;cursor:default}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
 #budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
-.stat-diff small{font-size:11px;color:#536988}
-.stat-diff .stat-sum{font-weight:600;white-space:nowrap}
-.stat-diff .stat-sum.pos{color:#17613f}
-.stat-diff .stat-sum.neg{color:#a03212}
+.stat-gap{grid-area:gap;justify-self:start;align-self:center;text-align:left}
+.stat-sum{font-weight:600;white-space:nowrap}
+.stat-sum.pos{color:#17613f}
+.stat-sum.neg{color:#a03212}
 #budget-status .stat-toggle{display:block;margin:6px 0 0 auto;min-height:36px;padding:4px 10px;font-size:13px;background:transparent;color:#47608a}
 #budget-status .stat-toggle:hover{background:#e6edf9}
 .stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
 @media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
-@media(max-width:430px){.stat-diff small{display:none}}
-/* Forventede linjer har ingen kolonne med tekst: navn, link, beløb og forskel. */
-#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 250px;grid-template-areas:'name status amount diff'}
-@media(max-width:900px){#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'name status amount' 'diff diff diff'}}
+/* Forventede linjer har ingen kolonne med tekst: navn, link, beløb, forskel og knap. */
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 96px 140px;grid-template-areas:'name status amount gap diff'}
+@media(max-width:900px){#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'name status amount' 'gap diff diff'}}
 </style>
 <script>
 (()=>{
@@ -6005,16 +6004,16 @@ function status(){
   const tag=button(linked.length?'✓ Link':'+ Link','state '+(linked.length?'matched':'none'),()=>openStatus(line),
    {ariaLabel:(linked.length?'Vis link for ':'Tilknyt postering til ')+line.name});
   tag.dataset.line=line.key;tag.setAttribute('aria-haspopup','dialog');
-  const diff=el('span',{className:'stat-diff'});
+  const difference=el('span',{className:'stat-gap'}),diff=el('span',{className:'stat-diff'});
   if(linked.length){
    const actual=sum(linked.map(tx=>tx.value)),gap=sum([actual,-line.amount]);
-   diff.append(el('small',{textContent:'Difference'}),el('span',{className:'stat-sum '+(gap>0?'pos':gap<0?'neg':''),textContent:plus(gap)}));
+   difference.append(el('span',{className:'stat-sum '+(gap>0?'pos':gap<0?'neg':''),textContent:plus(gap),title:'Difference'}));
    if(gap){
     diff.append(button('Opdater i budget','',()=>askUpdate(line,actual),{ariaLabel:'Opdater i budget for '+line.name}));
    }
   }else diff.append(button('Slet i budget','',()=>askRemove(line),{ariaLabel:'Slet i budget for '+line.name}));
   return el('li',{className:'tx listrow stat-line'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
-   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),diff);
+   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),difference,diff);
  };
  const group=(title,list,empty,make=row)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
   list.length?el('ul',{},...list.map(make)):el('p',{textContent:empty}));
@@ -6046,18 +6045,24 @@ const parsed=text=>{
  const date=new Date(Date.UTC(found[3],found[2]-1,found[1]));
  return dmy(date)===text.trim()?iso(date):null;
 };
-function openStatus(line){
+// En linket linje viser kun sine posteringer. Først når et link er fjernet, vises listen at vælge fra igen.
+function openStatus(line,removed){
  matchDialog.className='';
  matchDialog.returnFocus=()=>statusRoot.querySelector('button[data-line="'+line.key+'"]');
  const close=button('Luk','',()=>matchDialog.close(),{autofocus:true});
  const all=posted(),mine=links.get(line.key)||[];
  matchDialog.replaceChildren(el('div',{className:'row'},el('h2',{id:'match-title',textContent:'Posteringer til '+line.name}),close),
   el('p',{textContent:monthNames[shownMonth-1]+' '+shownYear+' · budgetteret '+plus(line.amount)+' kr.'}));
- const redo=()=>{status();openStatus(line)};
+ const redo=()=>{status();openStatus(line,true)};
  for(const tx of mine.map(id=>all.find(each=>each.id===id)).filter(Boolean)){
   const remove=button('Fjern link','unlink',()=>{links.set(line.key,mine.filter(id=>id!==tx.id));keepLinks();redo();announce('Linket er fjernet.')},{ariaLabel:'Fjern link til '+tx.name+', '+dayText(tx.date)});
   remove.dataset.op='';
-  matchDialog.append(el('div',{className:'stat-have'},el('div',{textContent:'✓ '+dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)+' kr.'}),remove));
+  matchDialog.append(el('div',{className:'stat-have'},el('div',{textContent:'✓ '+dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)+' kr.'}),
+   el('small',{textContent:'Konto: '+accounts[tx.account]}),el('br'),remove));
+ }
+ if(!removed&&matchDialog.querySelector('.stat-have')){
+  if(!matchDialog.open)matchDialog.showModal();
+  return;
  }
  // Datoerne starter en uge før og efter måneden, for betalinger kan skride.
  const from=dateField('Fra dato','fra'),to=dateField('Til dato','til');

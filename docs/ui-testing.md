@@ -641,3 +641,14 @@ Plan written before implementation, from the owner's words. Mockup only; the bro
 | Every transaction of the month is linked, under Uventede or under Undertrykte. "Opret i budget" asks as Ny udgift with the amount filled in, and links and saves the new line. No choice in it can put an amount before the selected month. | `budget-rows.spec.js` |
 | "Undertryk" hides a transaction at once; "Vis undertrykte" shows them and "Fortryd" brings one back. | `budget-rows.spec.js` |
 | "Importér fra Excel" chooses a year, asks before replacing, waits for Gem, and refuses a wrong file without changes. "Eksportér til Excel" says which file it would be, which months it holds and what it is built like ([requirements](budget-excel.md)). A line with parts counts once in the totals. | `budget-excel.spec.js` |
+
+
+## Mockup of the difference column and a linked line's popup
+
+Plan written before the mockup change. Mockup only.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| The difference stands left-aligned in its own column before the button, without a label, and every button keeps to one line at every width. | `budget-save.spec.js` |
+| The popup of a linked line shows its transactions, each with its account and Fjern link, and no list to choose from. | `budget-status.spec.js` |
+| Fjern link keeps the popup open and then shows the list again. A second transaction cannot be added to a linked line without removing a link first. | `budget-status.spec.js` |

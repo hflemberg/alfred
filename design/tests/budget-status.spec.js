@@ -54,7 +54,13 @@ test('the dropdowns stand to the right and list every budget year',async({page})
  await expect(status(page).getByLabel('År').locator('option')).toHaveText(['2026'])
 })
 
-test('a line is linked to transactions, which then cannot be used elsewhere, and unlinked',async({page})=>{
+const pickFirst=async(page,line,text)=>{
+ await row(page,line).locator('.status button').click()
+ await dialog(page).getByLabel('Tekst').fill(text)
+ await work(dialog(page).locator('.choose tbody tr:not(.used) button').first())
+}
+
+test('a line is linked to a transaction, which then cannot be used elsewhere',async({page})=>{
  await row(page,'Internet').locator('.status button').click()
  await expect(dialog(page).getByLabel('Fra dato')).toHaveValue('24-04-2026')
  await expect(dialog(page).getByLabel('Til dato')).toHaveValue('07-06-2026')
@@ -62,28 +68,56 @@ test('a line is linked to transactions, which then cannot be used elsewhere, and
  await work(dialog(page).locator('.choose tbody button').first())
  await expect(dialog(page)).toBeHidden()
  await expect(row(page,'Internet').locator('.status button')).toHaveText('✓ Link')
- await expect(await linkedOf(page,'Internet')).toContainText('Betalingsservice Internet · −299,00')
- await closePopup(page)
  // Taken: shown with where it is used, and not choosable.
  await row(page,'Fitness').locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill('internet')
  await expect(dialog(page).locator('tr.used').first()).toContainText('Brugt på Internet, maj 2026')
  await expect(dialog(page).locator('tr.used button').first()).toBeDisabled()
- // The same line takes more than one.
- await dialog(page).getByRole('button',{name:'Nulstil filtre'}).click()
- await expect(dialog(page).getByLabel('Tekst')).toHaveValue('')
- await dialog(page).getByLabel('Tekst').fill('fitness')
- await work(dialog(page).locator('.choose tbody button').first())
- await row(page,'Fitness').locator('.status button').click()
+})
+
+test('a linked line shows its transaction and account only, and Fjern link brings the transactions back',async({page})=>{
+ await pickFirst(page,'Internet','internet')
+ await row(page,'Internet').locator('.status button').click()
+ await expect(dialog(page).locator('.stat-have')).toContainText('Betalingsservice Internet · −299,00')
+ await expect(dialog(page).locator('.stat-have')).toContainText('Konto: Budget')
+ await expect(dialog(page).locator('.choose')).toHaveCount(0)
+ await expect(dialog(page).getByLabel('Tekst')).toHaveCount(0)
+ await expect(dialog(page).getByRole('button')).toHaveText(['Luk','Fjern link'])
+ await work(dialog(page).getByRole('button',{name:/^Fjern link/}))
+ await expect(dialog(page)).toBeVisible()
+ await expect(dialog(page).locator('.stat-have')).toHaveCount(0)
+ await expect(dialog(page).locator('.choose tbody tr').first()).toBeVisible()
+ await expect(row(page,'Internet').locator('.status button')).toHaveText('+ Link')
  await dialog(page).getByLabel('Tekst').fill('mobil')
  await work(dialog(page).locator('.choose tbody button').first())
- await expect(await linkedOf(page,'Fitness')).toHaveCount(2)
- await closePopup(page)
- await row(page,'Internet').locator('.status button').click()
- await work(dialog(page).getByRole('button',{name:/^Fjern link/}))
- await page.mouse.click(2,2)
  await expect(dialog(page)).toBeHidden()
- await expect(row(page,'Internet').locator('.status button')).toHaveText('+ Link')
+ await expect(await linkedOf(page,'Internet')).toContainText('Mobilregning')
+})
+
+// Several on one line can no longer be made here, but saved ones are still shown.
+test('several linked transactions are listed with their accounts, each with its own Fjern link',async({page})=>{
+ await pickFirst(page,'Fitness','fitness')
+ await pickFirst(page,'Streaming','streaming')
+ await page.evaluate(()=>{
+  const links=JSON.parse(localStorage.getItem('alfred.budget.links'))
+  links[0][1].push(...links.pop()[1])
+  localStorage.setItem('alfred.budget.links',JSON.stringify(links))
+ })
+ await page.reload()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click()
+ await page.getByRole('tab',{name:'Budget status',exact:true}).click()
+ const have=await linkedOf(page,'Fitness')
+ await expect(have).toHaveCount(2)
+ await expect(have.getByRole('button',{name:/^Fjern link/})).toHaveCount(2)
+ for(const one of await have.all())await expect(one).toContainText('Konto: Budget')
+ await expect(dialog(page).locator('.choose')).toHaveCount(0)
+ await work(have.first().getByRole('button'))
+ await expect(have).toHaveCount(1)
+ await expect(dialog(page).locator('.choose tbody tr').first()).toBeVisible()
+ await closePopup(page)
+ // Opened again it shows the one that is left, without the transactions.
+ await expect(await linkedOf(page,'Fitness')).toHaveCount(1)
+ await expect(dialog(page).locator('.choose')).toHaveCount(0)
 })
 
 test('the dates, amounts and direction narrow the transactions',async({page})=>{
@@ -135,9 +169,6 @@ test('a line stands under Afventer until it has a linked transaction',async({pag
  await link(page,'Internet','internet')
  await expect(inGroup(page,'Gennemført','Internet')).toBeVisible()
  await expect(inGroup(page,'Afventer','Internet')).toHaveCount(0)
- await link(page,'Internet','fitness')
- await unlink(page,'Internet')
- await expect(inGroup(page,'Gennemført','Internet')).toBeVisible()
  await unlink(page,'Internet')
  await expect(inGroup(page,'Afventer','Internet')).toBeVisible()
  await expect(group(page,'Afventer').locator('li')).toHaveCount(total)
