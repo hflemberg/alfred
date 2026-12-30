@@ -652,3 +652,14 @@ Plan written before the mockup change. Mockup only.
 | The difference stands left-aligned in its own column before the button, without a label, and every button keeps to one line at every width. | `budget-save.spec.js` |
 | The popup of a linked line shows its transactions, each with its account and Fjern link, and no list to choose from. | `budget-status.spec.js` |
 | Fjern link keeps the popup open and then shows the list again. A second transaction cannot be added to a linked line without removing a link first. | `budget-status.spec.js` |
+
+
+## Mockup of column headers on Budget status
+
+Plan written before the mockup change. Mockup only. `design/tests/budget-columns.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Gennemført is headed Tekst, Link, Forv. beløb, Fak. beløb, Diff.; Afventer Tekst, Link, Forv. beløb; Uventede and Undertrykte Tekst, Dato, Beløb. The button column has no header, and an empty table none. | `budget-columns.spec.js` |
+| Fak. beløb is the sum of the linked transactions. | `budget-columns.spec.js` |
+| The headers stand over their columns at widths from 360 to 1920, one-word names are not broken and no button wraps. Up to 900 pixels a row takes two or three lines and the headers follow the same lines. | `budget-columns.spec.js` |

@@ -5282,7 +5282,7 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget .bud-bar .bud-btn:disabled{opacity:.5;cursor:default}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
 #budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
-.stat-gap{grid-area:gap;justify-self:start;align-self:center;text-align:left}
+.stat-gap{grid-area:gap;align-self:center;text-align:left}
 @media(min-width:901px){.stat-gap{margin-left:28px}}
 .stat-sum{font-weight:600;white-space:nowrap}
 .stat-sum.pos{color:#17613f}
@@ -5291,9 +5291,23 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget-status .stat-toggle:hover{background:#e6edf9}
 .stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
 @media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
-/* Forventede linjer har ingen kolonne med tekst: navn, link, beløb, forskel og knap. */
-#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 124px 140px;grid-template-areas:'name status amount gap diff'}
-@media(max-width:900px){#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'name status amount' 'gap diff diff'}}
+/* Forventede linjer: navn, link, forventet, faktisk, forskel og knap. Begge tabeller har de samme kolonner. */
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 72px 100px 100px 112px 140px;grid-template-areas:'name status amount actual gap diff'}
+.stat-actual{grid-area:actual;align-self:center;text-align:right;white-space:nowrap;font-weight:600}
+.stat-actual.pos{color:#17613f}.stat-actual.neg{color:#a03212}
+/* Smalle skærme: navn og link på første linje og beløbene i tre lige brede kolonner på anden. Knappen står efter
+   beløbet på en ventende linje og på tredje linje på en gennemført. Overskrifterne står på samme måde. */
+@media(max-width:900px){
+ #budget-status .listrow.stat-line:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;grid-template-areas:'name name status' 'amount diff diff'}
+ #budget-status .listrow.stat-line>.stat-actual:empty,#budget-status .listrow.stat-line>.stat-gap:empty{display:none}
+ #budget-status .listrow.stat-done:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:'name name status' 'amount actual gap' 'diff diff diff'}
+ #budget-status .listrow.stat-done>.stat-gap{margin-left:0}
+ #budget-status .listrow.stat-done:not([hidden]){column-gap:16px}
+ #budget-status .listrow.stat-loose:not([hidden]){grid-template-columns:minmax(0,1fr) 104px}
+}
+/* Kolonneoverskrifterne bruger rækkernes eget gitter. */
+#budget-status .listrow.stat-head:not([hidden]),#budget-status .listrow.stat-head:hover{min-height:0;padding-block:2px;background:none;font-size:11px;color:#536988;border-bottom:1px solid #c8d6ea}
+#budget-status .listrow.stat-head>*{min-height:0;align-self:end;font-size:11px;font-weight:600;color:#536988}
 </style>
 <script>
 (()=>{
@@ -6005,26 +6019,34 @@ function status(){
   const tag=button(linked.length?'✓ Link':'+ Link','state '+(linked.length?'matched':'none'),()=>openStatus(line),
    {ariaLabel:(linked.length?'Vis link for ':'Tilknyt postering til ')+line.name});
   tag.dataset.line=line.key;tag.setAttribute('aria-haspopup','dialog');
-  const difference=el('span',{className:'stat-gap'}),diff=el('span',{className:'stat-diff'});
+  const drawn=el('span',{className:'stat-actual'}),difference=el('span',{className:'stat-gap'}),diff=el('span',{className:'stat-diff'});
   if(linked.length){
    const actual=sum(linked.map(tx=>tx.value)),gap=sum([actual,-line.amount]);
    difference.append(el('span',{className:'stat-sum '+(gap>0?'pos':gap<0?'neg':''),textContent:plus(gap),title:'Difference'}));
+   drawn.textContent=plus(actual);drawn.classList.add(actual>0?'pos':'neg');
    if(gap){
     diff.append(button('Opdater i budget','',()=>askUpdate(line,actual),{ariaLabel:'Opdater i budget for '+line.name}));
    }
   }else diff.append(button('Slet i budget','',()=>askRemove(line),{ariaLabel:'Slet i budget for '+line.name}));
-  return el('li',{className:'tx listrow stat-line'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
-   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),difference,diff);
+  return el('li',{className:'tx listrow stat-line'+(linked.length?' stat-done':'')+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
+   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),drawn,difference,diff);
  };
- const group=(title,list,empty,make=row)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
-  list.length?el('ul',{},...list.map(make)):el('p',{textContent:empty}));
+ // Overskrifterne over kolonnerne; knapkolonnen har ingen.
+ const columns={
+  done:['stat-line stat-done',[['name','Tekst'],['status','Link'],['amount','Forv. beløb'],['stat-actual','Fak. beløb'],['stat-gap','Diff.']]],
+  wait:['stat-line',[['name','Tekst'],['status','Link'],['amount','Forv. beløb']]],
+  loose:['stat-loose',[['name','Tekst'],['meta','Dato'],['amount','Beløb']]]
+ };
+ const head=([kind,list])=>el('div',{className:'tx listrow stat-head '+kind},...list.map(([name,text])=>el('span',{className:name,textContent:text})));
+ const group=(title,list,empty,kind,make=row)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
+  ...(list.length?[head(columns[kind]),el('ul',{},...list.map(make))]:[el('p',{textContent:empty})]));
  // Alle månedens posteringer på kontoen, som ingen linje har.
  const used=taken(),month=shownYear+'-'+two(shownMonth);
  const free=all.filter(tx=>tx.date.startsWith(month)&&!used.has(tx.id)).sort((a,b)=>a.date.localeCompare(b.date));
  const unexpected=free.filter(tx=>!suppressed.has(tx.id)),hidden=free.filter(tx=>suppressed.has(tx.id));
  if(!hidden.length)showSuppressed=false;
  const action=(text,tx,run)=>button(text,'',run,{ariaLabel:text+': '+tx.name+', '+dayText(tx.date)+', '+plus(tx.value)+' kr.'});
- const transaction=(actions)=>(tx,i)=>el('li',{className:'tx listrow'+(i%2?'':' band')},el('span',{className:'name',textContent:tx.name}),
+ const transaction=(actions)=>(tx,i)=>el('li',{className:'tx listrow stat-loose'+(i%2?'':' band')},el('span',{className:'name',textContent:tx.name}),
   el('span',{className:'meta'},el('span',{textContent:dayText(tx.date)})),el('span',{className:'status'}),
   el('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:plus(tx.value)}),
   el('span',{className:'stat-diff'},...actions(tx)));
@@ -6032,11 +6054,11 @@ function status(){
  const stray=transaction(tx=>{const back=action('Fortryd',tx,()=>suppress(tx,false));back.dataset.op='';return [back]});
  const toggle=button(showSuppressed?'Skjul undertrykte':'Vis undertrykte ('+hidden.length+')','stat-toggle',()=>{showSuppressed=!showSuppressed;status();statusRoot.querySelector('.stat-toggle').focus()},{ariaExpanded:String(showSuppressed)});
  statusRoot.replaceChildren(bar,...(lines.length?[
-  group('Gennemført',lines.filter(line=>linkedTo(line).length),'Intet er linket endnu.'),
-  group('Afventer',lines.filter(line=>!linkedTo(line).length),'Alt er linket.')
+  group('Gennemført',lines.filter(line=>linkedTo(line).length),'Intet er linket endnu.','done'),
+  group('Afventer',lines.filter(line=>!linkedTo(line).length),'Alt er linket.','wait')
  ]:[el('div',{className:'ledger listbox'},el('p',{textContent:'Der er ingen forventede poster i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+'.'}))]),
-  group('Uventede',unexpected,'Ingen uventede posteringer.',loose),
-  ...(hidden.length?[toggle]:[]),...(showSuppressed?[group('Undertrykte',hidden,'',stray)]:[]));
+  group('Uventede',unexpected,'Ingen uventede posteringer.','loose',loose),
+  ...(hidden.length?[toggle]:[]),...(showSuppressed?[group('Undertrykte',hidden,'','loose',stray)]:[]));
 }
 const dmy=date=>two(date.getUTCDate())+'-'+two(date.getUTCMonth()+1)+'-'+date.getUTCFullYear();
 const parsed=text=>{
