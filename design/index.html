@@ -2805,11 +2805,6 @@ collect.onclick=()=>{
 };
 const approval=document.querySelector('#approval');
 approval.querySelector('button').onclick=()=>approval.close();
-// A click outside the popup cancels, as Esc does.
-approval.addEventListener('click',e=>{
- const box=approval.getBoundingClientRect();
- if(e.target===approval&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))approval.close();
-});
 approveAll.onclick=()=>{
  const count=ticked().filter(approvable).length, left=ticked().length-count;
  if(!count||approval.open)return;

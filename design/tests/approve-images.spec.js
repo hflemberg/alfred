@@ -131,6 +131,16 @@ test('the question looks like the one for Opret kvittering, and a click outside 
  await expect(count(page)).toHaveText(String(read+unread))
 })
 
+test('a click outside the question for Opret kvittering cancels it too',async({page})=>{
+ await tick(page,'IMG_8142.jpg')
+ await collect(page).click()
+ await expect(page.locator('#creation')).toBeVisible()
+ await page.mouse.click(3,3)
+ await expect(page.locator('#creation')).toBeHidden()
+ await expect(rows(page)).toHaveCount(12)
+ await expect(inbox(page).locator(':checked')).toHaveCount(1)
+})
+
 test('ticking only unread pictures leaves nothing to approve',async({page})=>{
  const files=await inbox(page).locator('li').evaluateAll(items=>items.map(item=>item.dataset.name))
  await tick(page,files.find(name=>!approvable.includes(name)))
