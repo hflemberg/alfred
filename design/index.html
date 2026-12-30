@@ -243,7 +243,7 @@ aside.open span{display:inline}
 .listbox .listrow>.status{grid-area:status}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
-/* A posting without a receipt can have a comment. Its icon opens a popup that points back at it. */
+/* A posting can have a comment, or shows its receipt's. Its icon opens a popup that points back at it. */
 #entries .listrow>.note{grid-area:status;justify-self:end;align-self:center}
 /* Every line keeps room for the icon after the receipt tag, so the tags stay in one column. */
 #entries .listrow>.status{display:flex;align-items:center;gap:6px;padding-right:36px}
@@ -334,8 +334,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .receipt-detail textarea{min-height:76px;resize:vertical;margin-top:6px}
 .receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
 .total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
-.unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
-.unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+.unlink,.matched-actions.together button,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.unlink:hover,.matched-actions.together button:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
 #match-dialog.wide{width:min(860px,94vw)}
 #match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
@@ -584,6 +584,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #demo label{display:block;margin-top:8px}
 #demo-match{background:white;border:1px solid #b4c4e4;border-radius:6px;padding:7px 12px;color:inherit;font-size:13px;cursor:pointer}
 .matched-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.matched-actions.together{justify-content:flex-start;align-items:stretch}
+.matched-actions.together button{min-height:40px;margin:0}
 /* The number of pictures first and the bank match second, each in its own column. */
 .listbox .listrow>.meta.pictures{display:grid;grid-template-columns:76px auto;gap:0 8px;white-space:nowrap}
 @media(max-width:600px){
@@ -919,11 +921,12 @@ rail.onfocusin=e=>{if(e.target.matches(':focus-visible'))expand(true)};
 rail.onfocusout=e=>{if(!rail.contains(e.relatedTarget))expand(false)};
 document.addEventListener('pointerdown',e=>{if(!rail.contains(e.target))expand(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)});
-function show(n){
+// keep shows Konti as it was left.
+function show(n,keep){
  expand(false);
  document.querySelector('#city').hidden=n===2||n>=5;
- document.querySelector('#sync').hidden=n!==2;
- if(n===2)openAccount(0);
+ document.querySelector('#sync').hidden=n!==2||!!(keep&&selected);
+ if(n===2&&!keep)openAccount(0);
  document.querySelector('section').hidden=n===1||n===2||n>=5;
  document.querySelector('#kalender').hidden=n!==1;
  if(n===1)document.querySelector('#kalender').dispatchEvent(new Event('kalender:show'));
@@ -1494,7 +1497,7 @@ function renderTransactions(){
   category.setAttribute('aria-label',(categoryOf(tx)?'Kategori '+categoryOf(tx)+(tx.chosen===undefined?'':', valgt af dig')+'. Skift':tx.chosen===''?'Ingen kategori, valgt af dig. Skift':'Vælg kategori')+' for '+txText(tx));
   category.setAttribute('aria-haspopup','dialog');
   category.onclick=()=>editCategory(tx);
-  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,...(receipt?[]:[noteCell(tx)]),
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,noteCell(tx),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
  for(const section of sections){
@@ -1719,7 +1722,8 @@ const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
 const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
 const foreign=receipt=>(receipt.currency||'DKK')!=='DKK';
 const choosable=(receipt,tx)=>foreign(receipt)?receipt.total!=null&&receipt.day!=null&&Math.sign(tx.value)===-Math.sign(receipt.total)&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7:fits(receipt,tx);
-// A comment on a posting is for one without a receipt. The popup is not modal: a click elsewhere just closes it.
+// A posting with a receipt shows and changes the receipt's comment: it is stored once, on the receipt.
+// The popup is not modal: a click elsewhere just closes it.
 let notePop=null;
 function closeNote(){
  if(!notePop)return;
@@ -1728,14 +1732,15 @@ function closeNote(){
  icon.setAttribute('aria-expanded','false');
  box.remove();
 }
+const commentOf=tx=>(receiptFor(tx)??tx).comment||'';
 function noteCell(tx){
- const icon=make('button',{type:'button',className:tx.comment?'filled':''});
+ const comment=commentOf(tx), icon=make('button',{type:'button',className:comment?'filled':''});
  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V16H10L5 20V16H4Z"/></svg>';
- icon.setAttribute('aria-label',(tx.comment?'Kommentar til ':'Tilføj kommentar til ')+txText(tx));
+ icon.setAttribute('aria-label',(comment?'Kommentar til ':'Tilføj kommentar til ')+txText(tx));
  icon.setAttribute('aria-haspopup','dialog');
  icon.setAttribute('aria-expanded','false');
  icon.dataset.note=tx.id;
- if(tx.comment)icon.title=tx.comment;
+ if(comment)icon.title=comment;
  icon.onclick=()=>{
   const same=notePop?.icon===icon;
   closeNote();
@@ -1745,13 +1750,15 @@ function noteCell(tx){
 }
 function openNote(tx,icon){
  const arrow=make('span',{className:'arrow'});
- const area=make('textarea',{rows:3,maxLength:500,value:tx.comment||'',placeholder:'Skriv en kommentar'});
+ const receipt=receiptFor(tx);
+ const area=make('textarea',{rows:3,maxLength:receipt?10000:500,value:commentOf(tx),placeholder:'Skriv en kommentar'});
  area.setAttribute('aria-label','Kommentar');
  const save=make('button',{type:'button',textContent:'Gem'});
  save.dataset.op='';
  save.onclick=()=>{
   const text=area.value.trim();
-  if(text)tx.comment=text;else delete tx.comment;
+  if(receipt)receipt.comment=text;
+  else if(text)tx.comment=text;else delete tx.comment;
   renderTransactions();
   entries.querySelector('button[data-note="'+tx.id+'"]')?.focus();
   announce(text?'Kommentaren er gemt.':'Kommentaren er fjernet.');
@@ -1963,6 +1970,19 @@ function openLink(tx){
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
 }
+// The receipt's page, with the way back to the postings as they were: account, filters, page and scroll.
+function receiptFromPosting(tx,receipt){
+ const y=scrollY;
+ matchDialog.returnFocus=null;
+ matchDialog.close();
+ show(5);
+ openReceipt(receipt,'← Tilbage til posteringerne',()=>{
+  show(2,true);
+  renderTransactions();
+  scrollTo(0,y);
+  (entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle')).focus({preventScroll:true});
+ });
+}
 function openMatch(tx){
  // The row may have left a filtered list by the time the popup closes.
  matchDialog.className='';
@@ -1977,7 +1997,9 @@ function openMatch(tx){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
-  matchDialog.append(attachedReceipt(receipt),make('p',{className:'matched-actions'},remove));
+  const open=make('button',{type:'button',textContent:'Åbn kvittering'});
+  open.onclick=()=>receiptFromPosting(tx,receipt);
+  matchDialog.append(attachedReceipt(receipt),make('p',{className:'matched-actions together'},open,remove));
   if(!matchDialog.open)matchDialog.showModal();
   return;
  }
@@ -2977,9 +2999,9 @@ function receiptTroubles(){
  for(const panel of receiptTabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls'))))panel.classList.toggle('gone',demo.drive==='receipts');
 }
 const showView=show;
-show=n=>{
+show=(n,keep)=>{
  shownView=n;
- showView(n);
+ showView(n,keep);
  document.querySelector('#bank-settings').hidden=n!==6;
  homeNotice();
  if(n===5)receiptTroubles();
@@ -3693,8 +3715,8 @@ tabs.forEach((tab,i)=>{
 });
 
 const showOther=show;
-show=n=>{
- showOther(n);
+show=(n,keep)=>{
+ showOther(n,keep);
  const here=n===4;
  car.hidden=!here;
  draftMark.hidden=!here;
@@ -5153,9 +5175,10 @@ tabList.forEach((tab,i)=>{
  };
 });
 const showBefore=show;
-show=n=>{
- showBefore(n);
- tabsBar.hidden=n!==2;
+show=(n,keep)=>{
+ showBefore(n,keep);
+ // The tabs stand only over the overview of accounts.
+ tabsBar.hidden=n!==2||!!(keep&&selected);
  root.hidden=budgetRoot.hidden=statusRoot.hidden=true;
  if(n===2)choose(0);
 };
@@ -6418,8 +6441,8 @@ panel.addEventListener('pointerup',e=>{
  if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
 });
 const before=show;
-show=n=>{
- before(n);
+show=(n,keep)=>{
+ before(n,keep);
  root.hidden=n!==3;
  dialog.close();
  if(n!==3)document.body.classList.remove('gym-page');
@@ -6693,7 +6716,7 @@ function close(){
  nav.setAttribute('aria-pressed','false');
 }
 const showBefore=show;
-show=n=>{close();showBefore(n)};
+show=(n,keep)=>{close();showBefore(n,keep)};
 function open(){
  show(0);
  tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));
