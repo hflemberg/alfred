@@ -20,7 +20,7 @@ test.afterEach(async({page})=>{
 })
 
 const inbox=page=>page.locator('#inbox')
-const approve=page=>inbox(page).getByRole('button',{name:'Godkend som kvittering',exact:true})
+const approve=page=>inbox(page).getByRole('button',{name:/^Godkend som kvittering \(\d+\)$/})
 const collect=page=>inbox(page).locator('#collect')
 const dialog=page=>page.locator('#approval')
 const confirm=page=>dialog(page).getByRole('button',{name:'Godkend',exact:true})
@@ -96,6 +96,39 @@ test('cancelling changes nothing',async({page})=>{
   await expect(count(page)).toHaveText(String(read+unread))
   await expect(rows(page)).toHaveCount(12)
  }
+})
+
+test('the button counts what will be made: the ticked read pictures, or all read ones',async({page})=>{
+ const says=n=>expect(approve(page)).toHaveText('Godkend som kvittering ('+n+')')
+ await says(read)
+ await tick(page,'IMG_8142.jpg');await says(1)
+ await tick(page,'SCAN_07.jpg');await says(1)
+ await tick(page,'SCAN_03.jpg');await says(2)
+ await page.getByRole('checkbox',{name:'Vælg IMG_8142.jpg'}).uncheck()
+ await page.getByRole('checkbox',{name:'Vælg SCAN_03.jpg'}).uncheck();await says(0)
+ await page.getByRole('checkbox',{name:'Vælg SCAN_07.jpg'}).uncheck();await says(read)
+})
+
+test('the question looks like the one for Opret kvittering, and a click outside cancels it',async({page})=>{
+ const look=id=>page.locator(id).evaluate(d=>{
+  const of=(e,keys)=>keys.map(k=>getComputedStyle(e)[k])
+  const buttons=[...d.querySelectorAll('button')]
+  return [of(d,['width','padding','borderTopWidth','borderRadius','color','backgroundColor']),of(d,['backgroundColor']),getComputedStyle(d,'::backdrop').backgroundColor,
+   of(d.querySelector('.row'),['justifyContent','marginTop']),...buttons.map(b=>of(b,['backgroundColor','color','borderRadius','minHeight','fontSize']))]
+ })
+ await tick(page,'IMG_8142.jpg')
+ await collect(page).click()
+ const usual=await look('#creation')
+ await page.keyboard.press('Escape')
+ await approve(page).click()
+ expect(await look('#approval')).toEqual(usual)
+ // Inside the popup is not outside.
+ await dialog(page).getByRole('heading').click()
+ await expect(dialog(page)).toBeVisible()
+ await page.mouse.click(3,3)
+ await expect(dialog(page)).toBeHidden()
+ await expect(rows(page)).toHaveCount(12)
+ await expect(count(page)).toHaveText(String(read+unread))
 })
 
 test('ticking only unread pictures leaves nothing to approve',async({page})=>{

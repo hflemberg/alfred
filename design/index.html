@@ -526,11 +526,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
 #inbox .rank:empty{display:none}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
-#creation{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
-#creation .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-#creation button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
-#creation #submit-receipt{background:#2159b6;color:white}
-#creation::backdrop,#viewer::backdrop{background:#102849bb}
+#creation,#approval{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#creation .row,#approval .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#creation button,#approval button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#creation #submit-receipt,#approval #submit-approval{background:#2159b6;color:white}
+#creation::backdrop,#approval::backdrop,#viewer::backdrop{background:#102849bb}
 #viewer .row{flex-wrap:wrap;margin-bottom:8px}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
@@ -785,7 +785,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
  <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
-  <div class="inbox-actions"><button id="approve-all" disabled>Godkend som kvittering</button><button id="collect" disabled>Opret kvittering (0)</button></div>
+  <div class="inbox-actions"><button id="approve-all" disabled>Godkend som kvittering (0)</button><button id="collect" disabled>Opret kvittering (0)</button></div>
   <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
   <div id="inbox-list"></div>
  </div>
@@ -2783,7 +2783,9 @@ function updateSelection(){
  });
  collect.disabled=!chosen.length;
  collect.textContent='Opret kvittering ('+chosen.length+')';
- approveAll.disabled=!ticked().some(approvable);
+ const count=ticked().filter(approvable).length;
+ approveAll.disabled=!count;
+ approveAll.textContent='Godkend som kvittering ('+count+')';
 }
 const viewer=document.querySelector('#viewer');
 function openViewer(photo){
@@ -2803,6 +2805,11 @@ collect.onclick=()=>{
 };
 const approval=document.querySelector('#approval');
 approval.querySelector('button').onclick=()=>approval.close();
+// A click outside the popup cancels, as Esc does.
+approval.addEventListener('click',e=>{
+ const box=approval.getBoundingClientRect();
+ if(e.target===approval&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))approval.close();
+});
 approveAll.onclick=()=>{
  const count=ticked().filter(approvable).length, left=ticked().length-count;
  if(!count||approval.open)return;
