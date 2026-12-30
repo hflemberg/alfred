@@ -5283,6 +5283,7 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
 #budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
 .stat-gap{grid-area:gap;justify-self:start;align-self:center;text-align:left}
+@media(min-width:901px){.stat-gap{margin-left:28px}}
 .stat-sum{font-weight:600;white-space:nowrap}
 .stat-sum.pos{color:#17613f}
 .stat-sum.neg{color:#a03212}
@@ -5291,7 +5292,7 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 .stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
 @media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
 /* Forventede linjer har ingen kolonne med tekst: navn, link, beløb, forskel og knap. */
-#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 96px 140px;grid-template-areas:'name status amount gap diff'}
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 96px 110px 124px 140px;grid-template-areas:'name status amount gap diff'}
 @media(max-width:900px){#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'name status amount' 'gap diff diff'}}
 </style>
 <script>

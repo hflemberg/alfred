@@ -376,13 +376,15 @@ test('differences stand left in their own column, and every button keeps to one 
   const places=await done.locator('li').evaluateAll(all=>all.map(li=>{
    const box=c=>li.querySelector(c).getBoundingClientRect()
    const number=li.querySelector('.stat-gap .stat-sum').getBoundingClientRect(),button=li.querySelector('.stat-diff button').getBoundingClientRect()
-   return {left:Math.round(number.left),cell:Math.round(box('.stat-gap').left),before:number.right<=button.left,
+   return {space:number.left-box('.amount').right,left:Math.round(number.left),cell:Math.round(box('.stat-gap').left),before:number.right<=button.left,
     apart:Math.abs(number.top+number.height/2-button.top-button.height/2),tall:button.height}
   }))
   expect(places.length).toBe(3)
   expect(new Set(places.map(p=>p.left)).size,'numbers aligned at '+width).toBe(1)
   for(const place of places){
    expect(place.left-place.cell,'left in its column at '+width).toBeLessThanOrEqual(1)
+   // Side by side with the amount, the two numbers stand well apart.
+   if(width>900)expect(place.space,'space after the amount at '+width).toBeGreaterThanOrEqual(32)
    expect(place.before,String(width)).toBe(true)
    expect(place.apart,String(width)).toBeLessThanOrEqual(3)
    expect(place.tall,String(width)).toBeLessThanOrEqual(40)
