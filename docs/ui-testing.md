@@ -567,3 +567,40 @@ Plan written before implementation, from the owner's report.
 | "Kvitteringer fra Google Drive" and "Bankforbindelse" are as wide as "Google Kalender", which fills the page. The mockup has no Kalender section, so its two sections fill the page. | `app.live.js`, `settings-width.spec.js` |
 
 The Indstillinger reference images change on purpose.
+
+## Mockup of the budget under Økonomi (Budget)
+
+Plan written before implementation, from the owner's words. Mockup only. Committed data is invented. A git-ignored `design/local/budget.json` replaces it when the mockup is served on this PC; the tests open the mockup as a file and never read it.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Økonomi has the tabs Konti, Analyse, Budget and Budget status, moved between by click and keys. | `budget.spec.js` |
+| A grid with all twelve months, costs grouped in sections, sums per cost and year and per month, and an average per month. Section headings have no numbers; each section ends with a row of its sums on white, not counted again in the totals. A blank row parts the balance rows and each section. | `budget.spec.js` |
+| The section Ikke budgetteret is always last, cannot be renamed, deleted or typed in, and counts in the monthly totals. | `budget.spec.js` |
+| Cells are coloured by sign as in the spreadsheet, and section names are grey. The sign typed is the sign: minus is a cost. | `budget.spec.js` |
+| The grid has no scrolling box of its own. Where the months do not fit, it scrolls sideways with the names fixed, and headings and balance follow the page. | `budget.spec.js` |
+| The sum columns can be hidden, and the choice is remembered. | `budget.spec.js` |
+| All months can be typed in. Enter saves and moves down, Esc cancels; sums and balances follow. Computed cells are fixed. | `budget.spec.js` |
+| Arrow keys move between the cells that can be typed in, also from an open one; left and right first move within typed text. The cell reached is not hidden behind the fixed rows. With a cell open, the first click on a button works. | `budget.spec.js` |
+| The balance of a month is what was left, plus the transfer and the costs. A negative balance is marked. | `budget.spec.js` |
+| The transfer is typed per month. A typed balance at the start of a month replaces the calculated one. Only the year bar stands above the sheet. A typed balance has no coloured edge. A sum is blank where no amount is entered; a typed 0 shows. | `budget.spec.js` |
+| The parts of a cost are indented clearly further than the cost itself. | `budget.spec.js` |
+| The budget account is chosen under Indstillinger, at first the account named Budget. | `budget.spec.js`, `settings-width.spec.js` |
+| A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. The dialog says whether an amount is a cost or income. | `budget.spec.js` |
+| Sections are added, renamed and deleted after a question, and can be folded away. | `budget.spec.js` |
+| Each year has its own sections, costs and parts; a change in one year does not touch another. An empty year has only Ikke budgetteret. A copy takes structure and amounts and is independent afterwards. Deleting a year removes its structure and links. | `budget.spec.js`, `budget-status.spec.js` |
+| A budget year that does not exist can be created, empty or copied from another, and a year deleted after a question naming it; a click outside cancels. A year begins where the year before ends, when that exists. | `budget.spec.js` |
+| Heading and tabs keep size and place between Konti, Analyse and Budget; only the sheet is full width. | `budget.spec.js` |
+| The left menu opens over the whole sheet, also with a cell open. | `budget.spec.js` |
+| The local file is used when served on this PC, and the invented data otherwise. | `budget.spec.js` |
+
+## Mockup of Budget status under Økonomi
+
+Plan from the owner's words. Mockup only; all transactions are invented, and links are not saved.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Year and month are chosen at the top right, at first today's, else the nearest budget year. | `budget-status.spec.js` |
+| Lines with a linked transaction stand under Gennemført, the rest under Afventer; the last link removed moves a line back. The lines are those of the chosen year. | `budget-status.spec.js` |
+| One signed line per cost with an amount in the month, a cost with parts as one line naming them, and the transfer as income. No dates. | `budget-status.spec.js` |
+| A line is linked to transactions on the budget account chosen under Indstillinger, searched by direction, text, dates and amounts, starting a week either side of the month. A line takes several; a transaction belongs to one line and shows where it is used. A link can be removed. | `budget-status.spec.js` |
