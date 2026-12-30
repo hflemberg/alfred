@@ -628,3 +628,16 @@ The behaviour is the mockup's, approved by the owner. This plan was written afte
 | Each with/without pair of the account page's filters stands in its own box. | `pipeline.live.js` |
 
 New reference images: `budget-{360,1024}` and `budget-status-{360,1024}`.
+
+## Mockup of saving, Excel, and new actions on Budget status
+
+Plan written before implementation, from the owner's words. Mockup only; the browser stands in for the database, and no Excel file is read or written.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Changes to the sheet are kept until Gem, which is off when there are none. They stay between pages and years, survive a reload only when saved, and leaving with them warns. Creating and deleting a year happen at once without saving or dropping other changes. | `budget-save.spec.js` |
+| Budget status shows the saved budget. A linked line shows actual minus budgeted. "Opdater i budget" saves that month only; on a line with parts the difference goes into the part "Difference". | `budget-save.spec.js` |
+| A line that waits can be removed from the shown month and the rest of the year, after a question; a line with nothing left goes. | `budget-rows.spec.js` |
+| Every transaction of the month is linked, under Uventede or under Undertrykte. "Opret i budget" asks as Ny udgift with the amount filled in, and links and saves the new line. | `budget-rows.spec.js` |
+| "Undertryk" hides a transaction at once; "Vis undertrykte" shows them and "Fortryd" brings one back. | `budget-rows.spec.js` |
+| "Importér fra Excel" chooses a year, asks before replacing, waits for Gem, and refuses a wrong file without changes. "Eksportér til Excel" says which file it would be. | `budget-excel.spec.js` |

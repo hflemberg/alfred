@@ -48,16 +48,16 @@ test('the dropdowns stand to the right and list every budget year',async({page})
 })
 
 test('a line is linked to transactions, which then cannot be used elsewhere, and unlinked',async({page})=>{
- await row(page,'Internet').getByRole('button').click()
+ await row(page,'Internet').locator('.status button').click()
  await expect(dialog(page).getByLabel('Fra dato')).toHaveValue('24-04-2026')
  await expect(dialog(page).getByLabel('Til dato')).toHaveValue('07-06-2026')
  await dialog(page).getByLabel('Tekst').fill('internet')
  await work(dialog(page).locator('.choose tbody button').first())
  await expect(dialog(page)).toBeHidden()
- await expect(row(page,'Internet').getByRole('button')).toHaveText('✓ Link')
+ await expect(row(page,'Internet').locator('.status button')).toHaveText('✓ Link')
  await expect(row(page,'Internet').locator('.stat-linked')).toContainText('Betalingsservice Internet · −299,00')
  // Taken: shown with where it is used, and not choosable.
- await row(page,'Fitness').getByRole('button').click()
+ await row(page,'Fitness').locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill('internet')
  await expect(dialog(page).locator('tr.used').first()).toContainText('Brugt på Internet, maj 2026')
  await expect(dialog(page).locator('tr.used button').first()).toBeDisabled()
@@ -66,19 +66,19 @@ test('a line is linked to transactions, which then cannot be used elsewhere, and
  await expect(dialog(page).getByLabel('Tekst')).toHaveValue('')
  await dialog(page).getByLabel('Tekst').fill('fitness')
  await work(dialog(page).locator('.choose tbody button').first())
- await row(page,'Fitness').getByRole('button').click()
+ await row(page,'Fitness').locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill('mobil')
  await work(dialog(page).locator('.choose tbody button').first())
  await expect(row(page,'Fitness').locator('.stat-linked')).toHaveCount(2)
- await row(page,'Internet').getByRole('button').click()
+ await row(page,'Internet').locator('.status button').click()
  await work(dialog(page).getByRole('button',{name:/^Fjern link/}))
  await page.mouse.click(2,2)
  await expect(dialog(page)).toBeHidden()
- await expect(row(page,'Internet').getByRole('button')).toHaveText('+ Link')
+ await expect(row(page,'Internet').locator('.status button')).toHaveText('+ Link')
 })
 
 test('the dates, amounts and direction narrow the transactions',async({page})=>{
- await row(page,'Internet').getByRole('button').click()
+ await row(page,'Internet').locator('.status button').click()
  const found=dialog(page).locator('.choose tbody tr')
  await dialog(page).getByLabel('Vis').selectOption('1')
  await expect(found.first()).toContainText('+')
@@ -95,7 +95,7 @@ test('the account chosen under Indstillinger is the one searched',async({page})=
  await page.getByLabel('Budgetkonto').selectOption('Løn')
  await page.getByRole('button',{name:'Økonomi',exact:true}).click()
  await page.getByRole('tab',{name:'Budget status',exact:true}).click()
- await row(page,'Internet').getByRole('button').click()
+ await row(page,'Internet').locator('.status button').click()
  await expect(dialog(page)).toContainText('Ingen posteringer på kontoen matcher.')
 })
 
@@ -108,19 +108,19 @@ test('the four tabs are one size and stay put',async({page})=>{
 
 const group=(page,name)=>status(page).getByRole('region',{name,exact:true})
 const link=async(page,line,text)=>{
- await row(page,line).getByRole('button').click()
+ await row(page,line).locator('.status button').click()
  await dialog(page).getByLabel('Tekst').fill(text)
  await work(dialog(page).locator('.choose tbody tr:not(.used) button').first())
 }
 const unlink=async(page,line)=>{
- await row(page,line).getByRole('button').click()
+ await row(page,line).locator('.status button').click()
  await work(dialog(page).getByRole('button',{name:/^Fjern link/}).first())
  await dialog(page).getByRole('button',{name:'Luk'}).click()
 }
 const inGroup=(page,name,line)=>group(page,name).locator('.name').getByText(line,{exact:true})
 
 test('a line stands under Afventer until it has a linked transaction',async({page})=>{
- await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer'])
+ await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer','Uventede'])
  await expect(group(page,'Gennemført').locator('li')).toHaveCount(0)
  const total=await group(page,'Afventer').locator('li').count()
  await link(page,'Internet','internet')
@@ -140,12 +140,13 @@ test('the lines are those of the chosen year, and its links go with it',async({p
  const year=()=>page.locator('#budget').getByLabel('År',{exact:true})
  const create=async()=>{
   await page.getByRole('button',{name:'Nyt år',exact:true}).click()
-  await work(page.getByRole('button',{name:'Gem',exact:true}))
+  await work(page.getByRole('dialog').getByRole('button',{name:'Gem',exact:true}))
  }
  await budget();await create()
  await page.locator('.bud-grid th .bud-name').getByText('Internet',{exact:true}).click()
  await page.getByRole('dialog').getByLabel('Navn').fill('Fiber')
- await work(page.getByRole('button',{name:'Gem',exact:true}))
+ await work(page.getByRole('button',{name:'OK',exact:true}))
+ await work(page.locator('.bud-actions').getByRole('button',{name:'Gem',exact:true}))
  await back()
  await expect(row(page,'Internet')).toBeVisible()
  await status(page).getByLabel('År').selectOption('2027')
