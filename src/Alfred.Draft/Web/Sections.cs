@@ -10,6 +10,7 @@ public static class Sections
     {
         app.MapAssets();
         app.MapAnalysis();
+        app.MapBudget();
         app.MapAssistant();
         app.MapGet("/", async (CancellationToken ct) =>
             Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(), heading: "Godmorgen, Hildur"));
@@ -19,7 +20,7 @@ public static class Sections
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
             var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);
-            return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context))
+            return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context)) + BudgetRoutes.Settings
                 + await CalendarRoutes.Settings(context));
         });
         MapMoved(app);

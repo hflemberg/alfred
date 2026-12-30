@@ -7,7 +7,9 @@ public static class AnalysisRoutes
 
     public const string Tabs = "<div id=\"econ-tabs\" role=\"tablist\" aria-label=\"Økonomi\">"
         + "<button type=\"button\" role=\"tab\" id=\"econ-accounts\" aria-controls=\"bank\" aria-selected=\"true\">Konti</button>"
-        + "<button type=\"button\" role=\"tab\" id=\"econ-analysis\" aria-controls=\"analysis\" aria-selected=\"false\" tabindex=\"-1\">Analyse</button></div>";
+        + "<button type=\"button\" role=\"tab\" id=\"econ-analysis\" aria-controls=\"analysis\" aria-selected=\"false\" tabindex=\"-1\">Analyse</button>"
+        + "<button type=\"button\" role=\"tab\" id=\"econ-budget\" aria-controls=\"budget\" aria-selected=\"false\" tabindex=\"-1\">Budget</button>"
+        + "<button type=\"button\" role=\"tab\" id=\"econ-status\" aria-controls=\"budget-status\" aria-selected=\"false\" tabindex=\"-1\">Budget status</button></div>";
 
     public const string Panel = "<div id=\"analysis\" role=\"tabpanel\" aria-labelledby=\"econ-analysis\" hidden>"
         + "<div class=\"periods\" role=\"group\" aria-label=\"Periode\"></div>"

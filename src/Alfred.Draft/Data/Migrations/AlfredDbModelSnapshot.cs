@@ -156,6 +156,149 @@ namespace Alfred.Draft.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BudgetAmount", b =>
+                {
+                    b.Property<Guid>("BudgetCostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("BudgetCostId", "Month");
+
+                    b.ToTable("BudgetAmount", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetCost", b =>
+                {
+                    b.Property<Guid>("BudgetCostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BudgetSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid?>("ParentCostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("BudgetCostId");
+
+                    b.HasIndex("BudgetSectionId");
+
+                    b.HasIndex("ParentCostId");
+
+                    b.ToTable("BudgetCost", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetLink", b =>
+                {
+                    b.Property<long>("PostingId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("BudgetCostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("PostingId");
+
+                    b.HasIndex("Year", "Month");
+
+                    b.ToTable("BudgetLink", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetMonth", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Known")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal?>("Transfer")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("Year", "Month");
+
+                    b.ToTable("BudgetMonth", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetSection", b =>
+                {
+                    b.Property<Guid>("BudgetSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("BudgetSectionId");
+
+                    b.HasIndex("Year");
+
+                    b.ToTable("BudgetSection", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("AccountId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("BudgetSetting", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetYear", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Opening")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("BudgetYear", (string)null);
+                });
+
             modelBuilder.Entity("Category", b =>
                 {
                     b.Property<long>("CategoryId")
@@ -2051,6 +2194,70 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasOne("SourceConnection", null)
                         .WithMany()
                         .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BudgetAmount", b =>
+                {
+                    b.HasOne("BudgetCost", null)
+                        .WithMany()
+                        .HasForeignKey("BudgetCostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BudgetCost", b =>
+                {
+                    b.HasOne("BudgetSection", null)
+                        .WithMany()
+                        .HasForeignKey("BudgetSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BudgetCost", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BudgetLink", b =>
+                {
+                    b.HasOne("Posting", null)
+                        .WithMany()
+                        .HasForeignKey("PostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BudgetYear", null)
+                        .WithMany()
+                        .HasForeignKey("Year")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BudgetMonth", b =>
+                {
+                    b.HasOne("BudgetYear", null)
+                        .WithMany()
+                        .HasForeignKey("Year")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BudgetSection", b =>
+                {
+                    b.HasOne("BudgetYear", null)
+                        .WithMany()
+                        .HasForeignKey("Year")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BudgetSetting", b =>
+                {
+                    b.HasOne("Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

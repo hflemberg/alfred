@@ -286,12 +286,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .lines thead .del,.lines tfoot .del{display:block}
  .lines th.note,.lines tfoot .note{display:none}
 }
-#settings,#bank-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
-#settings label{display:block;font-weight:600;margin-top:22px}
-#settings select,#receipt-term{font:inherit;width:100%;padding:11px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px;margin:6px 0 14px}
+#settings,#bank-settings,#budget-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
+#settings label,#budget-settings label{display:block;font-weight:600;margin-top:22px}
+#settings select,#budget-settings select,#receipt-term{font:inherit;width:100%;padding:11px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px;margin:6px 0 14px}
 #settings :is(button,a.button),#bank-settings button,#receipt-filters button,.source :is(button,a.button){background:#e1eaff;color:#164796;margin-top:12px}
 #settings :is(button,a.button):hover,#bank-settings button:hover,#receipt-filters button:hover,.source :is(button,a.button):hover{background:#285dc3;color:white}
-#settings small{display:block;margin:10px 0}
+#settings small,#budget-settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
 #collect{background:#2159b6;color:white;margin-bottom:12px;border-radius:6px;min-height:40px}
@@ -486,7 +486,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #match-dialog .other-actions button.danger:hover{background:#9c1f1f;color:white}
 #match-dialog .save-row button{min-height:40px;padding-inline:18px;border-radius:6px;background:#e1eaff;color:#164796}
 #match-dialog .save-row button[type=submit]{background:#2159b6;color:white}
-#filter-box .ticks{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:4px 24px}
+#filter-box .ticks{margin-bottom:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}
+#filter-box .ticks>div{min-width:0;padding:2px 12px;background:#f1f5fc;border-radius:8px}
 .choose-filters .date-field{gap:4px}
 .choose-filters .date-field>input{padding-inline:4px}
 .choose-filters .pick{width:34px}

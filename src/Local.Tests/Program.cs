@@ -323,6 +323,35 @@ try
         Require((await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-c")).Comment == "Fra kilden");
     }
 
+    // A copy without a budget takes the source's. One with a budget keeps it, with its links and account.
+    var costId = Guid.NewGuid();
+    await using (var db = Source())
+    {
+        db.Add(new BudgetYear { Year = 2026, Opening = 10, Revision = 3 });
+        var section = db.Add(new BudgetSection { BudgetSectionId = Guid.NewGuid(), Year = 2026, Name = "Fra kilden" }).Entity;
+        db.Add(new BudgetCost { BudgetCostId = costId, BudgetSectionId = section.BudgetSectionId, Name = "Husleje" });
+        db.Add(new BudgetAmount { BudgetCostId = costId, Month = 1, Amount = -10 });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        Require((await db.Set<BudgetSection>().SingleAsync()).Name == "Fra kilden" && (await db.Set<BudgetYear>().SingleAsync()).Revision == 3);
+        await db.Set<BudgetSection>().ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, "Lokal sektion"));
+        var a = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-a");
+        db.Add(new BudgetLink { PostingId = a.PostingId, Year = 2026, Month = 1, BudgetCostId = costId });
+        db.Add(new BudgetSetting { AccountId = a.AccountId });
+        await db.SaveChangesAsync();
+    }
+    await RealCopy.Run(sourceConnection, null, copyName);
+    await using (var db = Copy())
+    {
+        var a = await db.Postings.SingleAsync(p => p.ExternalPostingId == "note-a");
+        Require((await db.Set<BudgetSection>().SingleAsync()).Name == "Lokal sektion");
+        Require(await db.Set<BudgetLink>().CountAsync(x => x.PostingId == a.PostingId && x.BudgetCostId == costId) == 1);
+        Require((await db.Set<BudgetSetting>().SingleAsync()).AccountId == a.AccountId);
+    }
+
     // The synthetic data of a fresh local database shows the mockup's groups.
     var synthetic = WebApplication.CreateBuilder();
     synthetic.Logging.ClearProviders();

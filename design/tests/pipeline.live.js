@@ -623,6 +623,13 @@ test('postings are boxed by date and can be narrowed by receipt, also across pag
 
  await openFilters(page)
  const having=page.getByLabel('Kun med kvittering'),without=page.getByLabel('Kun uden kvittering')
+ // Each med and uden pair stands in a box of its own.
+ const boxes=page.locator('#filter-box .ticks [role=group]')
+ await expect(boxes).toHaveCount(4)
+ for(const [at,name] of ['Kvittering','Kategori','Link','Kommentar'].entries()){
+  await expect(boxes.nth(at)).toHaveAttribute('aria-label',name)
+  await expect(boxes.nth(at).getByRole('checkbox')).toHaveCount(2)
+ }
  await having.check()
  await expect(rows).toHaveCount(1)
  await without.check()

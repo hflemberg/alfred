@@ -1,0 +1,102 @@
+/* Kun arket bruger hele bredden. Overskrift og faner står præcis, hvor de står på Konti. */
+body:has(#budget:not([hidden])) main{max-width:none;padding-inline:10px}
+body:has(#budget:not([hidden])) main>.title{padding-inline:0}
+body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#econ-tabs{width:calc(min(1080px,100% + 20px) - 6% - 1.2px);margin-left:calc((100% + 20px - min(1080px,100% + 20px))/2 + 3% + .6px - 10px);margin-right:0}
+@media(max-width:640px){body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#econ-tabs{width:calc(92% + 18.4px);margin-left:calc(4% - 9.2px)}}
+body:has(#budget:not([hidden])) #demo,body:has(#budget:not([hidden])) footer{display:none}
+/* En rullebjælke må ikke skubbe fanerne, når man skifter mellem dem. */
+html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
+@media(min-width:601px){#budget .bud-bar .bud-btn{min-height:30px;padding-block:3px}.bud-bar select,.bud-bar label{min-height:30px!important}}
+#budget{margin-bottom:2px}
+#budget[hidden]{display:none}
+.bud-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 6px}
+#bud-dialog label{display:block;font-size:12px;color:#536988}
+.bud-bar label{display:flex;white-space:nowrap;align-items:center;gap:6px;min-height:36px;font-size:12px;color:#536988}
+.bud-bar select{min-height:36px;padding:4px 8px;font:inherit;font-size:14px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px}
+.bud-bar input{width:18px;height:18px;margin:0;accent-color:#2159b6}
+#bud-dialog select,#bud-dialog input:not([type=checkbox]):not([type=radio]){display:block;width:100%;min-height:44px;margin-top:3px;padding:8px 10px;font:inherit;font-size:16px;color:#142c52;background:#f1f5fc;border:1px solid #c8d6ea;border-radius:6px}
+.bud-bar .bud-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#budget .bud-btn,#bud-dialog .bud-btn{justify-content:center;min-height:36px;border-radius:7px;background:#e1e9fa;color:#174eae}
+#bud-dialog .bud-btn{min-height:44px}
+#budget .bud-btn:hover,#bud-dialog .bud-btn:hover{background:#285dc3;color:white}
+#budget .bud-btn.primary,#bud-dialog .bud-btn.primary{background:#2159b6;color:white}
+#budget .bud-btn.primary:hover,#bud-dialog .bud-btn.primary:hover{background:#173978}
+#bud-dialog .bud-btn.danger{background:#fdecea;color:#8c1d17;margin-right:auto}
+#bud-dialog .bud-btn.danger:hover{background:#8c1d17;color:white}
+.bud-scroll{isolation:isolate;background:white;border:1px solid #c8d6ea;border-radius:6px}
+/* Kun hvor månederne ikke kan være der, ruller tabellen til siden. Højden har den altid selv. */
+.bud-scroll.bud-narrow{overflow-x:auto;overflow-y:hidden;scroll-padding-left:125px}
+.bud-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;font-variant-numeric:tabular-nums;color:#142c52}
+.bud-grid th,.bud-grid td{height:27px;padding:0;border-bottom:1px solid #d5deee;border-right:1px solid #e4ebf7;white-space:nowrap;line-height:26px;background:var(--row,white)}
+.bud-grid td{text-align:right;width:6.5%}
+.bud-grid td>span{display:block;padding:0 9px}
+.bud-grid tr>:first-child{text-align:left;position:sticky;left:0;z-index:2;padding:0 10px;width:230px;min-width:150px;max-width:230px;border-right:2px solid #8ea9da}
+.bud-grid tbody th{font-weight:400}
+.bud-grid th>div{display:flex;align-items:center;gap:2px}
+.bud-grid th span{overflow:hidden;text-overflow:ellipsis}
+.bud-grid thead th{position:sticky;top:0;z-index:3;--row:#c5d6f4;height:26px;padding:0 5px;text-align:right;font-weight:700}
+.bud-grid tfoot th,.bud-grid tfoot td{position:sticky;bottom:0;z-index:3;font-weight:700}
+.bud-grid tfoot th{--row:#dfeafa}
+.bud-grid tfoot tr:first-child>*{bottom:28px;border-top:2px solid #8ea9da}
+.bud-grid thead th:first-child,.bud-grid tfoot th{z-index:4}
+/* Summerne står for sig med samme streg som over "Udgifter i alt". */
+.bud-grid .bud-total{border-left:0;font-weight:700}
+.bud-grid .bud-total.first{border-left:2px solid #8ea9da}
+.bud-grid.no-sums .bud-total{display:none}
+/* Farverne som i regnearket: plus er grønt, minus er laksefarvet. */
+.bud-grid td.plus{background:#e2efd9}
+.bud-grid td.minus{background:#fbe4d5}
+.bud-grid td.off{background:#eef0f4}
+.bud-grid tr.bud-section>*{--row:#f2f2f2;font-weight:700;border-top:1px solid #9fb0cc}
+.bud-grid tr.bud-subtotal>*{--row:white;font-weight:600;border-top:1px solid #9fb0cc}
+.bud-grid tr.bud-subtotal>td.plus,.bud-grid tr.bud-subtotal>td.minus{background:white}
+.bud-grid tr.bud-gap>*{height:14px;--row:white}
+.bud-grid tr.bud-outside th span:not(.bud-fold){font-style:italic;color:#40577c}
+.bud-grid tr.bud-part th{padding-left:52px;color:#40577c}
+#budget .bud-grid button{min-height:26px;margin:0;padding:0 3px;border-radius:2px;background:none;color:inherit;font:inherit;line-height:26px;justify-content:flex-start;min-width:0}
+#budget .bud-grid button:hover{background:#285dc3;color:white}
+#budget .bud-grid td button{display:block;width:100%;height:26px;padding:0 9px;text-align:right;cursor:cell}
+#budget .bud-grid td button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #142c52}
+#budget .bud-grid td button:hover{background:none;color:inherit;box-shadow:inset 0 0 0 2px #285dc3}
+#budget .bud-grid td input{display:block;width:100%;min-width:0;height:26px;margin:0;padding:0 8px;border:0;border-radius:0;font:inherit;text-align:right;color:#142c52;background:white;box-shadow:inset 0 0 0 2px #285dc3}
+#budget .bud-grid td input[aria-invalid=true]{background:#fdecea;box-shadow:inset 0 0 0 2px #b42318}
+#budget .bud-grid .bud-fold{flex:none;width:22px;justify-content:center}
+#budget .bud-grid .bud-name{flex:0 1 auto;overflow:hidden}
+#budget .bud-grid th>div>.bud-end{margin-left:auto;flex:none}
+@media(max-width:1500px){.bud-grid{font-size:11.5px}.bud-grid td>span,#budget .bud-grid td button{padding-inline:6px}#budget .bud-grid td input{padding-inline:5px}.bud-grid thead th{padding-inline:6px}.bud-grid tr>:first-child{width:150px;min-width:130px;max-width:150px}}
+@media(max-width:600px){.bud-grid{font-size:12px}.bud-grid th,.bud-grid td{height:36px}.bud-grid td{min-width:68px}.bud-grid tr>:first-child{width:118px;min-width:118px;max-width:118px;padding-inline:3px}.bud-grid th span,#budget .bud-grid th .bud-name{white-space:normal;text-align:left;line-height:1.2;overflow-wrap:anywhere}.bud-grid tr.bud-part th{padding-left:42px}.bud-grid tfoot tr:first-child>*{bottom:37px}#budget .bud-grid button{min-height:34px;line-height:34px}#budget .bud-grid td button,#budget .bud-grid td input{height:35px}#budget .bud-grid td input{font-size:16px}#budget .bud-grid .bud-fold{width:24px}.bud-bar .bud-actions{margin-left:0;width:100%}.bud-bar .bud-actions .bud-btn{flex:1 1 30%}}
+#bud-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;border:0;border-radius:12px;color:#142c52}
+.bud-note{display:block;margin-top:6px}
+#bud-dialog .bud-sign{min-height:18px;margin-top:4px;font-size:13px;font-weight:600}
+#bud-dialog .bud-sign.plus{color:#17613f}
+#bud-dialog .bud-sign.minus{color:#a03212}
+@media(max-width:600px){.bud-grid tr>:first-child{width:118px;min-width:118px;max-width:118px;padding-inline:3px}.bud-grid th span,#budget .bud-grid th .bud-name{white-space:normal;text-align:left;line-height:1.2;overflow-wrap:anywhere}.bud-grid tr.bud-part th{padding-left:42px}.bud-grid td,.bud-grid thead th{min-width:66px;padding-inline:5px}.bud-grid{font-size:11.5px}#budget .bud-grid .bud-fold{width:24px}#budget .bud-grid .bud-edit{padding-inline:2px}.bud-bar>label{flex:1}.bud-bar .bud-actions{margin-left:0;width:100%}.bud-bar .bud-actions .bud-btn{flex:1 1 40%}}
+#bud-dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;border:0;border-radius:12px;color:#142c52}
+#bud-dialog::backdrop{background:#102849bb}
+#bud-dialog label{margin-top:10px}
+#bud-dialog label.bud-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#142c52}
+#bud-dialog fieldset{margin:12px 0 0;padding:0;border:0}
+#bud-dialog legend{font-size:12px;color:#536988;padding:0}
+.bud-months{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px}
+#bud-dialog .bud-months label.bud-check{margin:0}
+#bud-dialog details{margin-top:8px}
+#bud-dialog summary{min-height:40px;padding-top:10px;cursor:pointer;color:#174eae;font-size:14px}
+#bud-dialog [role=alert]{margin-top:10px;color:#8c1d17}
+#bud-dialog [role=alert]:empty{margin:0}
+#bud-dialog [aria-invalid=true]{border-color:#b42318!important;background:#fdecea!important}
+#bud-dialog .bud-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+#budget-status[hidden]{display:none}
+.stat-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;margin:0}
+.stat-bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:#536988}
+.stat-bar select{min-width:0;min-height:40px;padding:4px 8px;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px}
+@media(max-width:600px){.stat-bar{flex-wrap:nowrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
+#budget-status .ledger{margin-top:10px}
+#budget-status .ledger p{margin:4px 8px 8px}
+#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px;grid-template-areas:'name meta status amount'}
+#budget-status .meta span{display:block}
+#budget-status .meta .stat-linked{color:#125948}
+@media(max-width:700px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status';gap:0 8px;padding:6px 8px}}
+#match-dialog .choose tr.used{opacity:.6;cursor:default}
+#match-dialog .choose tr.used button{cursor:default}
+#match-dialog .stat-have{margin-bottom:12px}
+#match-dialog .stat-have .unlink{margin-top:6px}

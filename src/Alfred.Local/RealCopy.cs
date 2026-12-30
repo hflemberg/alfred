@@ -12,6 +12,8 @@ public static class RealCopy
     static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant)];
     static readonly Type[] TripLogTables = [typeof(Trip), typeof(TripEnd), typeof(KnownPlace), typeof(GeocodeEntry)];
     static readonly Type[] TrainingTables = [typeof(Exercise), typeof(WorkoutTemplate), typeof(TemplateExercise), typeof(Workout), typeof(WorkoutExercise)];
+    static readonly Type[] BudgetTables = [typeof(BudgetYear), typeof(BudgetMonth), typeof(BudgetSection), typeof(BudgetCost), typeof(BudgetAmount),
+        typeof(BudgetLink), typeof(BudgetSetting)];
     static readonly Type[] ChatTables = [typeof(ChatThread), typeof(ChatMessage)];
     // The bank session and the state of the synchronization are never read.
     static readonly string[] Withheld = ["ProtectedSession", "LeaseId", "LeaseUntilUtc", "NextDueUtc"];
@@ -123,6 +125,23 @@ public static class RealCopy
         DROP TABLE #Note, #Written, #LineNote, #Map, #Link;
         """;
 
+    // A budget kept in this copy keeps its links and its account: by the bank's ids, as the rows around them are replaced.
+    const string KeepBudget = """
+        SELECT l.PostingId, l.Year, l.Month, l.BudgetCostId, a.ExternalAccountId, p.ExternalPostingId INTO #Paid
+            FROM BudgetLink l JOIN Posting p ON p.PostingId = l.PostingId JOIN Account a ON a.AccountId = p.AccountId;
+        SELECT s.AccountId, a.ExternalAccountId INTO #Budgeted FROM BudgetSetting s JOIN Account a ON a.AccountId = s.AccountId;
+        DELETE FROM BudgetLink;
+        DELETE FROM BudgetSetting;
+        """;
+    const string PutBudgetBack = """
+        INSERT INTO BudgetLink (PostingId, Year, Month, BudgetCostId) SELECT p.PostingId, k.Year, k.Month, k.BudgetCostId FROM #Paid k
+            JOIN Posting p ON p.ExternalPostingId = k.ExternalPostingId OR (k.ExternalPostingId IS NULL AND p.ExternalPostingId IS NULL AND p.PostingId = k.PostingId)
+            JOIN Account a ON a.AccountId = p.AccountId AND ISNULL(a.ExternalAccountId, N'') = ISNULL(k.ExternalAccountId, N'');
+        INSERT INTO BudgetSetting (Id, AccountId) SELECT 1, a.AccountId FROM #Budgeted k
+            JOIN Account a ON a.ExternalAccountId = k.ExternalAccountId OR (k.ExternalAccountId IS NULL AND a.ExternalAccountId IS NULL AND a.AccountId = k.AccountId);
+        DROP TABLE #Paid, #Budgeted;
+        """;
+
     // Returns the number of rows copied into each table.
     public static async Task<List<(string Table, int Rows)>> Run(string sourceConnection, string? token, string database,
         CancellationToken ct = default)
@@ -174,13 +193,20 @@ public static class RealCopy
         await using (var command = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'Exercise') IS NULL THEN 1 ELSE 0 END", source, read))
             trained |= (int)(await command.ExecuteScalarAsync(ct))! > 0;
 
+        // And the budget typed in this copy.
+        bool budgeted;
+        await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM BudgetYear) OR EXISTS (SELECT 1 FROM BudgetSetting) THEN 1 ELSE 0 END", copy, write))
+            budgeted = (int)(await command.ExecuteScalarAsync(ct))! > 0;
+        if (budgeted) await Execute(KeepBudget);
+
         // Likewise the chats held in this copy.
         bool chatted;
         await using (var command = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM ChatThread) THEN 1 ELSE 0 END", copy, write))
             chatted = (int)(await command.ExecuteScalarAsync(ct))! > 0;
 
         var tables = model.GetEntityTypes().Where(t => t.GetTableName() != null && !(logged && TripLogTables.Contains(t.ClrType))
-            && !(trained && TrainingTables.Contains(t.ClrType)) && !(chatted && ChatTables.Contains(t.ClrType))).ToList();
+            && !(trained && TrainingTables.Contains(t.ClrType)) && !(chatted && ChatTables.Contains(t.ClrType))
+            && !(budgeted && BudgetTables.Contains(t.ClrType))).ToList();
         // Receipts and their readings point at each other, so the keys are checked once everything is in place.
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] NOCHECK CONSTRAINT ALL");
         foreach (var type in tables) await Execute($"DELETE FROM [{type.GetTableName()}]");
@@ -197,7 +223,7 @@ public static class RealCopy
                 while (await names.ReadAsync(ct)) known.Add(names.GetString(0));
             }
             // A source that is a migration behind simply lacks the newest columns. Row versions are made by the copy itself.
-            var columns = type.GetProperties().Where(p => !p.IsConcurrencyToken)
+            var columns = type.GetProperties().Where(p => !(p.IsConcurrencyToken && p.ValueGenerated == ValueGenerated.OnAddOrUpdate))
                 .Select(p => p.GetColumnName(StoreObjectIdentifier.Table(table, type.GetSchema()))!)
                 .Where(c => known.Contains(c) && !Withheld.Contains(c)).ToList();
             if (columns.Count == 0) continue;
@@ -215,6 +241,7 @@ public static class RealCopy
         if (keep) await Execute(PutBack);
         await Execute(PutCategoriesBack(categorised));
         await Execute(PutNotesBack);
+        if (budgeted) await Execute(PutBudgetBack);
         foreach (var type in tables) await Execute($"ALTER TABLE [{type.GetTableName()}] WITH CHECK CHECK CONSTRAINT ALL");
         // Receipts made locally must not collide with copied ones.
         await Execute("""

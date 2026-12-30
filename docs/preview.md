@@ -102,7 +102,7 @@ Set-Location design/tests
 npm.cmd ci
 npx.cmd playwright install chromium --only-shell
 npm.cmd test
-foreach ($config in 'app','import','pipeline','car','analyse','calendar','alfred') { npx.cmd playwright test --config "$config.config.js" }
+foreach ($config in 'app','import','pipeline','car','analyse','calendar','alfred','budget') { npx.cmd playwright test --config "$config.config.js" }
 ```
 
 Keep the reviewed reference images unchanged.

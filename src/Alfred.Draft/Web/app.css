@@ -48,7 +48,7 @@ a.picture{display:flex;align-items:center}
 .picture-actions form{display:contents}
 
 /* The Analyse tab, as in the mockup. */
-#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px;max-width:420px}
+#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px;max-width:480px}
 #econ-tabs[hidden]{display:none}
 #econ-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
 #econ-tabs button:hover{background:#edf4ff}

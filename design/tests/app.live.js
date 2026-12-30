@@ -78,7 +78,7 @@ test('every section of Indstillinger is as wide as Google Kalender',async({page}
  await page.goto(app+'/indstillinger')
  const width=async id=>(await page.locator(id).boundingBox()).width
  const calendar=await width('#calendar-settings')
- for(const id of ['#settings','#bank-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
+ for(const id of ['#settings','#bank-settings','#budget-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
 })
 
 test('the mockup and the app greet the owner by first name, also after a visit to another section',async({page})=>{

@@ -22,7 +22,7 @@ public static class BankRoutes
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, "<div id=\"bank\">"+body+"</div>", status, tool);
     // The account list shares its page with the analysis, each under a tab.
-    static IResult Overview(string body, string tool = Shell.Refresh) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel, tool: tool);
+    static IResult Overview(string body, string tool = Shell.Refresh) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel+BudgetRoutes.Panels, tool: tool);
 
     // Only codes travel in the address; the page writes the words.
     static Dictionary<long,Refreshed>? Outcomes(string text) => text.Length == 0 ? null : text.Split(',')

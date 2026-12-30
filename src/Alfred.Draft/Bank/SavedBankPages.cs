@@ -476,7 +476,8 @@ public static class SavedBankPages
             .Append(Field("maximum", "max", "Maks. beløb (kr.)", "inputmode=\"decimal\" placeholder=\"1.000,00\" aria-describedby=\"filter-note\""))
             .Append("</div><small id=\"filter-note\">Angiv beløb uden fortegn. En udgift på −250 kr. tæller som 250 kr. Begge grænser er med.</small>")
             .Append("<div class=\"ticks\">")
-            .Append(string.Concat(choices.Select(c => $"<label><input type=\"checkbox\" id=\"{c.Id}\" name=\"{c.Name}\" value=\"1\"{(ticked[c.Name] ? " checked" : "")}>{c.Label}</label>")))
+            .Append(string.Concat(choices.Chunk(2).Zip(["Kvittering", "Kategori", "Link", "Kommentar"], (pair, topic) => $"<div role=\"group\" aria-label=\"{topic}\">"
+                + string.Concat(pair.Select(c => $"<label><input type=\"checkbox\" id=\"{c.Id}\" name=\"{c.Name}\" value=\"1\"{(ticked[c.Name] ? " checked" : "")}>{c.Label}</label>")) + "</div>")))
             .Append("</div>")
             // Lets Enter send the form when the script does not run.
             .Append("<button class=\"sr-only\" tabindex=\"-1\">Søg</button>")

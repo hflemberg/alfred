@@ -30,7 +30,7 @@ test('tabs switch between accounts and analysis, by click and keys',async({page}
  await page.getByRole('button',{name:'Gruppér'}).click()
  await expect(page.getByRole('tablist',{name:'Økonomi'})).toBeHidden()
  await page.getByRole('button',{name:'Annuller'}).click()
- await page.getByRole('tab',{name:'Konti'}).press('End')
+ await page.getByRole('tab',{name:'Konti'}).press('ArrowRight')
  await expect(page.locator('#analysis')).toBeVisible()
  await page.getByRole('tab',{name:'Analyse'}).press('Home')
  await page.locator('#accounts a').first().click()

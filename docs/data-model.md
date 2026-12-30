@@ -74,6 +74,10 @@ The Analyse tab beside the account list shows spending per group, category and e
 
 `Exercise` is the catalogue: the built-in exercises with fixed ids, seeded by the migration, and the owner's own. `Side` says what one weight counts for when the exercise is unilateral. A deleted exercise is kept and hidden, so earlier sessions still show it. `WorkoutTemplate` and `TemplateExercise` hold the order and the target of sets, repetitions and weight. `Workout` is one session, and `WorkoutExercise` keeps its target as it was, the weight used, the repetitions of each set and the tick. A new weight used also becomes the template's target, unless the next target was set from that session. A local copy keeps training typed locally.
 
+## Budget
+
+The Budget and Budget status tabs under Økonomi; code in [`src/Alfred.Draft/Budget`](../src/Alfred.Draft/Budget). `BudgetYear` owns its `BudgetSection`, `BudgetCost` (a part has a parent cost), `BudgetAmount` (one per cost and month, negative is a cost) and `BudgetMonth` (typed transfer and typed balance), so a change in one year touches no other. A budget month is a calendar month. `BudgetLink` puts one transaction of the budget account on one line of one month, or on the month's transfer. `BudgetSetting` holds the chosen budget account; without it the account named Budget is used. The page saves a whole year at a time with the revision it read, so an older page cannot overwrite a newer one. A local copy keeps a budget typed locally.
+
 ## Receipt workflow
 
 [Open the receipt diagram](er-receipts.html)

@@ -269,26 +269,29 @@ function edit(expense, part, current) {
 }
 for (const field of $$('.custom input', root)) field.oninput = () => draw();
 
+// The tabs of Økonomi. The budget's two panels are filled by budget.js.
+const hashes = ['', '#analyse', '#budget', '#budgetstatus'], titles = ['Konti', 'Analyse', 'Budget', 'Budget status'];
 function choose(index) {
  tabs.forEach((tab, i) => { tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1; });
- bank.hidden = index !== 0;
- root.hidden = index !== 1;
+ [bank, root, $('#budget'), $('#budget-status')].forEach((panel, i) => panel.hidden = i !== index);
  if (sync) sync.hidden = index !== 0;
- $('h1').textContent = index ? 'Analyse' : 'Konti';
- document.title = 'Alfred · ' + (index ? 'Analyse' : 'Økonomi');
- history.replaceState(null, '', location.pathname + (index ? '#analyse' : ''));
- if (index) { draw(); load(); }
+ $('h1').textContent = titles[index];
+ document.title = 'Alfred · ' + (index ? titles[index] : 'Økonomi');
+ history.replaceState(null, '', location.pathname + hashes[index]);
+ if (index === 1) { draw(); load(); }
+ document.dispatchEvent(new CustomEvent('econ-tab', {detail: index}));
 }
 tabs.forEach((tab, i) => {
  tab.onclick = () => choose(i);
  tab.onkeydown = e => {
-  const to = {ArrowRight: (i + 1) % 2, ArrowLeft: (i + 1) % 2, Home: 0, End: 1}[e.key];
+  const to = {ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[e.key];
   if (to === undefined) return;
   e.preventDefault();
   choose(to);
   tabs[to].focus();
  };
 });
-if (location.hash === '#analyse') choose(1);
-addEventListener('hashchange', () => { if (location.hash === '#analyse') choose(1); });
+const fromHash = () => { const index = hashes.indexOf(location.hash); if (index > 0) choose(index); };
+fromHash();
+addEventListener('hashchange', fromHash);
 })();

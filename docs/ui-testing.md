@@ -613,3 +613,18 @@ Plan written before implementation, from the owner's words. Mockup only.
 | --- | --- |
 | Each with/without pair (kvittering, kategori, link, kommentar) is shown in one box with a soft background, apart from the others, without border or visible title; the group keeps its accessible name. | `filter-groups.spec.js` |
 | As before, a pair excludes itself, pairs combine and Nulstil filtre clears them. | `filter-groups.spec.js` |
+
+## Budget, Budget status and grouped filters in the app
+
+The behaviour is the mockup's, approved by the owner. This plan was written after the implementation, not before it as required above; the tests run against the app's own pages with synthetic data.
+
+| Behaviour | Test |
+| --- | --- |
+| The app starts without a budget year. A year, its sections, costs, parts, amounts, transfer and typed balance are saved as they are made and are there after a reload. A year is created empty or as a copy, and deleted after a question. | `budget.live.js` (360 and 1024) |
+| Budget status links transactions of the budget account. A line takes several, a transaction stands on one line, and links are there after a reload and can be removed. | `budget.live.js`, `Budget.Tests` |
+| The budget account is chosen under Indstillinger, at first the account named Budget. | `budget.live.js`, `Budget.Tests` |
+| The server refuses a transaction of another account, a transaction in use, a line without an amount, a wrong month or name, and a save from a page that is behind. | `Budget.Tests` |
+| A bank synchronization and a refresh of the local copy keep the links. | `DataChecks`, `Local.Tests` |
+| Each with/without pair of the account page's filters stands in its own box. | `pipeline.live.js` |
+
+New reference images: `budget-{360,1024}` and `budget-status-{360,1024}`.

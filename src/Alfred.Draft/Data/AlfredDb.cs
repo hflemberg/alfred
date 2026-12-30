@@ -39,6 +39,13 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<WorkoutExercise> WorkoutExercises => Set<WorkoutExercise>();
     public DbSet<ChatThread> ChatThreads => Set<ChatThread>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
+    public DbSet<BudgetMonth> BudgetMonths => Set<BudgetMonth>();
+    public DbSet<BudgetSection> BudgetSections => Set<BudgetSection>();
+    public DbSet<BudgetCost> BudgetCosts => Set<BudgetCost>();
+    public DbSet<BudgetAmount> BudgetAmounts => Set<BudgetAmount>();
+    public DbSet<BudgetLink> BudgetLinks => Set<BudgetLink>();
+    public DbSet<BudgetSetting> BudgetSettings => Set<BudgetSetting>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -210,6 +217,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         TripLog.Configure(model);
         TrainingModel.Configure(model);
         ChatThread.Configure(model);
+        BudgetModel.Configure(model);
         model.Entity<DataProtectionKey>(e => { e.ToTable("DataProtectionKey"); e.Property(x => x.Xml).HasColumnType("nvarchar(max)"); });
         foreach (var key in model.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             key.DeleteBehavior = DeleteBehavior.Restrict;

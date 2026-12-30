@@ -11,7 +11,7 @@
     <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
     <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.2" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
-    <EmbeddedResource Include="Web/alfred.css;Web/alfred.js;Web/mockup.css;Web/app.css;Web/app.js;Web/analysis.js" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/alfred.css;Web/alfred.js;Web/mockup.css;Web/app.css;Web/app.js;Web/analysis.js;Web/budget.js;Web/budget.css" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web/training.css;Web/training.js" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web/car.css;Web/car.js;Web/car-log.js;Web/vendor/*.js;Web/vendor/*.css" LogicalName="Alfred.Web.%(Filename)%(Extension)" />
     <!-- PDF.js 6.5.438 (pdfjs-dist, legacy build): served by the app itself and loaded only where a PDF is shown. -->
