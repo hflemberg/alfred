@@ -628,3 +628,52 @@ The behaviour is the mockup's, approved by the owner. This plan was written afte
 | Each with/without pair of the account page's filters stands in its own box. | `pipeline.live.js` |
 
 New reference images: `budget-{360,1024}` and `budget-status-{360,1024}`.
+
+## Mockup of saving, Excel, and new actions on Budget status
+
+Plan written before implementation, from the owner's words. Mockup only; the browser stands in for the database, and no Excel file is read or written.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Changes to the sheet are kept until Gem, which saves the year shown and is off when there is nothing to save. They survive a reload only when saved, and leaving the page with them warns. Going to another year, also by creating, copying or importing one, first asks to save or discard them; dismissing stays. Creating and deleting a year happen at once. | `budget-save.spec.js` |
+| Budget status shows the saved budget. Gennemført and Afventer have no column of text; a line's transactions are seen in its popup. The difference and its button, and the two buttons under Uden for budget, keep to one line at every width. "Opdater i budget" asks whether the month only, or also the later months that have an amount. A linked line shows actual minus budgeted. Earlier months never change; on a line with parts the difference goes into the part "Difference". | `budget-save.spec.js` |
+| A line that waits can be removed from the shown month and the rest of the year, after a question; a line with nothing left goes. | `budget-rows.spec.js` |
+| Every transaction of the month is linked, under Uden for budget or under Undertrykte. "Opret i budget" asks as Ny udgift with the amount filled in, and links and saves the new line. No choice in it can put an amount before the selected month. | `budget-rows.spec.js` |
+| "Undertryk" hides a transaction at once; "Vis undertrykte" shows them and "Fortryd" brings one back. | `budget-rows.spec.js` |
+| "Importér fra Excel" chooses a year, asks before replacing, waits for Gem, and refuses a wrong file without changes. "Eksportér til Excel" says which file it would be, which months it holds and what it is built like ([requirements](budget-excel.md)). A line with parts counts once in the totals. | `budget-excel.spec.js` |
+
+
+## Mockup of the difference column and a linked line's popup
+
+Plan written before the mockup change. Mockup only.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| The difference stands left-aligned in its own column before the button, without a label, and every button keeps to one line at every width. | `budget-save.spec.js` |
+| The popup of a linked line shows its transactions, each with its account and Fjern link, and no list to choose from. | `budget-status.spec.js` |
+| Fjern link keeps the popup open and then shows the list again. A second transaction cannot be added to a linked line without removing a link first. | `budget-status.spec.js` |
+
+
+## Mockup of column headers on Budget status
+
+Plan written before the mockup change. Mockup only. `design/tests/budget-columns.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Gennemført is headed Tekst, Link, Forv. beløb, Fak. beløb, Diff.; Afventer Tekst, Link, Forv. beløb; Uden for budget and Undertrykte Tekst, Dato, Beløb. The button column has no header, and an empty table none. | `budget-columns.spec.js` |
+| Fak. beløb is the sum of the linked transactions. | `budget-columns.spec.js` |
+| The headers stand over their columns at widths from 360 to 1920, one-word names are not broken and no button wraps. Up to 900 pixels a row takes two or three lines and the headers follow the same lines. | `budget-columns.spec.js` |
+
+
+## Mockup of locking a month, and the question of Opdater i budget
+
+Plan written before the mockup change. Mockup only. `design/tests/budget-lock.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| The section of transactions that no line expects is called Uden for budget. | `budget-status.spec.js`, `budget-rows.spec.js` |
+| Opdater i budget shows Post, Måned, Beløb and Nyt beløb in a table, a choice between this month only and this and the following (none in December), Annuller and Opdater. | `budget-lock.spec.js`, `budget-save.spec.js` |
+| Lås budget locks the month shown, at once, and reads Lås op for a locked month. The month's header on Budget has a lock icon and none of its cells can be typed in, also through the popup of a cost. | `budget-lock.spec.js` |
+| From Budget, deleting or moving a cost or deleting a section with amounts in a locked month, deleting the year and replacing it from Excel are refused. Budget status still changes a locked month. | `budget-lock.spec.js` |
+| Unsaved changes in a month stay when it is locked, and are saved or discarded as before. | `budget-lock.spec.js` |
+| Under Gennemført the expected and actual amounts have the text colour; the difference is coloured. | `budget-columns.spec.js` |
