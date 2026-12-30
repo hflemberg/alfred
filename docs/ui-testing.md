@@ -604,3 +604,12 @@ Plan from the owner's words. Mockup only; all transactions are invented, and lin
 | Lines with a linked transaction stand under Gennemført, the rest under Afventer; the last link removed moves a line back. The lines are those of the chosen year. | `budget-status.spec.js` |
 | One signed line per cost with an amount in the month, a cost with parts as one line naming them, and the transfer as income. No dates. | `budget-status.spec.js` |
 | A line is linked to transactions on the budget account chosen under Indstillinger, searched by direction, text, dates and amounts, starting a week either side of the month. A line takes several; a transaction belongs to one line and shows where it is used. A link can be removed. | `budget-status.spec.js` |
+
+## Mockup of grouped filters on the account page
+
+Plan written before implementation, from the owner's words. Mockup only.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Each with/without pair (kvittering, kategori, link, kommentar) is shown in one box with a soft background, apart from the others, without border or visible title; the group keeps its accessible name. | `filter-groups.spec.js` |
+| As before, a pair excludes itself, pairs combine and Nulstil filtre clears them. | `filter-groups.spec.js` |
