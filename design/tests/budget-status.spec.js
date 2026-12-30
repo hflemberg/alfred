@@ -105,3 +105,61 @@ test('the four tabs are one size and stay put',async({page})=>{
  const boxes=await Promise.all([0,1,2,3].map(i=>tabs.nth(i).boundingBox()))
  for(const box of boxes){expect(box.width).toBeCloseTo(boxes[0].width,0);expect(box.height).toBeCloseTo(boxes[0].height,0)}
 })
+
+const group=(page,name)=>status(page).getByRole('region',{name,exact:true})
+const link=async(page,line,text)=>{
+ await row(page,line).getByRole('button').click()
+ await dialog(page).getByLabel('Tekst').fill(text)
+ await work(dialog(page).locator('.choose tbody tr:not(.used) button').first())
+}
+const unlink=async(page,line)=>{
+ await row(page,line).getByRole('button').click()
+ await work(dialog(page).getByRole('button',{name:/^Fjern link/}).first())
+ await dialog(page).getByRole('button',{name:'Luk'}).click()
+}
+const inGroup=(page,name,line)=>group(page,name).locator('.name').getByText(line,{exact:true})
+
+test('a line stands under Afventer until it has a linked transaction',async({page})=>{
+ await expect(status(page).getByRole('heading')).toHaveText(['Gennemført','Afventer'])
+ await expect(group(page,'Gennemført').locator('li')).toHaveCount(0)
+ const total=await group(page,'Afventer').locator('li').count()
+ await link(page,'Internet','internet')
+ await expect(inGroup(page,'Gennemført','Internet')).toBeVisible()
+ await expect(inGroup(page,'Afventer','Internet')).toHaveCount(0)
+ await link(page,'Internet','fitness')
+ await unlink(page,'Internet')
+ await expect(inGroup(page,'Gennemført','Internet')).toBeVisible()
+ await unlink(page,'Internet')
+ await expect(inGroup(page,'Afventer','Internet')).toBeVisible()
+ await expect(group(page,'Afventer').locator('li')).toHaveCount(total)
+})
+
+test('the lines are those of the chosen year, and its links go with it',async({page})=>{
+ const budget=()=>page.getByRole('tab',{name:'Budget',exact:true}).click()
+ const back=()=>page.getByRole('tab',{name:'Budget status',exact:true}).click()
+ const year=()=>page.locator('#budget').getByLabel('År',{exact:true})
+ const create=async()=>{
+  await page.getByRole('button',{name:'Nyt år',exact:true}).click()
+  await work(page.getByRole('button',{name:'Gem',exact:true}))
+ }
+ await budget();await create()
+ await page.locator('.bud-grid th .bud-name').getByText('Internet',{exact:true}).click()
+ await page.getByRole('dialog').getByLabel('Navn').fill('Fiber')
+ await work(page.getByRole('button',{name:'Gem',exact:true}))
+ await back()
+ await expect(row(page,'Internet')).toBeVisible()
+ await status(page).getByLabel('År').selectOption('2027')
+ await expect(row(page,'Fiber')).toBeVisible()
+ await expect(row(page,'Internet')).toHaveCount(0)
+ await status(page).getByLabel('Måned').selectOption('1')
+ await link(page,'Fiber','internet')
+ await expect(inGroup(page,'Gennemført','Fiber')).toBeVisible()
+ await budget()
+ await year().selectOption('2027')
+ await page.getByRole('button',{name:'Slet år',exact:true}).click()
+ await work(page.getByRole('dialog').getByRole('button',{name:'Slet',exact:true}))
+ await create()
+ await back()
+ await status(page).getByLabel('År').selectOption('2027')
+ await expect(group(page,'Gennemført').locator('li')).toHaveCount(0)
+})

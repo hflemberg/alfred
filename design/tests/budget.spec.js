@@ -373,7 +373,9 @@ test('any year not there can be created, empty or copied',async({page})=>{
  const before=(await numbers(page,'Rest fra forrige md.'))[0]
  await create(page,2024,'')
  await expect(yearPick(page).locator('option')).toHaveText(['2024','2026'])
- expect((await cells(page,'Internet')).slice(0,12).join('')).toBe('')
+ // An empty year has only the permanent section.
+ await expect(page.locator('.bud-grid tr.bud-section')).toHaveText(['▾Ikke budgetteret'])
+ await expect(row(page,'Internet')).toHaveCount(0)
  // Not the year before: 2026 keeps its own start until 2025 exists.
  await yearPick(page).selectOption('2026')
  expect((await numbers(page,'Rest fra forrige md.'))[0]).toBe(before)
@@ -398,9 +400,10 @@ test('a year is deleted only after the question, and a click outside cancels',as
  await expect(page.locator('.bud-grid')).toHaveCount(0)
  await expect(page.locator('#budget')).toContainText('Der er intet budget endnu')
  await expect(button(page,'Slet år')).toHaveCount(0)
- // Rows and sections are still there, and the rows outside the budget come back.
+ // The year's rows and sections went with it; the permanent section and what is outside the budget come back.
  await create(page,2026,'')
- await expect(row(page,'Internet')).toBeVisible()
+ await expect(row(page,'Internet')).toHaveCount(0)
+ await expect(page.locator('.bud-grid tr.bud-section')).toHaveText(['▾Ikke budgetteret'])
  expect((await numbers(page,'Eksempel: gave'))[2]).toBe(-400)
 })
 
@@ -459,20 +462,70 @@ test('the budget account is chosen under Indstillinger',async({page})=>{
 })
 
 test('a sum stands only where an amount is entered, and a typed 0 counts',async({page})=>{
- const subtotals=['Bil','Forsikringer','Diverse','Ikke budgetteret'].map(name=>'I alt '+name.toLowerCase())
+ const subtotals=['Bil','Ikke budgetteret'].map(name=>'I alt '+name.toLowerCase())
  // An empty month in a new year: typing in one section gives no zeros in the others.
  await button(page,'Nyt år').click()
  await dialog(page).getByLabel('Start med').selectOption({label:'Tomt budget'})
  await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
+ for(const [section,cost] of [['Bolig','Internet'],['Bil','Forsikring']]){await addSection(page,section);await addCost(page,section,cost)}
  await type(page,'Internet',3,'-100')
  expect((await cells(page,'I alt bolig'))[2]).toBe('-100,00')
  expect((await cells(page,'I alt bolig'))[3]).toBe('')
  for(const name of subtotals)expect((await cells(page,name)).join('')).toBe('')
  expect((await cells(page,'Udgifter i alt'))[3]).toBe('')
- expect((await cells(page,'Ejerforening')).join('')).toBe('')
  await type(page,'Forsikring',4,'0')
  expect((await cells(page,'Forsikring'))[3]).toBe('0,00')
  expect((await cells(page,'I alt bil'))[3]).toBe('0,00')
  expect((await cells(page,'I alt bil'))[12]).toBe('0,00')
  expect((await cells(page,'I alt bil'))[2]).toBe('')
+})
+
+const addSection=async(page,name)=>{
+ await button(page,'Ny sektion').click()
+ await dialog(page).getByLabel('Navn').fill(name)
+ await work(button(page,'Gem'))
+}
+// A cost without amounts in any month.
+const addCost=async(page,section,name)=>{
+ await button(page,'Ny udgift').click()
+ await dialog(page).getByLabel('Navn').fill(name)
+ await dialog(page).getByLabel('Sektion').selectOption({label:section})
+ for(const box of await dialog(page).getByRole('checkbox').all())await box.uncheck()
+ await work(button(page,'Gem'))
+}
+const rename=async(page,open,name)=>{
+ await open.click()
+ await dialog(page).getByLabel('Navn').fill(name)
+ await work(button(page,'Gem'))
+}
+const names=page=>page.locator('.bud-grid tbody th').allTextContents()
+
+test('each year has its own rows, sections and parts',async({page})=>{
+ await button(page,'Vis underposter for Realkredit').click()
+ const before=await names(page),internet=await cells(page,'Internet')
+ await create(page,2027)
+ // The copy starts alike.
+ await button(page,'Vis underposter for Realkredit').click()
+ expect(await names(page)).toEqual(before)
+ await rename(page,button(page,'Rediger sektionen Bil'),'Transport')
+ await rename(page,row(page,'Internet').locator('th .bud-name'),'Fiber')
+ await rename(page,row(page,'Afdrag').locator('th .bud-name'),'Ydelse')
+ await type(page,'Fiber',1,'-1')
+ await addSection(page,'Ferie')
+ await addCost(page,'Ferie','Fly')
+ await row(page,'Streaming').locator('th .bud-name').click()
+ await button(page,'Slet').click()
+ await work(button(page,'Slet'))
+ await expect(row(page,'Streaming')).toHaveCount(0)
+ await yearPick(page).selectOption('2026')
+ expect(await names(page)).toEqual(before)
+ expect(await cells(page,'Internet')).toEqual(internet)
+ // And the other way round: a section removed in 2026 stays in 2027.
+ await button(page,'Rediger sektionen Diverse').click()
+ await button(page,'Slet').click()
+ await work(button(page,'Slet'))
+ await expect(row(page,'Fitness')).toHaveCount(0)
+ await yearPick(page).selectOption('2027')
+ await expect(row(page,'Fitness')).toBeVisible()
+ await expect(row(page,'Fiber')).toBeVisible()
 })

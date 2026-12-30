@@ -588,6 +588,7 @@ Plan written before implementation, from the owner's words. Mockup only. Committ
 | The budget account is chosen under Indstillinger, at first the account named Budget. | `budget.spec.js`, `settings-width.spec.js` |
 | A cost is added, changed and deleted, with its months (every month, quarter, half year, year or chosen months), other amounts in single months, and parts that sum into it. The dialog says whether an amount is a cost or income. | `budget.spec.js` |
 | Sections are added, renamed and deleted after a question, and can be folded away. | `budget.spec.js` |
+| Each year has its own sections, costs and parts; a change in one year does not touch another. An empty year has only Ikke budgetteret. A copy takes structure and amounts and is independent afterwards. Deleting a year removes its structure and links. | `budget.spec.js`, `budget-status.spec.js` |
 | A budget year that does not exist can be created, empty or copied from another, and a year deleted after a question naming it; a click outside cancels. A year begins where the year before ends, when that exists. | `budget.spec.js` |
 | Heading and tabs keep size and place between Konti, Analyse and Budget; only the sheet is full width. | `budget.spec.js` |
 | The left menu opens over the whole sheet, also with a cell open. | `budget.spec.js` |
@@ -600,5 +601,6 @@ Plan from the owner's words. Mockup only; all transactions are invented, and lin
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
 | Year and month are chosen at the top right, at first today's, else the nearest budget year. | `budget-status.spec.js` |
+| Lines with a linked transaction stand under Gennemført, the rest under Afventer; the last link removed moves a line back. The lines are those of the chosen year. | `budget-status.spec.js` |
 | One signed line per cost with an amount in the month, a cost with parts as one line naming them, and the transfer as income. No dates. | `budget-status.spec.js` |
 | A line is linked to transactions on the budget account chosen under Indstillinger, searched by direction, text, dates and amounts, starting a week either side of the month. A line takes several; a transaction belongs to one line and shows where it is used. A link can be removed. | `budget-status.spec.js` |

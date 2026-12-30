@@ -5260,6 +5260,7 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 .stat-bar select{min-width:0;min-height:40px;padding:4px 8px;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px}
 @media(max-width:600px){.stat-bar{flex-wrap:nowrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
 #budget-status .ledger{margin-top:10px}
+#budget-status .ledger p{margin:4px 8px 8px}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px;grid-template-areas:'name meta status amount'}
 #budget-status .meta span{display:block}
 #budget-status .meta .stat-linked{color:#125948}
@@ -5325,7 +5326,22 @@ const pickDefault=()=>data.years[thisYear()]||!budgetYears().length?thisYear():b
 let year=pickDefault(),showSums=localStorage.getItem('alfred.budget.sums')!=='0';
 const folded=new Set(),opened=new Set();
 let serial;
-const start=()=>{serial=Math.max(0,...data.sections.map(s=>s.id),...data.costs.map(c=>c.id))};
+const sectionsOf=of=>data.sections.filter(section=>section.year===of);
+const costsIn=of=>data.costs.filter(cost=>cost.year===of);
+// Et års sektioner, poster og underposter som nye, uafhængige rækker i et andet år, med beløbene.
+function copyRows(sections,costs,from,to){
+ const ids=new Map([...sections,...costs].map(row=>[row.id,++serial]));
+ data.sections.push(...sections.map(section=>({id:ids.get(section.id),year:to,name:section.name})));
+ data.costs.push(...costs.map(cost=>({id:ids.get(cost.id),year:to,section:ids.get(cost.section),parent:ids.get(cost.parent),name:cost.name,amounts:cost.amounts[from]?{[to]:{...cost.amounts[from]}}:{}})));
+}
+// Hvert år har sine egne rækker. Data med fælles rækker, som den lokale fil, deles ud på årene.
+function start(){
+ serial=Math.max(0,...data.sections.map(s=>s.id),...data.costs.map(c=>c.id));
+ if(data.sections.every(section=>section.year))return;
+ const {sections,costs}=data;
+ data.sections=[];data.costs=[];
+ for(const y of budgetYears())copyRows(sections,costs,y,y);
+}
 start();
 
 const budget=()=>data.years[year];
@@ -5338,7 +5354,7 @@ const value=(cost,month,of=year)=>{const own=parts(cost);return own.length?sum(o
 // Er der skrevet noget, også et 0? Uden det står en sum tom.
 const has=(cost,month,of=year)=>parts(cost).length?parts(cost).some(part=>has(part,month,of)):cost.amounts[of]?.[month]!=null;
 const costsOf=section=>data.costs.filter(c=>c.section===section.id&&!c.parent);
-const spent=(month,of=year)=>sum([...data.costs.filter(c=>!c.parent).map(c=>value(c,month,of)),outside(month,of)]);
+const spent=(month,of=year)=>sum([...costsIn(of).filter(c=>!c.parent).map(c=>value(c,month,of)),outside(month,of)]);
 // Saldoen måned for måned. En kendt saldo afløser den beregnede.
 function balances(of=year){
  const b=data.years[of],rows={};
@@ -5386,7 +5402,7 @@ const usual=values=>[...values].sort((a,b)=>values.filter(v=>v===b).length-value
 function editCost(cost){
  const own=cost?cost.amounts[year]||{}:{},whole=cost&&parts(cost).length>0;
  const name=el('input',{value:cost?.name||'',maxLength:60});
- const section=el('select',{},...data.sections.map(s=>el('option',{value:s.id,textContent:s.name,selected:s.id===cost?.section})));
+ const section=el('select',{},...sectionsOf(year).map(s=>el('option',{value:s.id,textContent:s.name,selected:s.id===cost?.section})));
  const parent=el('select',{});
  const listParents=()=>{
   const list=data.costs.filter(c=>c.section===+section.value&&!c.parent&&c!==cost);
@@ -5436,9 +5452,9 @@ function editCost(cost){
    if(bad){error.textContent='Skriv et beløb, fx 1.250,00.';return}
    amounts[m]=n;
   }
-  const target=cost||{id:++serial,amounts:{}};
+  const target=cost||{id:++serial,year,amounts:{}};
   const to=data.costs.find(c=>c.id===+parent.value);
-  if(to&&!parts(to).length&&Object.values(to.amounts).some(a=>Object.keys(a).length)){data.costs.push({id:++serial,section:to.section,parent:to.id,name:'Øvrigt',amounts:to.amounts});to.amounts={}}
+  if(to&&!parts(to).length&&Object.values(to.amounts).some(a=>Object.keys(a).length)){data.costs.push({id:++serial,year,section:to.section,parent:to.id,name:'Øvrigt',amounts:to.amounts});to.amounts={}}
   target.name=name.value.trim();target.section=+section.value;target.parent=to?.id;
   if(whole)for(const part of parts(target))part.section=target.section;else target.amounts[year]=amounts;
   if(!cost)data.costs.push(target);
@@ -5446,7 +5462,7 @@ function editCost(cost){
   folded.delete(target.section);
   dialog.close();done('Udgiften er gemt');
  };
- const remove=cost?button('Slet','bud-btn danger',()=>ask('Slet udgiften?',cost.name+(whole?' og dens underposter':'')+' slettes i alle år.',()=>{data.costs=data.costs.filter(c=>c!==cost&&c.parent!==cost.id);done('Udgiften er slettet')})):'';
+ const remove=cost?button('Slet','bud-btn danger',()=>ask('Slet udgiften?',cost.name+(whole?' og dens underposter':'')+' slettes fra budgettet for '+year+'.',()=>{data.costs=data.costs.filter(c=>c!==cost&&c.parent!==cost.id);done('Udgiften er slettet')})):'';
  popup(cost?'Rediger udgift':'Ny udgift',field('Navn',name),field('Sektion',section),...(whole?[el('small',{className:'bud-note',textContent:'Beløbet er summen af underposterne. Ret dem hver for sig.'})]:[
    field('Del af',parent),moves,field('Beløb, kr.',amount),sign,hint,field('Gentagelse',repeat),
    el('fieldset',{},el('legend',{textContent:'Måneder i '+year}),el('div',{className:'bud-months'},...boxes.map(([label])=>label))),
@@ -5461,7 +5477,7 @@ function editSection(section){
  popup(section?'Rediger sektion':'Ny sektion',field('Navn',name),error,buttons(remove,cancel(),save(()=>{
   if(!name.value.trim()){name.setAttribute('aria-invalid','true');error.textContent='Skriv et navn.';return}
   if(name.value.trim().toLowerCase()==='ikke budgetteret'){name.setAttribute('aria-invalid','true');error.textContent='Navnet bruges af den faste sektion.';return}
-  if(section)section.name=name.value.trim();else data.sections.push({id:++serial,name:name.value.trim()});
+  if(section)section.name=name.value.trim();else data.sections.push({id:++serial,year,name:name.value.trim()});
   dialog.close();done('Sektionen er gemt');
  })));
 }
@@ -5572,7 +5588,7 @@ function grid(){
   row('Overførsel',m=>input(at(m,rows[m].transfer),'transfer:'+m,'Overførsel '+months[m-1],text=>transfer(m,text),'','0,00'),sums(list.map(m=>rows[m].transfer))),
   row('Til rådighed',m=>cell(at(m,rows[m].available),'','0,00'),none()));
  const body=el('tbody');
- const outsideHas=m=>(data.unbudgeted||[]).some(item=>item.amounts[year]?.[m]!=null),anyCost=m=>outsideHas(m)||data.costs.some(c=>has(c,m));
+ const outsideHas=m=>(data.unbudgeted||[]).some(item=>item.amounts[year]?.[m]!=null),anyCost=m=>outsideHas(m)||costsIn(year).some(c=>has(c,m));
  const costRow=(cost,part)=>{
   const own=parts(cost),values=list.map(m=>value(cost,m));
   const fold=own.length?button(opened.has(cost.id)?'▾':'▸','bud-fold',()=>{opened.has(cost.id)?opened.delete(cost.id):opened.add(cost.id);draw();root.querySelector('[data-fold="'+cost.id+'"]').focus({preventScroll:true})},{ariaLabel:(opened.has(cost.id)?'Skjul':'Vis')+' underposter for '+cost.name}):part?'':el('span',{className:'bud-fold'});
@@ -5598,7 +5614,7 @@ function grid(){
  const heading=(...content)=>body.append(el('tr',{className:'bud-section'},head(...content),...all.map(()=>el('td')),...none()));
  // Hver sektion slutter med sin sum, også når den er foldet sammen.
  const subtotal=(name,of,entered)=>{const values=list.map(of);body.append(el('tr',{className:'bud-subtotal'},head(el('span',{className:'bud-fold'}),el('span',{textContent:'I alt '+name.toLowerCase()})),...all.map(m=>cell(entered(m)?of(m):null,'','0,00')),...sums(values,all.some(entered))))};
- for(const section of data.sections){
+ for(const section of sectionsOf(year)){
   const [shut,arrow,fold]=folder(section.id,section.name);
   heading(arrow,fold,button('✎','bud-edit bud-end',()=>editSection(section),{ariaLabel:'Rediger sektionen '+section.name}));
   if(!shut)for(const cost of costsOf(section))costRow(cost);
@@ -5649,14 +5665,14 @@ function newYear(){
  nearest();name.oninput=nearest;
  const error=el('p',{role:'alert'});
  popup('Nyt budgetår',field('År',name),field('Start med',from),
-  el('small',{className:'bud-note',textContent:'En kopi får det valgte års beløb og hver måned den overførsel, det år sluttede med. Indtastede saldi kopieres ikke.'}),error,
+  el('small',{className:'bud-note',textContent:'En kopi får det valgte års sektioner, poster og beløb, som derefter rettes hver for sig, og hver måned den overførsel, det år sluttede med. Indtastede saldi kopieres ikke. Et tomt budget har kun Ikke budgetteret.'}),error,
   buttons(cancel(),save(()=>{
    const y=Number(name.value.trim());
    const wrong=!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':data.years[y]?'Der findes allerede et budget for '+y+'.':'';
    name.setAttribute('aria-invalid',String(!!wrong));
    if(wrong){error.textContent=wrong;return}
    const source=from.value?data.years[from.value]:null;
-   if(source)for(const cost of data.costs)if(cost.amounts[from.value])cost.amounts[y]={...cost.amounts[from.value]};
+   if(source)copyRows(sectionsOf(+from.value),costsIn(+from.value),+from.value,y);
    data.years[y]={opening:null,transfer:source?Object.fromEntries(all.map(m=>[m,source.transfer[12]||0])):{},known:{}};
    year=y;
    dialog.close();done('Budgettet for '+y+' er oprettet');
@@ -5664,11 +5680,12 @@ function newYear(){
 }
 function removeYear(){
  const gone=year,next=data.years[gone+1];
- ask('Slet budgettet for '+gone+'?','Alle beløb, overførsler og indtastede saldi for '+gone+' slettes. Poster, sektioner og indstillinger bliver.'+
+ ask('Slet budgettet for '+gone+'?','Sektioner, poster, beløb, overførsler, indtastede saldi og links for '+gone+' slettes. Andre år og indstillinger bliver.'+
   (next?' '+(gone+1)+' begynder derefter med '+(next.opening?money(next.opening)+' kr.':'0,00 kr.')+', medmindre en saldo er skrevet ind.':''),()=>{
   delete data.years[gone];
   for(const key of [...links.keys()])if(key.startsWith(gone+'-'))links.delete(key);
-  for(const cost of data.costs)delete cost.amounts[gone];
+  data.sections=data.sections.filter(section=>section.year!==gone);
+  data.costs=data.costs.filter(cost=>cost.year!==gone);
   const left=budgetYears();
   year=left.filter(y=>y<gone).at(-1)??left[0]??thisYear();
   done('Budgettet for '+gone+' er slettet');
@@ -5685,7 +5702,7 @@ function draw(){
  const bar=el('div',{className:'bud-bar'},...(years.length?[el('label',{},'År',pickYear)]:[]),button('Nyt år','bud-btn',newYear),
   ...(budget()?[button('Slet år','bud-btn',removeYear),el('label',{},sumsBox,'Vis Pr. år og Pr. md.')]:[]),
   ...(budget()?[el('div',{className:'bud-actions'},button('Ny sektion','bud-btn',()=>editSection()),
-   button('Ny udgift','bud-btn primary',()=>data.sections.length?editCost():editSection()))]:[]));
+   button('Ny udgift','bud-btn primary',()=>sectionsOf(year).length?editCost():editSection()))]:[]));
  let content;
  if(budget()){
   content=[grid()];
@@ -5737,7 +5754,7 @@ function expected(y,m){
  const list=[];
  const transfer=data.years[y]?.transfer[m];
  if(transfer)list.push({key:y+'-'+m+'-transfer',name:'Overførsel',note:'Til budgetkontoen',amount:transfer});
- for(const section of data.sections)for(const cost of costsOf(section)){
+ for(const section of sectionsOf(y))for(const cost of costsOf(section)){
   const amount=value(cost,m,y);
   if(amount)list.push({key:y+'-'+m+'-'+cost.id,name:cost.name,amount,note:[section.name,parts(cost).filter(part=>value(part,m,y)).map(part=>part.name).join(', ')].filter(Boolean).join(' · ')});
  }
@@ -5767,17 +5784,22 @@ function status(){
  const bar=el('div',{className:'stat-bar'},pick('År',years.map(y=>[y,y]),shownYear,v=>shownYear=v),
   pick('Måned',monthNames.map((name,i)=>[i+1,name]),shownMonth,v=>shownMonth=v));
  const all=posted(),lines=expected(shownYear,shownMonth);
- const rows=lines.map((line,i)=>{
-  const linked=(links.get(line.key)||[]).map(id=>all.find(tx=>tx.id===id)).filter(Boolean);
+ const linkedTo=line=>(links.get(line.key)||[]).map(id=>all.find(tx=>tx.id===id)).filter(Boolean);
+ const row=(line,i)=>{
+  const linked=linkedTo(line);
   const tag=button(linked.length?'✓ Link':'+ Link','state '+(linked.length?'matched':'none'),()=>openStatus(line),
    {ariaLabel:(linked.length?'Vis link for ':'Tilknyt postering til ')+line.name});
   tag.dataset.line=line.key;tag.setAttribute('aria-haspopup','dialog');
   return el('li',{className:'tx listrow'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
    el('span',{className:'meta'},el('span',{textContent:line.note}),...linked.map(tx=>el('span',{className:'stat-linked',textContent:dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)}))),
    el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}));
- });
- statusRoot.replaceChildren(bar,el('div',{className:'ledger listbox',role:'region',ariaLabel:'Forventet i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear},
-  rows.length?el('ul',{},...rows):el('p',{textContent:'Der er ingen forventede poster i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+'.'})));
+ };
+ const group=(title,list,empty)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
+  list.length?el('ul',{},...list.map(row)):el('p',{textContent:empty}));
+ statusRoot.replaceChildren(bar,...(lines.length?[
+  group('Gennemført',lines.filter(line=>linkedTo(line).length),'Intet er linket endnu.'),
+  group('Afventer',lines.filter(line=>!linkedTo(line).length),'Alt er linket.')
+ ]:[el('div',{className:'ledger listbox'},el('p',{textContent:'Der er ingen forventede poster i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+'.'}))]));
 }
 const dmy=date=>two(date.getUTCDate())+'-'+two(date.getUTCMonth()+1)+'-'+date.getUTCFullYear();
 const parsed=text=>{
