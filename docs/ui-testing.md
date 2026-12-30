@@ -692,3 +692,14 @@ Plan written before the mockup change. Mockup only. `design/tests/approve-images
 | «Opret kvittering» still makes one receipt of the ticked pictures, and a picture keeps its own approve button. | `approve-images.spec.js`, `grouping.spec.js` |
 
 The `badge-inbox`, `badge-selected-grid`, `badge-viewer` and `badge-confirmation` reference images were replaced, because the buttons moved above the pictures.
+
+## Mockup of one comment for a receipt and its transaction
+
+Plan written before the mockup change. Mockup only. `design/tests/shared-comment.spec.js` and `comments.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Every transaction has the comment icon. With a receipt attached it shows the receipt's comment, which is stored once, on the receipt. | `shared-comment.spec.js`, `comments.spec.js` |
+| The comment is changed or removed from the transaction or the receipt page, and the other shows the change. The popup takes 10,000 characters for a receipt and 500 for a transaction without one. | `shared-comment.spec.js` |
+| Attaching a receipt, by hand or automatically, still moves the transaction's comment under the receipt's. Removing the match leaves it on the receipt. | `comments.spec.js` |
+| «Åbn kvittering» stands next to «Fjern match» in the popup. It opens the receipt page, and going back shows the same account, filters, page and scroll position. | `shared-comment.spec.js` |

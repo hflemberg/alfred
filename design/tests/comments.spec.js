@@ -29,14 +29,10 @@ async function pointsAt(page,name){
  return side
 }
 
-test('only transactions without a receipt have the icon, and it shows whether there is a comment',async({page})=>{
+test('every transaction has the icon, and it shows whether there is a comment',async({page})=>{
  await open(page)
  const rows=page.locator('#entries .listrow')
- const matched=rows.filter({has:page.getByRole('button',{name:/^Matchet med kvittering/})})
- const without=rows.filter({has:page.getByRole('button',{name:/^Tilknyt kvittering til/})})
- expect(await matched.count()).toBeGreaterThan(0)
- await expect(matched.locator('.note')).toHaveCount(0)
- await expect(without.locator('.note')).toHaveCount(await without.count())
+ await expect(rows.locator('.note')).toHaveCount(await rows.count())
  await expect(icon(page,'MobilePay til Mette')).toHaveClass(/filled/)
  await expect(icon(page,'MobilePay til Mette')).toHaveAttribute('title','Min del af gaven')
  await expect(icon(page,'MobilePay fra Jonas')).not.toHaveClass(/filled/)
@@ -117,7 +113,7 @@ async function attach(page){
  await row(page,'Kvickly').getByRole('button',{name:/^Tilknyt kvittering til/}).click()
  await match(page).getByRole('button',{name:/^Vælg .*Kvickly/}).click()
  await expect(kvittering(page)).toBeVisible()
- await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
+ await expect(icon(page,'Kvickly')).toHaveClass(/filled/)
 }
 async function detach(page){
  await kvittering(page).click()
@@ -155,7 +151,7 @@ test('the moved comment is added under what the receipt says, also when typed an
  await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag')
  await page.getByRole('link',{name:'Gå til posteringen'}).click()
  await expect(kvittering(page)).toBeVisible()
- await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
+ await expect(icon(page,'Kvickly')).toHaveClass(/filled/)
  // A second comment on the freed transaction is added too, not replacing the first.
  await detach(page)
  await icon(page,'Kvickly').click()
@@ -174,7 +170,7 @@ test('the mockup control matches automatically, moves the comment and leaves rem
  await run.click()
  await expect(page.locator('#demo-matched')).toHaveText(/kvittering(er)? blev matchet/)
  await expect(kvittering(page)).toBeVisible()
- await expect(row(page,'Kvickly').locator('.note')).toHaveCount(0)
+ await expect(icon(page,'Kvickly')).toHaveClass(/filled/)
  await receiptPage(page)
  await expect(note(page)).toHaveValue('Indkøb til fredagsmiddag')
  await toAccount(page)
@@ -207,7 +203,7 @@ test('the icon follows the receipt tag, the tags stay aligned and nothing is cov
    const link=box(at('status').querySelector('[data-link]')), tag=box(at('status').querySelector('[data-tx]'))
    return {after:note?note.left-tag.right:null,tag:Math.round(tag.left-row.left),link:Math.round(link.left-row.left),order:link.right<=tag.left,name:box(at('name')).left-row.left,amount:row.right-box(at('amount')).right,status:row.right-box(at('status')).left,meta:box(at('meta')).left-row.left,hits,has:!!note}
   }))
-  expect(lines.some(line=>line.has)&&lines.some(line=>!line.has)).toBe(true)
+  expect(lines.every(line=>line.has)).toBe(true)
   for(const line of lines){
    expect(line.name,width+' px').toBeCloseTo(8,0)
    expect(line.amount,width+' px').toBeCloseTo(8,0)
