@@ -677,3 +677,18 @@ Plan written before the mockup change. Mockup only. `design/tests/budget-lock.sp
 | From Budget, deleting or moving a cost or deleting a section with amounts in a locked month, deleting the year and replacing it from Excel are refused. Budget status still changes a locked month. | `budget-lock.spec.js` |
 | Unsaved changes in a month stay when it is locked, and are saved or discarded as before. | `budget-lock.spec.js` |
 | Under Gennemført the expected and actual amounts have the text colour; the difference is coloured. | `budget-columns.spec.js` |
+
+## Mockup of approving several images
+
+Plan written before the mockup change. Mockup only. `design/tests/approve-images.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| «Godkend som kvittering» and «Opret kvittering» stand side by side in the upper right corner of Uidentificerede billeder, on one line, also at 768 and 1440. | `approve-images.spec.js` |
+| «Godkend som kvittering» makes one receipt for each read picture ticked, or for each read picture when none is ticked, after a question stating how many are made and how many are left out as not read. | `approve-images.spec.js` |
+| Cancelling changes nothing; with only unread pictures ticked the button is disabled. | `approve-images.spec.js` |
+| The button shows in parentheses how many receipts it will create, and follows the ticks. | `approve-images.spec.js` |
+| The question is styled as the one for Opret kvittering, and Esc or a click outside cancels it. | `approve-images.spec.js` |
+| «Opret kvittering» still makes one receipt of the ticked pictures, and a picture keeps its own approve button. | `approve-images.spec.js`, `grouping.spec.js` |
+
+The `badge-inbox`, `badge-selected-grid`, `badge-viewer` and `badge-confirmation` reference images were replaced, because the buttons moved above the pictures.

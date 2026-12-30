@@ -499,7 +499,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings small,#budget-settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
-#collect{background:#2159b6;color:white;margin-bottom:12px;border-radius:6px;min-height:40px}
+/* Both stay on one line; on a narrow screen a label breaks inside its own button. */
+.inbox-actions{display:flex;justify-content:flex-end;align-items:stretch;gap:8px;margin-bottom:10px}
+.inbox-actions button{background:#2159b6;color:white;border-radius:6px;min-height:40px;min-width:0;margin:0}
 #receipt-view p{margin:10px 0}
 .group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
 .group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
@@ -519,16 +521,16 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #inbox .meta{display:block;padding:2px 2px 8px}
 #inbox .date-group>h2{margin-top:16px}
 #inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
-#collect:disabled{background:#dce4f2;color:#435879;cursor:default}
+.inbox-actions button:disabled{background:#dce4f2;color:#435879;cursor:default}
 #inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
 #inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
 #inbox .rank:empty{display:none}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
-#creation{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
-#creation .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-#creation button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
-#creation #submit-receipt{background:#2159b6;color:white}
-#creation::backdrop,#viewer::backdrop{background:#102849bb}
+#creation,#approval{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#creation .row,#approval .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#creation button,#approval button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#creation #submit-receipt,#approval #submit-approval{background:#2159b6;color:white}
+#creation::backdrop,#approval::backdrop,#viewer::backdrop{background:#102849bb}
 #viewer .row{flex-wrap:wrap;margin-bottom:8px}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
@@ -783,9 +785,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
  <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
+  <div class="inbox-actions"><button id="approve-all" disabled>Godkend som kvittering (0)</button><button id="collect" disabled>Opret kvittering (0)</button></div>
   <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
   <div id="inbox-list"></div>
-  <button id="collect" disabled>Opret kvittering (0)</button>
  </div>
  </div>
  </div>
@@ -816,6 +818,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <dialog id="creation" aria-labelledby="create-question">
  <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
  <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
+</dialog>
+<dialog id="approval" aria-labelledby="approval-question">
+ <h2 id="approval-question"></h2>
+ <p>Hvert billede bliver til sin egen kvittering.</p>
+ <p id="approval-left"></p>
+ <div class="row"><button type="button" autofocus>Annuller</button><button type="button" id="submit-approval" data-op>Godkend</button></div>
 </dialog>
 <dialog id="match-dialog" aria-labelledby="match-title"></dialog>
 <dialog id="picture-dialog" aria-labelledby="picture-title"></dialog>
@@ -2474,8 +2482,9 @@ function createReceipt(group,values){
  addReceipt(receipt);
  return receipt;
 }
-// A single read picture can be approved as a receipt of its own.
-function approvePhoto(photo){
+// A read picture can be approved as a receipt of its own.
+const approvable=photo=>(!photo.state||photo.state==='Aflæst')&&photo.lines.length>0;
+function approve(photo){
  const items=photo.lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
   .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
  const total=photo.total??null, ok=total!=null&&Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
@@ -2484,6 +2493,10 @@ function approvePhoto(photo){
  // A picture from a dissolved receipt is read again, like any new picture.
  const receipt=createReceipt([photo],photo.reread?{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null}:
   {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
+ return receipt;
+}
+function approvePhoto(photo){
+ const receipt=approve(photo);
  renderInbox();
  resetReceipts();
  listY=0;
@@ -2574,7 +2587,9 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
 });
 for(const [file,name,day] of [['IMG_0416.jpg','Føtex',18],['IMG_0408.jpg','REMA 1000',16],['IMG_0401.jpg','Bageren',15]])
  link(receipts.find(receipt=>receipt.file===file),transactions.find(tx=>tx.name===name&&tx.day===day));
-const collect=document.querySelector('#collect');
+const collect=document.querySelector('#collect'), approveAll=document.querySelector('#approve-all');
+// The ticked pictures, or all of them when none is ticked.
+const ticked=()=>chosen.length?chosen:available;
 // Independent demo photos. Only the owner's selection determines membership and order.
 let available=[
  ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
@@ -2768,6 +2783,9 @@ function updateSelection(){
  });
  collect.disabled=!chosen.length;
  collect.textContent='Opret kvittering ('+chosen.length+')';
+ const count=ticked().filter(approvable).length;
+ approveAll.disabled=!count;
+ approveAll.textContent='Godkend som kvittering ('+count+')';
 }
 const viewer=document.querySelector('#viewer');
 function openViewer(photo){
@@ -2785,6 +2803,34 @@ creation.querySelector('button').onclick=()=>creation.close();
 collect.onclick=()=>{
  if(chosen.length&&!creation.open)creation.showModal();
 };
+const approval=document.querySelector('#approval');
+approval.querySelector('button').onclick=()=>approval.close();
+approveAll.onclick=()=>{
+ const count=ticked().filter(approvable).length, left=ticked().length-count;
+ if(!count||approval.open)return;
+ approval.querySelector('h2').textContent='Vil du oprette '+count+(count===1?' kvittering?':' kvitteringer?');
+ const note=approval.querySelector('#approval-left');
+ note.hidden=!left;
+ note.textContent=left?left+(left===1?' billede udelades, fordi det ikke er aflæst.':' billeder udelades, fordi de ikke er aflæst.'):'';
+ approval.showModal();
+};
+// Shows the list of receipts with a new one in focus.
+function showCreated(receipt){
+ const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
+ resetReceipts();
+ showReceipts();
+ if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
+ receipt.row.querySelector('.open').focus();
+}
+document.querySelector('#submit-approval').onclick=()=>{
+ if(!approval.open)return;
+ approval.close();
+ const made=ticked().filter(approvable).map(approve);
+ if(!made.length)return;
+ renderInbox();
+ showCreated(made[0]);
+ announce(made.length===1?'Kvitteringen er oprettet.':made.length+' kvitteringer er oprettet.');
+};
 document.querySelector('#submit-receipt').onclick=()=>{
  if(!creation.open)return;
  creation.close();
@@ -2792,11 +2838,7 @@ document.querySelector('#submit-receipt').onclick=()=>{
  const group=[...chosen];
  available=available.filter(photo=>!group.includes(photo));
  const receipt=createReceipt(group,{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null});
- const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
- resetReceipts();
- showReceipts();
- if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
- receipt.row.querySelector('.open').focus();
+ showCreated(receipt);
 };
 // ---- The app's states, with synthetic data.
 const card=(text,color)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="15" fill="#162844"><rect width="216" height="172" fill="'+color+'"/><rect x="11" y="6" width="194" height="160" fill="white"/><text x="108" y="90" text-anchor="middle">'+text+'</text></svg>');
