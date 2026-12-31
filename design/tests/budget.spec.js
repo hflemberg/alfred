@@ -93,7 +93,7 @@ test('blank rows part the sections, and Ikke budgetteret is always last and fixe
  await button(page,'Annuller').click()
  await button(page,'Ny sektion').click()
  await dialog(page).getByLabel('Navn').fill('Ikke budgetteret')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  await expect(dialog(page).getByRole('alert')).toContainText('faste sektion')
 })
 
@@ -281,7 +281,7 @@ test('the transfer is typed per month and a known balance replaces the calculate
 
 test('a cost is added with its months, changed and deleted',async({page})=>{
  await button(page,'Ny udgift').click()
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  await expect(dialog(page).getByRole('alert')).toContainText('navn')
  await dialog(page).getByLabel('Navn').fill('Prøvepost')
  await dialog(page).getByLabel('Sektion').selectOption({label:'Bil'})
@@ -290,12 +290,12 @@ test('a cost is added with its months, changed and deleted',async({page})=>{
  await dialog(page).getByLabel('Gentagelse').selectOption({label:'Hvert kvartal'})
  await dialog(page).getByText('Beløb måned for måned').click()
  await dialog(page).getByLabel('Jun, kr.').fill('-450')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  expect((await numbers(page,'Prøvepost')).slice(0,13)).toEqual([0,0,-300,0,0,-450,0,0,-300,0,0,-300,-1350])
  await row(page,'Prøvepost').getByRole('button',{name:'Prøvepost',exact:true}).click()
  await dialog(page).getByLabel('Beløb, kr.').fill('300')
  await expect(dialog(page).locator('.bud-sign')).toHaveText('Indtægt på 300,00 kr.')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  expect((await numbers(page,'Prøvepost')).slice(0,13)).toEqual([0,0,300,0,0,-450,0,0,300,0,0,300,450])
  await row(page,'Prøvepost').getByRole('button',{name:'Prøvepost',exact:true}).click()
  await button(page,'Slet').click()
@@ -315,18 +315,18 @@ test('a cost with parts shows their sum and opens',async({page})=>{
  await dialog(page).getByLabel('Del af').selectOption({label:'Internet'})
  await expect(dialog(page)).toContainText('beholdes som underposten')
  await dialog(page).getByLabel('Beløb, kr.').fill('-10')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  expect((await numbers(page,'Internet'))[12]).toBeCloseTo(before[12]-120,2)
 })
 
 test('sections are added, renamed, folded and deleted',async({page})=>{
  await button(page,'Ny sektion').click()
  await dialog(page).getByLabel('Navn').fill('Ferie')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  await expect(row(page,'Ferie')).toBeVisible()
  await button(page,'Rediger sektionen Ferie').click()
  await dialog(page).getByLabel('Navn').fill('Rejser')
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
  await button(page,'Rediger sektionen Rejser').click()
  await button(page,'Slet').click()
  await work(dialog(page).getByRole('button',{name:'Slet',exact:true}))
@@ -342,7 +342,7 @@ const create=async(page,year,from)=>{
  await button(page,'Nyt år').click()
  await dialog(page).getByLabel('År',{exact:true}).fill(String(year))
  if(from!==undefined)await dialog(page).getByLabel('Start med').selectOption(from)
- await work(button(page,'Gem'))
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
 }
 const removeYear=async(page,year)=>{
  await button(page,'Slet år').click()
@@ -364,10 +364,10 @@ test('any year not there can be created, empty or copied',async({page})=>{
  await expect(dialog(page).getByLabel('År',{exact:true})).toHaveValue('2027')
  await expect(dialog(page).getByLabel('Start med')).toHaveValue('2026')
  await dialog(page).getByLabel('År',{exact:true}).fill('2026')
- await work(button(page,'Gem'))
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
  await expect(dialog(page).getByRole('alert')).toContainText('findes allerede')
  await dialog(page).getByLabel('År',{exact:true}).fill('26')
- await work(button(page,'Gem'))
+ await work(dialog(page).getByRole('button',{name:'Gem',exact:true}))
  await expect(dialog(page).getByRole('alert')).toContainText('Skriv et år')
  await button(page,'Annuller').click()
  const before=(await numbers(page,'Rest fra forrige md.'))[0]
@@ -483,7 +483,7 @@ test('a sum stands only where an amount is entered, and a typed 0 counts',async(
 const addSection=async(page,name)=>{
  await button(page,'Ny sektion').click()
  await dialog(page).getByLabel('Navn').fill(name)
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
 }
 // A cost without amounts in any month.
 const addCost=async(page,section,name)=>{
@@ -491,12 +491,12 @@ const addCost=async(page,section,name)=>{
  await dialog(page).getByLabel('Navn').fill(name)
  await dialog(page).getByLabel('Sektion').selectOption({label:section})
  for(const box of await dialog(page).getByRole('checkbox').all())await box.uncheck()
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
 }
 const rename=async(page,open,name)=>{
  await open.click()
  await dialog(page).getByLabel('Navn').fill(name)
- await work(button(page,'Gem'))
+ await work(button(page,'OK'))
 }
 const names=page=>page.locator('.bud-grid tbody th').allTextContents()
 
@@ -517,6 +517,7 @@ test('each year has its own rows, sections and parts',async({page})=>{
  await button(page,'Slet').click()
  await work(button(page,'Slet'))
  await expect(row(page,'Streaming')).toHaveCount(0)
+ await work(button(page,'Gem'))
  await yearPick(page).selectOption('2026')
  expect(await names(page)).toEqual(before)
  expect(await cells(page,'Internet')).toEqual(internet)
@@ -525,6 +526,7 @@ test('each year has its own rows, sections and parts',async({page})=>{
  await button(page,'Slet').click()
  await work(button(page,'Slet'))
  await expect(row(page,'Fitness')).toHaveCount(0)
+ await work(button(page,'Gem'))
  await yearPick(page).selectOption('2027')
  await expect(row(page,'Fitness')).toBeVisible()
  await expect(row(page,'Fiber')).toBeVisible()

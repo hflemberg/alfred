@@ -89,14 +89,54 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 .stat-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;margin:0}
 .stat-bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:#536988}
 .stat-bar select{min-width:0;min-height:40px;padding:4px 8px;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px}
-@media(max-width:600px){.stat-bar{flex-wrap:nowrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
+@media(max-width:600px){.stat-bar{flex-wrap:wrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
 #budget-status .ledger{margin-top:10px}
 #budget-status .ledger p{margin:4px 8px 8px}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px;grid-template-areas:'name meta status amount'}
 #budget-status .meta span{display:block}
-#budget-status .meta .stat-linked{color:#125948}
 @media(max-width:700px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status';gap:0 8px;padding:6px 8px}}
 #match-dialog .choose tr.used{opacity:.6;cursor:default}
 #match-dialog .choose tr.used button{cursor:default}
 #match-dialog .stat-have{margin-bottom:12px}
 #match-dialog .stat-have .unlink{margin-top:6px}
+.bud-unsaved{align-self:center;font-size:12px;color:#7a5200}
+.stat-picks{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+@media(max-width:600px){.stat-picks{gap:6px}}
+/* Under Gennemført har forventet og faktisk beløb almindelig tekstfarve; kun forskellen er farvet. */
+#budget-status .listrow.stat-done:not(.stat-head)>.amount,#budget-status .listrow.stat-done:not(.stat-head)>.stat-actual{color:#142c52}
+#budget-status .stat-lock{margin:0 auto 0 0;min-height:40px;padding:4px 12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+#budget-status .stat-lock:hover{background:#285dc3;color:white}
+.bud-grid th .bud-lock{display:inline-block;vertical-align:middle;line-height:0;margin-right:4px}
+.bud-lock svg{display:block;width:10px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5}
+#bud-dialog .bud-facts{margin-top:22px;border-collapse:collapse;font-size:14px}
+#bud-dialog .bud-facts th{text-align:left;font-weight:600;color:#536988;padding:4px 18px 4px 0;white-space:nowrap}
+#bud-dialog .bud-facts td{padding:4px 0}
+#budget .bud-bar .bud-btn:disabled{opacity:.5;cursor:default}
+#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
+#budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
+.stat-gap{grid-area:gap;align-self:center;text-align:left}
+@media(min-width:901px){.stat-gap{margin-left:28px}}
+.stat-sum{font-weight:600;white-space:nowrap}
+.stat-sum.pos{color:#17613f}
+.stat-sum.neg{color:#a03212}
+#budget-status .stat-toggle{display:block;margin:6px 0 0 auto;min-height:36px;padding:4px 10px;font-size:13px;background:transparent;color:#47608a}
+#budget-status .stat-toggle:hover{background:#e6edf9}
+.stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+@media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
+/* Forventede linjer: navn, link, forventet, faktisk, forskel og knap. Begge tabeller har de samme kolonner. */
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 72px 100px 100px 112px 140px;grid-template-areas:'name status amount actual gap diff'}
+.stat-actual{grid-area:actual;align-self:center;text-align:right;white-space:nowrap;font-weight:600}
+.stat-actual.pos{color:#17613f}.stat-actual.neg{color:#a03212}
+/* Smalle skærme: navn og link på første linje og beløbene i tre lige brede kolonner på anden. Knappen står efter
+   beløbet på en ventende linje og på tredje linje på en gennemført. Overskrifterne står på samme måde. */
+@media(max-width:900px){
+ #budget-status .listrow.stat-line:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;grid-template-areas:'name name status' 'amount diff diff'}
+ #budget-status .listrow.stat-line>.stat-actual:empty,#budget-status .listrow.stat-line>.stat-gap:empty{display:none}
+ #budget-status .listrow.stat-done:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:'name name status' 'amount actual gap' 'diff diff diff'}
+ #budget-status .listrow.stat-done>.stat-gap{margin-left:0}
+ #budget-status .listrow.stat-done:not([hidden]){column-gap:16px}
+ #budget-status .listrow.stat-loose:not([hidden]){grid-template-columns:minmax(0,1fr) 104px}
+}
+/* Kolonneoverskrifterne bruger rækkernes eget gitter. */
+#budget-status .listrow.stat-head:not([hidden]),#budget-status .listrow.stat-head:hover{min-height:0;padding-block:2px;background:none;font-size:11px;color:#536988;border-bottom:1px solid #c8d6ea}
+#budget-status .listrow.stat-head>*{min-height:0;align-self:end;font-size:11px;font-weight:600;color:#536988}

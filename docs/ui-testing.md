@@ -664,3 +664,95 @@ Plan written before implementation. Baseline a5f5981 (main), plus the approved m
 | Local copy | The session is never copied from Azure Test. | `Local.Tests` |
 
 `dotnet run --project src/Aula.Tests` covers the server, `npx playwright test --config aula.config.js` starts `src/Aula.Tests -- --browser`. The new menu entry changes the app's screenshot references that show the menu rail, on purpose.
+
+## Mockup of saving, Excel, and new actions on Budget status
+
+Plan written before implementation, from the owner's words. Mockup only; the browser stands in for the database, and no Excel file is read or written.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Changes to the sheet are kept until Gem, which saves the year shown and is off when there is nothing to save. They survive a reload only when saved, and leaving the page with them warns. Going to another year, also by creating, copying or importing one, first asks to save or discard them; dismissing stays. Creating and deleting a year happen at once. | `budget-save.spec.js` |
+| Budget status shows the saved budget. Gennemført and Afventer have no column of text; a line's transactions are seen in its popup. The difference and its button, and the two buttons under Uden for budget, keep to one line at every width. "Opdater i budget" asks whether the month only, or also the later months that have an amount. A linked line shows actual minus budgeted. Earlier months never change; on a line with parts the difference goes into the part "Difference". | `budget-save.spec.js` |
+| A line that waits can be removed from the shown month and the rest of the year, after a question; a line with nothing left goes. | `budget-rows.spec.js` |
+| Every transaction of the month is linked, under Uden for budget or under Undertrykte. "Opret i budget" asks as Ny udgift with the amount filled in, and links and saves the new line. No choice in it can put an amount before the selected month. | `budget-rows.spec.js` |
+| "Undertryk" hides a transaction at once; "Vis undertrykte" shows them and "Fortryd" brings one back. | `budget-rows.spec.js` |
+| "Importér fra Excel" chooses a year, asks before replacing, waits for Gem, and refuses a wrong file without changes. "Eksportér til Excel" says which file it would be, which months it holds and what it is built like ([requirements](budget-excel.md)). A line with parts counts once in the totals. | `budget-excel.spec.js` |
+
+
+## Mockup of the difference column and a linked line's popup
+
+Plan written before the mockup change. Mockup only.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| The difference stands left-aligned in its own column before the button, without a label, and every button keeps to one line at every width. | `budget-save.spec.js` |
+| The popup of a linked line shows its transactions, each with its account and Fjern link, and no list to choose from. | `budget-status.spec.js` |
+| Fjern link keeps the popup open and then shows the list again. A second transaction cannot be added to a linked line without removing a link first. | `budget-status.spec.js` |
+
+
+## Mockup of column headers on Budget status
+
+Plan written before the mockup change. Mockup only. `design/tests/budget-columns.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Gennemført is headed Tekst, Link, Forv. beløb, Fak. beløb, Diff.; Afventer Tekst, Link, Forv. beløb; Uden for budget and Undertrykte Tekst, Dato, Beløb. The button column has no header, and an empty table none. | `budget-columns.spec.js` |
+| Fak. beløb is the sum of the linked transactions. | `budget-columns.spec.js` |
+| The headers stand over their columns at widths from 360 to 1920, one-word names are not broken and no button wraps. Up to 900 pixels a row takes two or three lines and the headers follow the same lines. | `budget-columns.spec.js` |
+
+
+## Mockup of locking a month, and the question of Opdater i budget
+
+Plan written before the mockup change. Mockup only. `design/tests/budget-lock.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| The section of transactions that no line expects is called Uden for budget. | `budget-status.spec.js`, `budget-rows.spec.js` |
+| Opdater i budget shows Post, Måned, Beløb and Nyt beløb in a table, a choice between this month only and this and the following (none in December), Annuller and Opdater. | `budget-lock.spec.js`, `budget-save.spec.js` |
+| Lås budget locks the month shown, at once, and reads Lås op for a locked month. The month's header on Budget has a lock icon and none of its cells can be typed in, also through the popup of a cost. | `budget-lock.spec.js` |
+| From Budget, deleting or moving a cost or deleting a section with amounts in a locked month, deleting the year and replacing it from Excel are refused. Budget status still changes a locked month. | `budget-lock.spec.js` |
+| Unsaved changes in a month stay when it is locked, and are saved or discarded as before. | `budget-lock.spec.js` |
+| Under Gennemført the expected and actual amounts have the text colour; the difference is coloured. | `budget-columns.spec.js` |
+
+## Mockup of approving several images
+
+Plan written before the mockup change. Mockup only. `design/tests/approve-images.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| «Godkend som kvittering» and «Opret kvittering» stand side by side in the upper right corner of Uidentificerede billeder, on one line, also at 768 and 1440. | `approve-images.spec.js` |
+| «Godkend som kvittering» makes one receipt for each read picture ticked, or for each read picture when none is ticked, after a question stating how many are made and how many are left out as not read. | `approve-images.spec.js` |
+| Cancelling changes nothing; with only unread pictures ticked the button is disabled. | `approve-images.spec.js` |
+| The button shows in parentheses how many receipts it will create, and follows the ticks. | `approve-images.spec.js` |
+| The question is styled as the one for Opret kvittering, and Esc or a click outside cancels it. | `approve-images.spec.js` |
+| «Opret kvittering» still makes one receipt of the ticked pictures, and a picture keeps its own approve button. | `approve-images.spec.js`, `grouping.spec.js` |
+
+The `badge-inbox`, `badge-selected-grid`, `badge-viewer` and `badge-confirmation` reference images were replaced, because the buttons moved above the pictures.
+
+## Mockup of one comment for a receipt and its transaction
+
+Plan written before the mockup change. Mockup only. `design/tests/shared-comment.spec.js` and `comments.spec.js`.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| Every transaction has the comment icon. With a receipt attached it shows the receipt's comment, which is stored once, on the receipt. | `shared-comment.spec.js`, `comments.spec.js` |
+| The comment is changed or removed from the transaction or the receipt page, and the other shows the change. The popup takes 10,000 characters for a receipt and 500 for a transaction without one. | `shared-comment.spec.js` |
+| Attaching a receipt, by hand or automatically, still moves the transaction's comment under the receipt's. Removing the match leaves it on the receipt. | `comments.spec.js` |
+| «Åbn kvittering» stands next to «Fjern match» in the popup. It opens the receipt page, and going back shows the same account, filters, page and scroll position. | `shared-comment.spec.js` |
+
+## App: saving per year, Budget status actions, locks and Excel
+
+Plan written before the app change. Synthetic data only. `src/Budget.Tests` (rules and workbooks) and `design/tests/budget.live.js` (the app at 360 and 1024).
+
+| Behaviour | Test |
+| --- | --- |
+| Nothing typed is stored before Gem; a reload keeps only saved figures; Gem is disabled when nothing differs. | `budget.live.js` |
+| Changing year with unsaved changes asks Gem, Kassér or Annuller; a new year is saved at once. | `budget.live.js` |
+| A locked month cannot be changed from Budget and survives a reload; Budget status still changes it; a year with a locked month cannot be deleted. | `budget.live.js`, `Budget.Tests` |
+| Opdater i budget, Slet i budget, Opret i budget, Undertryk and Fortryd are stored at once, without the unsaved edits. | `budget.live.js`, `Budget.Tests` |
+| A linked line shows its postings with account and Fjern link; a linked line at 0 keeps its posting. | `budget.live.js`, `Budget.Tests` |
+| An exported workbook has formulas with their values, counts parts once, hides and groups the parts, and reads back with the same amounts. | `Budget.Tests` |
+| A workbook with typed parent figures or parts counted twice in July is read by its lines; a file with another structure is refused and changes nothing. | `Budget.Tests`, `budget.live.js` |
+| Importing replaces the year only after a question, and only on Gem, which also removes the year's links. | `budget.live.js`, `Budget.Tests` |
+| «Godkend som kvittering» makes one receipt per approvable picture; repeating it makes no more. | `pipeline.live.js`, `Receipt.Tests` |
+| A transaction with a receipt has the comment button, which shows and changes the receipt's one comment; «Åbn kvittering» and back returns to the same place. | `pipeline.live.js` |

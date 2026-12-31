@@ -2,8 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 public sealed record SectionInput(Guid Id, string? Name);
 public sealed record CostInput(Guid Id, Guid Section, Guid? Parent, string? Name, Dictionary<int, decimal>? Amounts);
+public sealed record LineInput(int Month, Guid? Cost);
+public sealed record LockInput(int Year, int Month);
+// Link, Unlink and Replaced change the year's links in the same save: a status action, or a budget read from a workbook.
 public sealed record YearInput(int Revision, decimal? Opening, Dictionary<int, decimal>? Transfer, Dictionary<int, decimal>? Known,
-    List<SectionInput>? Sections, List<CostInput>? Costs);
+    List<SectionInput>? Sections, List<CostInput>? Costs, List<LinkInput>? Link = null, List<LineInput>? Unlink = null, bool Replaced = false);
 public sealed record LinkInput(long Posting, int Year, int Month, Guid? Cost);
 
 public sealed record YearView(int Year, int Revision, decimal? Opening, Dictionary<int, decimal> Transfer, Dictionary<int, decimal> Known,
@@ -11,7 +14,7 @@ public sealed record YearView(int Year, int Revision, decimal? Opening, Dictiona
 public sealed record AccountView(long Id, string Name);
 public sealed record PostingView(long Id, string Date, string Name, decimal Value, long Account);
 public sealed record BudgetView(string Today, long? Account, List<AccountView> Accounts, List<YearView> Years,
-    List<LinkInput> Links, List<PostingView> Postings);
+    List<LinkInput> Links, List<PostingView> Postings, List<LockInput> Locks, List<long> Suppressed);
 
 // Why nothing was changed, and the status that says so.
 public sealed record BudgetResult(string? Error = null, int Status = 200, int Revision = 0)
@@ -80,11 +83,13 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
                 [.. sections[y.Year].SelectMany(s => costs[s.BudgetSectionId]).Select(c => new CostInput(c.BudgetCostId,
                     c.BudgetSectionId, c.ParentCostId, c.Name, amounts[c.BudgetCostId].ToDictionary(a => a.Month, a => a.Amount)))]))],
             [.. links.Select(l => new LinkInput(l.PostingId, l.Year, l.Month, l.BudgetCostId))],
-            [.. postings.Select(p => new PostingView(p.PostingId, p.BookingDate.ToString("yyyy-MM-dd"), p.Description, p.Amount, p.AccountId))]);
+            [.. postings.Select(p => new PostingView(p.PostingId, p.BookingDate.ToString("yyyy-MM-dd"), p.Description, p.Amount, p.AccountId))],
+            [.. (await db.BudgetLocks.AsNoTracking().OrderBy(x => x.Year).ThenBy(x => x.Month).ToListAsync(ct)).Select(x => new LockInput(x.Year, x.Month))],
+            await db.BudgetSuppressed.AsNoTracking().Select(x => x.PostingId).ToListAsync(ct));
     }
 
-    // The whole year as the page has it. Rows that are gone are deleted with their links.
-    public Task<BudgetResult> Save(int year, YearInput input, CancellationToken ct)
+    // Whether the year is possible at all.
+    public static bool IsWhole(int year, YearInput input)
     {
         var sections = input.Sections ?? [];
         var costs = input.Costs ?? [];
@@ -93,14 +98,28 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
             || sections.Any(s => s == null || s.Id == Guid.Empty || !IsName(s.Name, 40))
             || costs.Any(c => c == null || c.Id == Guid.Empty || !IsName(c.Name, 60) || !IsMonths(c.Amounts))
             || sections.Select(s => s.Id).Distinct().Count() != sections.Count
-            || costs.Select(c => c.Id).Distinct().Count() != costs.Count)
-            return Task.FromResult(BudgetResult.Refused());
+            || costs.Select(c => c.Id).Distinct().Count() != costs.Count
+            || (input.Link?.Count ?? 0) > 100 || (input.Unlink?.Count ?? 0) > 100
+            || input.Link?.Any(l => l == null || l.Year != year || l.Month is < 1 or > 12) == true
+            || input.Unlink?.Any(l => l == null || l.Month is < 1 or > 12) == true)
+            return false;
         var byId = costs.ToDictionary(c => c.Id);
         var known = sections.Select(s => s.Id).ToHashSet();
         // A part stands under a cost of the same section that is not itself a part.
         if (costs.Any(c => !known.Contains(c.Section) || c.Parent is { } parent
                 && (!byId.TryGetValue(parent, out var above) || above.Parent != null || above.Section != c.Section || parent == c.Id)))
-            return Task.FromResult(BudgetResult.Refused());
+            return false;
+        return true;
+    }
+
+    // The whole year as the page has it. Rows that are gone are deleted with their links.
+    public Task<BudgetResult> Save(int year, YearInput input, CancellationToken ct)
+    {
+        if (!IsWhole(year, input)) return Task.FromResult(BudgetResult.Refused());
+        var sections = input.Sections ?? [];
+        var costs = input.Costs ?? [];
+        var byId = costs.ToDictionary(c => c.Id);
+        var known = sections.Select(s => s.Id).ToHashSet();
 
         return InTransaction(async db =>
         {
@@ -162,6 +181,16 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
                 if (transfer != null || balance != null) db.BudgetMonths.Add(new() { Year = year, Month = month, Transfer = transfer, Known = balance });
             }
             await db.SaveChangesAsync(ct);
+
+            if (input.Replaced) await db.BudgetLinks.Where(l => l.Year == year).ExecuteDeleteAsync(ct);
+            foreach (var line in input.Unlink ?? [])
+                await db.BudgetLinks.Where(l => l.Year == year && l.Month == line.Month && l.BudgetCostId == line.Cost).ExecuteDeleteAsync(ct);
+            db.ChangeTracker.Clear();
+            foreach (var link in input.Link ?? [])
+            {
+                var linked = await Attach(db, link, ct);
+                if (linked.Error != null) return linked;
+            }
             return new(Revision: row.Revision);
         }, ct);
     }
@@ -169,6 +198,7 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
     public Task<BudgetResult> Remove(int year, CancellationToken ct) => InTransaction(async db =>
     {
         if (await db.BudgetYears.FindAsync([year], ct) == null) return BudgetResult.Refused("Budgettet findes ikke længere.", 404);
+        if (await db.BudgetLocks.AnyAsync(x => x.Year == year, ct)) return BudgetResult.Refused("Budgettet har en låst måned og kan ikke slettes.", 409);
         var sections = db.BudgetSections.Where(x => x.Year == year).Select(x => x.BudgetSectionId);
         var costs = db.BudgetCosts.Where(x => sections.Contains(x.BudgetSectionId));
         await db.BudgetLinks.Where(l => l.Year == year).ExecuteDeleteAsync(ct);
@@ -181,10 +211,11 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
         return new();
     }, ct);
 
-    // Whether the line still stands in Budget status: its month has an amount.
+    // Whether the line stands in Budget status: its month has an amount. A line with links stays when set to 0.
     static async Task<bool> HasLine(AlfredDb db, int year, int month, Guid? cost, CancellationToken ct)
     {
-        if (cost == null) return await db.BudgetMonths.AnyAsync(m => m.Year == year && m.Month == month && m.Transfer != null && m.Transfer != 0, ct);
+        var linked = await db.BudgetLinks.AnyAsync(l => l.Year == year && l.Month == month && l.BudgetCostId == cost, ct);
+        if (cost == null) return await db.BudgetMonths.AnyAsync(m => m.Year == year && m.Month == month && m.Transfer != null && (linked || m.Transfer != 0), ct);
         var ids = await (from c in db.BudgetCosts
                          join s in db.BudgetSections on c.BudgetSectionId equals s.BudgetSectionId
                          where s.Year == year && (c.BudgetCostId == cost && c.ParentCostId == null || c.ParentCostId == cost)
@@ -192,12 +223,14 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
         if (!ids.Any(x => x.BudgetCostId == cost)) return false;
         // A cost with parts holds their sum.
         var counted = ids.Count == 1 ? [cost.Value] : ids.Where(x => x.ParentCostId != null).Select(x => x.BudgetCostId).ToList();
-        return await db.BudgetAmounts.Where(a => counted.Contains(a.BudgetCostId) && a.Month == month).SumAsync(a => (decimal?)a.Amount, ct) is { } sum && sum != 0;
+        return await db.BudgetAmounts.Where(a => counted.Contains(a.BudgetCostId) && a.Month == month).SumAsync(a => (decimal?)a.Amount, ct) is { } sum && (linked || sum != 0);
     }
 
     static readonly BudgetResult Used = BudgetResult.Refused("Posteringen er allerede brugt på en anden linje.", 409);
 
-    public Task<BudgetResult> Link(LinkInput input, CancellationToken ct) => InTransaction(async db =>
+    public Task<BudgetResult> Link(LinkInput input, CancellationToken ct) => InTransaction(db => Attach(db, input, ct), Used, ct);
+
+    static async Task<BudgetResult> Attach(AlfredDb db, LinkInput input, CancellationToken ct)
     {
         var account = await Account(db, ct);
         if (input.Month is < 1 or > 12 || !await db.Postings.AnyAsync(p => p.PostingId == input.Posting && p.AccountId == account, ct)
@@ -211,9 +244,34 @@ public class BudgetStore(IDbContextFactory<AlfredDb> factory)
             await db.SaveChangesAsync(ct);
         }
         db.BudgetLinks.Add(new() { PostingId = input.Posting, Year = input.Year, Month = input.Month, BudgetCostId = input.Cost });
+        await db.BudgetSuppressed.Where(x => x.PostingId == input.Posting).ExecuteDeleteAsync(ct);
         await db.SaveChangesAsync(ct);
         return new();
-    }, Used, ct);
+    }
+
+    public Task<BudgetResult> Suppress(long posting, bool on, CancellationToken ct) => InTransaction(async db =>
+    {
+        var row = await db.BudgetSuppressed.FindAsync([posting], ct);
+        if (!on) { if (row != null) db.BudgetSuppressed.Remove(row); }
+        else if (row == null)
+        {
+            var account = await Account(db, ct);
+            if (!await db.Postings.AnyAsync(p => p.PostingId == posting && p.AccountId == account, ct)) return BudgetResult.Refused();
+            db.BudgetSuppressed.Add(new() { PostingId = posting });
+        }
+        await db.SaveChangesAsync(ct);
+        return new();
+    }, ct);
+
+    public Task<BudgetResult> Lock(int year, int month, bool locked, CancellationToken ct) => InTransaction(async db =>
+    {
+        if (month is < 1 or > 12 || await db.BudgetYears.FindAsync([year], ct) == null) return BudgetResult.Refused();
+        var row = await db.BudgetLocks.FindAsync([year, month], ct);
+        if (locked && row == null) db.BudgetLocks.Add(new() { Year = year, Month = month });
+        if (!locked && row != null) db.BudgetLocks.Remove(row);
+        await db.SaveChangesAsync(ct);
+        return new();
+    }, ct);
 
     public Task<BudgetResult> Unlink(long posting, CancellationToken ct) => InTransaction(async db =>
     {

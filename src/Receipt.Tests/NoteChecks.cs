@@ -62,6 +62,18 @@ static class NoteChecks
         Require(receipt is { MatchState: "Auto", Comment: "Kaffe til mødet" } && (await Stored(coffee)).Comment == null);
         // A posting with a receipt takes no comment of its own.
         Require(await Comment(coffee, "Senere") == HttpStatusCode.Conflict && (await Stored(coffee)).Comment == null);
+        // From the posting the receipt's one comment is changed, bound to the revision seen.
+        Task<HttpStatusCode> Shared(string text, int revision) =>
+            Post($"/konti/postings/{coffee}/comment", ("comment", text), ("receipt", receipt.ReceiptId), ("revision", revision));
+        Require(await Shared("Kaffe til mødet", receipt.GroupingRevision - 1) == HttpStatusCode.Conflict);
+        Require(await Shared(new string('x', 600), receipt.GroupingRevision) == HttpStatusCode.OK);
+        receipt = await Matched(coffee);
+        Require(receipt.Comment!.Length == 600 && receipt.PostingId == coffee && (await Stored(coffee)).Comment == null);
+        Require(await Shared(new string('x', 10_001), receipt.GroupingRevision) == HttpStatusCode.BadRequest);
+        Require(await Shared(" ", receipt.GroupingRevision) == HttpStatusCode.OK && (await Matched(coffee)).Comment == null);
+        receipt = await Matched(coffee);
+        Require(await Shared("Kaffe til mødet", receipt.GroupingRevision) == HttpStatusCode.OK);
+        receipt = await Matched(coffee);
 
         // Removing the match leaves the comment on the receipt and the posting empty.
         var id = receipt.ReceiptId;
@@ -122,11 +134,11 @@ static class NoteChecks
         // The account page: the link tag on every line, the comment icon only without a receipt.
         var (html, _) = await SavedBankPages.Postings(factory, (await Stored(coffee)).AccountId, new QueryCollection(), default, pipeline);
         Require(html.Contains($"data-link=\"{coffee}\"") && html.Contains($"data-link=\"{transfer}\""));
-        Require(html.Contains($"data-note=\"{transfer}\"") && !html.Contains($"data-note=\"{coffee}\""));
-        // The popup of a posting with a receipt shows the receipt and the way to remove it, nothing else.
+        Require(html.Contains($"data-note=\"{transfer}\"") && html.Contains($"data-note=\"{coffee}\" data-receipt="));
+        // The popup of a posting with a receipt shows the receipt, the way to open it and the way to remove it, nothing else.
         var attached = await Page($"/konti/postings/{coffee}/match");
         Require(attached.Contains("class=\"attached\"") && attached.Contains("Fjern match") && !attached.Contains("choose-filters")
-            && !attached.Contains("Åbn kvittering"));
+            && attached.Contains("Åbn kvittering"));
         // The category is a button on the line. A choice of the owner's stays when the rules run again.
         Require(html.Contains($"data-category=\"{coffee}\""));
         var categoryOf = async () => (await Stored(coffee)) is var p ? (p.CategoryId, p.ManualCategory) : default;

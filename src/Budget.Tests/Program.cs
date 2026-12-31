@@ -124,6 +124,42 @@ try
     await using (var db = Db())
         Require(await db.BudgetSections.CountAsync() == 1 && await db.BudgetCosts.CountAsync() == 1
             && await db.BudgetAmounts.CountAsync() == 1 && await db.Postings.CountAsync() == 5);
+
+    // Status actions: links stay at 0, suppression, locks, and a save that carries link changes.
+    Guid flat = Guid.NewGuid(), car = Guid.NewGuid();
+    await Saved(2028, new(0, null, new() { [5] = 500m }, [], [new(flat, "Bolig")], [new(car, flat, null, "Bil", new() { [5] = -10m, [6] = -10m })]));
+    Require((await store.Choose(budget, default)).Error == null);
+    Require((await store.Suppress(fiber, true, default)).Error == null);
+    Require((await store.Suppress(fiber, true, default)).Error == null);
+    Require((await View()).Suppressed.SequenceEqual([fiber]));
+    Require((await store.Suppress(elsewhere, true, default)).Status == 400);
+    // A link ends the suppression.
+    Require((await store.Link(new(fiber, 2028, 5, car), default)).Error == null);
+    Require((await View()).Suppressed.Count == 0);
+    // A line set to 0 keeps its posting.
+    var at = (await View()).Years.Single(y => y.Year == 2028);
+    await Saved(2028, new(at.Revision, null, at.Transfer, [], at.Sections, [at.Costs.Single() with { Amounts = new() { [5] = 0m, [6] = -10m } }]));
+    Require((await store.Link(new(fiber, 2028, 6, car), default)).Status == 409);
+    // One save carries the year and its link changes, so they happen together.
+    at = (await View()).Years.Single(y => y.Year == 2028);
+    var same = new YearInput(at.Revision, null, at.Transfer, [], at.Sections, at.Costs);
+    Require((await store.Save(2028, same with { Link = [new(fiber, 2028, 5, car)] }, default)).Error == null);
+    Require((await store.Save(2028, same with { Revision = at.Revision + 1, Link = [new(rent, 2028, 6, car)], Unlink = [new(5, car)] }, default)).Error == null);
+    Require((await View()).Links.Single(l => l.Year == 2028).Posting == rent);
+    // A read workbook replaces the year and its links.
+    at = (await View()).Years.Single(y => y.Year == 2028);
+    Require((await store.Save(2028, new(at.Revision, null, at.Transfer, [], at.Sections, at.Costs, Replaced: true), default)).Error == null);
+    Require((await View()).Links.All(l => l.Year != 2028));
+    Require((await store.Lock(2028, 5, true, default)).Error == null);
+    Require((await store.Lock(2028, 5, true, default)).Error == null);
+    Require((await store.Lock(2029, 5, true, default)).Status == 400 && (await store.Lock(2028, 13, true, default)).Status == 400);
+    Require((await View()).Locks.Single() is { Year: 2028, Month: 5 });
+    Require((await store.Remove(2028, default)).Status == 409);
+    Require((await store.Lock(2028, 5, false, default)).Error == null);
+    Require((await store.Remove(2028, default)).Error == null);
+    await using (var db = Db()) Require(await db.BudgetLocks.CountAsync() == 0);
+
+    WorkbookChecks.Run();
     Console.WriteLine("Budget checks passed.");
 }
 finally

@@ -10,6 +10,9 @@ public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName,
     public decimal? ShownTotal => Review && !Confirmed ? null : Total;
     // The line sum, when the total was rounded as cash is.
     public decimal? Exact { get; init; }
+    // The comment and what a change of it is bound to.
+    public string? Comment { get; init; }
+    public int Revision { get; init; }
     // Billede, PDF or both, for the list.
     public string FileType { get; init; } = "Billede";
 }
@@ -417,6 +420,20 @@ public sealed partial class ReceiptPipeline
         return result;
     }
 
+    // Each approvable picture among those named becomes a receipt of its own. One already approved is passed over,
+    // so the request is safe to send again or to stop half way.
+    public async Task<List<long>> Approve(IReadOnlyList<long> imageIds, CancellationToken ct)
+    {
+        var ready = (await Unidentified(ct)).Where(r => r.Approvable).Select(r => r.Id).ToHashSet();
+        var made = new List<long>();
+        foreach (var image in imageIds.Distinct().Where(ready.Contains))
+        {
+            var (outcome, receipt) = await Combine([image], ct);
+            if (outcome == EditOutcome.Done) made.Add(receipt);
+        }
+        return made;
+    }
+
     // Nothing of a dissolved receipt is kept: its values, lines, comments, match and the readings of its pictures go,
     // so the same pictures are read and matched like new ones.
     static async Task Delete(AlfredDb db, Receipt receipt, CancellationToken ct)
@@ -712,7 +729,10 @@ public sealed partial class ReceiptPipeline
     public async Task<List<ReceiptRow>> Unidentified(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        return (await Files(db, ct)).Select(Row).Where(r => !r.Accepted).ToList();
+        var rows = (await Files(db, ct)).Select(Row).Where(r => !r.Accepted).ToList();
+        var readings = await Readings(db, rows.Where(r => r.Status == Read).Select(r => r.Id).ToList(), ct);
+        return rows.Select(r => readings.TryGetValue(r.Id, out var source) && ReceiptReading.Parse(source.RawJson, r.Document).Lines.Count > 0
+            ? r with { Approvable = true } : r).ToList();
     }
 
     static ReceiptSummary Summary(IReadOnlyList<Current> files, ILookup<long, decimal?> amounts)
@@ -726,6 +746,7 @@ public sealed partial class ReceiptPipeline
             receipt.PostingId != null, first.Version != null && Review(receipt, first.Version, lines),
             string.Join(" ", files.OrderBy(f => f.Image.Position).Select(f => f.Image.FileName)), Confirmed(receipt, first.Version))
             { Exact = Exact(first.Version, lines),
+              Comment = receipt.Comment, Revision = receipt.GroupingRevision,
               // An image, a PDF, or both when the receipt's files differ.
               FileType = string.Join(" + ", files.Select(f => IsDocument(f.Image) ? "PDF" : "Billede").Distinct().Order(StringComparer.Ordinal)) };
     }

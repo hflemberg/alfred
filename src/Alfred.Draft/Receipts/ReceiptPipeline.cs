@@ -22,7 +22,9 @@ public sealed class ReceiptOptions
 public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Unsupported, TooLarge, QuotaReached, Throttled, Refused, Failed, Unavailable, Skipped }
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
-    bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "");
+    bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "",
+    // Read, with lines: it can be approved as a receipt of its own.
+    bool Approvable = false);
 public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount, string? Comment = null);
 public sealed record ReceiptDetail(ReceiptRow Row, List<ReceiptLineRow> Lines);
 

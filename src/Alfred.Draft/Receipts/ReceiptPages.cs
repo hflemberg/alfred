@@ -138,7 +138,8 @@ public static class ReceiptPages
     static void Inbox(StringBuilder html, IReadOnlyList<ReceiptRow> files)
     {
         if (files.Count == 0) { html.Append("<p id=\"inbox-empty\">Ingen uidentificerede billeder.</p>"); return; }
-        html.Append("<form id=\"inbox\" method=\"post\" action=\"/kvitteringer/combine\"><small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>")
+        html.Append("<form id=\"inbox\" method=\"post\" action=\"/kvitteringer/combine\">")
+            .Append("<div class=\"inbox-actions\"><button type=\"button\" id=\"approve-all\" disabled>Godkend som kvittering (0)</button><button id=\"collect\">Opret kvittering</button></div><small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>")
             .Append("<div id=\"inbox-list\">");
         // Newest date first and files without a date last; within a date in the order the files arrived.
         foreach (var day in files.GroupBy(f => f.Date).OrderByDescending(g => g.Key))
@@ -153,11 +154,13 @@ public static class ReceiptPages
                 var view = file.Document ? "" : $" data-name=\"{name}\" data-src=\"{Source(file, "view")}\"";
                 html.Append($"<li><a class=\"preview-photo\" href=\"/kvitteringer/{file.Id}\" aria-label=\"Vis {name}\"{view}>{Picture(file, "thumb")}</a>")
                     .Append($"<span class=\"rank\" aria-hidden=\"true\"></span><div class=\"reading\"><a class=\"open store\" href=\"/kvitteringer/{file.Id}\" aria-label=\"Detaljer for {name}, {shop}, {sum}\">{shop}</a><span class=\"sum\">{sum}</span></div>")
-                    .Append($"<small class=\"meta\">Ikke bekræftet</small><label><input type=\"checkbox\" name=\"image\" value=\"{file.Id}\" aria-label=\"Vælg {name}\">{name}</label></li>");
+                    .Append($"<small class=\"meta\">Ikke bekræftet</small><label><input type=\"checkbox\" name=\"image\" value=\"{file.Id}\"{(file.Approvable ? " data-approvable" : "")} aria-label=\"Vælg {name}\">{name}</label></li>");
             }
             html.Append("</ul></section>");
         }
-        html.Append("</div><button id=\"collect\">Opret kvittering</button></form>")
+        html.Append("</div></form>")
+            .Append("<dialog id=\"approval\" aria-labelledby=\"approval-question\"><h2 id=\"approval-question\"></h2><p>Hvert billede bliver til sin egen kvittering.</p><p id=\"approval-left\"></p>")
+            .Append("<div class=\"row\"><button id=\"cancel-approval\" type=\"button\" autofocus>Annuller</button><button id=\"submit-approval\" data-op type=\"button\">Godkend</button></div></dialog>")
             .Append("<dialog id=\"creation\" aria-labelledby=\"create-question\"><h2 id=\"create-question\">Er du sikker på, at du vil oprette kvitteringen?</h2>")
             .Append("<div class=\"row\"><button id=\"cancel-receipt\" type=\"button\" autofocus>Annuller</button><button id=\"submit-receipt\" data-op type=\"button\">Opret kvittering</button></div></dialog>")
             .Append(Shell.Viewer);

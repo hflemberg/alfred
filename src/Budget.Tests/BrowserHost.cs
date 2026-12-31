@@ -23,6 +23,8 @@ static class BrowserHost
         {
             await using var db = await factory.CreateDbContextAsync(ct);
             await db.BudgetLinks.ExecuteDeleteAsync(ct);
+            await db.BudgetSuppressed.ExecuteDeleteAsync(ct);
+            await db.BudgetLocks.ExecuteDeleteAsync(ct);
             await db.BudgetSettings.ExecuteDeleteAsync(ct);
             await db.BudgetAmounts.ExecuteDeleteAsync(ct);
             await db.BudgetCosts.Where(x => x.ParentCostId != null).ExecuteDeleteAsync(ct);

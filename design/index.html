@@ -243,7 +243,7 @@ aside.open span{display:inline}
 .listbox .listrow>.status{grid-area:status}
 .listbox .listrow>.amount{grid-area:amount;text-align:right;white-space:nowrap;font-weight:600}
 .listbox .state{display:inline-block;white-space:nowrap}
-/* A posting without a receipt can have a comment. Its icon opens a popup that points back at it. */
+/* A posting can have a comment, or shows its receipt's. Its icon opens a popup that points back at it. */
 #entries .listrow>.note{grid-area:status;justify-self:end;align-self:center}
 /* Every line keeps room for the icon after the receipt tag, so the tags stay in one column. */
 #entries .listrow>.status{display:flex;align-items:center;gap:6px;padding-right:36px}
@@ -334,8 +334,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .receipt-detail textarea{min-height:76px;resize:vertical;margin-top:6px}
 .receipt-detail label{display:block;font-weight:600;font-size:14px;margin-top:14px}
 .total strong{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
-.unlink,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
-.unlink:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
+.unlink,.matched-actions.together button,#match-dialog>.row button{background:#e1eaff;color:#164796;border-radius:6px;min-height:40px}
+.unlink:hover,.matched-actions.together button:hover,#match-dialog>.row button:hover{background:#285dc3;color:white}
 #match-dialog.wide{width:min(860px,94vw)}
 #match-dialog{width:min(680px,94vw);padding:20px;border:0;border-radius:12px;color:#142c52}
 #match-dialog::backdrop{background:#102849bb}
@@ -499,7 +499,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings small,#budget-settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
-#collect{background:#2159b6;color:white;margin-bottom:12px;border-radius:6px;min-height:40px}
+/* Both stay on one line; on a narrow screen a label breaks inside its own button. */
+.inbox-actions{display:flex;justify-content:flex-end;align-items:stretch;gap:8px;margin-bottom:10px}
+.inbox-actions button{background:#2159b6;color:white;border-radius:6px;min-height:40px;min-width:0;margin:0}
 #receipt-view p{margin:10px 0}
 .group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
 .group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
@@ -519,16 +521,16 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #inbox .meta{display:block;padding:2px 2px 8px}
 #inbox .date-group>h2{margin-top:16px}
 #inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
-#collect:disabled{background:#dce4f2;color:#435879;cursor:default}
+.inbox-actions button:disabled{background:#dce4f2;color:#435879;cursor:default}
 #inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
 #inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
 #inbox .rank:empty{display:none}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
-#creation{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
-#creation .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-#creation button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
-#creation #submit-receipt{background:#2159b6;color:white}
-#creation::backdrop,#viewer::backdrop{background:#102849bb}
+#creation,#approval{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#creation .row,#approval .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#creation button,#approval button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
+#creation #submit-receipt,#approval #submit-approval{background:#2159b6;color:white}
+#creation::backdrop,#approval::backdrop,#viewer::backdrop{background:#102849bb}
 #viewer .row{flex-wrap:wrap;margin-bottom:8px}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
@@ -584,6 +586,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #demo label{display:block;margin-top:8px}
 #demo-match{background:white;border:1px solid #b4c4e4;border-radius:6px;padding:7px 12px;color:inherit;font-size:13px;cursor:pointer}
 .matched-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.matched-actions.together{justify-content:flex-start;align-items:stretch}
+.matched-actions.together button{min-height:40px;margin:0}
 /* The number of pictures first and the bank match second, each in its own column. */
 .listbox .listrow>.meta.pictures{display:grid;grid-template-columns:76px auto;gap:0 8px;white-space:nowrap}
 @media(max-width:600px){
@@ -783,9 +787,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
  <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
+  <div class="inbox-actions"><button id="approve-all" disabled>Godkend som kvittering (0)</button><button id="collect" disabled>Opret kvittering (0)</button></div>
   <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
   <div id="inbox-list"></div>
-  <button id="collect" disabled>Opret kvittering (0)</button>
  </div>
  </div>
  </div>
@@ -816,6 +820,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <dialog id="creation" aria-labelledby="create-question">
  <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
  <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
+</dialog>
+<dialog id="approval" aria-labelledby="approval-question">
+ <h2 id="approval-question"></h2>
+ <p>Hvert billede bliver til sin egen kvittering.</p>
+ <p id="approval-left"></p>
+ <div class="row"><button type="button" autofocus>Annuller</button><button type="button" id="submit-approval" data-op>Godkend</button></div>
 </dialog>
 <dialog id="match-dialog" aria-labelledby="match-title"></dialog>
 <dialog id="picture-dialog" aria-labelledby="picture-title"></dialog>
@@ -919,11 +929,12 @@ rail.onfocusin=e=>{if(e.target.matches(':focus-visible'))expand(true)};
 rail.onfocusout=e=>{if(!rail.contains(e.relatedTarget))expand(false)};
 document.addEventListener('pointerdown',e=>{if(!rail.contains(e.target))expand(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)});
-function show(n){
+// keep shows Konti as it was left.
+function show(n,keep){
  expand(false);
  document.querySelector('#city').hidden=n===2||n>=5;
- document.querySelector('#sync').hidden=n!==2;
- if(n===2)openAccount(0);
+ document.querySelector('#sync').hidden=n!==2||!!(keep&&selected);
+ if(n===2&&!keep)openAccount(0);
  document.querySelector('section').hidden=n===1||n===2||n>=5;
  document.querySelector('#kalender').hidden=n!==1;
  if(n===1)document.querySelector('#kalender').dispatchEvent(new Event('kalender:show'));
@@ -1494,7 +1505,7 @@ function renderTransactions(){
   category.setAttribute('aria-label',(categoryOf(tx)?'Kategori '+categoryOf(tx)+(tx.chosen===undefined?'':', valgt af dig')+'. Skift':tx.chosen===''?'Ingen kategori, valgt af dig. Skift':'Vælg kategori')+' for '+txText(tx));
   category.setAttribute('aria-haspopup','dialog');
   category.onclick=()=>editCategory(tx);
-  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,...(receipt?[]:[noteCell(tx)]),
+  rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,noteCell(tx),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
  for(const section of sections){
@@ -1719,7 +1730,8 @@ const linkedTx=receipt=>transactions.find(tx=>tx.id===receipt.tx);
 const fits=(receipt,tx)=>(receipt.currency||'DKK')==='DKK'&&receipt.total!=null&&receipt.day!=null&&tx.value===-receipt.total&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7;
 const foreign=receipt=>(receipt.currency||'DKK')!=='DKK';
 const choosable=(receipt,tx)=>foreign(receipt)?receipt.total!=null&&receipt.day!=null&&Math.sign(tx.value)===-Math.sign(receipt.total)&&tx.day-receipt.day>=0&&tx.day-receipt.day<=7:fits(receipt,tx);
-// A comment on a posting is for one without a receipt. The popup is not modal: a click elsewhere just closes it.
+// A posting with a receipt shows and changes the receipt's comment: it is stored once, on the receipt.
+// The popup is not modal: a click elsewhere just closes it.
 let notePop=null;
 function closeNote(){
  if(!notePop)return;
@@ -1728,14 +1740,15 @@ function closeNote(){
  icon.setAttribute('aria-expanded','false');
  box.remove();
 }
+const commentOf=tx=>(receiptFor(tx)??tx).comment||'';
 function noteCell(tx){
- const icon=make('button',{type:'button',className:tx.comment?'filled':''});
+ const comment=commentOf(tx), icon=make('button',{type:'button',className:comment?'filled':''});
  icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20V16H10L5 20V16H4Z"/></svg>';
- icon.setAttribute('aria-label',(tx.comment?'Kommentar til ':'Tilføj kommentar til ')+txText(tx));
+ icon.setAttribute('aria-label',(comment?'Kommentar til ':'Tilføj kommentar til ')+txText(tx));
  icon.setAttribute('aria-haspopup','dialog');
  icon.setAttribute('aria-expanded','false');
  icon.dataset.note=tx.id;
- if(tx.comment)icon.title=tx.comment;
+ if(comment)icon.title=comment;
  icon.onclick=()=>{
   const same=notePop?.icon===icon;
   closeNote();
@@ -1745,13 +1758,15 @@ function noteCell(tx){
 }
 function openNote(tx,icon){
  const arrow=make('span',{className:'arrow'});
- const area=make('textarea',{rows:3,maxLength:500,value:tx.comment||'',placeholder:'Skriv en kommentar'});
+ const receipt=receiptFor(tx);
+ const area=make('textarea',{rows:3,maxLength:receipt?10000:500,value:commentOf(tx),placeholder:'Skriv en kommentar'});
  area.setAttribute('aria-label','Kommentar');
  const save=make('button',{type:'button',textContent:'Gem'});
  save.dataset.op='';
  save.onclick=()=>{
   const text=area.value.trim();
-  if(text)tx.comment=text;else delete tx.comment;
+  if(receipt)receipt.comment=text;
+  else if(text)tx.comment=text;else delete tx.comment;
   renderTransactions();
   entries.querySelector('button[data-note="'+tx.id+'"]')?.focus();
   announce(text?'Kommentaren er gemt.':'Kommentaren er fjernet.');
@@ -1963,6 +1978,19 @@ function openLink(tx){
  if(!matchDialog.open)matchDialog.showModal();
  else close.focus();
 }
+// The receipt's page, with the way back to the postings as they were: account, filters, page and scroll.
+function receiptFromPosting(tx,receipt){
+ const y=scrollY;
+ matchDialog.returnFocus=null;
+ matchDialog.close();
+ show(5);
+ openReceipt(receipt,'← Tilbage til posteringerne',()=>{
+  show(2,true);
+  renderTransactions();
+  scrollTo(0,y);
+  (entries.querySelector('button[data-tx="'+tx.id+'"]')||document.querySelector('#filter-toggle')).focus({preventScroll:true});
+ });
+}
 function openMatch(tx){
  // The row may have left a filtered list by the time the popup closes.
  matchDialog.className='';
@@ -1977,7 +2005,9 @@ function openMatch(tx){
   const remove=make('button',{type:'button',className:'unlink',textContent:'Fjern match'});
   remove.dataset.op='';
   remove.onclick=()=>{unlink(receipt);renderTransactions();openMatch(tx);announce('Matchet er fjernet. Det bliver ikke matchet automatisk igen.')};
-  matchDialog.append(attachedReceipt(receipt),make('p',{className:'matched-actions'},remove));
+  const open=make('button',{type:'button',textContent:'Åbn kvittering'});
+  open.onclick=()=>receiptFromPosting(tx,receipt);
+  matchDialog.append(attachedReceipt(receipt),make('p',{className:'matched-actions together'},open,remove));
   if(!matchDialog.open)matchDialog.showModal();
   return;
  }
@@ -2474,8 +2504,9 @@ function createReceipt(group,values){
  addReceipt(receipt);
  return receipt;
 }
-// A single read picture can be approved as a receipt of its own.
-function approvePhoto(photo){
+// A read picture can be approved as a receipt of its own.
+const approvable=photo=>(!photo.state||photo.state==='Aflæst')&&photo.lines.length>0;
+function approve(photo){
  const items=photo.lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
   .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
  const total=photo.total??null, ok=total!=null&&Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
@@ -2484,6 +2515,10 @@ function approvePhoto(photo){
  // A picture from a dissolved receipt is read again, like any new picture.
  const receipt=createReceipt([photo],photo.reread?{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null}:
   {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
+ return receipt;
+}
+function approvePhoto(photo){
+ const receipt=approve(photo);
  renderInbox();
  resetReceipts();
  listY=0;
@@ -2574,7 +2609,9 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
 });
 for(const [file,name,day] of [['IMG_0416.jpg','Føtex',18],['IMG_0408.jpg','REMA 1000',16],['IMG_0401.jpg','Bageren',15]])
  link(receipts.find(receipt=>receipt.file===file),transactions.find(tx=>tx.name===name&&tx.day===day));
-const collect=document.querySelector('#collect');
+const collect=document.querySelector('#collect'), approveAll=document.querySelector('#approve-all');
+// The ticked pictures, or all of them when none is ticked.
+const ticked=()=>chosen.length?chosen:available;
 // Independent demo photos. Only the owner's selection determines membership and order.
 let available=[
  ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
@@ -2768,6 +2805,9 @@ function updateSelection(){
  });
  collect.disabled=!chosen.length;
  collect.textContent='Opret kvittering ('+chosen.length+')';
+ const count=ticked().filter(approvable).length;
+ approveAll.disabled=!count;
+ approveAll.textContent='Godkend som kvittering ('+count+')';
 }
 const viewer=document.querySelector('#viewer');
 function openViewer(photo){
@@ -2785,6 +2825,34 @@ creation.querySelector('button').onclick=()=>creation.close();
 collect.onclick=()=>{
  if(chosen.length&&!creation.open)creation.showModal();
 };
+const approval=document.querySelector('#approval');
+approval.querySelector('button').onclick=()=>approval.close();
+approveAll.onclick=()=>{
+ const count=ticked().filter(approvable).length, left=ticked().length-count;
+ if(!count||approval.open)return;
+ approval.querySelector('h2').textContent='Vil du oprette '+count+(count===1?' kvittering?':' kvitteringer?');
+ const note=approval.querySelector('#approval-left');
+ note.hidden=!left;
+ note.textContent=left?left+(left===1?' billede udelades, fordi det ikke er aflæst.':' billeder udelades, fordi de ikke er aflæst.'):'';
+ approval.showModal();
+};
+// Shows the list of receipts with a new one in focus.
+function showCreated(receipt){
+ const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
+ resetReceipts();
+ showReceipts();
+ if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
+ receipt.row.querySelector('.open').focus();
+}
+document.querySelector('#submit-approval').onclick=()=>{
+ if(!approval.open)return;
+ approval.close();
+ const made=ticked().filter(approvable).map(approve);
+ if(!made.length)return;
+ renderInbox();
+ showCreated(made[0]);
+ announce(made.length===1?'Kvitteringen er oprettet.':made.length+' kvitteringer er oprettet.');
+};
 document.querySelector('#submit-receipt').onclick=()=>{
  if(!creation.open)return;
  creation.close();
@@ -2792,11 +2860,7 @@ document.querySelector('#submit-receipt').onclick=()=>{
  const group=[...chosen];
  available=available.filter(photo=>!group.includes(photo));
  const receipt=createReceipt(group,{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null});
- const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
- resetReceipts();
- showReceipts();
- if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
- receipt.row.querySelector('.open').focus();
+ showCreated(receipt);
 };
 // ---- The app's states, with synthetic data.
 const card=(text,color)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="15" fill="#162844"><rect width="216" height="172" fill="'+color+'"/><rect x="11" y="6" width="194" height="160" fill="white"/><text x="108" y="90" text-anchor="middle">'+text+'</text></svg>');
@@ -2977,9 +3041,9 @@ function receiptTroubles(){
  for(const panel of receiptTabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls'))))panel.classList.toggle('gone',demo.drive==='receipts');
 }
 const showView=show;
-show=n=>{
+show=(n,keep)=>{
  shownView=n;
- showView(n);
+ showView(n,keep);
  document.querySelector('#bank-settings').hidden=n!==6;
  homeNotice();
  if(n===5)receiptTroubles();
@@ -3693,8 +3757,8 @@ tabs.forEach((tab,i)=>{
 });
 
 const showOther=show;
-show=n=>{
- showOther(n);
+show=(n,keep)=>{
+ showOther(n,keep);
  const here=n===4;
  car.hidden=!here;
  draftMark.hidden=!here;
@@ -5153,9 +5217,10 @@ tabList.forEach((tab,i)=>{
  };
 });
 const showBefore=show;
-show=n=>{
- showBefore(n);
- tabsBar.hidden=n!==2;
+show=(n,keep)=>{
+ showBefore(n,keep);
+ // The tabs stand only over the overview of accounts.
+ tabsBar.hidden=n!==2||!!(keep&&selected);
  root.hidden=budgetRoot.hidden=statusRoot.hidden=true;
  if(n===2)choose(0);
 };
@@ -5268,17 +5333,57 @@ html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
 .stat-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px;margin:0}
 .stat-bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:#536988}
 .stat-bar select{min-width:0;min-height:40px;padding:4px 8px;font:inherit;font-size:16px;color:#142c52;background:white;border:1px solid #c8d6ea;border-radius:6px}
-@media(max-width:600px){.stat-bar{flex-wrap:nowrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
+@media(max-width:600px){.stat-bar{flex-wrap:wrap;gap:6px}.stat-bar label{gap:4px;min-width:0}.stat-bar select{padding-inline:2px}}
 #budget-status .ledger{margin-top:10px}
 #budget-status .ledger p{margin:4px 8px 8px}
 #budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 132px 110px;grid-template-areas:'name meta status amount'}
 #budget-status .meta span{display:block}
-#budget-status .meta .stat-linked{color:#125948}
 @media(max-width:700px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status';gap:0 8px;padding:6px 8px}}
 #match-dialog .choose tr.used{opacity:.6;cursor:default}
 #match-dialog .choose tr.used button{cursor:default}
 #match-dialog .stat-have{margin-bottom:12px}
 #match-dialog .stat-have .unlink{margin-top:6px}
+.bud-unsaved{align-self:center;font-size:12px;color:#7a5200}
+.stat-picks{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+@media(max-width:600px){.stat-picks{gap:6px}}
+/* Under Gennemført har forventet og faktisk beløb almindelig tekstfarve; kun forskellen er farvet. */
+#budget-status .listrow.stat-done:not(.stat-head)>.amount,#budget-status .listrow.stat-done:not(.stat-head)>.stat-actual{color:#142c52}
+#budget-status .stat-lock{margin:0 auto 0 0;min-height:40px;padding:4px 12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+#budget-status .stat-lock:hover{background:#285dc3;color:white}
+.bud-grid th .bud-lock{display:inline-block;vertical-align:middle;line-height:0;margin-right:4px}
+.bud-lock svg{display:block;width:10px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5}
+#bud-dialog .bud-facts{margin-top:22px;border-collapse:collapse;font-size:14px}
+#bud-dialog .bud-facts th{text-align:left;font-weight:600;color:#536988;padding:4px 18px 4px 0;white-space:nowrap}
+#bud-dialog .bud-facts td{padding:4px 0}
+#budget .bud-bar .bud-btn:disabled{opacity:.5;cursor:default}
+#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 96px 110px 250px;grid-template-areas:'name meta status amount diff'}
+#budget-status .listrow>.stat-diff{grid-area:diff;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px}
+.stat-gap{grid-area:gap;align-self:center;text-align:left}
+@media(min-width:901px){.stat-gap{margin-left:28px}}
+.stat-sum{font-weight:600;white-space:nowrap}
+.stat-sum.pos{color:#17613f}
+.stat-sum.neg{color:#a03212}
+#budget-status .stat-toggle{display:block;margin:6px 0 0 auto;min-height:36px;padding:4px 10px;font-size:13px;background:transparent;color:#47608a}
+#budget-status .stat-toggle:hover{background:#e6edf9}
+.stat-diff button{min-height:32px;margin:0;padding:4px 10px;font-size:12px;border-radius:6px;background:#e1eaff;color:#164796;white-space:nowrap}
+@media(max-width:900px){#budget-status .listrow:not([hidden]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name amount' 'meta status' 'diff diff';gap:0 8px;padding:6px 8px}#budget-status .listrow>.stat-diff:empty{display:none}}
+/* Forventede linjer: navn, link, forventet, faktisk, forskel og knap. Begge tabeller har de samme kolonner. */
+#budget-status .listrow.stat-line:not([hidden]){grid-template-columns:minmax(0,1fr) 72px 100px 100px 112px 140px;grid-template-areas:'name status amount actual gap diff'}
+.stat-actual{grid-area:actual;align-self:center;text-align:right;white-space:nowrap;font-weight:600}
+.stat-actual.pos{color:#17613f}.stat-actual.neg{color:#a03212}
+/* Smalle skærme: navn og link på første linje og beløbene i tre lige brede kolonner på anden. Knappen står efter
+   beløbet på en ventende linje og på tredje linje på en gennemført. Overskrifterne står på samme måde. */
+@media(max-width:900px){
+ #budget-status .listrow.stat-line:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;grid-template-areas:'name name status' 'amount diff diff'}
+ #budget-status .listrow.stat-line>.stat-actual:empty,#budget-status .listrow.stat-line>.stat-gap:empty{display:none}
+ #budget-status .listrow.stat-done:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:'name name status' 'amount actual gap' 'diff diff diff'}
+ #budget-status .listrow.stat-done>.stat-gap{margin-left:0}
+ #budget-status .listrow.stat-done:not([hidden]){column-gap:16px}
+ #budget-status .listrow.stat-loose:not([hidden]){grid-template-columns:minmax(0,1fr) 104px}
+}
+/* Kolonneoverskrifterne bruger rækkernes eget gitter. */
+#budget-status .listrow.stat-head:not([hidden]),#budget-status .listrow.stat-head:hover{min-height:0;padding-block:2px;background:none;font-size:11px;color:#536988;border-bottom:1px solid #c8d6ea}
+#budget-status .listrow.stat-head>*{min-height:0;align-self:end;font-size:11px;font-weight:600;color:#536988}
 </style>
 <script>
 (()=>{
@@ -5332,8 +5437,24 @@ function demo(){
 const thisYear=()=>new Date().getFullYear();
 let data=demo(),own=false,loaded=false;
 const budgetYears=()=>Object.keys(data.years).map(Number).sort((a,b)=>a-b);
+// Arket rettes i data og gemmes først, når der trykkes Gem. saved er det gemte, som Budget status viser.
+// Mockup'en lader browseren huske det gemte og linkene, så det kan ses efter en genindlæsning.
+const stored=JSON.parse(localStorage.getItem('alfred.budget.saved')||'null');
+let saved=null;
+const keep=()=>localStorage.setItem('alfred.budget.saved',JSON.stringify(saved));
+// Læser i det gemte budget med de samme funktioner som i arket.
+const fromSaved=run=>{const draft=data;data=saved;try{return run()}finally{data=draft}};
+// Kun det, der kan ses i arket, tæller som en ændring: en tom måned og en overførsel på 0 er det samme som ingen.
+const written_=d=>JSON.stringify([d.sections.map(s=>[s.id,s.year,s.name]),
+ d.costs.map(c=>[c.id,c.year,c.section,c.parent||0,c.name,Object.entries(c.amounts[c.year]||{})]),
+ Object.entries(d.years).map(([y,b])=>[y,b.opening??null,Object.entries(b.transfer).filter(([,v])=>v),Object.entries(b.known)])]);
 const pickDefault=()=>data.years[thisYear()]||!budgetYears().length?thisYear():budgetYears().at(-1);
 let year=pickDefault(),showSums=localStorage.getItem('alfred.budget.sums')!=='0';
+// En låst måned kan brugeren ikke rette under Budget. Budget status, som er Alfred selv, må stadig. Gemt med det samme.
+const locked=new Set(JSON.parse(localStorage.getItem('alfred.budget.locked')||'[]'));
+const isLocked=(y,m)=>locked.has(y+'-'+m);
+const lockedMonths=y=>Array.from({length:12},(_,i)=>i+1).filter(m=>isLocked(y,m));
+const toggleLock=(y,m)=>{isLocked(y,m)?locked.delete(y+'-'+m):locked.add(y+'-'+m);localStorage.setItem('alfred.budget.locked',JSON.stringify([...locked]))};
 const folded=new Set(),opened=new Set();
 let serial;
 const sectionsOf=of=>data.sections.filter(section=>section.year===of);
@@ -5352,7 +5473,9 @@ function start(){
  data.sections=[];data.costs=[];
  for(const y of budgetYears())copyRows(sections,costs,y,y);
 }
+if(stored){data=stored;own=true;year=pickDefault()}
 start();
+saved=structuredClone(data);
 
 const budget=()=>data.years[year];
 const range=()=>Array.from({length:12},(_,i)=>i+1);
@@ -5387,10 +5510,13 @@ function popup(title,...content){
  if(!dialog.open)dialog.showModal();
 }
 const cancel=()=>button('Annuller','bud-btn',()=>dialog.close(),{autofocus:true});
-const save=run=>{const node=button('Gem','bud-btn primary',run);node.dataset.op='';return node};
+const save=(run,text='Gem')=>{const node=button(text,'bud-btn primary',run);node.dataset.op='';return node};
 const buttons=(...list)=>el('div',{className:'bud-buttons'},...list);
 const field=(label,node)=>{node.setAttribute('aria-label',label);return el('label',{},label,node)};
 const check=(label,properties)=>{const input=el('input',{type:'checkbox',...properties});return [el('label',{className:'bud-check'},input,label),input]};
+// Det, der ville ændre en låst måned fra Budget, afvises.
+const refuse=what=>popup('Måneden er låst',el('p',{textContent:what+' Intet er ændret. Lås måneden op under Budget status, hvis det skal ændres.'}),buttons(button('Luk','bud-btn',()=>dialog.close(),{autofocus:true})));
+const inLocked=cost=>lockedMonths(year).some(m=>has(cost,m));
 function ask(title,text,run){
  const yes=button('Slet','bud-btn danger',()=>{dialog.close();run()});
  yes.dataset.op='';
@@ -5403,52 +5529,91 @@ const flush=()=>{if(later&&!dialog.open)draw()};
 document.addEventListener('mousedown',()=>down=true,true);
 document.addEventListener('mouseup',()=>{down=false;setTimeout(flush)},true);
 dialog.addEventListener('close',()=>setTimeout(flush));
-const done=text=>{redraw();announce(text)};
+// En celle, der står åben med et nyt indhold, er også en ændring.
+const pending=()=>!!editing&&editing.field.value.trim()!==editing.before;
+// Kun det valgte år kan have ændringer, der ikke er gemt: før et andet år vises, spørges der.
+const slice=(d,y)=>({sections:d.sections.filter(s=>s.year===y),costs:d.costs.filter(c=>c.year===y),years:d.years[y]?{[y]:d.years[y]}:{}});
+function copyYear(from,to,y){
+ const rows=structuredClone(slice(from,y));
+ to.sections=[...to.sections.filter(s=>s.year!==y),...rows.sections];
+ to.costs=[...to.costs.filter(c=>c.year!==y),...rows.costs];
+ if(rows.years[y])to.years[y]=rows.years[y];else delete to.years[y];
+}
+const saveYear=()=>{copyYear(data,saved,year);keep()};
+const dirty=()=>pending()||written_(slice(data,year))!==written_(slice(saved,year));
+function leave(go){
+ if(editing&&!editing.commit())editing.close();
+ if(!dirty()){go();return}
+ const keepIt=button('Gem','bud-btn primary',()=>{saveYear();done('Budgettet er gemt');dialog.close();go()});
+ const drop=button('Kassér','bud-btn danger',()=>{copyYear(saved,data,year);if(!data.years[year])year=pickDefault();done('Ændringerne er kasseret');dialog.close();go()});
+ keepIt.dataset.op=drop.dataset.op='';
+ popup('Gem ændringerne i '+year+'?',el('p',{textContent:'Der er ændringer i '+year+', som ikke er gemt. Gem dem eller kassér dem, før du går til et andet år.'}),buttons(cancel(),drop,keepIt));
+}
+// Knappen og teksten er de samme fra tegning til tegning, så spinneren bliver stående.
+const unsavedNote=el('span',{className:'bud-unsaved',role:'status'});
+const saveAll=button('Gem','bud-btn primary bud-save',()=>{
+ if(editing&&!editing.commit())editing.close();
+ saveYear();done('Budgettet er gemt');
+});
+saveAll.dataset.op='';
+function mark(){
+ const changed=dirty();
+ saveAll.disabled=!changed;
+ unsavedNote.textContent=changed?'Ikke gemte ændringer':'';
+ unsavedNote.hidden=!changed;
+}
+addEventListener('beforeunload',e=>{if(dirty())e.preventDefault()});
+const done=text=>{redraw();mark();announce(text)};
 
 
 const repeats=[['all','Hver måned',1],['quarter','Hvert kvartal',3],['half','Hvert halve år',6],['year','Hvert år',12],['chosen','Valgte måneder',0]];
 const every=(step,first)=>step?Array.from({length:12},(_,i)=>i+1).filter(m=>(m-first)%step===0):[];
 const usual=values=>[...values].sort((a,b)=>values.filter(v=>v===b).length-values.filter(v=>v===a).length)[0];
-function editCost(cost){
- const own=cost?cost.amounts[year]||{}:{},whole=cost&&parts(cost).length>0;
+// from: en ny udgift ud fra en postering i Budget status. Den læser det gemte budget.
+function editCost(cost,from){
+ const source=from?saved:data,of=from?from.year:year,under=c=>source.costs.filter(x=>x.parent===c.id);
+ const own=cost?cost.amounts[of]||{}:{},whole=cost&&parts(cost).length>0;
  const name=el('input',{value:cost?.name||'',maxLength:60});
- const section=el('select',{},...sectionsOf(year).map(s=>el('option',{value:s.id,textContent:s.name,selected:s.id===cost?.section})));
+ const section=el('select',{},...source.sections.filter(s=>s.year===of).map(s=>el('option',{value:s.id,textContent:s.name,selected:s.id===cost?.section})));
  const parent=el('select',{});
  const listParents=()=>{
-  const list=data.costs.filter(c=>c.section===+section.value&&!c.parent&&c!==cost);
+  const list=source.costs.filter(c=>c.section===+section.value&&!c.parent&&c!==cost);
   parent.replaceChildren(el('option',{value:'',textContent:'Ingen, en post for sig'}),...list.map(c=>el('option',{value:c.id,textContent:c.name,selected:c.id===cost?.parent})));
  };
  listParents();
  const moves=el('small',{className:'bud-note'});
  parent.onchange=()=>{
-  const to=data.costs.find(c=>c.id===+parent.value);
-  moves.textContent=to&&!parts(to).length&&Object.values(to.amounts).some(a=>Object.keys(a).length)?'Det, der står på '+to.name+' i dag, beholdes som underposten “Øvrigt”.':'';
+  const to=source.costs.find(c=>c.id===+parent.value);
+  moves.textContent=to&&!under(to).length&&Object.values(to.amounts).some(a=>Object.keys(a).length)?'Det, der står på '+to.name+' i dag, beholdes som underposten “Øvrigt”.':'';
  };
  section.onchange=()=>{listParents();parent.onchange()};
- let typical=usual(Object.values(own));
+ let typical=from?from.amount:usual(Object.values(own));
  const amount=el('input',{inputMode:'text',value:written(typical)});
  // Fortegnet gør det til en udgift eller en indtægt; det siges under feltet.
  const sign=el('div',{className:'bud-sign'});
  const tell=()=>{const n=signed(amount.value);sign.className='bud-sign '+(n>0?'plus':n<0?'minus':'');sign.textContent=n>0?'Indtægt på '+money(n)+' kr.':n<0?'Udgift på '+money(-n)+' kr.':''};
  const hint=el('small',{className:'bud-note',textContent:'Skriv minus foran en udgift, fx -299. Uden minus er det en indtægt.'});
  const repeat=el('select',{},...repeats.map(([id,label])=>el('option',{value:id,textContent:label})));
- const boxes=months.map((label,i)=>check(label,{checked:cost?own[i+1]!=null:true,value:i+1}));
+ const shut=from?[]:lockedMonths(year);
+ const boxes=months.map((label,i)=>check(label,{checked:cost?own[i+1]!=null:from?i+1===from.month:!shut.includes(i+1),disabled:!!from&&i+1<from.month||shut.includes(i+1),value:i+1}));
+ // Fra Budget status kan en gentagelse aldrig nå måneder før den viste.
+ const repeated=(step,first)=>every(step,first).filter(m=>!from||m>=from.month);
  const chosen=()=>boxes.filter(([,box])=>box.checked).map(([,box])=>+box.value);
- const inputs=months.map((label,i)=>{const input=el('input',{inputMode:'decimal'});input.setAttribute('aria-label',label+', kr.');if(own[i+1]!=null)input.value=written(own[i+1]);return input});
+ const inputs=months.map((label,i)=>{const input=el('input',{inputMode:'decimal',disabled:shut.includes(i+1)});input.setAttribute('aria-label',label+', kr.');if(own[i+1]!=null)input.value=written(own[i+1]);return input});
  const perMonth=el('div',{className:'bud-months'},...inputs.map((input,i)=>el('label',{},months[i],input)));
  const show=()=>{const list=chosen();inputs.forEach((input,i)=>{const used=list.includes(i+1);input.parentElement.hidden=!used;if(used&&!input.value)input.value=amount.value})};
- const matching=()=>{const list=chosen();return repeats.find(([,,step])=>step&&list.length&&String(every(step,(list[0]-1)%step+1))===String(list))?.[0]||'chosen'};
+ const matching=()=>{const list=chosen();return repeats.find(([,,step])=>step&&list.length&&String(repeated(step,(list[0]-1)%step+1))===String(list))?.[0]||'chosen'};
  repeat.value=matching();
  repeat.onchange=()=>{
   const step=repeats.find(([id])=>id===repeat.value)[2];
   if(!step)return;
   // Ny gentagelse begynder i den første valgte måned, ellers i periodens sidste måned.
-  const current=chosen(),first=current.length&&current.length<12?(current[0]-1)%step+1:step;
-  boxes.forEach(([,box])=>box.checked=every(step,first).includes(+box.value));
+  const current=chosen(),first=from?from.month:current.length&&current.length<12?(current[0]-1)%step+1:step;
+  boxes.forEach(([,box])=>{if(!shut.includes(+box.value))box.checked=repeated(step,first).includes(+box.value)});
   show();
  };
  for(const [,box] of boxes)box.onchange=()=>{repeat.value=matching();show()};
- amount.oninput=()=>{tell();const next=signed(amount.value);inputs.forEach(input=>{if(!input.value||signed(input.value)===typical)input.value=amount.value});if(!Number.isNaN(next))typical=next};
+ amount.oninput=()=>{tell();const next=signed(amount.value);inputs.forEach((input,i)=>{if(!shut.includes(i+1)&&(!input.value||signed(input.value)===typical))input.value=amount.value});if(!Number.isNaN(next))typical=next};
  show();tell();
  const error=el('p',{role:'alert'});
  const submit=()=>{
@@ -5462,6 +5627,13 @@ function editCost(cost){
    if(bad){error.textContent='Skriv et beløb, fx 1.250,00.';return}
    amounts[m]=n;
   }
+  for(const m of shut)if(own[m]!=null)amounts[m]=own[m];else delete amounts[m];
+  // En anden sektion eller post ændrer summerne i de låste måneder.
+  if(cost&&inLocked(cost)&&(+section.value!==cost.section||(+parent.value||undefined)!==cost.parent))return refuse(cost.name+' har beløb i en låst måned og kan ikke flyttes.');
+  if(from){
+   if(!chosen().includes(from.month)){error.textContent='Vælg også '+months[from.month-1]+', som posteringen hører til.';return}
+   dialog.close();from.create({name:name.value.trim(),section:+section.value,parent:+parent.value||undefined,amounts});return;
+  }
   const target=cost||{id:++serial,year,amounts:{}};
   const to=data.costs.find(c=>c.id===+parent.value);
   if(to&&!parts(to).length&&Object.values(to.amounts).some(a=>Object.keys(a).length)){data.costs.push({id:++serial,year,section:to.section,parent:to.id,name:'Øvrigt',amounts:to.amounts});to.amounts={}}
@@ -5470,26 +5642,26 @@ function editCost(cost){
   if(!cost)data.costs.push(target);
   if(to)opened.add(to.id);
   folded.delete(target.section);
-  dialog.close();done('Udgiften er gemt');
+  dialog.close();done('Udgiften er ændret');
  };
- const remove=cost?button('Slet','bud-btn danger',()=>ask('Slet udgiften?',cost.name+(whole?' og dens underposter':'')+' slettes fra budgettet for '+year+'.',()=>{data.costs=data.costs.filter(c=>c!==cost&&c.parent!==cost.id);done('Udgiften er slettet')})):'';
+ const remove=cost?button('Slet','bud-btn danger',()=>inLocked(cost)?refuse(cost.name+' har beløb i en låst måned og kan ikke slettes.'):ask('Slet udgiften?',cost.name+(whole?' og dens underposter':'')+' slettes fra budgettet for '+year+'.',()=>{data.costs=data.costs.filter(c=>c!==cost&&c.parent!==cost.id);done('Udgiften er slettet')})):'';
  popup(cost?'Rediger udgift':'Ny udgift',field('Navn',name),field('Sektion',section),...(whole?[el('small',{className:'bud-note',textContent:'Beløbet er summen af underposterne. Ret dem hver for sig.'})]:[
    field('Del af',parent),moves,field('Beløb, kr.',amount),sign,hint,field('Gentagelse',repeat),
-   el('fieldset',{},el('legend',{textContent:'Måneder i '+year}),el('div',{className:'bud-months'},...boxes.map(([label])=>label))),
+   el('fieldset',{},el('legend',{textContent:'Måneder i '+of}),el('div',{className:'bud-months'},...boxes.map(([label])=>label))),
    el('details',{},el('summary',{textContent:'Beløb måned for måned'}),perMonth)]),
-  error,buttons(remove,cancel(),save(submit)));
+  error,buttons(remove,cancel(),save(submit,from?'Gem':'OK')));
 }
 function editSection(section){
  const name=el('input',{value:section?.name||'',maxLength:40});
  const error=el('p',{role:'alert'});
  const count=section?data.costs.filter(c=>c.section===section.id).length:0;
- const remove=section?button('Slet','bud-btn danger',()=>ask('Slet sektionen?',section.name+' slettes'+(count?' med '+count+' udgifter.':'.'),()=>{data.sections.splice(data.sections.indexOf(section),1);data.costs=data.costs.filter(c=>c.section!==section.id);done('Sektionen er slettet')})):'';
+ const remove=section?button('Slet','bud-btn danger',()=>data.costs.some(c=>c.section===section.id&&inLocked(c))?refuse(section.name+' har beløb i en låst måned og kan ikke slettes.'):ask('Slet sektionen?',section.name+' slettes'+(count?' med '+count+' udgifter.':'.'),()=>{data.sections.splice(data.sections.indexOf(section),1);data.costs=data.costs.filter(c=>c.section!==section.id);done('Sektionen er slettet')})):'';
  popup(section?'Rediger sektion':'Ny sektion',field('Navn',name),error,buttons(remove,cancel(),save(()=>{
   if(!name.value.trim()){name.setAttribute('aria-invalid','true');error.textContent='Skriv et navn.';return}
   if(name.value.trim().toLowerCase()==='ikke budgetteret'){name.setAttribute('aria-invalid','true');error.textContent='Navnet bruges af den faste sektion.';return}
   if(section)section.name=name.value.trim();else data.sections.push({id:++serial,year,name:name.value.trim()});
-  dialog.close();done('Sektionen er gemt');
- })));
+  dialog.close();done('Sektionen er ændret');
+ },'OK')));
 }
 
 const all=months.map((_,i)=>i+1);
@@ -5525,13 +5697,13 @@ function input(number,key,label,store,className='',empty=''){
   if(editing)return;
   const field=el('input',{value:number==null||!number&&!empty?'':written(number),inputMode:'text',autocomplete:'off',ariaLabel:label});
   const before=field.value;
-  const close=()=>{editing=null;td.replaceChildren(show)};
+  const close=()=>{editing=null;td.replaceChildren(show);mark()};
   const commit=()=>{
    if(field.value.trim()===before){close();return true}
    const wrong=store(field.value.trim());
    field.setAttribute('aria-invalid',String(!!wrong));
    if(wrong){announce(wrong);field.title=wrong;return false}
-   editing=null;done('Gemt');
+   editing=null;done('Ændret');
    return true;
   };
   field.onkeydown=e=>{
@@ -5550,10 +5722,12 @@ function input(number,key,label,store,className='',empty=''){
    if(commit())focusCell(next||key);
   };
   field.onblur=()=>{if(editing?.field===field&&!commit())close()};
-  editing={field,commit,close};
+  editing={field,commit,close,before};
+  field.oninput=mark;
   td.replaceChildren(field);
   field.focus({preventScroll:true});
   if(typed!=null)field.value=typed;else field.select();
+  mark();
  };
  show.onclick=()=>open();
  show.onfocus=()=>{if(!down)reveal(show)};
@@ -5593,9 +5767,11 @@ function grid(){
   b.known[m]=n;
  };
  const transfer=(m,text)=>{const n=text?signed(text):0;if(Number.isNaN(n))return invalid;b.transfer[m]=n};
+ // En låst måneds felter vises, men kan ikke rettes.
+ const field_=(m,number,key,label,store,className='',empty='')=>isLocked(year,m)?cell(number,className,empty):input(number,key,label,store,className,empty);
  const top=el('tbody',{},
-  row('Rest fra forrige md.',m=>{const td=input(at(m,rows[m].rest),'rest:'+m,'Rest fra forrige md., '+months[m-1],text=>known(m,text),rows[m].known?'known':'','0,00');if(rows[m].known)td.title='Kendt saldo, skrevet ind';return td},none()),
-  row('Overførsel',m=>input(at(m,rows[m].transfer),'transfer:'+m,'Overførsel '+months[m-1],text=>transfer(m,text),'','0,00'),sums(list.map(m=>rows[m].transfer))),
+  row('Rest fra forrige md.',m=>{const td=field_(m,at(m,rows[m].rest),'rest:'+m,'Rest fra forrige md., '+months[m-1],text=>known(m,text),rows[m].known?'known':'','0,00');if(rows[m].known)td.title='Kendt saldo, skrevet ind';return td},none()),
+  row('Overførsel',m=>field_(m,at(m,rows[m].transfer),'transfer:'+m,'Overførsel '+months[m-1],text=>transfer(m,text),'','0,00'),sums(list.map(m=>rows[m].transfer))),
   row('Til rådighed',m=>cell(at(m,rows[m].available),'','0,00'),none()));
  const body=el('tbody');
  const outsideHas=m=>(data.unbudgeted||[]).some(item=>item.amounts[year]?.[m]!=null),anyCost=m=>outsideHas(m)||costsIn(year).some(c=>has(c,m));
@@ -5610,7 +5786,7 @@ function grid(){
    if(text)amounts[m]=n;else delete amounts[m];
   };
   body.append(el('tr',{className:part?'bud-part':''},head(fold,button(cost.name,'bud-name',()=>editCost(cost),{title:'Rediger '+cost.name})),
-   ...all.map(m=>month(m,()=>own.length?cell(has(cost,m)?value(cost,m):null,'','0,00'):input(has(cost,m)?value(cost,m):null,'cost'+cost.id+':'+m,cost.name+', '+months[m-1],text=>store(m,text),'','0,00'))),...sums(values,all.some(m=>has(cost,m)))));
+   ...all.map(m=>month(m,()=>own.length?cell(has(cost,m)?value(cost,m):null,'','0,00'):field_(m,has(cost,m)?value(cost,m):null,'cost'+cost.id+':'+m,cost.name+', '+months[m-1],text=>store(m,text),'','0,00'))),...sums(values,all.some(m=>has(cost,m)))));
   if(opened.has(cost.id))for(const child of own)costRow(child,true);
  };
  body.append(gap());
@@ -5641,7 +5817,12 @@ function grid(){
  }
  subtotal('Ikke budgetteret',m=>outside(m),outsideHas);
  return el('div',{className:'bud-scroll',role:'region',ariaLabel:'Budget '+year},el('table',{className:'bud-grid'+(showSums?'':' no-sums')},
-  el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Post'}),...months.map(name=>el('th',{scope:'col',textContent:name})),el('th',{scope:'col',className:'bud-total first',textContent:'Pr. år'}),el('th',{scope:'col',className:'bud-total',textContent:'Pr. md.'}))),
+  el('thead',{},el('tr',{},el('th',{scope:'col',textContent:'Post'}),...months.map((name,i)=>{
+    if(!isLocked(year,i+1))return el('th',{scope:'col',textContent:name});
+    const icon=el('span',{className:'bud-lock',ariaHidden:'true'});
+    icon.innerHTML='<svg viewBox="0 0 12 14"><path d="M3 6V4a3 3 0 0 1 6 0v2M2 6h8v7H2Z"/></svg>';
+    return el('th',{scope:'col',ariaLabel:name+', låst',title:'Låst'},icon,el('span',{className:'bud-month',textContent:name}));
+   }),el('th',{scope:'col',className:'bud-total first',textContent:'Pr. år'}),el('th',{scope:'col',className:'bud-total',textContent:'Pr. md.'}))),
   top,body,
   el('tfoot',{},row('Udgifter i alt',m=>cell(anyCost(m)?rows[m].costs:null,'','0,00'),sums(list.map(m=>rows[m].costs),all.some(anyCost))),
    row('Saldo ultimo',m=>cell(at(m,rows[m].end),'','0,00'),none()))));
@@ -5681,54 +5862,114 @@ function newYear(){
    const wrong=!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':data.years[y]?'Der findes allerede et budget for '+y+'.':'';
    name.setAttribute('aria-invalid',String(!!wrong));
    if(wrong){error.textContent=wrong;return}
+   dialog.close();
+   leave(()=>{
    const source=from.value?data.years[from.value]:null;
    if(source)copyRows(sectionsOf(+from.value),costsIn(+from.value),+from.value,y);
    data.years[y]={opening:null,transfer:source?Object.fromEntries(all.map(m=>[m,source.transfer[12]||0])):{},known:{}};
    year=y;
-   dialog.close();done('Budgettet for '+y+' er oprettet');
+   // Et nyt år gemmes straks, uden at andre ændringer gemmes med.
+   copyYear(data,saved,y);keep();
+   done('Budgettet for '+y+' er oprettet');
+   });
   })));
 }
 function removeYear(){
+ if(lockedMonths(year).length)return refuse('Budgettet for '+year+' har en låst måned og kan ikke slettes.');
  const gone=year,next=data.years[gone+1];
  ask('Slet budgettet for '+gone+'?','Sektioner, poster, beløb, overførsler, indtastede saldi og links for '+gone+' slettes. Andre år og indstillinger bliver.'+
   (next?' '+(gone+1)+' begynder derefter med '+(next.opening?money(next.opening)+' kr.':'0,00 kr.')+', medmindre en saldo er skrevet ind.':''),()=>{
-  delete data.years[gone];
   for(const key of [...links.keys()])if(key.startsWith(gone+'-'))links.delete(key);
-  data.sections=data.sections.filter(section=>section.year!==gone);
-  data.costs=data.costs.filter(cost=>cost.year!==gone);
+  keepLinks();
+  for(const d of [data,saved]){
+   delete d.years[gone];
+   d.sections=d.sections.filter(section=>section.year!==gone);
+   d.costs=d.costs.filter(cost=>cost.year!==gone);
+  }
+  keep();
   const left=budgetYears();
   year=left.filter(y=>y<gone).at(-1)??left[0]??thisYear();
   done('Budgettet for '+gone+' er slettet');
  });
+}
+// Excel. Mockup'en læser og skriver ingen fil: et importeret budget er opdigtede tal.
+function sample(y){
+ const made=demo(),ids=new Map([...made.sections,...made.costs].map(row=>[row.id,++serial]));
+ return {sections:made.sections.map(row=>({id:ids.get(row.id),year:y,name:row.name})),
+  costs:made.costs.map(cost=>({id:ids.get(cost.id),year:y,section:ids.get(cost.section),parent:ids.get(cost.parent),name:cost.name,
+   amounts:{[y]:Object.fromEntries(Object.entries(cost.amounts[2026]).map(([m,v])=>[m,cost.name==='Internet'?v-20:v]))}})),
+  year:{...made.years[2026]}};
+}
+function importBook(){
+ const name=el('input',{inputMode:'numeric',maxLength:4,value:data.years[year]?year:thisYear()});
+ const file=el('input',{type:'file',accept:'.xlsx'});
+ const error=el('p',{role:'alert'});
+ const load_=y=>{
+  const read=sample(y);
+  data.sections=[...data.sections.filter(row=>row.year!==y),...read.sections];
+  data.costs=[...data.costs.filter(row=>row.year!==y),...read.costs];
+  data.years[y]=read.year;year=y;
+  dialog.close();done('Indlæst. Tryk Gem for at gemme.');
+ };
+ popup('Importér fra Excel',field('Regneark',file),field('År',name),
+  el('small',{className:'bud-note',textContent:'Regnearket skal være bygget op som budgetarket. Intet gemmes, før du trykker Gem. I mockup’en læses filen ikke: der indlæses opdigtede tal, og en fil, der ikke ender på .xlsx, vises som forkert opbygget.'}),error,
+  buttons(cancel(),save(()=>{
+   const y=Number(name.value.trim()),chosen=file.files[0];
+   const wrong=!chosen?'Vælg en fil.':!/\.xlsx$/i.test(chosen.name)?'Filen har ikke samme opbygning som budgetarket. Intet er ændret.':!/^20\d\d$/.test(name.value.trim())?'Skriv et år, fx 2027.':'';
+   error.textContent=wrong;
+   if(wrong)return;
+   if(lockedMonths(y).length)return refuse('Budgettet for '+y+' har en låst måned og kan ikke erstattes af et regneark.');
+   const go=()=>{
+    if(!data.years[y])return load_(y);
+    const replace=save(()=>load_(y),'Erstat');
+    popup('Erstat budgettet for '+y+'?',el('p',{textContent:'Sektioner, poster, beløb, overførsler og saldi for '+y+' erstattes af regnearkets, og links i Budget status for året forsvinder, når du trykker Gem.'}),buttons(cancel(),replace));
+   };
+   if(y===year)return go();
+   dialog.close();leave(go);
+  },'Importér')));
+}
+function exportBook(){
+ // Kolonnerne begynder i årets første måned med et beløb, og Pr. md. deler med antallet.
+ const count=active(),first=months[12-count];
+ popup('Eksportér til Excel',
+  el('p',{textContent:'budget-'+year+'.xlsx: budgettet for '+year+', som det vises her, også ændringer, der ikke er gemt. Summer og saldo står som formler, så de følger med, når et tal rettes i Excel.'}),
+  el('p',{textContent:'Kolonner: '+first+'–Dec, og Pr. md. er Pr. år divideret med '+count+'. Øverst står den faste månedlige overførsel, sat til Decembers budgetterede overførsel, som December henviser til.'}),
+  el('p',{textContent:'Udseende som budgetarket: grøn over nul, orange under nul og grå sektionsoverskrifter. Underposter er grupperet og skjult.'}),
+  el('small',{className:'bud-note',textContent:'Ingen fil dannes i mockup’en.'}),buttons(button('Luk','bud-btn',()=>dialog.close(),{autofocus:true})));
 }
 function draw(){
  const scrolled=root.querySelector('.bud-scroll'),at=scrolled?.scrollLeft||0;
  editing=null;
  const years=budgetYears();
  const pickYear=el('select',{ariaLabel:'År'},...years.map(y=>el('option',{value:y,textContent:y,selected:y===year})));
- pickYear.onchange=()=>{year=+pickYear.value;draw();root.querySelector('select').focus({preventScroll:true})};
+ pickYear.onchange=()=>{
+  const to=+pickYear.value;pickYear.value=year;
+  leave(()=>{year=to;draw();root.querySelector('select').focus({preventScroll:true})});
+ };
  const sumsBox=el('input',{type:'checkbox',checked:showSums});
  sumsBox.onchange=()=>{showSums=sumsBox.checked;localStorage.setItem('alfred.budget.sums',showSums?'1':'0');draw()};
  const bar=el('div',{className:'bud-bar'},...(years.length?[el('label',{},'År',pickYear)]:[]),button('Nyt år','bud-btn',newYear),
   ...(budget()?[button('Slet år','bud-btn',removeYear),el('label',{},sumsBox,'Vis Pr. år og Pr. md.')]:[]),
-  ...(budget()?[el('div',{className:'bud-actions'},button('Ny sektion','bud-btn',()=>editSection()),
-   button('Ny udgift','bud-btn primary',()=>sectionsOf(year).length?editCost():editSection()))]:[]));
+  unsavedNote,el('div',{className:'bud-actions'},
+   ...(budget()?[button('Ny udgift','bud-btn',()=>sectionsOf(year).length?editCost():editSection())]:[]),button('Importér fra Excel','bud-btn',importBook),
+   ...(budget()?[button('Eksportér til Excel','bud-btn',exportBook),button('Ny sektion','bud-btn',()=>editSection())]:[]),saveAll));
  let content;
  if(budget()){
   content=[grid()];
  }else content=[el('p',{textContent:'Der er intet budget endnu. Opret et med Nyt år. Dine poster og sektioner er her stadig.'})];
  later=false;
  root.replaceChildren(bar,...content);
+ mark();
  fit();
  if(at&&root.querySelector('.bud-scroll'))root.querySelector('.bud-scroll').scrollLeft=at;
 }
 // Egne tal hentes kun, når mockup'en vises fra denne pc.
 function load(){
- if(loaded||!['localhost','127.0.0.1'].includes(location.hostname))return;
+ if(loaded||stored||!['localhost','127.0.0.1'].includes(location.hostname))return;
  loaded=true;
  fetch('local/budget.json',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(found=>{
   if(!found)return;
-  data=found;own=true;year=pickDefault();start();shownYear=null;links.clear();
+  data=found;own=true;year=pickDefault();start();saved=structuredClone(data);shownYear=null;
   if(!root.hidden)draw();
   if(!statusRoot.hidden)status();
  }).catch(()=>{});
@@ -5741,7 +5982,16 @@ const statusRoot=document.querySelector('#budget-status');
 const monthNames=['Januar','Februar','Marts','April','Maj','Juni','Juli','August','September','Oktober','November','December'];
 let shownYear=null,shownMonth=null;
 // Hver forventet linje kan have flere posteringer; en postering hører kun til én linje.
-const links=new Map();
+const links=new Map(JSON.parse(localStorage.getItem('alfred.budget.links')||'[]'));
+const keepLinks=()=>localStorage.setItem('alfred.budget.links',JSON.stringify([...links]));
+// Posteringer, der bare er gået gennem kontoen, kan undertrykkes. Det gemmes straks, ligesom links.
+const suppressed=new Set(JSON.parse(localStorage.getItem('alfred.budget.suppressed')||'[]'));
+const suppress=(tx,on)=>{
+ on?suppressed.add(tx.id):suppressed.delete(tx.id);
+ localStorage.setItem('alfred.budget.suppressed',JSON.stringify([...suppressed]));
+ status();announce(on?'Posteringen er undertrykt.':'Posteringen står under Uden for budget igen.');
+};
+let showSuppressed=false;
 const two=n=>String(n).padStart(2,'0');
 const iso=date=>date.toISOString().slice(0,10);
 const dayText=text=>new Date(text+'T00:00:00Z').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -5761,14 +6011,54 @@ const posted=()=>{
 };
 // Kun poster med et beløb i måneden. En post med underposter er én linje, for banken trækker den typisk samlet.
 function expected(y,m){
- const list=[];
- const transfer=data.years[y]?.transfer[m];
- if(transfer)list.push({key:y+'-'+m+'-transfer',name:'Overførsel',note:'Til budgetkontoen',amount:transfer});
- for(const section of sectionsOf(y))for(const cost of costsOf(section)){
-  const amount=value(cost,m,y);
-  if(amount)list.push({key:y+'-'+m+'-'+cost.id,name:cost.name,amount,note:[section.name,parts(cost).filter(part=>value(part,m,y)).map(part=>part.name).join(', ')].filter(Boolean).join(' · ')});
+ return fromSaved(()=>{
+  const list=[],linked=key=>links.get(key)?.length;
+  const transfer=data.years[y]?.transfer[m],first=y+'-'+m+'-transfer';
+  if(transfer||linked(first)&&transfer!=null)list.push({key:first,name:'Overførsel',amount:transfer});
+  for(const section of sectionsOf(y))for(const cost of costsOf(section)){
+   const amount=value(cost,m,y),key=y+'-'+m+'-'+cost.id;
+   // En linje med links bliver stående, også hvis den er sat til 0.
+   if(amount||linked(key)&&has(cost,m,y))list.push({key,cost:cost.id,name:cost.name,amount});
+  }
+  return list;
+ });
+}
+// Den viste måned, eller også de senere, der har et beløb på linjen, så ingen tom måned får et. Gemt med det samme.
+// En post med underposter er deres sum, så forskellen i hver måned lægges i underposten “Difference”.
+function updateBudget(line,actual,onward){
+ const y=shownYear,m=shownMonth;
+ const total=n=>fromSaved(()=>line.cost==null?data.years[y].transfer[n]||0:value(data.costs.find(c=>c.id===line.cost),n,y));
+ const later=onward?range().filter(n=>n>m&&total(n)):[];
+ // Forskellene regnes, før noget rettes.
+ const gaps=[m,...later].map(n=>[n,sum([actual,-total(n)])]);
+ let id=null;
+ for(const d of [saved,data]){
+  if(line.cost==null){for(const [n] of gaps)d.years[y].transfer[n]=actual;continue}
+  const cost=d.costs.find(c=>c.id===line.cost);
+  if(!cost)continue;
+  const under=d.costs.filter(c=>c.parent===cost.id);
+  if(!under.length){for(const [n] of gaps)(cost.amounts[y]??={})[n]=actual;continue}
+  let part=under.find(c=>c.name==='Difference');
+  if(!part){id??=++serial;d.costs.push(part={id,year:y,section:cost.section,parent:cost.id,name:'Difference',amounts:{}})}
+  const amounts=part.amounts[y]??={};
+  for(const [n,gap] of gaps)if(gap)amounts[n]=sum([amounts[n]||0,gap]);
  }
- return list;
+ keep();status();mark();announce('Budgettet er opdateret for '+line.name+'.');
+}
+// Posten, måneden og de to beløb i en lille tabel. Valget af måneder står i spørgsmålet, ikke på knapperne.
+function askUpdate(line,actual){
+ const kroner=v=>'Kr. '+(v<0?'−':'')+money(Math.abs(v));
+ const post=fromSaved(()=>{
+  const cost=data.costs.find(c=>c.id===line.cost),section=cost&&data.sections.find(row=>row.id===cost.section);
+  return section?section.name+' - '+line.name:line.name;
+ });
+ const facts=el('table',{className:'bud-facts'},el('tbody',{},...[['Post',post],['Måned',months[shownMonth-1]+' '+shownYear],['Beløb',kroner(line.amount)],['Nyt beløb',kroner(actual)]]
+  .map(([name,text])=>el('tr',{},el('th',{scope:'row',textContent:name}),el('td',{textContent:text})))));
+ const pick=(text,checked)=>{const input=el('input',{type:'radio',name:'bud-months',checked});return [el('label',{className:'bud-check'},input,text),input]};
+ const [only]=pick('Kun denne måned',true),[rest,onward]=pick('Denne og følgende måneder',false);
+ const apply=button('Opdater','bud-btn primary',()=>{const later=onward.checked;dialog.close();updateBudget(line,actual,later)});
+ apply.dataset.op='';
+ popup('Opdater i budget',facts,...(shownMonth<12?[el('fieldset',{ariaLabel:'Måneder'},only,rest)]:[]),buttons(cancel(),apply));
 }
 // Posteringer, der allerede er brugt, med navnet på linjen. Forsvinder linjen, er de fri igen.
 function taken(){
@@ -5779,8 +6069,42 @@ function taken(){
  }
  return used;
 }
+// Fjerner linjen fra den viste måned og året ud, og gemmer straks. Har den intet tilbage, går hele posten.
+function removeLine(line){
+ const y=shownYear,m=shownMonth,later=Array.from({length:13-m},(_,i)=>m+i);
+ for(const d of [saved,data]){
+  if(line.cost==null){for(const n of later)delete d.years[y].transfer[n];continue}
+  const rows=d.costs.filter(c=>c.id===line.cost||c.parent===line.cost);
+  for(const row of rows)for(const n of later)delete row.amounts[y]?.[n];
+  if(!rows.some(row=>Object.keys(row.amounts[y]||{}).length))d.costs=d.costs.filter(c=>!rows.includes(c));
+ }
+ for(const n of later)links.delete(y+'-'+n+'-'+(line.cost??'transfer'));
+ keepLinks();keep();status();mark();announce(line.name+' er slettet fra budgettet.');
+}
+function askRemove(line){
+ ask('Slet i budgettet?',line.name+' fjernes fra '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+' og resten af året. Tidligere måneder beholdes, og links i de måneder, der fjernes, forsvinder.',()=>removeLine(line));
+}
+// En postering, der ikke var ventet, bliver til en udgift i måneden og linkes til den, gemt i ét hug.
+function createFrom(tx){
+ const y=shownYear,m=shownMonth;
+ if(!saved.sections.some(row=>row.year===y)){popup('Ny udgift',el('p',{textContent:'Opret og gem først en sektion under Budget.'}),buttons(cancel()));return}
+ editCost(undefined,{year:y,month:m,amount:tx.value,create:made=>{
+  const id=++serial;let other=null;
+  for(const d of [saved,data]){
+   const to=made.parent&&d.costs.find(c=>c.id===made.parent);
+   if(!d.sections.some(row=>row.id===made.section)||made.parent&&!to)continue;
+   if(to&&!d.costs.some(c=>c.parent===to.id)&&Object.values(to.amounts).some(a=>Object.keys(a).length)){
+    other??=++serial;
+    d.costs.push({id:other,year:y,section:to.section,parent:to.id,name:'Øvrigt',amounts:to.amounts});to.amounts={};
+   }
+   d.costs.push({id,year:y,section:made.section,parent:made.parent,name:made.name,amounts:{[y]:{...made.amounts}}});
+  }
+  const key=y+'-'+m+'-'+(made.parent??id);
+  links.set(key,[...links.get(key)||[],tx.id]);keepLinks();keep();status();mark();announce(made.name+' er oprettet og linket.');
+ }});
+}
 function status(){
- const years=budgetYears(),now=new Date();
+ const years=fromSaved(budgetYears),now=new Date();
  if(!years.includes(shownYear)){
   shownYear=years.includes(now.getFullYear())?now.getFullYear():years.filter(y=>y<now.getFullYear()).at(-1)??years[0]??null;
   shownMonth=shownYear===now.getFullYear()?now.getMonth()+1:shownYear<now.getFullYear()?12:1;
@@ -5791,8 +6115,14 @@ function status(){
   select.onchange=()=>{run(+select.value);status();statusRoot.querySelector('select[aria-label="'+label+'"]').focus()};
   return el('label',{},label,select);
  };
- const bar=el('div',{className:'stat-bar'},pick('År',years.map(y=>[y,y]),shownYear,v=>shownYear=v),
-  pick('Måned',monthNames.map((name,i)=>[i+1,name]),shownMonth,v=>shownMonth=v));
+ const shut=isLocked(shownYear,shownMonth);
+ const lock=button(shut?'Lås op':'Lås budget','stat-lock',()=>{
+  toggleLock(shownYear,shownMonth);status();statusRoot.querySelector('.stat-lock').focus();
+  announce(monthNames[shownMonth-1]+' '+shownYear+(shut?' er låst op.':' er låst.'));
+ });
+ lock.dataset.op='';
+ const bar=el('div',{className:'stat-bar'},lock,el('div',{className:'stat-picks'},pick('År',years.map(y=>[y,y]),shownYear,v=>shownYear=v),
+  pick('Måned',monthNames.map((name,i)=>[i+1,name]),shownMonth,v=>shownMonth=v)));
  const all=posted(),lines=expected(shownYear,shownMonth);
  const linkedTo=line=>(links.get(line.key)||[]).map(id=>all.find(tx=>tx.id===id)).filter(Boolean);
  const row=(line,i)=>{
@@ -5800,16 +6130,46 @@ function status(){
   const tag=button(linked.length?'✓ Link':'+ Link','state '+(linked.length?'matched':'none'),()=>openStatus(line),
    {ariaLabel:(linked.length?'Vis link for ':'Tilknyt postering til ')+line.name});
   tag.dataset.line=line.key;tag.setAttribute('aria-haspopup','dialog');
-  return el('li',{className:'tx listrow'+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
-   el('span',{className:'meta'},el('span',{textContent:line.note}),...linked.map(tx=>el('span',{className:'stat-linked',textContent:dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)}))),
-   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}));
+  const drawn=el('span',{className:'stat-actual'}),difference=el('span',{className:'stat-gap'}),diff=el('span',{className:'stat-diff'});
+  if(linked.length){
+   const actual=sum(linked.map(tx=>tx.value)),gap=sum([actual,-line.amount]);
+   difference.append(el('span',{className:'stat-sum '+(gap>0?'pos':gap<0?'neg':''),textContent:plus(gap),title:'Difference'}));
+   drawn.textContent=plus(actual);drawn.classList.add(actual>0?'pos':'neg');
+   if(gap){
+    diff.append(button('Opdater i budget','',()=>askUpdate(line,actual),{ariaLabel:'Opdater i budget for '+line.name}));
+   }
+  }else diff.append(button('Slet i budget','',()=>askRemove(line),{ariaLabel:'Slet i budget for '+line.name}));
+  return el('li',{className:'tx listrow stat-line'+(linked.length?' stat-done':'')+(i%2?'':' band')},el('span',{className:'name',textContent:line.name}),
+   el('span',{className:'status'},tag),el('span',{className:'amount '+(line.amount>0?'pos':'neg'),textContent:plus(line.amount)}),drawn,difference,diff);
  };
- const group=(title,list,empty)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
-  list.length?el('ul',{},...list.map(row)):el('p',{textContent:empty}));
+ // Overskrifterne over kolonnerne; knapkolonnen har ingen.
+ const columns={
+  done:['stat-line stat-done',[['name','Tekst'],['status','Link'],['amount','Forv. beløb'],['stat-actual','Fak. beløb'],['stat-gap','Diff.']]],
+  wait:['stat-line',[['name','Tekst'],['status','Link'],['amount','Forv. beløb']]],
+  loose:['stat-loose',[['name','Tekst'],['meta','Dato'],['amount','Beløb']]]
+ };
+ const head=([kind,list])=>el('div',{className:'tx listrow stat-head '+kind},...list.map(([name,text])=>el('span',{className:name,textContent:text})));
+ const group=(title,list,empty,kind,make=row)=>el('div',{className:'ledger listbox',role:'region',ariaLabel:title},el('h2',{textContent:title}),
+  ...(list.length?[head(columns[kind]),el('ul',{},...list.map(make))]:[el('p',{textContent:empty})]));
+ // Alle månedens posteringer på kontoen, som ingen linje har.
+ const used=taken(),month=shownYear+'-'+two(shownMonth);
+ const free=all.filter(tx=>tx.date.startsWith(month)&&!used.has(tx.id)).sort((a,b)=>a.date.localeCompare(b.date));
+ const unexpected=free.filter(tx=>!suppressed.has(tx.id)),hidden=free.filter(tx=>suppressed.has(tx.id));
+ if(!hidden.length)showSuppressed=false;
+ const action=(text,tx,run)=>button(text,'',run,{ariaLabel:text+': '+tx.name+', '+dayText(tx.date)+', '+plus(tx.value)+' kr.'});
+ const transaction=(actions)=>(tx,i)=>el('li',{className:'tx listrow stat-loose'+(i%2?'':' band')},el('span',{className:'name',textContent:tx.name}),
+  el('span',{className:'meta'},el('span',{textContent:dayText(tx.date)})),el('span',{className:'status'}),
+  el('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:plus(tx.value)}),
+  el('span',{className:'stat-diff'},...actions(tx)));
+ const loose=transaction(tx=>{const hide=action('Undertryk',tx,()=>suppress(tx,true));hide.dataset.op='';return [action('Opret i budget',tx,()=>createFrom(tx)),hide]});
+ const stray=transaction(tx=>{const back=action('Fortryd',tx,()=>suppress(tx,false));back.dataset.op='';return [back]});
+ const toggle=button(showSuppressed?'Skjul undertrykte':'Vis undertrykte ('+hidden.length+')','stat-toggle',()=>{showSuppressed=!showSuppressed;status();statusRoot.querySelector('.stat-toggle').focus()},{ariaExpanded:String(showSuppressed)});
  statusRoot.replaceChildren(bar,...(lines.length?[
-  group('Gennemført',lines.filter(line=>linkedTo(line).length),'Intet er linket endnu.'),
-  group('Afventer',lines.filter(line=>!linkedTo(line).length),'Alt er linket.')
- ]:[el('div',{className:'ledger listbox'},el('p',{textContent:'Der er ingen forventede poster i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+'.'}))]));
+  group('Gennemført',lines.filter(line=>linkedTo(line).length),'Intet er linket endnu.','done'),
+  group('Afventer',lines.filter(line=>!linkedTo(line).length),'Alt er linket.','wait')
+ ]:[el('div',{className:'ledger listbox'},el('p',{textContent:'Der er ingen forventede poster i '+monthNames[shownMonth-1].toLowerCase()+' '+shownYear+'.'}))]),
+  group('Uden for budget',unexpected,'Ingen posteringer uden for budget.','loose',loose),
+  ...(hidden.length?[toggle]:[]),...(showSuppressed?[group('Undertrykte',hidden,'','loose',stray)]:[]));
 }
 const dmy=date=>two(date.getUTCDate())+'-'+two(date.getUTCMonth()+1)+'-'+date.getUTCFullYear();
 const parsed=text=>{
@@ -5819,18 +6179,24 @@ const parsed=text=>{
  const date=new Date(Date.UTC(found[3],found[2]-1,found[1]));
  return dmy(date)===text.trim()?iso(date):null;
 };
-function openStatus(line){
+// En linket linje viser kun sine posteringer. Først når et link er fjernet, vises listen at vælge fra igen.
+function openStatus(line,removed){
  matchDialog.className='';
  matchDialog.returnFocus=()=>statusRoot.querySelector('button[data-line="'+line.key+'"]');
  const close=button('Luk','',()=>matchDialog.close(),{autofocus:true});
  const all=posted(),mine=links.get(line.key)||[];
  matchDialog.replaceChildren(el('div',{className:'row'},el('h2',{id:'match-title',textContent:'Posteringer til '+line.name}),close),
   el('p',{textContent:monthNames[shownMonth-1]+' '+shownYear+' · budgetteret '+plus(line.amount)+' kr.'}));
- const redo=()=>{status();openStatus(line)};
+ const redo=()=>{status();openStatus(line,true)};
  for(const tx of mine.map(id=>all.find(each=>each.id===id)).filter(Boolean)){
-  const remove=button('Fjern link','unlink',()=>{links.set(line.key,mine.filter(id=>id!==tx.id));redo();announce('Linket er fjernet.')},{ariaLabel:'Fjern link til '+tx.name+', '+dayText(tx.date)});
+  const remove=button('Fjern link','unlink',()=>{links.set(line.key,mine.filter(id=>id!==tx.id));keepLinks();redo();announce('Linket er fjernet.')},{ariaLabel:'Fjern link til '+tx.name+', '+dayText(tx.date)});
   remove.dataset.op='';
-  matchDialog.append(el('div',{className:'stat-have'},el('div',{textContent:'✓ '+dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)+' kr.'}),remove));
+  matchDialog.append(el('div',{className:'stat-have'},el('div',{textContent:'✓ '+dayText(tx.date)+' · '+tx.name+' · '+plus(tx.value)+' kr.'}),
+   el('small',{textContent:'Konto: '+accounts[tx.account]}),el('br'),remove));
+ }
+ if(!removed&&matchDialog.querySelector('.stat-have')){
+  if(!matchDialog.open)matchDialog.showModal();
+  return;
  }
  // Datoerne starter en uge før og efter måneden, for betalinger kan skride.
  const from=dateField('Fra dato','fra'),to=dateField('Til dato','til');
@@ -5847,8 +6213,8 @@ function openStatus(line){
    .sort((a,b)=>b.date.localeCompare(a.date));
   if(!items.length)return el('p',{textContent:'Ingen posteringer på kontoen matcher.'});
   const table=chooseTable(['Dato','Tekst','Beløb'],items.map(tx=>({date:dayText(tx.date),what:tx.name,amount:plus(tx.value),amountClass:tx.value>0?'pos':'neg',
-   note:used.has(tx.id)?'Brugt på '+used.get(tx.id).text:'',label:dayText(tx.date)+', '+tx.name+', '+plus(tx.value)+' kr.',
-   pick:()=>{links.set(line.key,[...mine,tx.id]);status();matchDialog.close();announce('Linket er gemt.')}})));
+   note:used.has(tx.id)?'Brugt på '+used.get(tx.id).text:suppressed.has(tx.id)?'Undertrykt':'',label:dayText(tx.date)+', '+tx.name+', '+plus(tx.value)+' kr.',
+   pick:()=>{links.set(line.key,[...mine,tx.id]);keepLinks();suppressed.delete(tx.id);localStorage.setItem('alfred.budget.suppressed',JSON.stringify([...suppressed]));status();matchDialog.close();announce('Linket er gemt.')}})));
   table.classList.add('single');
   [...table.tBodies[0].rows].forEach((row,i)=>{
    if(!used.has(items[i].id))return;
@@ -6418,8 +6784,8 @@ panel.addEventListener('pointerup',e=>{
  if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
 });
 const before=show;
-show=n=>{
- before(n);
+show=(n,keep)=>{
+ before(n,keep);
  root.hidden=n!==3;
  dialog.close();
  if(n!==3)document.body.classList.remove('gym-page');
@@ -6693,7 +7059,7 @@ function close(){
  nav.setAttribute('aria-pressed','false');
 }
 const showBefore=show;
-show=n=>{close();showBefore(n)};
+show=(n,keep)=>{close();showBefore(n,keep)};
 function open(){
  show(0);
  tabs.forEach(tab=>tab.setAttribute('aria-pressed','false'));

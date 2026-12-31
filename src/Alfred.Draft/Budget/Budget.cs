@@ -54,6 +54,19 @@ public class BudgetLink
     public Guid? BudgetCostId { get; set; }
 }
 
+// A month the owner has closed for changes from Budget. The page enforces it; Budget status still writes.
+public class BudgetLock
+{
+    public int Year { get; set; }
+    public int Month { get; set; }
+}
+
+// A posting that only passed through the account and is put away from "Uden for budget".
+public class BudgetSuppressed
+{
+    public long PostingId { get; set; }
+}
+
 // The one row of choices. No account: the one named "Budget".
 public class BudgetSetting
 {
@@ -110,6 +123,19 @@ public static class BudgetModel
             e.HasIndex(x => new { x.Year, x.Month });
             e.HasOne<Posting>().WithMany().HasForeignKey(x => x.PostingId);
             e.HasOne<BudgetYear>().WithMany().HasForeignKey(x => x.Year);
+        });
+        model.Entity<BudgetLock>(e =>
+        {
+            e.ToTable("BudgetLock");
+            e.HasKey(x => new { x.Year, x.Month });
+            e.HasOne<BudgetYear>().WithMany().HasForeignKey(x => x.Year);
+        });
+        model.Entity<BudgetSuppressed>(e =>
+        {
+            e.ToTable("BudgetSuppressed");
+            e.HasKey(x => x.PostingId);
+            e.Property(x => x.PostingId).ValueGeneratedNever();
+            e.HasOne<Posting>().WithMany().HasForeignKey(x => x.PostingId);
         });
         model.Entity<BudgetSetting>(e =>
         {

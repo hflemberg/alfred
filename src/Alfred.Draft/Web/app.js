@@ -683,6 +683,16 @@ if (filters) {
   row.classList.add('flash');
   setTimeout(() => row.classList.remove('flash'), 1800);
  };
+ // Back from a receipt opened from a posting: the list stands as it was, with the posting's receipt tag in focus.
+ if (location.hash === '#tilbage') {
+  history.replaceState(null, '', location.pathname + location.search);
+  let from = null;
+  try { from = JSON.parse(sessionStorage.getItem('alfred.fromPosting')); sessionStorage.removeItem('alfred.fromPosting'); } catch {}
+  if (from) addEventListener('load', () => setTimeout(() => {
+   scrollTo(0, from.y);
+   (tag('tx', from.tx) || $('#filter-toggle')).focus({preventScroll: true});
+  }));
+ }
  // Asked for from a receipt: the posting is brought to the middle and flashes. A reload does not do it again.
  if (focused?.[1]) addEventListener('load', () => setTimeout(() => {
   const found = tag(focused[2], focused[3]);
@@ -776,7 +786,8 @@ if (filters) {
  const openNote = icon => {
   const id = icon.dataset.note;
   const arrow = make('span', {className: 'arrow'});
-  const area = make('textarea', {rows: 3, maxLength: 500, value: icon.dataset.comment || '', placeholder: 'Skriv en kommentar'});
+  const {receipt, revision} = icon.dataset;
+  const area = make('textarea', {rows: 3, maxLength: receipt ? 10000 : 500, value: icon.dataset.comment || '', placeholder: 'Skriv en kommentar'});
   area.setAttribute('aria-label', 'Kommentar');
   const save = make('button', {type: 'button', textContent: 'Gem'});
   save.dataset.op = '';
@@ -791,7 +802,7 @@ if (filters) {
   save.onclick = async () => {
    const text = area.value.trim();
    const result = await work(save, async () => {
-    const answer = await send('/konti/postings/' + id + '/comment', new URLSearchParams({comment: text}));
+    const answer = await send('/konti/postings/' + id + '/comment', new URLSearchParams(receipt ? {comment: text, receipt, revision} : {comment: text}));
     if (answer.ok) await show(location.pathname + location.search);
     return answer;
    });
@@ -838,6 +849,11 @@ if (filters) {
   tag('note', id)?.focus();
  });
  dialog.addEventListener('click', e => {
+  // The receipt's page leads back to the postings as they are now: account, filters, page and scroll.
+  if (e.target.closest('a[data-open]')) {
+   try { sessionStorage.setItem('alfred.fromPosting', JSON.stringify({href: location.pathname + location.search, y: scrollY, tx: current})); } catch {}
+   return;
+  }
   const go = e.target.closest('a[data-go]');
   if (go) {
    // A line on the page being read is shown where it is. Otherwise the link loads the page that holds it.
@@ -1008,6 +1024,17 @@ if (receiptFilters) {
   scrollTo(0, left.y);
   addEventListener('load', () => scrollTo(0, left.y));
  }
+ // After approving pictures the list is shown unfiltered, with the first new receipt in focus.
+ const made = new URLSearchParams(location.search);
+ const first = rows.find(row => $('a', row).getAttribute('href') === '/kvitteringer/r/' + made.get('oprettet'));
+ if (first) {
+  let filtered = false;
+  try { filtered = !!sessionStorage.getItem('alfred.approvedFiltered'); sessionStorage.removeItem('alfred.approvedFiltered'); } catch {}
+  if (filtered) $('#receipt-result').textContent += ' · Filtre nulstillet for at vise den nye kvittering.';
+  history.replaceState(null, '', location.pathname);
+  $('a', first).focus();
+  announce(made.get('antal') === '1' ? 'Kvitteringen er oprettet.' : Number(made.get('antal')) + ' kvitteringer er oprettet.');
+ }
 }
 
 // Unidentified pictures: the order of selection is the reading order of the receipt.
@@ -1016,7 +1043,11 @@ if (inbox && creation) {
  const collect = $('#collect');
  const boxes = $$('input[type=checkbox]', inbox);
  const kept = 'alfred.picked';
+ const approveAll = $('#approve-all'), approval = $('#approval');
  let chosen = [];
+ // The ticked pictures, or all of them when none is ticked; of those, the ones that are read.
+ const considered = () => chosen.length ? chosen : boxes;
+ const approvable = () => considered().filter(box => 'approvable' in box.dataset);
  const update = () => {
   for (const box of boxes) {
    const rank = chosen.indexOf(box) + 1;
@@ -1025,6 +1056,9 @@ if (inbox && creation) {
   }
   collect.disabled = !chosen.length;
   collect.textContent = 'Opret kvittering (' + chosen.length + ')';
+  const count = approvable().length;
+  approveAll.disabled = !count;
+  approveAll.textContent = 'Godkend som kvittering (' + count + ')';
  };
  for (const box of boxes) box.onchange = () => {
   chosen = box.checked ? [...chosen, box] : chosen.filter(item => item !== box);
@@ -1048,6 +1082,28 @@ if (inbox && creation) {
   if (chosen.length && !creation.open) creation.showModal();
  };
  $('#cancel-receipt').onclick = () => creation.close();
+ approveAll.onclick = () => {
+  const count = approvable().length, left = considered().length - count;
+  if (!count || approval.open) return;
+  $('#approval-question').textContent = 'Vil du oprette ' + count + (count === 1 ? ' kvittering?' : ' kvitteringer?');
+  const note = $('#approval-left');
+  note.hidden = !left;
+  note.textContent = left ? left + (left === 1 ? ' billede udelades, fordi det ikke er aflæst.' : ' billeder udelades, fordi de ikke er aflæst.') : '';
+  approval.showModal();
+ };
+ $('#cancel-approval').onclick = () => approval.close();
+ $('#submit-approval').onclick = e => {
+  if (!approval.open || running) return;
+  const named = approvable();
+  busy(e.currentTarget);
+  for (const box of boxes) box.disabled = true;
+  for (const box of named) inbox.append(make('input', {type: 'hidden', name: 'image', value: box.value}));
+  approveAll.disabled = collect.disabled = true;
+  if ($$('#receipt-filters input:not([type=date])').some(input => input.type === 'checkbox' ? input.checked : input.value && input.value !== 'Alle'))
+   try { sessionStorage.setItem('alfred.approvedFiltered', '1'); } catch {}
+  inbox.action = '/kvitteringer/approve';
+  inbox.submit();
+ };
  $('#submit-receipt').onclick = e => {
   if (!creation.open || !chosen.length || running) return;
   busy(e.currentTarget);
@@ -1067,6 +1123,16 @@ const format = value => value.toLocaleString('da-DK', {minimumFractionDigits: 2,
 
 // One receipt: what is typed, the lines and the match are drafts until Gem saves them all. Changes to the pictures
 // take effect at once and leave the drafts as they are.
+if ($('#receipt-view[data-receipt]') && new URLSearchParams(location.search).get('fra') === 'konti') {
+ let from = null;
+ try { from = JSON.parse(sessionStorage.getItem('alfred.fromPosting')); } catch {}
+ // Only an address of the account pages is followed.
+ if (from && /^\/konti(\/|$)/.test(from.href)) {
+  const back = $('#receipt-back');
+  back.textContent = '← Tilbage til posteringerne';
+  back.href = from.href + '#tilbage';
+ }
+}
 if ($('#receipt-view[data-receipt]')) {
  const view = () => $('#receipt-view');
  const form = () => $('#receipt-form');
