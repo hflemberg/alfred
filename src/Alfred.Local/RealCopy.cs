@@ -8,8 +8,9 @@ using Microsoft.EntityFrameworkCore.Metadata;
 // stream straight into the copy, so no export file exists. A copy that fails leaves the previous copy as it was.
 public static class RealCopy
 {
-    // Not needed to show the data: the keys that protect provider sessions, and the sign-in tables.
-    static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant)];
+    // Not needed to show the data: the keys that protect provider sessions, the sign-in tables, and the Aula session,
+    // which must only ever be renewed by one place.
+    static readonly Type[] Skipped = [typeof(DataProtectionKey), typeof(AppUser), typeof(ExternalIdentity), typeof(SectionGrant), typeof(AulaConnection)];
     static readonly Type[] TripLogTables = [typeof(Trip), typeof(TripEnd), typeof(KnownPlace), typeof(GeocodeEntry)];
     static readonly Type[] TrainingTables = [typeof(Exercise), typeof(WorkoutTemplate), typeof(TemplateExercise), typeof(Workout), typeof(WorkoutExercise)];
     static readonly Type[] BudgetTables = [typeof(BudgetYear), typeof(BudgetMonth), typeof(BudgetSection), typeof(BudgetCost), typeof(BudgetAmount),

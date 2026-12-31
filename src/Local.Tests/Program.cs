@@ -47,6 +47,8 @@ try
         var account = new Account { ConnectionId = bank.ConnectionId, ExternalAccountId = "synthetic", Name = "Testkonto", Balance = 100, BalanceType = "CLBD" };
         db.Add(account);
         db.Add(new Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey { FriendlyName = "synthetic", Xml = "<key/>" });
+        db.AulaConnections.Add(new() { Id = 1, ProtectedSession = "synthetic-aula-session" });
+        db.AulaParts.Add(new() { Key = "posts", Json = "[]" });
         await db.SaveChangesAsync();
         db.Add(new Posting { AccountId = account.AccountId, ExternalPostingId = "p1", BookingDate = new(2026, 1, 2), Amount = -37.50m, Description = "Testkøbmanden" });
         await db.SaveChangesAsync();
@@ -75,12 +77,15 @@ try
         var bank = await db.SourceConnections.SingleAsync(c => c.Provider == BankStore.Provider);
         Require(bank is { ProtectedSession: null, LeaseId: null, LeaseUntilUtc: null, NextDueUtc: null });
         Require(!await db.DataProtectionKeys.AnyAsync() && !await db.AppUsers.AnyAsync());
+        // What was fetched from Aula is shown; the login stays in Azure, the only place that may renew it.
+        Require(!await db.AulaConnections.AnyAsync() && await db.AulaParts.CountAsync() == 1);
     }
     await using (var db = Source())
     {
         Require((await Counts(db)).SequenceEqual(expected));
         Require((await db.SourceConnections.SingleAsync(c => c.Provider == BankStore.Provider)).ProtectedSession == "synthetic-session");
         Require(await db.DataProtectionKeys.CountAsync() == 1);
+        Require((await db.AulaConnections.SingleAsync()).ProtectedSession == "synthetic-aula-session");
     }
 
     // A new copy overwrites what was changed locally. A new receipt gets an ID of its own.

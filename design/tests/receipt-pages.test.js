@@ -10,7 +10,7 @@ beforeAll(()=>{
     pages[state]=execFileSync('dotnet',['run','--no-build','--project','../../src/Receipt.Tests','--','--example',state],{encoding:'utf8'})
 },180000)
 const show=state=>{ document.documentElement.innerHTML=pages[state]; return within(document.body) }
-const menu=[['I dag','/'],['Alfred','/alfred'],['Kalender','/kalender'],['Økonomi','/konti'],['Træning','/traening'],['Bil','/bil'],
+const menu=[['I dag','/'],['Alfred','/alfred'],['Kalender','/kalender'],['Aula','/aula'],['Økonomi','/konti'],['Træning','/traening'],['Bil','/bil'],
   ['Kvitteringer','/kvitteringer'],['Indstillinger','/indstillinger']]
 
 describe('shared layout',()=>{

@@ -20,4 +20,6 @@ App Service must require single-tenant Microsoft Entra sign-in via Easy Auth for
 
 `dotnet run --project src/Analysis.Tests` checks categorisation and the figures of the [Analyse tab](../docs/data-model.md#analysis-of-spending).
 
+`dotnet run --project src/Aula.Tests` checks the [Aula connection](../docs/aula.md) against a stand-in; no test contacts Aula. Set `Aula__Refresh=false` to stop the job.
+
 Run the [design regression suite](../design/tests/README.md) separately. The host test checks the owner guard, the content security policy and the redirects.

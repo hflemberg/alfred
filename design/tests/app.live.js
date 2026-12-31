@@ -5,7 +5,7 @@ const {livePage}=require('./live-layout')
 const {tiles,mapReady}=require('./tiles')
 const app='http://127.0.0.1:53217'
 const mockup=pathToFileURL(resolve('../index.html')).href
-const sections=[['I dag','/','Godmorgen, Hildur','today'],['Alfred','/alfred','Alfred','alfred'],['Kalender','/kalender','Kalender','calendar'],['Økonomi','/konti','Konti','accounts-empty'],
+const sections=[['I dag','/','Godmorgen, Hildur','today'],['Alfred','/alfred','Alfred','alfred'],['Kalender','/kalender','Kalender','calendar'],['Aula','/aula','Aula','aula-empty'],['Økonomi','/konti','Konti','accounts-empty'],
  ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.
@@ -78,7 +78,7 @@ test('every section of Indstillinger is as wide as Google Kalender',async({page}
  await page.goto(app+'/indstillinger')
  const width=async id=>(await page.locator(id).boundingBox()).width
  const calendar=await width('#calendar-settings')
- for(const id of ['#settings','#bank-settings','#budget-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
+ for(const id of ['#settings','#bank-settings','#budget-settings','#aula-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
 })
 
 test('the mockup and the app greet the owner by first name, also after a visit to another section',async({page})=>{

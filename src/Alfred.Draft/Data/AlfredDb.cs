@@ -46,6 +46,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<BudgetAmount> BudgetAmounts => Set<BudgetAmount>();
     public DbSet<BudgetLink> BudgetLinks => Set<BudgetLink>();
     public DbSet<BudgetSetting> BudgetSettings => Set<BudgetSetting>();
+    public DbSet<AulaConnection> AulaConnections => Set<AulaConnection>();
+    public DbSet<AulaCache> AulaParts => Set<AulaCache>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -218,6 +220,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
         TrainingModel.Configure(model);
         ChatThread.Configure(model);
         BudgetModel.Configure(model);
+        AulaCache.Configure(model);
         model.Entity<DataProtectionKey>(e => { e.ToTable("DataProtectionKey"); e.Property(x => x.Xml).HasColumnType("nvarchar(max)"); });
         foreach (var key in model.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             key.DeleteBehavior = DeleteBehavior.Restrict;

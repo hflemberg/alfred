@@ -399,14 +399,14 @@ function grid(){
 }
 // Hvor tabellen ruller til siden, følger overskrift og saldo med, når siden rulles.
 function fit(){
- const box=root.querySelector('.bud-scroll');
+ const box=root?.querySelector('.bud-scroll');
  if(!box||root.hidden)return;
  box.classList.remove('bud-narrow');
  box.classList.toggle('bud-narrow',box.firstChild.offsetWidth>box.clientWidth+1);
  follow();
 }
 function follow(){
- const box=root.querySelector('.bud-scroll');
+ const box=root?.querySelector('.bud-scroll');
  if(!box||root.hidden)return;
  const table=box.firstChild,head=[...table.tHead.querySelectorAll('th')],foot=[...table.tFoot.querySelectorAll('th,td')];
  const rect=box.getBoundingClientRect(),room=rect.height-table.tHead.offsetHeight-table.tFoot.offsetHeight;

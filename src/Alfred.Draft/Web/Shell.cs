@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 
-public enum Area { Today, Alfred, Calendar, Finance, Training, Car, Receipts, Settings }
+public enum Area { Today, Alfred, Calendar, Aula, Finance, Training, Car, Receipts, Settings }
 
 // The frame of every page, as in design/index.html: menu rail, heading and footer.
 // The content security policy allows only the app's own style sheet and script.
@@ -18,6 +18,7 @@ public static class Shell
         (Area.Today, "I dag", "/", "<path d=\"M3 10L12 3 21 10V21H15V14H9V21H3Z\"/>"),
         (Area.Alfred, "Alfred", "/alfred", "<path d=\"M3 4H21V17H10L5 21V17H3ZM8 10.5H8.1M12 10.5H12.1M16 10.5H16.1\"/>"),
         (Area.Calendar, "Kalender", "/kalender", "<path d=\"M3 6H21V21H3ZM3 11H21M8 3V8M16 3V8\"/>"),
+        (Area.Aula, "Aula", "/aula", "<path d=\"M6 21V11Q6 6 12 6T18 11V21ZM9 6V4Q9 3 12 3T15 4V6M9 21V15H15V21M9 11H15\"/>"),
         (Area.Finance, "Økonomi", "/konti", "<path d=\"M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21\"/>"),
         (Area.Training, "Træning", "/traening", "<path d=\"M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16\"/>"),
         (Area.Car, "Bil", "/bil", "<path d=\"M3 11L6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V21M19 18V21\"/>"),
@@ -61,7 +62,7 @@ public static class Shell
             + $"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">{r.Icon}</svg><span>{r.Name}</span></a>"));
         var date = Now.ToString("dddd · d. MMMM yyyy", Danish).ToUpper(Danish);
         // The mockup's city comes from data the app does not have, so its place stays empty.
-        var city = area is Area.Finance or Area.Receipts or Area.Settings ? "" : "<small id=\"city\"></small>";
+        var city = area is Area.Aula or Area.Finance or Area.Receipts or Area.Settings ? "" : "<small id=\"city\"></small>";
         return "<!doctype html><html lang=\"da\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             + $"<title>Alfred · {entry.Name}</title><link rel=\"stylesheet\" href=\"/app.css\"><script src=\"/app.js\" defer></script>"
             + "<aside><button id=\"menu\" aria-label=\"Vis eller skjul menu\" aria-expanded=\"false\">☰ <span>Alfred</span></button>"
@@ -84,8 +85,8 @@ public static class Shell
 
     public static void MapAssets(this WebApplication app)
     {
-        var style = Asset("mockup.css") + Asset("app.css") + Asset("budget.css");
-        var script = Asset("app.js") + Asset("analysis.js") + Asset("budget.js");
+        var style = Asset("mockup.css") + Asset("app.css") + Asset("budget.css") + Asset("aula.css");
+        var script = Asset("app.js") + Asset("analysis.js") + Asset("budget.js") + Asset("aula.js");
         app.MapGet("/app.css", () => Results.Content(style, "text/css; charset=utf-8"));
         app.MapGet("/app.js", () => Results.Content(script, "text/javascript; charset=utf-8"));
         // PDF.js, under its version so the browser may keep it.

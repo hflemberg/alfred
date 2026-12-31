@@ -645,3 +645,22 @@ Plan written before the mockup change. Mockup only; nothing in the app. All data
 | Layout | Days side by side on a wide screen, stacked at 360 pixels. No sideways scroll. |
 
 The new menu entry moves the icons below it, so ten mockup reference images change: `mockup-groups` in `accounts.spec.js-snapshots`, and `badge-confirmation`, `badge-inbox`, `badge-receipts` and `badge-viewer` in `grouping.spec.js-snapshots`, each at both widths. A pixel comparison with a5f5981 found changes in the menu rail only. The previous images are in revision a5f5981. These and the new `aula-week` and `aula-closed-days` images are proposals that need reviewer acceptance.
+
+## The Aula page in the app
+
+Plan written before implementation. Baseline a5f5981 (main), plus the approved mockup 54ac82d (Aula-udkast 3). All data in tests is synthetic, the clock is fixed, and Aula, its token server and EasyIQ are stand-ins: no test contacts them.
+
+| Component or state | Observable outcome | Test |
+| --- | --- | --- |
+| Menu and page | "Aula" stands after Kalender on every page. The page has the mockup's week, Opslag and Beskeder at 360 and 1024 pixels without sideways scroll, and no mockup state control. | `aula.live.js`, `app.live.js` |
+| Week | As in the mockup: lessons and week plan under each day, arrows, "Denne uge", closed days, weeks not fetched and weeks without a plan. A cancelled lesson says so. | `aula.live.js` |
+| Posts and messages | Newest first. A message has subject, sender, date and a link to its thread in Aula, never a text. Empty states. Text with markup shows as text. | `aula.live.js`, `Aula.Tests` |
+| Connection status | Not connected, fetching for the first time, last fetched, a failed or partial fetch, and an expired login that keeps the data and says how old it is. | `aula.live.js` |
+| Connecting | The local tool's one-time exchange stores the session encrypted. Only the owner's own page can do it; a missing, changed or old exchange is refused. | `aula.live.js`, `Aula.Tests` |
+| Disconnecting | Indstillinger asks first, then removes the session and every stored row. | `aula.live.js`, `Aula.Tests` |
+| Read-only | Only the listed hosts, paths and Aula methods are ever called, also after a redirect. No thread is opened. | `Aula.Tests` |
+| Rotating token | Saved encrypted before it is used. One refresh at a time, also between two instances. A refused token or an unknown outcome is never sent again. A request that never left, or a server in maintenance, is tried again later. | `Aula.Tests` |
+| Fetching | Only between 06:00 and 21:00, about every 45 minutes, also across restarts. A failing source keeps its earlier data. Only what the page shows is stored. | `Aula.Tests` |
+| Local copy | The session is never copied from Azure Test. | `Local.Tests` |
+
+`dotnet run --project src/Aula.Tests` covers the server, `npx playwright test --config aula.config.js` starts `src/Aula.Tests -- --browser`. The new menu entry changes the app's screenshot references that show the menu rail, on purpose.

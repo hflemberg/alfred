@@ -1,0 +1,43 @@
+/* The Aula page, as in design/index.html. */
+#aula{container-type:inline-size;min-width:0}
+#aula .aula-card{background:white;border-radius:9px;padding:18px;min-width:0}
+#aula h2{margin:0}
+#aula h3{margin:0;font-size:14px}
+#aula ul{list-style:none;margin:0;padding:0}
+.aula-status{margin:0 0 8px;font-size:13px;color:#536988}
+.aula-status.alert{color:#9a3412;font-weight:550}
+.aula-status a{margin-left:6px}
+#aula-week-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#aula-week-nav{display:flex;gap:6px}
+#aula-week-nav button{justify-content:center;min-width:44px;min-height:44px;border-radius:8px;background:#e2ebfb}
+#aula-week-nav button:hover{background:#173978;color:white}
+#aula-previous,#aula-next{font-size:22px!important}
+.aula-days{display:grid;gap:8px;margin-top:12px}
+.aula-day{border:1px solid #dce5f2;border-radius:9px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.aula-day[aria-current]{border:2px solid #285dc3;padding:9px}
+.aula-day.closed{background:#f1f5fc;border-style:dashed}
+.aula-day>small{display:block}
+.aula-lessons{margin-top:6px!important;font-size:13px}
+.aula-lessons li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;padding:2px 0;font-variant-numeric:tabular-nums}
+.aula-lessons li span:first-child{color:#536988}
+.aula-plan{margin-top:8px!important;padding-top:6px!important;border-top:1px solid #dce5f2;font-size:13px}
+.aula-plan li{padding:2px 0;white-space:pre-line}
+.aula-plan b{display:block;font-size:12px;font-weight:650;letter-spacing:0;color:#254778}
+/* b har logoets prik andre steder på siden. */
+#aula .aula-plan b:before{content:none}
+.aula-shut{display:inline-block;margin:6px 6px 0 0;padding:1px 8px;border-radius:9px;background:#dbe5f7;color:#254778;font-size:12px;font-weight:650}
+.aula-note{margin-top:12px;color:#536988;font-size:14px}
+.aula-lower{display:grid;gap:16px;margin-top:16px}
+.aula-lower li{padding:11px 0;border-top:1px solid #e1e9fa;overflow-wrap:anywhere}
+.aula-lower li:first-child{border-top:0}
+.aula-lower li small{display:block}
+.aula-lower li p{margin-top:3px;font-size:14px;white-space:pre-line}
+.aula-lower h2{margin-bottom:4px}
+.aula-mail{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.aula-mail a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;background:#e1eaff;color:#164796;font-size:13px;font-weight:550;text-decoration:none}
+.aula-mail a:hover{background:#173978;color:white}
+#aula-connect p{margin:10px 0}
+@container (min-width:760px){.aula-days{grid-template-columns:repeat(5,minmax(0,1fr))}.aula-lower{grid-template-columns:1fr 1fr;align-items:start}}
+#aula-settings{margin-top:16px}
+#aula-settings p{margin:10px 0}
+#aula-remove-dialog .row{gap:8px;justify-content:flex-end}

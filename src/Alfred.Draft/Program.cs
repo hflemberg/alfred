@@ -19,6 +19,12 @@ CalendarCredentials.Register(builder.Services, builder.Configuration);
 builder.Services.AddReceiptPipeline(builder.Configuration, azure);
 builder.Services.AddChargePoints(builder.Configuration);
 builder.Services.AddTripLog(builder.Configuration);
+// Read-only, and idle until the owner has logged in. The same clock as the pages.
+builder.Services.AddSingleton(sp => new AulaSync(new AulaStore(sp.GetRequiredService<IDbContextFactory<AlfredDb>>(),
+    sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(), TimeProvider.System),
+    TimeProvider.System, sp.GetRequiredService<ILogger<AulaSync>>()));
+builder.Services.AddSingleton<AulaSignal>();
+builder.Services.AddHostedService<AulaWorker>();
 // Alfred's model is only there when the settings name one. The app identity signs in without a key.
 var assistant = ModelSettings.From(builder.Configuration);
 if (assistant.Valid) builder.Services.AddSingleton<IAssistantModel>(_ => FoundryModel.Create(assistant, azure));

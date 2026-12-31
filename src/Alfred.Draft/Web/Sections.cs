@@ -15,13 +15,14 @@ public static class Sections
         app.MapGet("/", async (CancellationToken ct) =>
             Shell.Page(Area.Today, (notice == null ? "" : await notice(ct)) + Cards(), heading: "Godmorgen, Hildur"));
         app.MapCalendar();
+        app.MapAula();
         app.MapTraining();
         app.MapCar();
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
             var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);
             return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context)) + BudgetRoutes.Settings
-                + await CalendarRoutes.Settings(context));
+                + await CalendarRoutes.Settings(context) + await AulaRoutes.Settings(context));
         });
         MapMoved(app);
     }

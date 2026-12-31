@@ -1,22 +1,55 @@
 # Aula
 
-Status: a UI suggestion in `design/index.html` (Aula-udkast 3). Nothing is built in the app, and nothing connects to Aula. All content in the mockup and the tests is invented.
+Status: the page is in the app (Aula-udkast 3) and reads real data from Aula once the owner has logged in. It only reads.
 
 ## The page
 
-- **The week:** Monday to Friday with the timetable and the week plan under each day, closed days marked, and arrows to the previous and next week. It opens on the current week, also in a weekend.
-- **Opslag:** newest first, with title, sender, date and text.
-- **Beskeder:** sender, subject and date with a link to Aula. Alfred shows no message text and does not open threads, so nothing gets marked as read.
+- **The week:** Monday to Friday with the timetable and the week plan under each day, closed days marked, cancelled lessons marked "(aflyst)", and arrows to the previous and next week. It opens on the current week, also in a weekend.
+- **Opslag:** the latest 20, newest first, with title, sender, date and text.
+- **Beskeder:** the latest 20 threads with subject, sender, date and a link to the thread in Aula. Alfred shows no message text and does not open threads, so nothing gets marked as read.
 
-A trial has shown that lessons, weekly plans, posts, message threads and closed days can be read. The daily overview (check-in and pick-up) was empty during the holiday and is left out. Homework and weekly letters are not confirmed to exist and are left out.
+Additions the mockup did not have: a status line above the week (not connected, last fetched, partly failed, login expired), the hand-over page `/aula/tilslut`, and a card under Indstillinger that disconnects and deletes.
 
-Open before the app is built:
+## Connecting
 
-- The address that opens one message thread in Aula. The mockup links to the message page.
-- Whether a weekend should open on the coming week instead.
-- Which data to store, for how long and who sees it.
+Double-click `tools/aula-login/Tilslut Aula.cmd` on the owner's PC. It needs the reviewed trial's Python environment in `%LOCALAPPDATA%\Alfred\aula-trial`. The first time it asks for Alfred's address and remembers it in `%LOCALAPPDATA%\Alfred\Aula\site.txt`. It then:
 
-Aula-udkast 1 and 2 (branch `feature/aula`) had a Dashboard with what to bring and homework, and a child's name from a local file. They are replaced by this page.
+1. logs in with the owner's own MitID, with [nickknissen/aula](https://github.com/nickknissen/aula) v1.31.0 and an exact host list, writing no session to disk;
+2. opens Alfred in the owner's browser, which is already signed in. Alfred makes a key pair for this hand-over and sends the public half to the tool on `127.0.0.1`;
+3. the tool encrypts the login to that key and sends the browser back. It travels behind `#`, which no server receives, and only to the Alfred address;
+4. the owner presses **Gem Aula-forbindelsen**. The page posts it from Alfred's own origin, and it is stored.
+
+No token is shown, logged or written to a file. The hand-over is refused after 15 minutes or if anything in it is changed.
+
+## Fetching
+
+A background job in the web app (`AulaWorker`) runs right after a login and then about every 45 minutes between 06:00 and 21:00 Danish time. The App Service has Always On, so it keeps running without visitors. It fetches timetable lessons (the week before to four weeks ahead), EasyIQ week plans (four weeks), closed days, posts and the thread list.
+
+`AulaGuard` checks every request, redirects included: `login.aula.dk` (token renewal only), `www.aula.dk` (six read methods and the calendar query), `api.easyiqcloud.dk` and `skoleportal.easyiqcloud.dk` (week plan paths). Nothing else is contacted. On the EasyIQ portal the child is chosen in the portal's session before a week is read; that changes nothing in Aula.
+
+A source that fails keeps its earlier data, and the page says that something could not be fetched.
+
+## The session
+
+Every renewal gives a new refresh token and ends the old one. It is stored encrypted with the app's data protection keys (Key Vault) and saved before it is used. A lease in the database allows one run at a time, also across restarts and deployments.
+
+- Aula's token server refuses the token, or the outcome of a renewal is unknown (no answer, or the app died half-way): the login counts as expired. The token is never sent again. The data stays, and the page says how old it is.
+- The request never left, or the server answers 408, 429, 5xx or a redirect (maintenance): the same token is tried again later.
+
+The owner logs in again with the same script. A session also ends if nothing renews it for about two months.
+
+## What is stored
+
+In `AulaCache`, only what the page shows: per week the lessons (time, subject, cancelled) and week plan (subject, text), closed periods, posts (title, sender, date, text) and threads (subject, sender, date, link). No child, class or school names, ids, message texts or attachments. Weeks older than eight are removed. Subjects, posts and plans are written by people and can hold names.
+
+**Afbryd og slet Aula-data** under Indstillinger removes the session and every row. It does not revoke the login at Aula's end; the token simply no longer exists in Alfred. The local copy of real data takes the cached rows, never the session.
+
+## Limitations
+
+- Several children are shown together, without saying whose lesson is whose.
+- Homework, the daily overview (check-in and pick-up), attachments and weekly plans from other suppliers than EasyIQ are not read.
+- Messages marked sensitive show subject, sender and date only, like the others.
+- Aula has no official API for this. It can change or refuse at any time; see the feasibility check below.
 
 ## Feasibility check, 26 December 2026
 
