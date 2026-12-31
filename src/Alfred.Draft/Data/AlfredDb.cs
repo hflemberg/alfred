@@ -45,6 +45,8 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<BudgetCost> BudgetCosts => Set<BudgetCost>();
     public DbSet<BudgetAmount> BudgetAmounts => Set<BudgetAmount>();
     public DbSet<BudgetLink> BudgetLinks => Set<BudgetLink>();
+    public DbSet<BudgetLock> BudgetLocks => Set<BudgetLock>();
+    public DbSet<BudgetSuppressed> BudgetSuppressed => Set<BudgetSuppressed>();
     public DbSet<BudgetSetting> BudgetSettings => Set<BudgetSetting>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)

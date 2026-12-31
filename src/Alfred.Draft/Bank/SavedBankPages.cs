@@ -144,7 +144,7 @@ public static class SavedBankPages
         return $"<button type=\"button\" class=\"state {(category.Length > 0 ? "matched" : "none")} category{(p.ManualCategory ? " manual" : "")}\" data-category=\"{p.PostingId}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(category.Length > 0 ? H(category) : "+ Kategori")}</button>";
     }
 
-    // One line of the postings box. The comment is the posting's own only while it has no receipt.
+    // One line of the postings box. With a receipt the comment is the receipt's, stored once.
     static string Entry(Posting p, string? currency, string category, ReceiptSummary? receipt, string? linked, bool band)
     {
         var code = currency?.Trim() is null or "DKK" ? "" : " " + H(currency);
@@ -153,9 +153,11 @@ public static class SavedBankPages
             linked == null ? $"Link posteringen {text}" : $"Linket med {linked}. Vis linket fra {text}", "Link");
         var button = Tag("tx", p.PostingId, receipt != null,
             (receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text, "Kvittering");
-        var note = receipt != null ? "" : $"<span class=\"note\"><button type=\"button\" data-note=\"{p.PostingId}\""
-            + (p.Comment == null ? "" : $" class=\"filled\" title=\"{H(p.Comment)}\" data-comment=\"{H(p.Comment)}\"")
-            + $" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"{H((p.Comment == null ? "Tilføj kommentar til " : "Kommentar til ") + text)}\" data-text=\"{H(text)}\">"
+        var comment = receipt == null ? p.Comment : receipt.Comment;
+        var note = $"<span class=\"note\"><button type=\"button\" data-note=\"{p.PostingId}\""
+            + (receipt == null ? "" : $" data-receipt=\"{receipt.Id}\" data-revision=\"{receipt.Revision}\"")
+            + (comment == null ? "" : $" class=\"filled\" title=\"{H(comment)}\" data-comment=\"{H(comment)}\"")
+            + $" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"{H((comment == null ? "Tilføj kommentar til " : "Kommentar til ") + text)}\" data-text=\"{H(text)}\">"
             + "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4H20V16H10L5 20V16H4Z\"/></svg></button></span>";
         return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{p.PostingId}\">"
             + $"<span class=\"name\">{H(p.Description)}</span><span class=\"meta\">{CategoryTag(p, category, text)}</span>"
@@ -357,7 +359,7 @@ public static class SavedBankPages
         }
         if (many) html.Append("<div class=\"shot-nav\"><button type=\"button\" data-turn=\"-1\" aria-label=\"Forrige billede\">‹</button>")
             .Append($"<span aria-live=\"polite\">1 af {files.Count}</span><button type=\"button\" data-turn=\"1\" aria-label=\"Næste billede\">›</button></div>");
-        return html.Append($"</div><p class=\"matched-actions\"><button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>").ToString();
+        return html.Append($"</div><p class=\"matched-actions together\"><a class=\"button\" href=\"/kvitteringer/r/{linked.Id}?fra=konti\" data-open>Åbn kvittering</a><button type=\"button\" class=\"unlink\" data-op data-receipt=\"{linked.Id}\" data-revision=\"{linked.Revision}\">Fjern match</button></p>").ToString();
     }
 
     // The design's dialog for one posting: the receipt it has, or every receipt that is free.

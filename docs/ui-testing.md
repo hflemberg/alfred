@@ -703,3 +703,20 @@ Plan written before the mockup change. Mockup only. `design/tests/shared-comment
 | The comment is changed or removed from the transaction or the receipt page, and the other shows the change. The popup takes 10,000 characters for a receipt and 500 for a transaction without one. | `shared-comment.spec.js` |
 | Attaching a receipt, by hand or automatically, still moves the transaction's comment under the receipt's. Removing the match leaves it on the receipt. | `comments.spec.js` |
 | «Åbn kvittering» stands next to «Fjern match» in the popup. It opens the receipt page, and going back shows the same account, filters, page and scroll position. | `shared-comment.spec.js` |
+
+## App: saving per year, Budget status actions, locks and Excel
+
+Plan written before the app change. Synthetic data only. `src/Budget.Tests` (rules and workbooks) and `design/tests/budget.live.js` (the app at 360 and 1024).
+
+| Behaviour | Test |
+| --- | --- |
+| Nothing typed is stored before Gem; a reload keeps only saved figures; Gem is disabled when nothing differs. | `budget.live.js` |
+| Changing year with unsaved changes asks Gem, Kassér or Annuller; a new year is saved at once. | `budget.live.js` |
+| A locked month cannot be changed from Budget and survives a reload; Budget status still changes it; a year with a locked month cannot be deleted. | `budget.live.js`, `Budget.Tests` |
+| Opdater i budget, Slet i budget, Opret i budget, Undertryk and Fortryd are stored at once, without the unsaved edits. | `budget.live.js`, `Budget.Tests` |
+| A linked line shows its postings with account and Fjern link; a linked line at 0 keeps its posting. | `budget.live.js`, `Budget.Tests` |
+| An exported workbook has formulas with their values, counts parts once, hides and groups the parts, and reads back with the same amounts. | `Budget.Tests` |
+| A workbook with typed parent figures or parts counted twice in July is read by its lines; a file with another structure is refused and changes nothing. | `Budget.Tests`, `budget.live.js` |
+| Importing replaces the year only after a question, and only on Gem, which also removes the year's links. | `budget.live.js`, `Budget.Tests` |
+| «Godkend som kvittering» makes one receipt per approvable picture; repeating it makes no more. | `pipeline.live.js`, `Receipt.Tests` |
+| A transaction with a receipt has the comment button, which shows and changes the receipt's one comment; «Åbn kvittering» and back returns to the same place. | `pipeline.live.js` |

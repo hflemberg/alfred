@@ -114,6 +114,14 @@ public static class ImportedReceiptRoutes
             var (status, text) = images.Count == 0 ? (400, "Vælg mindst ét billede.") : Refusal(outcome);
             return await Tables(false, ReceiptPages.Notice(text, true), status, ct);
         });
+        routes.MapPost("/approve", async (HttpContext context) =>
+        {
+            var images = (await Form(context))["image"].Select(v => long.TryParse(v, out var id) ? id : 0).ToList();
+            // Finishes even if the browser disconnects, so half a list is not left behind.
+            var made = await pipeline.Approve(images, app.Lifetime.ApplicationStopping);
+            return Results.Redirect(made.Count == 0 ? "/kvitteringer"
+                : $"/kvitteringer?oprettet={made[0]}&antal={made.Count}");
+        });
         routes.MapGet("/r/{id:long}", async (long id, CancellationToken ct) =>
             await ReceiptPage(id, null, 200, ct) ?? Results.NotFound());
         routes.MapPost("/r/{id:long}/dissolve", async (HttpContext context, long id, CancellationToken ct) =>
@@ -179,10 +187,15 @@ public static class ImportedReceiptRoutes
             EditOutcome.Done => Results.Ok(),
             EditOutcome.NotFound => Results.Text("Posteringen findes ikke længere.", "text/plain; charset=utf-8", statusCode: 404),
             EditOutcome.Taken => Results.Text("Posteringen har fået en kvittering eller et link imens. Genindlæs siden.", "text/plain; charset=utf-8", statusCode: 409),
+            EditOutcome.Stale => Results.Text("Kvitteringen er ændret imens. Genindlæs siden.", "text/plain; charset=utf-8", statusCode: 409),
             _ => Results.Text("Teksten eller valget kunne ikke bruges. Intet blev ændret.", "text/plain; charset=utf-8", statusCode: 400)
         };
         postings.MapPost("/comment", async (HttpContext context, long id, CancellationToken ct) =>
-            Noted(await pipeline.Comment(id, (await Form(context))["comment"].ToString(), ct)));
+        {
+            var form = await Form(context);
+            var receipt = Number(form, "receipt");
+            return Noted(await pipeline.Comment(id, form["comment"].ToString(), ct, receipt == 0 ? null : receipt, (int)Number(form, "revision")));
+        });
         postings.MapGet("/link", async (long id, long? account, string? type, string? q, IDbContextFactory<AlfredDb> factory, CancellationToken ct) =>
             await SavedBankPages.LinkDialog(factory, id, account, type, q, ct) is { } dialog ? Html(dialog) : Results.NotFound());
         postings.MapPost("/link", async (HttpContext context, long id, CancellationToken ct) =>

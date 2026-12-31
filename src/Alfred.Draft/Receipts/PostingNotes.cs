@@ -27,15 +27,27 @@ public sealed partial class ReceiptPipeline
         await db.SaveChangesAsync(ct);
     }
 
-    // An empty text removes the comment.
-    public Task<EditOutcome> Comment(long postingId, string? text, CancellationToken ct) => Locked(async db =>
+    // An empty text removes the comment. A posting with a receipt shows and changes the receipt's comment, which is
+    // stored once; the caller names the receipt and the revision it saw.
+    public Task<EditOutcome> Comment(long postingId, string? text, CancellationToken ct, long? receiptId = null, int revision = 0) => Locked(async db =>
     {
         var comment = string.IsNullOrWhiteSpace(text) ? null : text.ReplaceLineEndings("\n").Trim();
-        if (comment?.Length > PostingCommentLimit) return EditOutcome.Invalid;
+        if (comment?.Length > (receiptId == null ? PostingCommentLimit : CommentLimit)) return EditOutcome.Invalid;
         var posting = await db.Postings.SingleOrDefaultAsync(p => p.PostingId == postingId, ct);
         if (posting == null) return EditOutcome.NotFound;
-        if (await db.Receipts.AnyAsync(r => r.PostingId == postingId, ct)) return EditOutcome.Taken;
-        posting.Comment = comment;
+        var receipt = await db.Receipts.SingleOrDefaultAsync(r => r.PostingId == postingId, ct);
+        if (receiptId == null)
+        {
+            if (receipt != null) return EditOutcome.Taken;
+            posting.Comment = comment;
+            return EditOutcome.Done;
+        }
+        if (receipt == null || receipt.ReceiptId != receiptId || receipt.GroupingRevision != revision) return EditOutcome.Stale;
+        if (receipt.Comment != comment)
+        {
+            receipt.Comment = comment;
+            receipt.GroupingRevision++;
+        }
         return EditOutcome.Done;
     }, ct);
 

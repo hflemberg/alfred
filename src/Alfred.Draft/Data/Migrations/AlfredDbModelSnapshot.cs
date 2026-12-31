@@ -222,6 +222,19 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("BudgetLink", (string)null);
                 });
 
+            modelBuilder.Entity("BudgetLock", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.HasKey("Year", "Month");
+
+                    b.ToTable("BudgetLock", (string)null);
+                });
+
             modelBuilder.Entity("BudgetMonth", b =>
                 {
                     b.Property<int>("Year")
@@ -279,6 +292,16 @@ namespace Alfred.Draft.Data.Migrations
                     b.HasIndex("AccountId");
 
                     b.ToTable("BudgetSetting", (string)null);
+                });
+
+            modelBuilder.Entity("BudgetSuppressed", b =>
+                {
+                    b.Property<long>("PostingId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PostingId");
+
+                    b.ToTable("BudgetSuppressed", (string)null);
                 });
 
             modelBuilder.Entity("BudgetYear", b =>
@@ -2235,6 +2258,15 @@ namespace Alfred.Draft.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BudgetLock", b =>
+                {
+                    b.HasOne("BudgetYear", null)
+                        .WithMany()
+                        .HasForeignKey("Year")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BudgetMonth", b =>
                 {
                     b.HasOne("BudgetYear", null)
@@ -2259,6 +2291,15 @@ namespace Alfred.Draft.Data.Migrations
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BudgetSuppressed", b =>
+                {
+                    b.HasOne("Posting", null)
+                        .WithMany()
+                        .HasForeignKey("PostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Category", b =>

@@ -206,5 +206,18 @@ static class BookChecks
         azure.FailNext = 10;
         for (var round = 0; round < 5; round++) await pipeline.RunAutomatic(default);
         Require(azure.Submitted == 2);
+
+        // Approving several read pictures makes one receipt of each, and doing it again makes no more.
+        await reset(); options.Enabled = true;
+        drive.Files = [FakeDrive.Raw("pdf", "Police.pdf", "application/pdf", [.. PhotoChecks.Pdf(3), .. "|pdf"u8]), FakeDrive.Image("a", "Bon A.png")];
+        azure.FailNext = 0;
+        await pipeline.RunAutomatic(default);
+        var waiting = (await pipeline.Unidentified(default)).Where(r => r.Approvable).Select(r => r.Id).ToList();
+        Require(waiting.SequenceEqual([await Image("pdf")]));
+        Require((await pipeline.Approve([await Image("a"), 0], default)).Count == 0);
+        var made = await pipeline.Approve([.. waiting, .. waiting], default);
+        Require(made.Count == 1 && (await Of("pdf")) is { GroupingState: "Manual" } approved && approved.ReceiptId == made[0]);
+        Require((await pipeline.Approve(waiting, default)).Count == 0);
+        Require((await pipeline.Unidentified(default)).Count == 0);
     }
 }

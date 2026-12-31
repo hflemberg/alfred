@@ -1,6 +1,6 @@
 # Excel export and import of the budget: requirements
 
-Recorded for the later implementation. Nothing here is built in the app; the design mockup only simulates the flow.
+Built in `src/Alfred.Draft/Budget/BudgetWorkbook.cs` with the framework's zip and XML classes; no library was added. `src/Budget.Tests/WorkbookChecks.cs` tests it with synthetic data.
 
 ## Export
 
@@ -34,3 +34,9 @@ Hidden rows can be reproduced: in the source they are exactly the rows of the pa
 ## Import
 
 The workbook has the same structure as the source workbook. The user chooses the year, is asked before an existing year is replaced, and the result waits for "Gem". A file with another structure is refused and changes nothing.
+
+- Only the first sheet is read, from the month header row ending in Dec. Files over 2 MB are refused.
+- A typed "Rest fra forrige md." is a known balance. The export types the first month's carried balance, so it comes back as a known balance.
+- A figure on a line with parts that differs from their sum becomes a part called "Difference".
+- A figure on a row without a name refuses the whole file.
+- Replacing a year removes its links to postings when it is saved.

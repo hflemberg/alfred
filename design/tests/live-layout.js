@@ -15,7 +15,7 @@ exports.livePage=async(page,current)=>{
  await expect(rail.getByRole('link')).toHaveCount(8)
  await expect(rail.getByRole('link',{name:current,exact:true})).toHaveAttribute('aria-current','page')
  expect(await page.evaluate(()=>({
-  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""],#car-map,#car-map *,#analysis *,#chat-input)').length,
+  inline:document.querySelectorAll('style,script:not([src]),[style]:not([style=""],#car-map,#car-map *,#analysis *,#chat-input,.bud-grid th,.bud-grid td)').length,
   wide:document.documentElement.scrollWidth>innerWidth,
   // Only true when the style sheet was allowed to apply.
   rail:getComputedStyle(document.body).paddingLeft
