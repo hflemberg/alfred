@@ -7287,10 +7287,10 @@ entry.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V11Q6
 document.querySelector('nav [aria-label=Kalender]').after(entry);
 
 const showBefore=show;
-show=n=>{
+show=(n,keep)=>{
  if(!root.hidden){root.hidden=true;date.textContent=usualDate}
  entry.setAttribute('aria-pressed','false');
- showBefore(n);
+ showBefore(n,keep);
 };
 function showAula(){
  show(0);
