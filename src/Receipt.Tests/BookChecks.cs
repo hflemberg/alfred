@@ -58,19 +58,36 @@ static class BookChecks
         await pipeline.RunAutomatic(default);
         Require(azure.Submitted == 6 && azure.Sent.All(b => b.Length <= PhotoPreparer.MaximumBytes));
         Require(await pipeline.Quota(default) == (7, 450));
+        // Parts of one receipt are not combined by themselves: both wait, unmatched.
+        Require((await Of("a")).PostingId == coffee);
+        var parts = await pipeline.Unidentified(default);
+        Require(parts.Count(r => r.FileName.StartsWith("Lang bon")) == 2);
+        await using (var db = Db()) Require(!await db.Receipts.AnyAsync(r => r.PostingId == long_));
+        // The owner puts them together on the review page and approves.
+        async Task CombineByHand()
+        {
+            var first = await Image("top");
+            var page = (await pipeline.Draft(first, default))!;
+            Require(await pipeline.Gather(first, page.Revision, [await Image("bottom")], default) == EditOutcome.Done);
+            page = (await pipeline.Draft(first, default))!;
+            Require(await pipeline.Approve(first, page.Revision,
+                new("Testkøbmanden", new DateOnly(2026, 1, 6), 65m, "DKK", null, null), default) == EditOutcome.Done);
+        }
+        await CombineByHand();
         var receipt = await Of("top");
-        Require(receipt is { GroupingState: "Auto", MatchState: "Auto" } && receipt.PostingId == long_);
-        Require((await Of("bottom")).ReceiptId == receipt.ReceiptId && (await Of("a")).PostingId == coffee);
+        Require(receipt is { GroupingState: "Manual", MatchState: "Auto" } && receipt.PostingId == long_);
+        Require((await Of("bottom")).ReceiptId == receipt.ReceiptId);
         var view = (await pipeline.View(receipt.ReceiptId, default))!;
         Require(view.Files.Select(f => f.FileName).SequenceEqual(["Lang bon 1.png", "Lang bon 2.png"]));
-        Require(view.Lines.Count == 4 && view.Summary is { Total: 65m, Images: 2, Matched: true, ByOwner: false });
+        Require(view.Lines.Count == 4 && view.Summary is { Total: 65m, Images: 2, Matched: true, ByOwner: true });
         // A PDF of three pages is read for two and waits for the owner.
         Require((await Of("pdf")) is { GroupingState: "Pending", PostingId: null });
         var loose = await pipeline.Unidentified(default);
         Require(loose.Single(r => r.FileName == "Police.pdf") is { Hold: ReceiptGrouping.Truncated, Pages: 3, Document: true });
-        Require(loose.Count == 3 && loose.All(r => r.Status == "Read"));
+        loose = await pipeline.Unidentified(default);
+        Require(loose.All(r => r.Status == "Read" && !r.FileName.StartsWith("Lang bon")));
         await using (var db = Db())
-            Require(await db.ImageExtractions.CountAsync() == 6 && await db.Receipts.CountAsync(r => r.GroupingState == "Dissolved") == 1);
+            Require(await db.ImageExtractions.CountAsync() == 6);
 
         // Another round sends nothing again and changes nothing.
         await pipeline.RunAutomatic(default);
@@ -103,17 +120,13 @@ static class BookChecks
         view = (await pipeline.View(id, default))!;
         Require(view.Files.Count == 1 && view.Linked == null);
 
-        // Combining by hand. A second identical click changes nothing.
+        // Dissolved, the pictures are read again, wait, and can be put together once more.
         Require(await pipeline.Dissolve(id, view.Revision, default) == EditOutcome.Done);
         Require(await pipeline.View(id, default) == null);
-        var combined = await Post("/kvitteringer/combine", ("image", top), ("image", bottom));
-        Require(combined.StatusCode == HttpStatusCode.OK);
-        // The dissolved file's reading is gone, so it is read again before the receipt is complete and matched.
         await pipeline.RunAutomatic(default);
+        await CombineByHand();
         receipt = await Of("top");
         Require(receipt is { GroupingState: "Manual" } && receipt.PostingId == long_ && (await Of("bottom")).ReceiptId == receipt.ReceiptId);
-        Require((await Post("/kvitteringer/combine", ("image", top), ("image", bottom))).StatusCode == HttpStatusCode.Conflict);
-        Require((await Post("/kvitteringer/combine")).StatusCode == HttpStatusCode.BadRequest);
 
         // A removed match stays removed, and can be set by hand.
         id = receipt.ReceiptId;
@@ -167,12 +180,12 @@ static class BookChecks
         await pipeline.RunAutomatic(default);
         Require((await Of("refund")).PostingId == deposit);
 
-        // A replaced file suspends an untouched receipt and its link until the owner has looked again.
+        // An approved receipt nobody has written on also keeps its values and its match when its file is replaced.
         var untouched = (await Of("refund")).ReceiptId;
         drive.Files[^1] = FakeDrive.Image("refund", "Retur.png", "2");
         await pipeline.Import(default);
         await using (var db = Db())
-            Require((await db.Receipts.SingleAsync(r => r.ReceiptId == untouched)) is { GroupingState: "Pending", PostingId: null });
+            Require((await db.Receipts.SingleAsync(r => r.ReceiptId == untouched)) is { GroupingState: "Auto", PostingId: not null });
         // One the owner has written on keeps what they wrote, its pictures and its match.
         var kept = await Of("top");
         drive.Files[2] = FakeDrive.Image("top", "Lang bon 1.png", "2");
@@ -207,17 +220,39 @@ static class BookChecks
         for (var round = 0; round < 5; round++) await pipeline.RunAutomatic(default);
         Require(azure.Submitted == 2);
 
-        // Approving several read pictures makes one receipt of each, and doing it again makes no more.
+        // A picture is approved from its review page, with a date and a total, and only once.
         await reset(); options.Enabled = true;
-        drive.Files = [FakeDrive.Raw("pdf", "Police.pdf", "application/pdf", [.. PhotoChecks.Pdf(3), .. "|pdf"u8]), FakeDrive.Image("a", "Bon A.png")];
+        drive.Files = [FakeDrive.Raw("pdf", "Police.pdf", "application/pdf", [.. PhotoChecks.Pdf(3), .. "|pdf"u8])];
         azure.FailNext = 0;
         await pipeline.RunAutomatic(default);
-        var waiting = (await pipeline.Unidentified(default)).Where(r => r.Approvable).Select(r => r.Id).ToList();
-        Require(waiting.SequenceEqual([await Image("pdf")]));
-        Require((await pipeline.Approve([await Image("a"), 0], default)).Count == 0);
-        var made = await pipeline.Approve([.. waiting, .. waiting], default);
-        Require(made.Count == 1 && (await Of("pdf")) is { GroupingState: "Manual" } approved && approved.ReceiptId == made[0]);
-        Require((await pipeline.Approve(waiting, default)).Count == 0);
-        Require((await pipeline.Unidentified(default)).Count == 0);
+        var held = await Image("pdf");
+        var page = (await pipeline.Draft(held, default))!;
+        ReceiptEdit Typed(DateOnly? date, decimal? total) => new("Testkøbmanden", date, total, "DKK", null, null);
+        Require(await pipeline.Approve(held, page.Revision, Typed(null, 1m), default) == EditOutcome.Invalid);
+        Require(await pipeline.Approve(held, page.Revision, Typed(new(2026, 1, 2), null), default) == EditOutcome.Invalid);
+        Require(await pipeline.Approve(held, page.Revision + 1, Typed(new(2026, 1, 2), 1m), default) == EditOutcome.Stale);
+        Require((await pipeline.Unidentified(default)).Count == 1);
+        Require(await pipeline.Approve(held, page.Revision, Typed(new(2026, 1, 2), 1m), default) == EditOutcome.Done);
+        Require((await Of("pdf")) is { GroupingState: "Manual", CurrentExtractionId: not null });
+        Require(await pipeline.Approve(held, page.Revision, Typed(new(2026, 1, 2), 1m), default) == EditOutcome.Stale);
+        Require((await pipeline.Unidentified(default)).Count == 0 && await pipeline.Draft(held, default) == null);
+
+        // A picture not yet approved is matched to nothing, also not by hand.
+        await reset(); options.Enabled = true;
+        drive.Files = [FakeDrive.Raw("pdf", "Police.pdf", "application/pdf", [.. PhotoChecks.Pdf(3), .. "|pdf"u8])];
+        var fitting = await Posting(-200m, 8);
+        await pipeline.RunAutomatic(default);
+        var waiting = await Of("pdf");
+        Require(waiting is { GroupingState: "Pending", PostingId: null });
+        Require(await pipeline.Link(waiting.ReceiptId, waiting.GroupingRevision, fitting, default) == EditOutcome.NotFound);
+
+        // The camera's time, Danish, and Drive's creation time are kept, also for pictures imported before.
+        await reset();
+        drive.Files = [FakeDrive.Image("a", "Bon A.png")];
+        await pipeline.Import(default);
+        drive.Files[0] = drive.Files[0] with { Taken = "2026:07:05 14:30:00", Created = "2026-07-08T09:00:00.000Z" };
+        await pipeline.Import(default);
+        var dated = (await pipeline.Unidentified(default)).Single();
+        Require(dated.Captured == new DateTime(2026, 7, 5, 12, 30, 0) && dated.Uploaded == new DateTime(2026, 7, 8, 9, 0, 0));
     }
 }

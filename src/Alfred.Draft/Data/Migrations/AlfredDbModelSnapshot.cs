@@ -1819,6 +1819,9 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<DateTime?>("UploadedUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("ReceiptImageId");
 
                     b.HasIndex("ReceiptId", "Position")
@@ -2014,6 +2017,21 @@ namespace Alfred.Draft.Data.Migrations
                     b.ToTable("SectionGrant", (string)null);
                 });
 
+            modelBuilder.Entity("SettingsMenu", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Order")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SettingsMenu", (string)null);
+                });
+
             modelBuilder.Entity("SourceConnection", b =>
                 {
                     b.Property<long>("ConnectionId")
@@ -2023,6 +2041,9 @@ namespace Alfred.Draft.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ConnectionId"));
 
                     b.Property<DateTime?>("ConsentUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ConsentedUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ExternalId")

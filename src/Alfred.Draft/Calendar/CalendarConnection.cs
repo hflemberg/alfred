@@ -74,6 +74,13 @@ public sealed class CalendarConnection(CalendarCredentials credentials, IDbConte
 
     public bool Refused => Volatile.Read(ref refused);
 
+    public async Task<SourceConnection?> Stored(CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.SourceConnections.AsNoTracking().SingleOrDefaultAsync(x => x.Provider == Provider && x.ExternalId == Owner
+            && x.ProtectedSession != null, ct);
+    }
+
     public async Task<bool> Connected(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -130,7 +137,10 @@ public sealed class CalendarConnection(CalendarCredentials credentials, IDbConte
                 var refresh = token.Text("refresh_token");
                 var scopes = token.Text("scope").Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (refresh.Length == 0 || !CalendarCredentials.Scopes.Split(' ').All(scopes.Contains)) return Results.Redirect(failed);
-                await Save(sessions.Protect(refresh), ct);
+                // Google names a lifetime only for access that ends by itself. Without one no date is known.
+                var now = Shell.Clock.GetUtcNow().UtcDateTime;
+                var lifetime = token["refresh_token_expires_in"]?.GetValue<long>();
+                await Save(sessions.Protect(refresh), now, lifetime is > 0 and < 315_360_000 ? now.AddSeconds(lifetime.Value) : null, ct);
                 accessToken = null;
                 Volatile.Write(ref refused, false);
             }
@@ -144,15 +154,17 @@ public sealed class CalendarConnection(CalendarCredentials credentials, IDbConte
         }
     }
 
-    async Task Save(string protectedToken, CancellationToken ct)
+    async Task Save(string protectedToken, DateTime consented, DateTime? until, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         var changed = await db.SourceConnections.Where(r => r.Provider == Provider && r.ExternalId == Owner)
-            .ExecuteUpdateAsync(set => set.SetProperty(r => r.ProtectedSession, protectedToken), ct);
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.ProtectedSession, protectedToken)
+                .SetProperty(r => r.ConsentedUtc, consented).SetProperty(r => r.ConsentUntilUtc, until), ct);
         if (changed != 0) return;
         db.SourceConnections.Add(new SourceConnection
         {
-            Provider = Provider, ExternalId = Owner, Name = "Google Kalender", Status = "Connected", ProtectedSession = protectedToken
+            Provider = Provider, ExternalId = Owner, Name = "Google Kalender", Status = "Connected", ProtectedSession = protectedToken,
+            ConsentedUtc = consented, ConsentUntilUtc = until
         });
         await db.SaveChangesAsync(ct);
     }

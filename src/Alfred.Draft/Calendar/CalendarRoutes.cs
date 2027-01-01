@@ -68,15 +68,34 @@ public static class CalendarRoutes
     public static async Task<string> Settings(HttpContext context)
     {
         var connection = context.RequestServices.GetService<CalendarConnection>();
-        var connected = connection is not null && await connection.Connected(context.RequestAborted);
+        var stored = connection is null ? null : await connection.Stored(context.RequestAborted);
+        var expired = stored is not null && (connection!.Refused || stored.ConsentUntilUtc <= Shell.Clock.GetUtcNow().UtcDateTime);
         var notice = context.Request.Query["kalender"] == "failed"
             ? "<p role=\"alert\">Forbindelsen blev ikke oprettet. Prøv igen.</p>" : "";
         var content = connection is null ? "<p>Tilføj OAuth-oplysninger for at forbinde Google Kalender.</p>"
             : "<form action=\"/kalender/google/connect\" method=\"post\">"
-                + (connected && !connection.Refused ? "<p>Google Kalender er forbundet.</p>" : "")
-                + "<button class=\"button\" type=\"submit\">" + (connected ? "Forny Google-forbindelse" : "Forbind Google Kalender")
+                + (stored is not null && !expired ? "<p>Google Kalender er forbundet.</p>" : "")
+                + "<button class=\"button\" type=\"submit\">" + (stored is not null ? "Forny Google-forbindelse" : "Forbind Google Kalender")
                 + "</button></form>";
-        return "<article id=\"calendar-settings\"><h2>Google Kalender</h2>" + notice + content + "</article>";
+        return "<article id=\"calendar-settings\"><h2>Google Kalender</h2>" + notice
+            + (stored is null ? "" : Expiry(stored, expired)) + content + "</article>";
+    }
+
+    // Only a date Google has given is shown.
+    static string Expiry(SourceConnection stored, bool expired)
+    {
+        const string id = "google-kalender-expiry";
+        const string renew = "Forny her med «Forny Google-forbindelse».";
+        var now = Shell.Clock.GetUtcNow().UtcDateTime;
+        var until = stored.ConsentUntilUtc;
+        if (expired) return Shell.Expiry(id, "alert", until <= now ? "Udløbet " + Shell.Moment(until.Value) : "Udløbet",
+            "Google har afvist forbindelsen. Kalenderen kan hverken vises eller ændres. " + renew);
+        if (until is null) return Shell.Expiry(id, "", "Ukendt", stored.ConsentedUtc is { } given
+            ? $"Du gav adgang {Shell.Moment(given)}. Google har ikke oplyst nogen udløbsdato. " + renew
+            : "Alfred gemmer ikke, hvornår du gav adgang, og ved det først, når Google afviser forbindelsen. " + renew);
+        return until <= now.AddDays(3)
+            ? Shell.Expiry(id, "status", Shell.Moment(until.Value) + " – udløber snart", renew)
+            : Shell.Expiry(id, "", Shell.Moment(until.Value), renew);
     }
 
     static IResult Asset(string name, string mime)

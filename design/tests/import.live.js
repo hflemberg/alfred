@@ -38,7 +38,7 @@ async function connect(page){
 }
 // Connecting and renewing are only in the settings; elsewhere a link leads there.
 async function renew(page){
- await page.goto(settings)
+ await page.goto(settings+'#indstillinger-bank')
  await approve(page,()=>page.getByRole('button',{name:'Forny samtykke'}).click())
 }
 const renewLink=page=>page.getByRole('link',{name:'Forny samtykke i Indstillinger'})
@@ -46,13 +46,13 @@ const renewLink=page=>page.getByRole('link',{name:'Forny samtykke i Indstillinge
 async function connected(page){
  await page.goto(bank)
  if(await budget(page).count()) return
- await page.goto(settings)
+ await page.goto(settings+'#indstillinger-bank')
  await connect(page)
 }
 
 test('persistent consent, daily replay and filtered bookings',async({page})=>{
  // The settings always offer the connection.
- await page.goto(settings)
+ await page.goto(settings+'#indstillinger-bank')
  await connect(page)
  await expect(budget(page)).toContainText('1.000,20 kr.')
  await fixTimes(page)
@@ -267,7 +267,7 @@ test('the raw answer of the bank is downloaded as one file, and nothing is impor
  await plain(page,request)
  await post(request,'/test/bank/plain')
  const download=async()=>{
-  await page.goto(settings)
+  await page.goto(settings+'#indstillinger-bank')
   const [file,response]=await Promise.all([page.waitForEvent('download'),page.waitForResponse(host+'/konti/raa'),raw(page).click()])
   expect(response.headers()['cache-control']).toContain('no-store')
   expect(file.suggestedFilename()).toMatch(/^bank-raasvar-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
@@ -294,7 +294,7 @@ test('the raw answer of the bank is downloaded as one file, and nothing is impor
  await budget(page).click()
  await expect(page.locator('#entries')).not.toContainText('42,50')
 
- await page.goto(settings)
+ await page.goto(settings+'#indstillinger-bank')
  const refused=async(mode,words)=>{
   await post(request,'/test/bank/'+mode)
   await raw(page).click()
@@ -443,7 +443,7 @@ test('nothing can be typed while the groups are saved',async({page,request})=>{
 })
 
 test('the answer from the bank needs the browser that started the consent and works once',async({page,request})=>{
- await page.goto(settings)
+ await page.goto(settings+'#indstillinger-bank')
  await page.getByLabel('Bank',{exact:true}).selectOption('Testbank')
  await page.route('https://enablebanking.com/**',r=>r.fulfill({body:'mock'}))
  await page.getByRole('button',{name:'Forbind via Enable Banking'}).click()

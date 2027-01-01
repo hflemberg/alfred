@@ -58,6 +58,25 @@ try
     Check(callback.Headers.Location?.OriginalString == "/indstillinger#calendar-settings" && google.AuthExchanges == 1, "Valid callback.");
     var stored = await db.SourceConnections.AsNoTracking().SingleAsync();
     Check(stored.ProtectedSession is { Length: > 0 } && !stored.ProtectedSession.Contains("synthetic-refresh"), "Refresh token protected.");
+    // Google named seven days, so the settings say when, in Danish time across the change to summer time.
+    var settings = await client.GetStringAsync("/indstillinger");
+    Check(settings.Contains("id=\"google-kalender-expiry\"") && settings.Contains("</span>02-04-2026 13:00</p>"), "Calendar expiry is shown.");
+    // A connection from before the consent time was kept says that it does not know.
+    await db.SourceConnections.ExecuteUpdateAsync(set => set.SetProperty(x => x.ConsentedUtc, (DateTime?)null)
+        .SetProperty(x => x.ConsentUntilUtc, (DateTime?)null));
+    settings = await client.GetStringAsync("/indstillinger");
+    Check(settings.Contains("</span>Ukendt</p>") && settings.Contains("gemmer ikke") && !settings.Contains("02-04-2026"),
+        "No date is made up.");
+
+    // The menu's order is kept in the database, and only with the menu's own names.
+    var order = new { mode = "custom", sections = new[] { "integrations", "general" },
+        items = new Dictionary<string, string[]> { ["integrations"] = ["bank", "aula"] } };
+    Check((await client.SendAsync(Post("/indstillinger/menu", order))).StatusCode == HttpStatusCode.NoContent
+        && (await client.SendAsync(Post("/indstillinger/menu", order with { mode = "other" }))).StatusCode == HttpStatusCode.BadRequest
+        && (await client.SendAsync(Post("/indstillinger/menu", order with { sections = ["<script>"] }))).StatusCode == HttpStatusCode.BadRequest,
+        "Menu order is validated.");
+    Check((await client.GetStringAsync("/indstillinger")).Contains("&quot;sections&quot;:[&quot;integrations&quot;,&quot;general&quot;]"),
+        "Menu order comes back from the database.");
     using var replay = await client.GetAsync(CalendarCredentials.Callback + "?code=synthetic-code&state=" + query["state"]);
     Check(replay.Headers.Location?.OriginalString.Contains("kalender=failed") == true && google.AuthExchanges == 1, "Callback cookie consumed.");
     if (browser)

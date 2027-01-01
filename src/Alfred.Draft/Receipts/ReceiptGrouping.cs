@@ -1,4 +1,4 @@
-// Decides which readings are one physical receipt, from what is visible on the files only.
+// Decides which readings may become a receipt without the owner, from what is visible on the files only.
 // Bank entries and upload metadata play no part. See docs/data-model.md.
 public sealed record PhotoReading(long ImageId, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     decimal? Confidence, List<ReadLine> Lines, bool Document = false, bool Truncated = false,
@@ -7,13 +7,14 @@ public sealed record PhotoReading(long ImageId, string? Merchant, DateOnly? Date
 public sealed record MergedLine(ReadLine Line, List<(long ImageId, int Line)> Sources);
 public sealed record MergedReceipt(string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     List<MergedLine> Lines, bool LinesAddUp, bool Overlapping = true);
-public sealed record ProposedReceipt(List<long> Images, bool Accepted, string? Hold);
+// With names the pictures that share lines with this one.
+public sealed record ProposedReceipt(List<long> Images, bool Accepted, string? Hold, List<long>? With = null);
 
 public static class ReceiptGrouping
 {
     public const string Incomplete = "Incomplete", Uncertain = "Uncertain", Sum = "Sum", Conflict = "Conflict",
         Ambiguous = "Ambiguous", Duplicate = "Duplicate", Truncated = "Truncated";
-    public const decimal MinimumConfidence = 0.8m;
+    public const decimal MinimumConfidence = 0.9m;
     // One shared line can be two equal purchases, so an automatic merge needs two.
     const int MinimumOverlap = 2;
 
@@ -69,64 +70,45 @@ public static class ReceiptGrouping
             chosen.All(k => k >= MinimumOverlap));
     }
 
-    static string? Doubt(IReadOnlyList<PhotoReading> ordered, MergedReceipt merged)
+    // What still needs the owner's eyes on a picture that stands on its own. The lines have to equal the total to the
+    // last cent: no cash rounding.
+    static string? Doubt(PhotoReading photo, MergedReceipt merged)
     {
-        if (ordered.Any(p => p.Truncated)) return Truncated;
-        if (ordered.Any(a => ordered.Any(b => a != b && !Compatible(a, b)))) return Conflict;
+        if (photo.Truncated) return Truncated;
         if (merged.Merchant == null || merged.Date == null || merged.Total == null) return Incomplete;
-        if (ordered.Any(p => p.Confidence is not >= MinimumConfidence && (p.Merchant != null || p.Date != null || p.Total != null)))
-            return Uncertain;
-        if (!merged.LinesAddUp) return Sum;
-        return merged.Overlapping ? null : Ambiguous;
+        if (photo.Confidence is not >= MinimumConfidence) return Uncertain;
+        return merged.Lines.Count > 0 && merged.Lines.All(l => l.Line.Amount != null)
+            && merged.Lines.Sum(l => l.Line.Amount!.Value) == merged.Total ? null : Sum;
     }
 
     // accepted holds receipts already approved, so a second photo of one of them is not counted twice.
     public static List<ProposedReceipt> Group(IReadOnlyList<PhotoReading> photos, IReadOnlyList<MergedReceipt>? accepted = null)
     {
         var sorted = photos.OrderBy(p => p.ImageId).ToList();
-        var next = sorted.ToDictionary(p => p.ImageId, _ => new List<PhotoReading>());
         var linked = sorted.ToDictionary(p => p.ImageId, _ => new List<PhotoReading>());
         foreach (var a in sorted)
         foreach (var b in sorted)
             if (a != b && Compatible(a, b) && Overlaps(a.Lines, b.Lines).Any(k => k >= MinimumOverlap))
             {
-                next[a.ImageId].Add(b);
                 linked[a.ImageId].Add(b);
                 linked[b.ImageId].Add(a);
             }
 
         var proposals = new List<(ProposedReceipt Proposal, MergedReceipt Merged)>();
-        var seen = new HashSet<long>();
         foreach (var photo in sorted)
         {
-            if (!seen.Add(photo.ImageId)) continue;
-            var members = new List<PhotoReading> { photo };
-            for (var i = 0; i < members.Count; i++)
-                members.AddRange(linked[members[i].ImageId].Where(p => seen.Add(p.ImageId)));
-
-            // A usable chain has one start and exactly one way through every photo.
-            var chain = new List<PhotoReading>();
-            var starts = members.Where(m => !members.Any(o => next[o.ImageId].Contains(m))).ToList();
-            if (starts.Count == 1 && members.Sum(m => next[m.ImageId].Count) == members.Count - 1)
-                for (var at = starts[0]; at != null && !chain.Contains(at); at = next[at.ImageId].FirstOrDefault())
-                    chain.Add(at);
-
-            if (chain.Count == members.Count)
+            var merged = Merge([photo]);
+            // Photos that share lines may be one receipt. Only the owner puts them together.
+            var doubt = linked[photo.ImageId].Count > 0 ? Ambiguous : Doubt(photo, merged);
+            // Only past the line check: every other reason still holds the picture.
+            if (doubt == Sum && photo.Second is { } second)
             {
-                var merged = Merge(chain);
-                var doubt = Doubt(chain, merged);
-                // Only for a picture on its own, and only past the line check: every other reason still holds it.
-                if (doubt == Sum && chain is [{ Second: { } second } single])
-                {
-                    var again = single with { Lines = second };
-                    merged = Merge([again]);
-                    doubt = Doubt([again], merged);
-                }
-                proposals.Add((new(chain.Select(p => p.ImageId).ToList(), doubt == null, doubt), merged));
+                var again = photo with { Lines = second };
+                merged = Merge([again]);
+                doubt = Doubt(again, merged);
             }
-            else
-                foreach (var member in members)
-                    proposals.Add((new([member.ImageId], false, Ambiguous), Merge([member])));
+            var with = linked[photo.ImageId].Select(p => p.ImageId).Distinct().Order().ToList();
+            proposals.Add((new([photo.ImageId], doubt == null, doubt, with), merged));
         }
 
         static string? Fingerprint(MergedReceipt r) => r.Merchant == null || r.Date == null || r.Total == null ? null

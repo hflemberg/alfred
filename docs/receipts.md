@@ -53,46 +53,30 @@ The receipt's version is marked `second-pass-1`.
 
 Cash is rounded to 50 øre. The lines may differ from the total by at most 0.25 when the amounts are in kroner, the total is a whole 50 øre and every line has an amount. Such a receipt counts as adding up, and the bank amount may be the printed total or the sum of the lines.
 
-## Grouping
+## Approval
 
-Only visible content of the files is used, never bank data. Only files that are read, alone on a waiting receipt and not held as `Owner` or `Replaced` take part.
+Only visible content of the files is used, never bank data. Each file that is read and waiting is judged alone. It goes to "Kvitteringer" by itself only when nothing below applies. Checks are made in this order, and the first that applies is the reason.
 
-Photos are **joined** into one receipt when at least two item lines at the end of one are the same (text and amount) as those at the start of the next, store, date, total and currency agree where present, and there is exactly one order. PDFs are never joined automatically.
+| Held as | When |
+| --- | --- |
+| `Truncated` | A PDF with more than two pages. |
+| `Incomplete` | Shop, date or total was not read. |
+| `Uncertain` | Confidence below 0.9 for shop, date or total. |
+| `Sum` | No lines, a line without an amount, or the lines differ from the total to the last cent, in both reading passes. There is no cash rounding or other tolerance, and a bank posting never approves. |
+| `Ambiguous` | It may be one part of a receipt photographed in parts: two lines or more are shared with another picture. |
+| `Duplicate` | Same shop, date, total and lines as another receipt. |
+| `Owner` | You dissolved a receipt, took the file out or put pictures together. |
+| `Replaced` | A file on a receipt that was not yet approved has a new revision. |
 
-A receipt, single or joined, is accepted only when nothing below applies. Checks are made in this order, and the first that applies is the reason.
+Photos are never combined automatically.
 
-| Held as | The page says | When |
-| --- | --- | --- |
-| `Truncated` | Kun de første 2 sider er aflæst. | A PDF with more than two pages. |
-| `Conflict` | Billederne har modstridende oplysninger. | Joined photos disagree on store, date, total or currency. |
-| `Incomplete` | Butik, dato eller total mangler. | One of the three was not read. |
-| `Uncertain` | Aflæsningen er usikker. | Confidence below 0.8 for store, date or total. |
-| `Sum` | Varelinjerne summer ikke til totalen. | No lines, a line without an amount, or the lines differ from the total, in both reading passes, apart from [cash rounding](#cash-rounding). |
-| `Ambiguous` | Kan høre sammen med flere billeder. | More than one possible order, or joined photos without the required overlap. |
-| `Duplicate` | Muligt dublet af en anden kvittering. | Same store, date, total and lines as another receipt. |
-| `Owner` | Taget fra hinanden af dig. | You dissolved a receipt or took the file out. |
-| `Replaced` | Et billede er udskiftet på Drev. | A file on the receipt has a new revision. |
+Receipts already on "Kvitteringer" stay there with their matches, comments and edits, also when they do not meet these rules and when a file is imported or read again. Some were approved earlier because a bank posting confirmed the total; they keep that match by the same rule.
 
-A held file is under "uidentificerede". It can be matched only after it becomes a receipt: you combine it (one file is enough), or the [bank confirms its total](#the-bank-confirms-a-total).
+### Uidentificerede billeder
 
-## Planned approval rules (decided, not built)
+The newest capture time comes first. A picture without one shows the Drive date labelled "Uploadet" and comes last. Capture time is Drive's `imageMediaMetadata.time`, the camera's own clock, read as Danish time; pictures imported earlier get it at the next import.
 
-The owner has decided these. The app still follows [Grouping](#grouping) as described above until they are built.
-
-A receipt goes to "Kvitteringer" by itself only when all of this holds:
-
-- Shop, date and total were read.
-- The reading is at least 90 % confident. Today the limit is 80 %.
-- The item lines equal the total to the last cent, with no cash rounding or other tolerance. A bank posting that fits the total no longer approves a receipt whose lines do not.
-- It is not photographed in parts. Photos are no longer combined automatically.
-- The whole file was read.
-- It does not look like a duplicate.
-
-Everything else stays under "Uidentificerede billeder". Receipts already on "Kvitteringer" stay there, also when they do not meet these rules.
-
-A picture under "Uidentificerede billeder" opens a page like the receipt page, with what was read filled in. Photos of one receipt are combined there with "Tilføj billede", and "Tag ud" takes one back. One button, "Gem og godkend kvittering", saves the corrections and moves the receipt to "Kvitteringer". It requires a date and a total, and says which is missing only when pressed without them. There is no saving without approving, and no transaction can be matched before approval, by the owner or automatically. The list has no buttons of its own: "Opret kvittering" and "Godkend som kvittering" go.
-
-A picture without a capture date shows the Drive date as "Uploadet" and sorts after those with one. Before approval the page has no matching, no status flags and no list of missing data. After a save the page goes back to where it was opened from.
+A picture opens a page like the receipt page, with what was read filled in. "Tilføj billede" combines photos of one receipt and "Tag ud" takes one back. "Gem og godkend kvittering" saves and approves; it requires a date and a total, and the lines need not add up. Nothing is matched before approval, by the app or by hand. After a save the page returns to where it was opened from.
 
 ## Status values
 
@@ -115,21 +99,15 @@ A receipt takes part when it is accepted and its match was not removed. Each rec
 - **Currency:** the account's. A reading without a currency counts as DKK.
 - **Ambiguity:** exactly one free posting fits the receipt, and only that receipt claims the posting. Otherwise neither is matched. There is no nearest-date or name tie-break.
 - A positive total on a reading that mentions a refund or credit note is left to you. A negative total matches a deposit.
-- A receipt whose lines do not add up, and whose total you have not typed, is never matched by this rule, unless the bank has confirmed it.
+- A receipt whose lines do not add up, and whose total you have not typed, is never matched by this rule, unless an earlier version approved it on the bank's word.
 - A **held** file of that kind, fitting by date and amount and not naming another shop, still counts as a claimant: the posting is left unmatched rather than given to the other receipt. This stops new matches only. A match made before stays.
 - The shop name is otherwise not compared in this rule.
 
 Automatic matches are judged again every time. A later posting or receipt that makes one ambiguous removes it. Your matches are never changed by this.
 
-### The bank confirms a total
+### Receipts the bank confirmed earlier
 
-For one photo or PDF that is held **only** as `Sum` after both reading passes (or was accepted this way earlier), the read date and total are tried against the bank:
-
-- The automatic rule above must give exactly one free posting.
-- No other unlinked receipt, held or not, may claim it.
-- The posting text must not name another shop (below).
-
-If so, the file becomes a receipt that shows its total, is matched and keeps "Tjek beløb" until you save lines that add up. It is not read again. Other held reasons are never overridden.
+An earlier version approved some receipts because one posting had the read total. The app no longer does this. Those receipts stay, keep "Tjek beløb" until their lines add up, and stay linked while exactly one posting fits.
 
 ### Comparing shop names
 

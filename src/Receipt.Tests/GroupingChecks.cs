@@ -24,32 +24,28 @@ static class GroupingChecks
         Require(Group(Whole(1) with { Confidence = 0.6m }) == "1:Uncertain");
         Require(Group(Whole(1) with { Truncated = true }) == "1:Truncated");
 
-        // Overlap is found from the lines, whatever order the files arrived in.
-        Require(Group(Bottom(1), Top(2)) == "2+1");
+        // The lines must equal the total to the last cent: no cash rounding. 90 % is the least confidence.
+        Require(Group(Whole(1) with { Total = 37.75m }) == "1:Sum" && Group(Whole(1) with { Total = 37.51m }) == "1:Sum");
+        Require(Group(Whole(1) with { Confidence = 0.89m }) == "1:Uncertain" && Group(Whole(1) with { Confidence = 0.9m }) == "1");
+
+        // Overlap is found from the lines, but photos are never put together without the owner.
+        Require(Group(Bottom(1), Top(2)) == "1:Ambiguous 2:Ambiguous");
         var merged = ReceiptGrouping.Merge([Top(), Bottom()]);
         Require(merged is { Merchant: "Testmarkedet", Total: 65, Currency: "DKK", LinesAddUp: true } && merged.Date == Day);
         Require(string.Join(",", merged.Lines.Select(l => l.Line.Text)) == "Havregryn,Banan,Ost,Te");
         Require(string.Join(",", merged.Lines[1].Sources.Select(s => s.ImageId + "/" + s.Line)) == "1/2,2/1");
-
-        // Three photos of one long receipt.
-        Require(Group(
-            Photo(1, "Butik", Day, null, L("A", 1), L("B", 2), L("C", 3)),
-            Photo(2, null, null, null, L("B", 2), L("C", 3), L("D", 4), L("E", 5)),
-            Photo(3, null, null, 21, L("D", 4), L("E", 5), L("F", 6))) == "1+2+3");
+        // Also a picture that would pass alone waits when it shares lines with another.
+        Require(Group(Whole(1), Whole(2)) == "1:Ambiguous 2:Ambiguous");
 
         // Two equal purchases on one photo stay two lines.
         Require(ReceiptGrouping.Merge([Photo(1, "B", Day, 20, L("Kaffe", 10), L("Kaffe", 10))]).Lines.Count == 2);
 
-        // One shared line, or none, is not proof. Neither is a pair that does not add up.
+        // One shared line, or none, is not proof: each picture is judged alone.
         Require(Group(Photo(1, "B", Day, null, L("A", 1), L("B", 2)), Photo(2, null, null, 6, L("B", 2), L("C", 3))) == "1:Incomplete 2:Incomplete");
-        Require(Group(Top(), Bottom() with { Total = 99 }) == "1+2:Sum");
-        // Different stores or dates never merge.
+        // Different stores or dates do not make photos belong together.
         Require(Group(Top(), Bottom() with { Merchant = "Anden butik" }) == "1:Incomplete 2:Incomplete");
         Require(Group(Top(), Bottom() with { Date = Day.AddDays(1) }) == "1:Incomplete 2:Incomplete");
-        // Two possible continuations: the owner decides.
-        Require(Group(Top(1), Bottom(2), Bottom(3)) == "1:Ambiguous 2:Ambiguous 3:Ambiguous");
         // The same purchase photographed twice, in one round or later.
-        Require(Group(Whole(1), Whole(2)) == "1:Ambiguous 2:Ambiguous");
         var one = Photo(1, "Kiosk", Day, 10, L("Kaffe", 10));
         Require(Group(one, one with { ImageId = 2 }) == "1:Duplicate 2:Duplicate");
         Require(Shape(ReceiptGrouping.Group([one with { ImageId = 2 }], [ReceiptGrouping.Merge([one])])) == "2:Duplicate");

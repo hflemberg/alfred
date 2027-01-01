@@ -40,5 +40,5 @@ static class Examples
     };
 
     static string Tabs(List<ReceiptSummary> rows, List<ReceiptRow> loose, bool receipts) =>
-        Shell.Render(Area.Receipts, ReceiptPages.Tabs(rows, loose, receipts, null));
+        Shell.Render(Area.Receipts, ReceiptPages.Tabs(rows, loose.Select(r => new List<ReceiptRow> { r }).ToList(), receipts, null));
 }

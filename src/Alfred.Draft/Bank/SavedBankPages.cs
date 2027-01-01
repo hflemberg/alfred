@@ -597,7 +597,19 @@ public static class SavedBankPages
         var now = DateTime.UtcNow;
         return string.Concat(connections.Select(c =>
             $"<p>{H(c.Name)} · " + (c.LastSuccessUtc is { } last ? $"Senest opdateret {Moment(last)}." : "Endnu ikke opdateret.")
-            + (!BankStore.NeedsRenewal(c, now) && c.ConsentUntilUtc is { } until ? $" Samtykke til {Day(until)}." : "")
-            + (BankStore.NeedsRenewal(c, now) ? " Samtykket er udløbet." : "") + "</p>" + Renew(c)));
+            + "</p>" + Expiry(c, now) + Renew(c)));
+    }
+
+    // The end of the consent as the bank gave it.
+    static string Expiry(SourceConnection c, DateTime now)
+    {
+        const string id = "bank-expiry";
+        const string renew = "Fornyes her med «Forny samtykke».";
+        if (BankStore.NeedsRenewal(c, now)) return Shell.Expiry(id, "alert",
+            c.ConsentUntilUtc <= now ? "Udløbet " + Shell.Moment(c.ConsentUntilUtc.Value) : "Udløbet",
+            "Samtykket er udløbet. Gemte data vises, men opdateres ikke. Forny her med «Forny samtykke».");
+        if (c.ConsentUntilUtc is not { } until) return Shell.Expiry(id, "", "Ukendt", renew);
+        return BankStore.ExpiresSoon(c, now) ? Shell.Expiry(id, "status", Shell.Moment(until) + " – udløber snart", renew)
+            : Shell.Expiry(id, "", Shell.Moment(until), renew);
     }
 }

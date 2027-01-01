@@ -12,6 +12,8 @@ public class SourceConnection
     public Guid? LeaseId {get;set;}
     public DateTime? NextDueUtc {get;set;}
     public DateTime? ConsentUntilUtc {get;set;}
+    // When the owner last gave access. Unknown for connections made before it was stored.
+    public DateTime? ConsentedUtc {get;set;}
 }
 
 public class AccountGroup
@@ -81,7 +83,9 @@ public class ReceiptImage
     public string FileName {get;set;} = "";
     public string? ContentHash {get;set;}
     public string? MimeType {get;set;}
+    // When the camera took the picture, if the file says, and when it reached Drive.
     public DateTime? CapturedUtc {get;set;}
+    public DateTime? UploadedUtc {get;set;}
     public bool IsCurrent {get;set;} = true;
     public long? ReceiptId {get;set;}
     public int? Position {get;set;}
@@ -211,4 +215,11 @@ public class LineClassification
     public decimal? Confidence {get;set;}
     public string? InputFingerprint {get;set;}
     public bool IsActive {get;set;} = true;
+}
+
+// The owner's arrangement of the menu under Indstillinger. One row.
+public class SettingsMenu
+{
+    public int Id {get;set;}
+    public string Order {get;set;} = "";
 }

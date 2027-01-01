@@ -255,6 +255,8 @@ Plan written before implementation. Baseline 17fb9ff passed all local suites aga
 
 ## The bank confirms a total the lines do not add up to
 
+Superseded: a bank posting no longer approves. Receipts approved that way before keep their match.
+
 Plan written before implementation. Baseline b735578 passed all local suites. The owner asked that bad item lines must not block the match. All data in tests is synthetic. No new mockup components are used: the receipt shows its total with the existing "Tjek beløb" mark and note. The mockup only shows that mark without a total.
 
 | Behaviour | Test |
@@ -721,7 +723,6 @@ Plan written before the mockup change. Mockup only. `design/tests/approve-images
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
 | «Godkend som kvittering» and «Opret kvittering» stand side by side in the upper right corner of Uidentificerede billeder, on one line, also at 768 and 1440. | `approve-images.spec.js` |
-| «Godkend som kvittering» makes one receipt for each read picture ticked, or for each read picture when none is ticked, after a question stating how many are made and how many are left out as not read. | `approve-images.spec.js` |
 | Cancelling changes nothing; with only unread pictures ticked the button is disabled. | `approve-images.spec.js` |
 | The button shows in parentheses how many receipts it will create, and follows the ticks. | `approve-images.spec.js` |
 | The question is styled as the one for Opret kvittering, and Esc or a click outside cancels it. | `approve-images.spec.js` |
@@ -754,7 +755,6 @@ Plan written before the app change. Synthetic data only. `src/Budget.Tests` (rul
 | An exported workbook has formulas with their values, counts parts once, hides and groups the parts, and reads back with the same amounts. | `Budget.Tests` |
 | A workbook with typed parent figures or parts counted twice in July is read by its lines; a file with another structure is refused and changes nothing. | `Budget.Tests`, `budget.live.js` |
 | Importing replaces the year only after a question, and only on Gem, which also removes the year's links. | `budget.live.js`, `Budget.Tests` |
-| «Godkend som kvittering» makes one receipt per approvable picture; repeating it makes no more. | `pipeline.live.js`, `Receipt.Tests` |
 | A transaction with a receipt has the comment button, which shows and changes the receipt's one comment; «Åbn kvittering» and back returns to the same place. | `pipeline.live.js` |
 
 ## Mockup of the menu on Indstillinger
@@ -772,11 +772,11 @@ Plan written before the mockup change, from the owner's words. Mockup only; the 
 | The budget account is chosen under Generelt. | `budget.spec.js`, `budget-status.spec.js` |
 | Each integration says when it expires and where it is renewed, with a calm warning ahead of time and once expired. Only a date the system can know is shown: the bank's consent date. Drive has none, Google Kalender's is unknown until the app stores it, Aula has no fixed date. | `settings-expiry.spec.js` |
 
-`app.live.js` compares the settings card of the app with the mockup's, position and width included. At 1024 pixels it fails on those two until the app gets the menu; at 360 it passes.
+The app has the same menu. Its order is stored in the database, and `app.live.js` compares the settings card with the mockup's. `Calendar.Tests` covers the stored order and the Calendar expiry.
 
 ## Mockup of the sorted pictures and the review page
 
-Plan written before the mockup change. Mockup only; all data is made up. The rules to build later are under [planned approval rules](receipts.md#planned-approval-rules-decided-not-built).
+Plan written before the mockup change. Built in the app too; the rules are under [approval](receipts.md#approval). All data is made up. In the app, `Receipt.Tests` covers the rules, capture time and matching only after approval, and `pipeline.live.js` the pages.
 
 | Behaviour | Test (360 and 1024) |
 | --- | --- |

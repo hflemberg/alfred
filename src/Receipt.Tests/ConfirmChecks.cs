@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-// The bank confirms a total that the item lines do not add up to.
+// The bank's total no longer approves a receipt. Those it approved before stay, with their matches.
 public static class ConfirmChecks
 {
     static void Require(bool result, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(result))] string check = "")
@@ -78,9 +78,21 @@ public static class ConfirmChecks
         }
         const string shop = "PROEVEBAGEREN TESTBY";
 
-        // Confirmed by the bank: matched, total shown, still to be checked, nothing sent again.
+        // A posting with the shop's name and the exact total approves and matches nothing.
         await Start();
         var posting = await Posting(shop);
+        await pipeline.RunAutomatic(default);
+        await Held();
+
+        // As an earlier version left such a receipt: accepted on the bank's word, its lines not adding up.
+        await using (var db = Db())
+        {
+            var old = await db.Receipts.SingleAsync();
+            old.GroupingState = "Auto";
+            old.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == old.ReceiptId).MaxAsync(e => e.ExtractionId);
+            old.Evidence = "{\"Hold\":\"Bank\",\"With\":null,\"Total\":100}";
+            await db.SaveChangesAsync();
+        }
         await pipeline.RunAutomatic(default);
         var receipt = await Of();
         Require(receipt is { GroupingState: "Auto", MatchState: "Auto" } && receipt.PostingId == posting);
@@ -99,24 +111,17 @@ public static class ConfirmChecks
         Require(await pipeline.Link(receipt.ReceiptId, view.Revision, posting, default) == EditOutcome.Done);
         Require((await Of()) is { MatchState: "Manual" });
 
-        // A text with only a terminal provider cannot contradict: the date and exact total decide.
-        await Start(); posting = await Posting("SumUp 12345"); await pipeline.RunAutomatic(default);
-        Require((await Of()).PostingId == posting);
-
-        // Each of these leaves the picture held, as before.
-        await Start(); await Posting("SLAGTEREN TESTBY"); await pipeline.RunAutomatic(default); await Held();
-        await Start(); await Posting(shop); await Posting("SLAGTEREN"); await pipeline.RunAutomatic(default); await Held();
-        await Start(); await Posting("NETS"); await Posting("NETS"); await pipeline.RunAutomatic(default); await Held();
-        await Start(); await Posting(shop, 8); await pipeline.RunAutomatic(default); await Held();
-        await Start(FakeDrive.Image("b", "Bon B.png"), FakeDrive.Image("b", "Kopi.png") with { Id = "secret-file-b2" });
-        await Posting(shop); await pipeline.RunAutomatic(default); await Held(); await Held("secret-file-b2");
-
-        // A posting that arrives later confirms it without another reading.
-        await Start(); await pipeline.RunAutomatic(default); await Held();
-        sent = azure.Submitted;
-        posting = await Posting(shop);
+        // Give the following checks an old bank-approved receipt again.
+        await Start(); posting = await Posting(shop); await pipeline.RunAutomatic(default);
+        await using (var db = Db())
+        {
+            var old = await db.Receipts.SingleAsync();
+            old.GroupingState = "Auto";
+            old.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == old.ReceiptId).MaxAsync(e => e.ExtractionId);
+            old.Evidence = "{\"Hold\":\"Bank\",\"With\":null,\"Total\":100}";
+            await db.SaveChangesAsync();
+        }
         await pipeline.RunAutomatic(default);
-        Require((await Of()).PostingId == posting && azure.Submitted == sent);
 
         // A second equal posting makes the automatic link ambiguous. The receipt and its total stay.
         var second = await Posting("ANDEN BUTIK");

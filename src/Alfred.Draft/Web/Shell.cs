@@ -29,6 +29,18 @@ public static class Shell
     public static string H(string? text) => WebUtility.HtmlEncode(text ?? "—");
     public static DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(Clock.GetUtcNow().UtcDateTime, Zone);
     public static DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+    // A Danish clock time as UTC. A time the spring change skips counts as the hour after.
+    public static DateTime Utc(DateTime local)
+    {
+        var time = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(Zone.IsInvalidTime(time) ? time.AddHours(1) : time, Zone);
+    }
+    // A moment as Danish date and time.
+    public static string Moment(DateTime utc) => Local(utc).ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+    // When a connection expires. level: "" for plain text, "status" for a warning ahead, "alert" once it no longer works.
+    public static string Expiry(string id, string level, string when, string how) =>
+        $"<div id=\"{id}\" class=\"expiry{(level.Length == 0 ? "\"" : $" notice\" role=\"{level}\"")}>"
+        + $"<p><span class=\"expiry-label\">Udløb: </span>{H(when)}</p><p>{H(how)}</p></div>";
     public static string Number(decimal value) => value.ToString("N2", Danish);
     // Danish kroner read "kr." as in the mockup. Another currency keeps its code, an unknown one adds nothing.
     public static string Money(decimal value, string? currency) =>

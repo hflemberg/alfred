@@ -30,3 +30,5 @@ Use a dedicated Google test account and synthetic events on Test. Once the confi
 - Google controls invitation delivery. The choices in Alfred send `all` or `none` to Google for the explicit save or deletion. [Google event updates](https://developers.google.com/workspace/calendar/api/v3/reference/events/patch)
 
 Run `dotnet run --project src/Calendar.Tests` from the repository root and `npx playwright test --config calendar.config.js` from `design/tests`. The app uses a fake Google API and a synthetic LocalDB for both suites.
+
+Indstillinger shows when the access expires only when Google names a lifetime (`refresh_token_expires_in`), counted from the time access was given. Otherwise it says "Ukendt". A connection made before that time was stored says so until it is renewed.

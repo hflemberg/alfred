@@ -76,7 +76,7 @@ public sealed class FakeGoogle : HttpMessageHandler
             {
                 AuthExchanges++;
                 CalendarChecks.Check(post["code"] == "synthetic-code" && post["code_verifier"].ToString().Length >= 43, "PKCE verifier.");
-                return Json(new { access_token = "synthetic-access", expires_in = 3600, refresh_token = "synthetic-refresh",
+                return Json(new { access_token = "synthetic-access", expires_in = 3600, refresh_token = "synthetic-refresh", refresh_token_expires_in = 604800,
                     scope = CalendarCredentials.Scopes });
             }
             Refreshes++;

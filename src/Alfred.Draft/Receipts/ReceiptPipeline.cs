@@ -23,8 +23,7 @@ public enum AnalyzeOutcome { Done, Disabled, NotFound, NotEligible, Changed, Uns
 public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "",
-    // Read, with lines: it can be approved as a receipt of its own.
-    bool Approvable = false);
+    DateTime? Captured = null, DateTime? Uploaded = null);
 public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount, string? Comment = null);
 public sealed record ReceiptDetail(ReceiptRow Row, List<ReceiptLineRow> Lines);
 
@@ -112,15 +111,19 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                     image.FileName = file.Name;
                     image.MimeType = file.MimeType;
                     image.ContentHash = file.Md5;
+                    // Also filled in for pictures imported before these were kept.
+                    image.CapturedUtc = file.Captured;
+                    image.UploadedUtc = file.Uploaded;
                 }
                 await db.SaveChangesAsync(ct);
-                // What the owner wrote follows the new content of the file. Without that, a replaced photo suspends the
-                // reading and any bank link until the owner has checked it again.
+                // An approved receipt stays approved, with its values, comment and match, when a file is replaced. A picture
+                // not yet approved is judged again from its new content.
                 foreach (var receipt in await db.Receipts.Where(r => affected.Contains(r.ReceiptId)).ToListAsync(ct))
                 {
                     receipt.GroupingRevision++;
-                    if (Accepted(receipt.GroupingState) && await Edited(db, receipt, ct))
+                    if (Accepted(receipt.GroupingState))
                     {
+                        if (!await Edited(db, receipt, ct)) await Keep(db, receipt, ct);
                         foreach (var (old, image) in changes.Where(c => c.Old.ReceiptId == receipt.ReceiptId
                             && (c.New.ReceiptId == null || c.New.ReceiptId == receipt.ReceiptId)))
                         {

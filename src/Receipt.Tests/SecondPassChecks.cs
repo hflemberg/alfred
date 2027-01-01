@@ -118,13 +118,14 @@ public static class SecondPassChecks
         view = await View("columns");
         Require(view.Comment == "Min note" && view.Linked == null && (await Of("columns")).MatchState == "Rejected");
 
-        // One the bank had confirmed gets its lines and loses the mark. The match stays.
+        // One an earlier version accepted on the bank's word gets its lines and loses the mark. The match stays.
         await HeldBefore();
         await Words(false);
         await using (var db = Db())
         {
             var receipt = await db.Receipts.SingleAsync();
-            (receipt.GroupingState, receipt.CurrentExtractionId, receipt.Evidence) = ("Pending", null, "{\"Hold\":\"Sum\",\"With\":[]}");
+            (receipt.GroupingState, receipt.CurrentExtractionId, receipt.Evidence) = ("Auto",
+                await db.ReceiptExtractions.MaxAsync(e => (long?)e.ExtractionId), "{\"Hold\":\"Bank\",\"With\":null,\"Total\":55}");
             await db.SaveChangesAsync();
             var version = await db.ReceiptExtractions.OrderByDescending(e => e.ExtractionId).FirstAsync();
             db.ReceiptLines.RemoveRange(db.ReceiptLines.Where(l => l.ExtractionId == version.ExtractionId));
@@ -145,19 +146,29 @@ public static class SecondPassChecks
         await pipeline.RunAutomatic(default);
         Require((await Of("columns")).GroupingState == "Pending");
 
-        // Cash rounding: the bank may show the rounded total or the line sum, not both at once.
+        // A total rounded for cash does not approve by itself. Once the owner has approved it, the bank may show the
+        // rounded total or the line sum, not both at once.
+        async Task ApproveRounded()
+        {
+            await pipeline.RunAutomatic(default);
+            Require((await Of("rounded")) is { GroupingState: "Pending", PostingId: null });
+            long image;
+            await using (var db = Db()) image = (await db.ReceiptImages.SingleAsync(i => i.FileId == "secret-file-rounded" && i.IsCurrent)).ReceiptImageId;
+            var page = (await pipeline.Draft(image, default))!;
+            Require(await pipeline.Approve(image, page.Revision,
+                new ReceiptEdit(page.Summary.Merchant, page.Summary.Date, 125.5m, "DKK", null, null), default) == EditOutcome.Done);
+        }
         foreach (var amount in new[] { -125.5m, -125.4m })
         {
             await Start(("rounded", "Apotek.png"));
             posting = await Posting(amount, 9);
-            await pipeline.RunAutomatic(default);
+            await ApproveRounded();
             view = await View("rounded");
-            Require(!view.Summary.Review && view.Linked!.Id == posting && view.Summary.Total == 125.5m);
+            Require(view.Linked!.Id == posting && view.Summary.Total == 125.5m);
         }
-        await Posting(-125.5m, 9);
         await Start(("rounded", "Apotek.png"));
         await Posting(-125.5m, 9); posting = await Posting(-125.4m, 9);
-        await pipeline.RunAutomatic(default);
+        await ApproveRounded();
         view = await View("rounded");
         Require(view.Linked == null && view.Choices.Count == 2);
         Require(await pipeline.Link(view.Summary.Id, view.Revision, posting, default) == EditOutcome.Done);

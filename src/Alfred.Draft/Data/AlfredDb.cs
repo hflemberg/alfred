@@ -50,6 +50,7 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
     public DbSet<BudgetSetting> BudgetSettings => Set<BudgetSetting>();
     public DbSet<AulaConnection> AulaConnections => Set<AulaConnection>();
     public DbSet<AulaCache> AulaParts => Set<AulaCache>();
+    public DbSet<SettingsMenu> SettingsMenus => Set<SettingsMenu>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -64,6 +65,11 @@ public class AlfredDb(DbContextOptions<AlfredDb> options) : DbContext(options), 
             e.HasKey(x => x.UserId);
             e.Property(x => x.Role).HasMaxLength(10);
             e.HasIndex(x => x.Role).IsUnique().HasFilter("[Role] = N'Owner'");
+        });
+        model.Entity<SettingsMenu>(e => {
+            e.ToTable("SettingsMenu");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Order).HasMaxLength(1000);
         });
         model.Entity<ExternalIdentity>(e => {
             e.ToTable("ExternalIdentity");

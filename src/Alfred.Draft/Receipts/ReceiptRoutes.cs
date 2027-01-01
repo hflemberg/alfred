@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -72,7 +73,8 @@ public static class PictureSize
     public static int Side(string? size) => size switch { "thumb" => 600, "view" => 1600, _ => 0 };
 }
 
-public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5);
+public sealed record DriveImage(string Id, string Name, string MimeType, string Revision, string? Md5,
+    DateTime? Captured = null, DateTime? Uploaded = null);
 public sealed record DriveFolder(string Id, string Name);
 
 public sealed class ReceiptDrive(HttpClient client, string folder, Func<CancellationToken,Task<string>> token) : IDisposable
@@ -212,7 +214,7 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     {
         if (!Valid(folder) || !Valid(from)) throw new InvalidOperationException();
         var query = $"'{from}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/pdf')";
-        var path = $"?q={Uri.EscapeDataString(query)}&pageSize=100&orderBy=createdTime&fields=nextPageToken,files(id,name,mimeType,headRevisionId,md5Checksum)";
+        var path = $"?q={Uri.EscapeDataString(query)}&pageSize=100&orderBy=createdTime&fields=nextPageToken,files(id,name,mimeType,headRevisionId,md5Checksum,createdTime,imageMediaMetadata(time))";
         var images = new List<DriveImage>();
         string? next = null;
         for (var pages = 0; pages < 100; pages++)
@@ -227,13 +229,20 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
                 var revision = Text(file,"headRevisionId") ?? md5;
                 if (!Valid(id) || revision is not { Length: > 0 and <= 128 }) continue;
                 var name = Text(file,"name") ?? "";
-                images.Add(new(id!, name.Length > 400 ? name[..400] : name, Text(file,"mimeType") ?? "", revision, md5));
+                var taken = file.TryGetProperty("imageMediaMetadata",out var media) && media.ValueKind == JsonValueKind.Object ? Text(media,"time") : null;
+                images.Add(new(id!, name.Length > 400 ? name[..400] : name, Text(file,"mimeType") ?? "", revision, md5,
+                    Taken(taken), DateTimeOffset.TryParse(Text(file,"createdTime"),CultureInfo.InvariantCulture,DateTimeStyles.None,out var created)
+                        ? created.UtcDateTime : null));
             }
             next = Text(doc.RootElement,"nextPageToken");
             if (next == null) return images;
         }
         throw new InvalidDataException("Folder paging did not finish");
     }
+
+    // Drive gives the camera's own clock, without a zone. It is taken as Danish time.
+    static DateTime? Taken(string? text) => DateTime.TryParseExact(text,"yyyy:MM:dd HH:mm:ss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var local)
+        && local.Year >= 1990 ? Shell.Utc(local) : null;
 
     public async Task<IResult?> Read(string id,string from,CancellationToken ct) =>
         await Content(id,from,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;

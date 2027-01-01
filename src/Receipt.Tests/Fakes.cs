@@ -4,7 +4,8 @@ using System.Text;
 using System.Text.Json;
 
 // Synthetic stand-ins for Google Drive and Document Intelligence. Neither contacts the network.
-public sealed record FakeFile(string Id, string Name, string Revision, string Mime, byte[] Bytes, string Folder = "folder");
+public sealed record FakeFile(string Id, string Name, string Revision, string Mime, byte[] Bytes, string Folder = "folder",
+    string? Taken = null, string? Created = null);
 
 public sealed class FakeDrive : HttpMessageHandler
 {
@@ -74,6 +75,7 @@ public sealed class FakeDrive : HttpMessageHandler
         HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
         object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
             md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { f.Folder }, trashed = false,
+            createdTime = f.Created, imageMediaMetadata = f.Taken == null ? null : new { time = f.Taken },
             thumbnailLink = Thumbnails ? $"https://{ThumbnailHost}/secret-thumb/{f.Id}=s220" : null };
         if (url.StartsWith("/secret-thumb/"))
         {

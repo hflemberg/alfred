@@ -81,6 +81,18 @@ if (browser)
             FakeDrive.Image("bottom", "Lang bon 2.png")];
         return Results.Ok();
     });
+    // The owner puts the two parts of the long receipt together and approves them, as on the review page.
+    app.MapPost("/test/combine", async (CancellationToken ct) =>
+    {
+        var parts = (await pipeline.Unidentified(ct)).Where(r => r.FileName.StartsWith("Lang bon", StringComparison.Ordinal))
+            .OrderBy(r => r.FileName).Select(r => r.Id).ToList();
+        var page = (await pipeline.Draft(parts[0], ct))!;
+        await pipeline.Gather(parts[0], page.Revision, [parts[1]], ct);
+        page = (await pipeline.Draft(parts[0], ct))!;
+        var outcome = await pipeline.Approve(parts[0], page.Revision,
+            new(page.Summary.Merchant, page.Summary.Date, page.Summary.Total, "DKK", null, null), ct);
+        return outcome == EditOutcome.Done ? Results.Ok() : Results.Conflict();
+    });
     app.MapPost("/test/posting/{amount:int}/{day:int}", async (int amount, int day) =>
     {
         await using var db = Db();

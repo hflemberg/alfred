@@ -139,15 +139,33 @@ public static class AulaRoutes
         return ($"Hentet fra Aula {fetched}." + (connection.Incomplete ? " Noget kunne ikke hentes sidst." : ""), connection.Incomplete);
     }
 
+    // Aula names no end date. Alfred renews the login itself, and says when it last could.
+    static (string Text, string Expiry) Renewal(AulaConnection? connection)
+    {
+        if (connection == null) return ("Aula er ikke tilsluttet.", "");
+        const string id = "aula-expiry";
+        const string login = "Log ind igen med «Tilslut Aula» på din pc";
+        var fetched = connection.LastSuccessUtc is { } at ? Shell.Moment(at) : null;
+        if (connection.Status == AulaConnection.Expired)
+            return ("Aula-login er udløbet. " + (fetched == null ? "Der er ikke hentet noget endnu." : $"Oplysningerne er fra {fetched}."),
+                Shell.Expiry(id, "alert", "Udløbet", login + " og MitID."));
+        var text = fetched != null ? $"Senest hentet fra Aula {fetched}." + (connection.Incomplete ? " Noget kunne ikke hentes sidst." : "")
+            : connection.Incomplete ? "Der kunne ikke hentes fra Aula. Alfred prøver igen." : "Aula er tilsluttet. Der hentes for første gang.";
+        return (text, connection.LastSuccessUtc < Shell.Clock.GetUtcNow().UtcDateTime.AddDays(-14)
+            ? Shell.Expiry(id, "status", "Kan udløbe snart", $"Der er ikke hentet fra Aula siden {fetched}. Forbindelsen udløber efter cirka to måneder uden fornyelse. "
+                + login + ", hvis den ikke kommer i gang igen.")
+            : Shell.Expiry(id, "", "Ingen fast dato", "Alfred fornyer selv forbindelsen. Udløber den, logger du ind igen med «Tilslut Aula» på din pc."));
+    }
+
     public static async Task<string> Settings(HttpContext context)
     {
         var services = context.RequestServices;
         var store = new AulaStore(services.GetRequiredService<IDbContextFactory<AlfredDb>>(),
             services.GetRequiredService<IDataProtectionProvider>(), Shell.Clock);
         var connection = await store.Connection(context.RequestAborted);
-        var (text, _) = Status(connection);
+        var (text, expiry) = Renewal(connection);
         var stored = connection != null || (await store.Cached(context.RequestAborted)).Count > 0;
-        return "<article id=\"aula-settings\"><h2>Aula</h2>" + $"<p>{Shell.H(text)}</p>"
+        return "<article id=\"aula-settings\"><h2>Aula</h2>" + expiry + $"<p id=\"aula-connection\">{Shell.H(text)}</p>"
             + (connection is { Status: AulaConnection.Connected } ? ""
                 : "<p>Dobbeltklik på «Tilslut Aula» på din pc for at logge ind med MitID.</p>")
             + (stored ? "<button id=\"aula-remove\" class=\"button\" type=\"button\">Afbryd og slet Aula-data</button>"

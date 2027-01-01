@@ -30,7 +30,8 @@ public static class PictureChecks
         var address = $"/kvitteringer/billeder/{id}";
         var list = await client.GetStringAsync("/kvitteringer/uidentificerede");
         var version = System.Text.RegularExpressions.Regex.Match(list, $@"billeder/{id}\?size=thumb&amp;v=([0-9a-f]+)").Groups[1].Value;
-        Require(version.Length > 0 && list.Contains($"data-src=\"{address}?size=view&amp;v={version}\""));
+        // The card opens the review page; the large view is there.
+        Require(version.Length > 0 && list.Contains($"href=\"/kvitteringer/u/{id}\""));
         var page = await client.GetStringAsync($"/kvitteringer/{id}");
         Require(page.Contains($"src='{address}?size=view&amp;v={version}'") && page.Contains($"href='{address}'"));
 

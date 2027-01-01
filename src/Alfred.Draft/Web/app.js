@@ -954,6 +954,15 @@ function dateBound(field, fallback) {
  return date.getUTCDate() === day && date.getUTCMonth() === month - 1 && date.getUTCFullYear() === year ? date.getTime() : NaN;
 }
 
+// Whether the page was reached by going back from a receipt or a picture.
+const returned = location.hash === '#tilbage' || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+if (location.hash === '#tilbage') history.replaceState(null, '', location.pathname + location.search);
+// What was done on the page just left is read aloud on this one.
+try {
+ const said = sessionStorage.getItem('alfred.said');
+ sessionStorage.removeItem('alfred.said');
+ if (said) announce(said);
+} catch {}
 // Receipt list filters.
 const receiptFilters = $('#receipt-filters');
 if (receiptFilters) {
@@ -1013,105 +1022,36 @@ if (receiptFilters) {
   try { sessionStorage.setItem(kept, JSON.stringify({values: controls.map(state), open: box.isOpen(), y: scrollY})); } catch {}
  });
  let left = null;
- if (location.hash === '#tilbage' || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+ // The pictures' tab keeps the filters too, so they are still there when the list is opened from it.
+ const pictureTab = location.pathname === '/kvitteringer/uidentificerede';
+ if (returned || pictureTab) {
   try { left = JSON.parse(sessionStorage.getItem(kept)); } catch {}
  }
- if (location.hash === '#tilbage') history.replaceState(null, '', location.pathname + location.search);
  left?.values.forEach((value, i) => controls[i][controls[i].type === 'checkbox' ? 'checked' : 'value'] = value);
  box.open(!!left?.open);
  filter();
- if (left) {
+ if (left && !pictureTab) {
   scrollTo(0, left.y);
   addEventListener('load', () => scrollTo(0, left.y));
  }
- // After approving pictures the list is shown unfiltered, with the first new receipt in focus.
- const made = new URLSearchParams(location.search);
- const first = rows.find(row => $('a', row).getAttribute('href') === '/kvitteringer/r/' + made.get('oprettet'));
- if (first) {
-  let filtered = false;
-  try { filtered = !!sessionStorage.getItem('alfred.approvedFiltered'); sessionStorage.removeItem('alfred.approvedFiltered'); } catch {}
-  if (filtered) $('#receipt-result').textContent += ' · Filtre nulstillet for at vise den nye kvittering.';
-  history.replaceState(null, '', location.pathname);
-  $('a', first).focus();
-  announce(made.get('antal') === '1' ? 'Kvitteringen er oprettet.' : Number(made.get('antal')) + ' kvitteringer er oprettet.');
- }
 }
 
-// Unidentified pictures: the order of selection is the reading order of the receipt.
-const inbox = $('#inbox'), creation = $('#creation');
-if (inbox && creation) {
- const collect = $('#collect');
- const boxes = $$('input[type=checkbox]', inbox);
- const kept = 'alfred.picked';
- const approveAll = $('#approve-all'), approval = $('#approval');
- let chosen = [];
- // The ticked pictures, or all of them when none is ticked; of those, the ones that are read.
- const considered = () => chosen.length ? chosen : boxes;
- const approvable = () => considered().filter(box => 'approvable' in box.dataset);
- const update = () => {
-  for (const box of boxes) {
-   const rank = chosen.indexOf(box) + 1;
-   $('.rank', box.closest('li')).textContent = rank || '';
-   box.setAttribute('aria-description', rank ? 'Billede nummer ' + rank : 'Ikke valgt');
-  }
-  collect.disabled = !chosen.length;
-  collect.textContent = 'Opret kvittering (' + chosen.length + ')';
-  const count = approvable().length;
-  approveAll.disabled = !count;
-  approveAll.textContent = 'Godkend som kvittering (' + count + ')';
- };
- for (const box of boxes) box.onchange = () => {
-  chosen = box.checked ? [...chosen, box] : chosen.filter(item => item !== box);
-  update();
- };
- // A reload or the back button may keep boxes ticked. Only a look at a picture's details keeps the selection.
- const restore = () => {
-  let ids = [];
-  try { ids = JSON.parse(sessionStorage.getItem(kept)) || []; sessionStorage.removeItem(kept); } catch {}
-  chosen = ids.map(id => boxes.find(box => box.value === id)).filter(Boolean);
-  for (const box of boxes) box.checked = chosen.includes(box);
-  update();
- };
- restore();
- for (const link of $$('a.open, a.preview-photo:not([data-src])', inbox)) link.addEventListener('click', () => {
-  try { sessionStorage.setItem(kept, JSON.stringify(chosen.map(box => box.value))); } catch {}
- });
- addEventListener('pageshow', e => { if (e.persisted) restore(); });
- collect.onclick = e => {
-  e.preventDefault();
-  if (chosen.length && !creation.open) creation.showModal();
- };
- $('#cancel-receipt').onclick = () => creation.close();
- approveAll.onclick = () => {
-  const count = approvable().length, left = considered().length - count;
-  if (!count || approval.open) return;
-  $('#approval-question').textContent = 'Vil du oprette ' + count + (count === 1 ? ' kvittering?' : ' kvitteringer?');
-  const note = $('#approval-left');
-  note.hidden = !left;
-  note.textContent = left ? left + (left === 1 ? ' billede udelades, fordi det ikke er aflæst.' : ' billeder udelades, fordi de ikke er aflæst.') : '';
-  approval.showModal();
- };
- $('#cancel-approval').onclick = () => approval.close();
- $('#submit-approval').onclick = e => {
-  if (!approval.open || running) return;
-  const named = approvable();
-  busy(e.currentTarget);
-  for (const box of boxes) box.disabled = true;
-  for (const box of named) inbox.append(make('input', {type: 'hidden', name: 'image', value: box.value}));
-  approveAll.disabled = collect.disabled = true;
-  if ($$('#receipt-filters input:not([type=date])').some(input => input.type === 'checkbox' ? input.checked : input.value && input.value !== 'Alle'))
-   try { sessionStorage.setItem('alfred.approvedFiltered', '1'); } catch {}
-  inbox.action = '/kvitteringer/approve';
-  inbox.submit();
- };
- $('#submit-receipt').onclick = e => {
-  if (!creation.open || !chosen.length || running) return;
-  busy(e.currentTarget);
-  for (const box of boxes) box.disabled = true;
-  for (const box of chosen) inbox.append(make('input', {type: 'hidden', name: 'image', value: box.value}));
-  collect.disabled = true;
-  inbox.submit();
- };
+// Unidentified pictures. Coming back, the list is scrolled as it was left, with the card in focus; an approved picture
+// has left it, and the one that took its place gets the focus.
+const inbox = $('#inbox');
+if (inbox) {
+ const kept = 'alfred.inbox', cards = $$('li', inbox);
+ cards.forEach((card, at) => $$('a', card).forEach(link => link.addEventListener('click', () => {
+  try { sessionStorage.setItem(kept, JSON.stringify({at, y: scrollY, files: card.dataset.files.split(' ')})); } catch {}
+ })));
+ let left = null;
+ try { if (returned) left = JSON.parse(sessionStorage.getItem(kept)); } catch {}
+ if (left) {
+  const card = cards.find(item => item.dataset.files.split(' ').some(file => left.files.includes(file))) || cards[Math.min(left.at, cards.length - 1)];
+  scrollTo(0, left.y);
+  addEventListener('load', () => scrollTo(0, left.y));
+  $('.preview-photo', card)?.focus({preventScroll: true});
+ }
 }
 
 // Danish amounts, negative allowed: 1.250,50 or -10.
@@ -1123,7 +1063,7 @@ const format = value => value.toLocaleString('da-DK', {minimumFractionDigits: 2,
 
 // One receipt: what is typed, the lines and the match are drafts until Gem saves them all. Changes to the pictures
 // take effect at once and leave the drafts as they are.
-if ($('#receipt-view[data-receipt]') && new URLSearchParams(location.search).get('fra') === 'konti') {
+if ($('#receipt-view[data-home]') && new URLSearchParams(location.search).get('fra') === 'konti') {
  let from = null;
  try { from = JSON.parse(sessionStorage.getItem('alfred.fromPosting')); } catch {}
  // Only an address of the account pages is followed.
@@ -1133,11 +1073,12 @@ if ($('#receipt-view[data-receipt]') && new URLSearchParams(location.search).get
   back.href = from.href + '#tilbage';
  }
 }
-if ($('#receipt-view[data-receipt]')) {
+if ($('#receipt-view[data-home]')) {
  const view = () => $('#receipt-view');
  const form = () => $('#receipt-form');
- const id = view().dataset.receipt;
- const home = '/kvitteringer/r/' + id;
+ // Where the page belongs: the receipt, or one of the pictures not yet approved.
+ let home = view().dataset.home;
+ const draft = view().hasAttribute('data-draft');
  if (location.pathname !== home) history.replaceState(null, '', home + location.search);
  const matchDialog = $('#match-dialog'), pictureDialog = $('#picture-dialog'), unsaved = $('#unsaved');
  const names = ['merchant', 'date', 'total', 'currency', 'comment', 'match'];
@@ -1175,7 +1116,10 @@ if ($('#receipt-view[data-receipt]')) {
  const picked = new Map();
  const offered = posting => $('#choose').content.querySelector('tr[data-posting="' + posting + '"]') || picked.get(posting);
  const tag = () => {
-  const area = $('.tags', form()), chosen = form().elements.match.value, before = form().elements['saved-match'].value;
+  const area = $('.tags', form());
+  // Nothing is matched before approval.
+  if (!area) return;
+  const chosen = form().elements.match.value, before = form().elements['saved-match'].value;
   const pending = chosen !== before;
   const row = chosen && offered(chosen);
   const account = row ? row.dataset.account : '';
@@ -1325,6 +1269,8 @@ if ($('#receipt-view[data-receipt]')) {
   // A single picture stands alone, so the one added to it is the first that was not there.
   const added = (before.length ? shots(next).find(figure => !before.includes(figure.dataset.file)) : shots(next)[1])?.dataset.file;
   view().replaceWith(next);
+  home = next.dataset.home;
+  if (location.pathname !== home) history.replaceState(null, '', home + location.search);
   show(added || file);
   saved = snapshot();
   scrollTo(0, y);
@@ -1358,6 +1304,31 @@ if ($('#receipt-view[data-receipt]')) {
   if (!typing()) $('.save', view())?.focus({preventScroll: true});
   announce('Gemt');
   return true;
+ };
+ // A save that succeeds leaves the page the way the back link does, and is said there.
+ const leaveFor = (address, said) => {
+  leaving = true;
+  try { sessionStorage.setItem('alfred.said', said); } catch {}
+  location.assign(address);
+ };
+ // "Gem og godkend kvittering". Only a date and a total are required, which is said when it is pressed without them.
+ const approve = async control => {
+  if (running || !valid()) return;
+  const {date, total} = form().elements;
+  const empty = [['dato', 'datoen', date], ['total', 'totalen', total]].filter(([, , field]) => !field.value.trim());
+  if (empty.length) {
+   $('.needed', form()).textContent = 'Udfyld ' + (empty.length > 1 ? 'dato og total' : empty[0][1]) + ' for at godkende.';
+   empty[0][2].focus();
+   return;
+  }
+  const done = busy(control);
+  const answer = await send(home + '/approve', new URLSearchParams(new FormData(form())));
+  if (!answer.ok) {
+   done();
+   $$('.line-error', form())[0].textContent = answer.text || failure;
+   return;
+  }
+  leaveFor($('#receipt-back').href, 'Kvitteringen er godkendt.');
  };
  // A change to the pictures keeps what is typed and not yet saved; the rest follows the server.
  const pictures = async (control, action, body, focus, said) => {
@@ -1439,7 +1410,7 @@ if ($('#receipt-view[data-receipt]')) {
  const [stay, discard, keep] = $$('button', unsaved);
  stay.onclick = () => unsaved.close();
  discard.onclick = () => { unsaved.close(); leaving = true; location.assign(target); };
- keep.onclick = async () => {
+ if (keep) keep.onclick = async () => {
   if (!valid()) { unsaved.close(); valid(); return; }
   const done = await save(keep);
   unsaved.close();
@@ -1493,13 +1464,18 @@ if ($('#receipt-view[data-receipt]')) {
   e.target.removeAttribute('aria-invalid');
   const row = e.target.closest('table.lines tbody tr');
   if (row) label(row);
-  $$('.line-error', form()).forEach(error => error.textContent = '');
+  $$('.line-error, .needed', form()).forEach(error => error.textContent = '');
   total();
  });
  document.addEventListener('submit', e => {
   if (!e.target.closest('#receipt-view')) return;
   e.preventDefault();
-  if (e.target.id === 'receipt-form') { save($('.save', e.target)); return; }
+  if (e.target.id === 'receipt-form') {
+   const button = $('.save', e.target);
+   if (draft) approve(button);
+   else save(button).then(done => { if (done && !changed()) leaveFor($('#receipt-back').href, 'Gemt'); });
+   return;
+  }
   // Moving a picture earlier or later.
   const [focus, step] = e.submitter.dataset.focus.split(':');
   pictures(e.submitter, e.target.getAttribute('action'), new URLSearchParams(new FormData(e.target)), focus + ':' + step, 'Rækkefølgen er ændret.');
@@ -1528,3 +1504,103 @@ async function explain(image) {
 document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) explain(e.target); }, true);
 // Pictures that failed before this script ran.
 for (const image of $$('img[src]')) if (image.complete && !image.naturalWidth) explain(image);
+
+// Indstillinger: one panel at a time, each with its own address, #indstillinger-<item>. The older addresses of a panel still open it.
+(()=>{
+const menuNav=document.querySelector('#settings-menu');
+if(!menuNav)return;
+const settingsPanels={'google-drev':'#settings','google-kalender':'#calendar-settings',bank:'#bank-settings',aula:'#aula-settings',generelt:'#general-settings'};
+const menuLink=name=>menuNav.querySelector('[href="#indstillinger-'+name+'"]');
+const menuSection=id=>menuNav.querySelector('[data-section="'+id+'"]');
+const menuTitle=id=>menuSection(id).querySelector('h2').textContent;
+const alphabetical=(()=>{
+ const compare=new Intl.Collator('da').compare;
+ const sections=[...menuNav.querySelectorAll('[data-section]')].map(group=>group.dataset.section)
+  .sort((a,b)=>(b==='general')-(a==='general')||compare(menuTitle(a),menuTitle(b)));
+ const items=Object.fromEntries(sections.map(id=>[id,[...menuSection(id).querySelectorAll('a')]
+  .sort((a,b)=>compare(a.textContent,b.textContent)).map(link=>link.hash.slice('#indstillinger-'.length))]));
+ return {sections,items};
+})();
+const menuOrder=(()=>{
+ let saved;
+ try{saved=JSON.parse(menuNav.dataset.saved)}catch{}
+ // What is stored is kept as far as it still fits; anything missing follows alphabetically.
+ const complete=(stored,all)=>{
+  const known=Array.isArray(stored)?[...new Set(stored)].filter(id=>all.includes(id)):[];
+  return [...known,...all.filter(id=>!known.includes(id))];
+ };
+ return {mode:saved?.mode==='custom'?'custom':'alphabetical',sections:complete(saved?.sections,alphabetical.sections),
+  items:Object.fromEntries(alphabetical.sections.map(id=>[id,complete(saved?.items?.[id],alphabetical.items[id])]))};
+})();
+function applyMenuOrder(){
+ const view=menuOrder.mode==='custom'?menuOrder:alphabetical;
+ for(const id of view.sections){
+  const group=menuSection(id);
+  group.append(...view.items[id].map(menuLink));
+  menuNav.append(group);
+ }
+}
+// Saved one after the other, so the last choice is the one kept.
+let menuSaving=Promise.resolve();
+function saveMenuOrder(){
+ const body=JSON.stringify(menuOrder);
+ menuSaving=menuSaving.then(async()=>{
+  const answer=await fetch('/indstillinger/menu',{method:'POST',headers:{'Content-Type':'application/json'},body});
+  if(!answer.ok)throw new Error();
+ }).catch(()=>{document.querySelector('#menu-moved').textContent='Rækkefølgen kunne ikke gemmes.'});
+}
+const firstSettingsItem=()=>menuNav.querySelector('a').hash.slice('#indstillinger-'.length);
+// section is empty for the row that moves a whole section.
+function moveInMenu(section,id,step){
+ const list=section?menuOrder.items[section]:menuOrder.sections;
+ const from=list.indexOf(id),to=from+step;
+ [list[from],list[to]]=[list[to],list[from]];
+ saveMenuOrder();applyMenuOrder();drawMenuOrder();
+ // Focus stays with the row, on the other button once it is at an end.
+ const buttons=[...document.querySelector('[data-row="'+section+'/'+id+'"]').querySelectorAll('button')];
+ const same=buttons[step<0?0:1];
+ (same.disabled?buttons[step<0?1:0]:same).focus();
+ document.querySelector('#menu-moved').textContent=(section?menuLink(id).textContent:menuTitle(id))+' er nu nr. '+(to+1)+' af '+list.length+'.';
+}
+function drawMenuOrder(){
+ const box=document.querySelector('#menu-arrange');
+ box.hidden=menuOrder.mode!=='custom';
+ const element=(tag,...content)=>{const made=document.createElement(tag);made.append(...content);return made};
+ const row=(section,id,index,length)=>{
+  const name=section?menuLink(id).textContent:menuTitle(id);
+  const line=element('div',element('span',name));
+  line.className='menu-row';
+  line.dataset.row=section+'/'+id;
+  for(const [step,arrow,way] of [[-1,'↑','op'],[1,'↓','ned']]){
+   const button=element('button',arrow);
+   button.type='button';
+   button.setAttribute('aria-label','Flyt '+(section?'':'afsnittet ')+name+' '+way);
+   button.disabled=index+step<0||index+step>=length;
+   button.onclick=()=>moveInMenu(section,id,step);
+   line.append(button);
+  }
+  return line;
+ };
+ box.replaceChildren(element('ol',...menuOrder.sections.map((id,index)=>element('li',row('',id,index,menuOrder.sections.length),
+  element('ol',...menuOrder.items[id].map((name,at)=>element('li',row(id,name,at,menuOrder.items[id].length))))))));
+}
+for(const radio of document.querySelectorAll('#menu-order input')){
+ radio.checked=radio.value===menuOrder.mode;
+ radio.onchange=()=>{menuOrder.mode=radio.value;saveMenuOrder();applyMenuOrder();drawMenuOrder()};
+}
+applyMenuOrder();
+drawMenuOrder();
+function openSettingsAddress(){
+ const hash=location.hash.slice(1);
+ const named=Object.keys(settingsPanels).find(name=>hash==='indstillinger-'+name||'#'+hash===settingsPanels[name]);
+ const item=named||firstSettingsItem();
+ for(const [name,selector] of Object.entries(settingsPanels)){
+  const panel=document.querySelector(selector);
+  if(panel)panel.hidden=name!==item;
+  name===item?menuLink(name).setAttribute('aria-current','page'):menuLink(name).removeAttribute('aria-current');
+ }
+ if(!named)history.replaceState(null,'','#indstillinger-'+item);
+}
+addEventListener('hashchange',openSettingsAddress);
+openSettingsAddress();
+})();

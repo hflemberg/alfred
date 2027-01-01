@@ -21,9 +21,11 @@ public static class Sections
         app.MapGet("/indstillinger", async (HttpContext context) =>
         {
             var receipts = drive == null ? Folder([], null, "", "") : await drive(context.RequestAborted);
-            return Shell.Page(Area.Settings, receipts + (bank == null ? "" : await bank(context)) + BudgetRoutes.Settings
-                + await CalendarRoutes.Settings(context) + await AulaRoutes.Settings(context));
+            return Shell.Page(Area.Settings, SettingsPage.Render(await SettingsPage.Saved(context), receipts
+                + await CalendarRoutes.Settings(context) + (bank == null ? "" : await bank(context)) + await AulaRoutes.Settings(context)
+                + "<div id=\"general-settings\">" + BudgetRoutes.Settings + SettingsPage.MenuOrder + "</div>"));
         });
+        app.MapPost("/indstillinger/menu", SettingsPage.Save);
         MapMoved(app);
     }
 
@@ -35,7 +37,11 @@ public static class Sections
         if (folders.Count == 0) options = $"<option>{(name.Length == 0 ? "" : Shell.H(name))}</option>";
         // A chosen folder that is no longer shared is still the one in use.
         else if (folders.All(f => f.Id != current)) options = $"<option value=\"\" selected>Mappen kan ikke findes</option>" + options;
-        return "<div id=\"settings\"><h2>Kvitteringer fra Google Drive</h2><label for=\"folder\">Mappe med kvitteringer</label>"
+        var lost = folders.Count > 0 && folders.All(f => f.Id != current);
+        return "<div id=\"settings\"><h2>Google Drev</h2>" + Shell.Expiry("google-drev-expiry", lost ? "alert" : "", "Ingen udløbsdato",
+                lost ? "Alfred kan ikke åbne mappen. Del mappen med Alfreds tjenestekonto igen i Google Drev."
+                    : "Alfred læser mappen med en tjenestekonto. Der er intet Google-login, der skal fornyes.")
+            + "<label for=\"folder\">Mappe med kvitteringer</label>"
             + $"<select id=\"folder\"{(folders.Count == 0 ? " disabled" : "")}>{options}</select>"
             + "<p>Nye billeder hentes fra den valgte mappe. Billeder, der allerede er hentet, bliver stående under Kvitteringer.</p>"
             + "<small id=\"folder-status\" role=\"status\">Valget gemmes automatisk.</small>"

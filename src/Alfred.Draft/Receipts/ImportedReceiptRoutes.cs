@@ -24,7 +24,7 @@ public static class ImportedReceiptRoutes
         static IResult Html(string page, int status = 200) => Results.Content(page, "text/html; charset=utf-8", statusCode: status);
 
         async Task<IResult> Tables(bool receipts, string? notice, int status, CancellationToken ct) =>
-            Html(Shell.Render(Area.Receipts, ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Unidentified(ct), receipts, notice)), status);
+            Html(Shell.Render(Area.Receipts, ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Pictures(ct), receipts, notice)), status);
 
         routes.MapGet("", (CancellationToken ct) => Tables(true, null, 200, ct));
         routes.MapGet("/uidentificerede", (string? done, CancellationToken ct) =>
@@ -105,22 +105,52 @@ public static class ImportedReceiptRoutes
             return await Shown(id, text, status, ct);
         }
 
-        routes.MapPost("/combine", async (HttpContext context, CancellationToken ct) =>
+        // The page of pictures that are not approved yet. Once approved, the address leads to the receipt.
+        async Task<IResult> Draft(long image, string? notice, int status, CancellationToken ct)
         {
-            var values = (await Form(context))["image"];
-            var images = values.Select(v => long.TryParse(v, out var id) ? id : 0).ToList();
-            var (outcome, receipt) = await pipeline.Combine(images, ct);
-            if (outcome == EditOutcome.Done) return await Shown(receipt, "Kvitteringen er oprettet.", 200, ct);
-            var (status, text) = images.Count == 0 ? (400, "Vælg mindst ét billede.") : Refusal(outcome);
-            return await Tables(false, ReceiptPages.Notice(text, true), status, ct);
+            if (await pipeline.Draft(image, ct) is { } view)
+                return Html(ReceiptPages.Receipt(view, (await pipeline.Unidentified(ct))
+                    .Where(r => view.Files.All(f => f.Id != r.Id)).ToList(), notice, draft: true), status);
+            return await pipeline.Detail(image, ct) is { Row.ReceiptId: { } receipt }
+                ? Results.Redirect($"/kvitteringer/r/{receipt}") : Results.NotFound();
+        }
+        // A change to the pictures answers with the page of one that is still there.
+        async Task<IResult> Pictured(long image, EditOutcome outcome, string done, CancellationToken ct)
+        {
+            var (status, text) = outcome == EditOutcome.Done ? (200, done) : Refusal(outcome);
+            return await Draft(image, status == 200 ? Shell.Announce(text) : ReceiptPages.Notice(text, true), status, ct);
+        }
+        routes.MapGet("/u/{id:long}", (long id, CancellationToken ct) => Draft(id, null, 200, ct));
+        routes.MapPost("/u/{id:long}/add", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var images = form["image"].Select(v => long.TryParse(v, out var image) ? image : 0).ToList();
+            var outcome = await pipeline.Gather(id, (int)Number(form, "revision"), images, ct);
+            return await Pictured(id, outcome, images.Count == 1 ? "Billedet er tilføjet." : "Billederne er tilføjet.", ct);
         });
-        routes.MapPost("/approve", async (HttpContext context) =>
+        routes.MapPost("/u/{id:long}/remove", async (HttpContext context, long id, CancellationToken ct) =>
         {
-            var images = (await Form(context))["image"].Select(v => long.TryParse(v, out var id) ? id : 0).ToList();
-            // Finishes even if the browser disconnects, so half a list is not left behind.
-            var made = await pipeline.Approve(images, app.Lifetime.ApplicationStopping);
-            return Results.Redirect(made.Count == 0 ? "/kvitteringer"
-                : $"/kvitteringer?oprettet={made[0]}&antal={made.Count}");
+            var form = await Form(context);
+            var taken = Number(form, "image");
+            var other = (await pipeline.Draft(id, ct))?.Files.Select(f => f.Id).FirstOrDefault(f => f != taken) ?? 0;
+            var outcome = await pipeline.Take(id, (int)Number(form, "revision"), taken, ct);
+            return await Pictured(outcome == EditOutcome.Done ? other : id, outcome, "Billedet er taget ud.", ct);
+        });
+        routes.MapPost("/u/{id:long}/move", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var outcome = await pipeline.Turn(id, (int)Number(form, "revision"), Number(form, "image"), (int)Number(form, "step"), ct);
+            return await Pictured(id, outcome, "Rækkefølgen er ændret.", ct);
+        });
+        // "Gem og godkend kvittering". A refusal is plain text, as for Gem.
+        routes.MapPost("/u/{id:long}/approve", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var edit = Edit(form);
+            var outcome = edit == null ? EditOutcome.Invalid : await pipeline.Approve(id, (int)Number(form, "revision"), edit, ct);
+            if (outcome == EditOutcome.Done) return Results.Ok();
+            var (status, text) = Refusal(outcome);
+            return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
         });
         routes.MapGet("/r/{id:long}", async (long id, CancellationToken ct) =>
             await ReceiptPage(id, null, 200, ct) ?? Results.NotFound());

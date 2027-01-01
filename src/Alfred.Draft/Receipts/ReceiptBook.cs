@@ -46,7 +46,7 @@ sealed record HoldNote(string Hold, string[]? With, decimal? Total = null);
 // typed the total, and whether the lines are the owner's own.
 sealed record Emptied(string[]? Cleared, bool? TotalTyped = null, bool? Lines = null);
 
-// Receipts as the owner sees them, the rules that group and match them, and the owner's corrections.
+// Receipts as the owner sees them, the rules that approve and match them, and the owner's corrections.
 public sealed partial class ReceiptPipeline
 {
     public const string Waiting = "Pending", Automatic = "Auto", ByOwner = "Manual", Dissolved = "Dissolved";
@@ -256,33 +256,19 @@ public sealed partial class ReceiptPipeline
 
         foreach (var proposal in ReceiptGrouping.Group(images.Values.Select(i => Reading(i, sources[i.ReceiptImageId])).ToList(), existing))
         {
-            var members = proposal.Images.Select(id => images[id]).ToList();
+            var only = images[proposal.Images[0]];
+            var target = receipts[only.ReceiptId!.Value];
             if (!proposal.Accepted)
             {
-                foreach (var member in members)
-                    receipts[member.ReceiptId!.Value].Evidence = Note(proposal.Hold!,
-                        members.Where(o => o != member).Select(o => o.FileName).ToArray());
+                target.Evidence = Note(proposal.Hold!, proposal.With?.Select(id => images[id].FileName).ToArray() ?? []);
                 continue;
             }
-            var target = receipts[members[0].ReceiptId!.Value];
-            var emptied = members.Skip(1).Select(m => m.ReceiptId!.Value).ToList();
-            if (emptied.Any(id => receipts[id].MatchState == Unlinked)) target.MatchState = Unlinked;
-            foreach (var id in emptied) target.Comment = Lines(target.Comment, receipts[id].Comment);
             target.GroupingState = Automatic;
             target.Evidence = null;
-            if (members.Count == 1)
-            {
-                // A version written before the second pass still has the lines that did not add up.
-                if (images[members[0].ReceiptImageId] is var only && Reading(only, sources[only.ReceiptImageId]).Second != null)
-                    await Rebuild(db, target, ct);
-                target.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == target.ReceiptId)
-                    .MaxAsync(e => (long?)e.ExtractionId, ct);
-                continue;
-            }
-            target.GroupingRevision++;
-            await Arrange(db, target, members, ct);
-            await Tidy(db, emptied, ct);
-            await Rebuild(db, target, ct);
+            // A version written before the second pass still has the lines that did not add up.
+            if (Reading(only, sources[only.ReceiptImageId]).Second != null) await Rebuild(db, target, ct);
+            target.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == target.ReceiptId)
+                .MaxAsync(e => (long?)e.ExtractionId, ct);
         }
         await db.SaveChangesAsync(ct);
     }
@@ -322,12 +308,8 @@ public sealed partial class ReceiptPipeline
         var amounts = (await db.ReceiptLines.AsNoTracking().Where(l => versions.Contains(l.ExtractionId))
             .Select(l => new { l.ExtractionId, l.Amount }).ToListAsync(ct)).ToLookup(l => l.ExtractionId, l => l.Amount);
 
-        // Lines that do not add up leave the total unused, unless a posting with the shop's name confirms it.
-        var files = await db.ReceiptImages.Where(i => i.IsCurrent && i.ReceiptId != null && ids.Contains(i.ReceiptId.Value))
-            .GroupBy(i => i.ReceiptId!.Value).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
-        bool Unheld(Receipt r) => r.GroupingState == Waiting && r.MatchState != Unlinked && files[r.ReceiptId] == 1
-            && Held(r.Evidence) is { Hold: ReceiptGrouping.Sum, With: null or [] };
-        bool Unproven(Receipt r) => Unheld(r) || Accepted(r.GroupingState) && latest.GetValueOrDefault(r.ReceiptId) is { } e
+        // An earlier version accepted some receipts on the bank's word. Those stay, and stay linked by the same rule.
+        bool Unproven(Receipt r) => Accepted(r.GroupingState) && latest.GetValueOrDefault(r.ReceiptId) is { } e
             && Confirmed(r, e) && Review(r, e, amounts[e.ExtractionId].ToList());
 
         // Raw is the read total, whether or not the lines bear it out. A held picture whose lines do not is a rival.
@@ -380,13 +362,6 @@ public sealed partial class ReceiptPipeline
         foreach (var r in open)
             if (r.PostingId == null && matches.TryGetValue(r.ReceiptId, out var posting))
             {
-                if (Unheld(r))
-                {
-                    var e = latest[r.ReceiptId];
-                    (r.GroupingState, r.CurrentExtractionId) = (Automatic, e.ExtractionId);
-                    r.Evidence = JsonSerializer.Serialize(new HoldNote(Bank, null, e.Total));
-                    r.GroupingRevision++;
-                }
                 r.PostingId = posting;
                 r.MatchState = Automatic;
             }
@@ -418,20 +393,6 @@ public sealed partial class ReceiptPipeline
         }, ct);
         if (result.Item1 == EditOutcome.Done) await Reconcile(ct);
         return result;
-    }
-
-    // Each approvable picture among those named becomes a receipt of its own. One already approved is passed over,
-    // so the request is safe to send again or to stop half way.
-    public async Task<List<long>> Approve(IReadOnlyList<long> imageIds, CancellationToken ct)
-    {
-        var ready = (await Unidentified(ct)).Where(r => r.Approvable).Select(r => r.Id).ToHashSet();
-        var made = new List<long>();
-        foreach (var image in imageIds.Distinct().Where(ready.Contains))
-        {
-            var (outcome, receipt) = await Combine([image], ct);
-            if (outcome == EditOutcome.Done) made.Add(receipt);
-        }
-        return made;
     }
 
     // Nothing of a dissolved receipt is kept: its values, lines, comments, match and the readings of its pictures go,
@@ -723,16 +684,15 @@ public sealed partial class ReceiptPipeline
         var (image, receipt, version, status) = file;
         var held = Held(receipt?.Evidence);
         return new ReceiptRow(image.ReceiptImageId, image.FileName, status, version?.Merchant, version?.PurchaseDate, version?.Total, version?.Currency,
-            IsDocument(image), image.PageCount, image.ReceiptId, receipt != null && Accepted(receipt.GroupingState), held?.Hold, held?.With) with { Picture = Version(image) };
+            IsDocument(image), image.PageCount, image.ReceiptId, receipt != null && Accepted(receipt.GroupingState), held?.Hold, held?.With,
+            Captured: image.CapturedUtc, Uploaded: image.UploadedUtc) with { Picture = Version(image) };
     }
 
+    // Every current file that is not part of an approved receipt.
     public async Task<List<ReceiptRow>> Unidentified(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var rows = (await Files(db, ct)).Select(Row).Where(r => !r.Accepted).ToList();
-        var readings = await Readings(db, rows.Where(r => r.Status == Read).Select(r => r.Id).ToList(), ct);
-        return rows.Select(r => readings.TryGetValue(r.Id, out var source) && ReceiptReading.Parse(source.RawJson, r.Document).Lines.Count > 0
-            ? r with { Approvable = true } : r).ToList();
+        return (await Files(db, ct)).Select(Row).Where(r => !r.Accepted).ToList();
     }
 
     static ReceiptSummary Summary(IReadOnlyList<Current> files, ILookup<long, decimal?> amounts)

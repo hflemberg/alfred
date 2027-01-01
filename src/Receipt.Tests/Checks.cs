@@ -86,7 +86,7 @@ static class Checks
         }
         Require((await Send(a)).StatusCode == HttpStatusCode.Conflict && azure.Submitted == 1);
 
-        // A replaced file keeps the old evidence, suspends the old receipt and needs a new confirmed reading.
+        // A replaced file keeps the old evidence, and the receipt stays accepted with its values.
         drive.Files[0] = FakeDrive.Image("a", "Nyt navn.png", "2");
         drive.Files[1] = drive.Files[1] with { Name = "Omdøbt.png" };
         await client.PostAsync("/kvitteringer/import", null);
@@ -94,7 +94,7 @@ static class Checks
         {
             Require(await db.ReceiptImages.CountAsync() == 4 && await db.ReceiptImages.CountAsync(i => i.IsCurrent) == 3);
             Require(await db.ImageExtractions.CountAsync() == 1);
-            Require(await db.Receipts.SingleAsync() is { GroupingRevision: 2, GroupingState: "Pending", CurrentExtractionId: null, PostingId: null });
+            Require(await db.Receipts.SingleAsync() is { GroupingRevision: 2, GroupingState: "Auto", CurrentExtractionId: not null, PostingId: null });
             Require(await db.ReceiptImages.AnyAsync(i => i.FileName == "Omdøbt.png" && i.Status == "Pending"));
         }
 

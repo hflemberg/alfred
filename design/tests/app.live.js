@@ -72,17 +72,53 @@ test('frame, cards and settings have the mockup measures and colours',async({pag
  await compare(page,async()=>{},['aside','main','.title h1','.title small:first-child','section','article','article h2','article strong','article details'])
  await compare(page,async(page,name)=>{
   await page.getByRole(name==='app'?'link':'button',{name:'Indstillinger',exact:true}).click()
-  // The mockup shows one settings card at a time.
-  if(name==='mockup')await page.getByRole('link',{name:'Google Drev',exact:true}).click()
+  // One settings card is shown at a time.
+  await page.getByRole('link',{name:'Google Drev',exact:true}).click()
  },
   ['.title h1','#settings h2','#settings label','#folder'])
 })
 
-test('every section of Indstillinger is as wide as Google Kalender',async({page})=>{
+test('Indstillinger shows one panel at a time, each as wide as the others',async({page})=>{
  await page.goto(app+'/indstillinger')
- const width=async id=>(await page.locator(id).boundingBox()).width
- const calendar=await width('#calendar-settings')
- for(const id of ['#settings','#bank-settings','#budget-settings','#aula-settings'])expect(Math.abs(await width(id)-calendar)).toBeLessThanOrEqual(1)
+ const items=[['Generelt','#budget-settings'],['Aula','#aula-settings'],['Bank','#bank-settings'],['Google Drev','#settings'],['Google Kalender','#calendar-settings']]
+ await expect(page.getByRole('navigation',{name:'Indstillinger'}).getByRole('link')).toHaveText(items.map(item=>item[0]))
+ await expect(page).toHaveURL(app+'/indstillinger#indstillinger-generelt')
+ const widths=[]
+ for(const [name,panel] of items){
+  await page.getByRole('navigation',{name:'Indstillinger'}).getByRole('link',{name,exact:true}).click()
+  await expect(page.locator(panel)).toBeVisible()
+  await expect(page.locator('#settings-content > :visible')).toHaveCount(1)
+  widths.push((await page.locator(panel).boundingBox()).width)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
+ }
+ expect(Math.max(...widths)-Math.min(...widths)).toBeLessThanOrEqual(1)
+ await expect(page.locator('#google-drev-expiry')).toContainText('Ingen udløbsdato')
+ // Nothing is connected, so there is no other expiry to tell.
+ await expect(page.locator('.expiry')).toHaveCount(1)
+})
+
+test('the menu in Indstillinger is arranged and kept by the app',async({page})=>{
+ const menu=page.getByRole('navigation',{name:'Indstillinger'}).getByRole('link')
+ const alphabetical=['Generelt','Aula','Bank','Google Drev','Google Kalender']
+ await page.goto(app+'/indstillinger#indstillinger-generelt')
+ const saved=()=>page.waitForResponse(response=>response.url().endsWith('/indstillinger/menu')&&response.status()===204)
+ let answer=saved()
+ await page.getByLabel('Egen rækkefølge').check()
+ await answer
+ answer=saved()
+ await page.getByRole('button',{name:'Flyt Bank op'}).click()
+ await answer
+ await page.reload()
+ await expect(menu).toHaveText(['Generelt','Bank','Aula','Google Drev','Google Kalender'])
+ // Back as it was, so the next run starts from the same order.
+ answer=saved()
+ await page.getByRole('button',{name:'Flyt Bank ned'}).click()
+ await answer
+ answer=saved()
+ await page.getByLabel('Alfabetisk, med Generelt øverst').check()
+ await answer
+ await page.reload()
+ await expect(menu).toHaveText(alphabetical)
 })
 
 test('the mockup and the app greet the owner by first name, also after a visit to another section',async({page})=>{
@@ -120,6 +156,7 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
  await expect(page).toHaveURL(app+'/indstillinger#bank-settings')
  await expect(page.getByRole('button',{name:'Forbind via Enable Banking'})).toBeVisible()
  // No Drive is connected here, so there is nothing to choose between.
+ await page.getByRole('link',{name:'Google Drev',exact:true}).click()
  await expect(page.getByLabel('Mappe med kvitteringer')).toBeDisabled()
 })
 

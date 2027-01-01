@@ -132,8 +132,8 @@ test('the tool on the PC hands a login over, and only the owner\'s own page can 
 
 test('disconnecting asks first and removes everything',async({page})=>{
  await set(page,'connected')
- await page.goto(app+'/indstillinger')
- await expect(page.locator('#aula-settings')).toContainText('Hentet fra Aula')
+ await page.goto(app+'/indstillinger#indstillinger-aula')
+ await expect(page.locator('#aula-settings')).toContainText('hentet fra Aula')
  await button(page,'Afbryd og slet Aula-data').click()
  await expect(page).toHaveScreenshot('aula-remove.png')
  await page.getByRole('dialog').getByRole('button',{name:'Annuller'}).click()
