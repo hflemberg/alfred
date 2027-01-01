@@ -37,5 +37,6 @@ it('approves a picture only from its own page',()=>{
  vi.useRealTimers()
  expect(receipts()).toBe(before+1)
  expect(count.textContent).toBe('7')
- expect(button('Gem')).toBeTruthy()
+ // Back on the pictures, without the approved one.
+ expect(within(ui.getByRole('list',{name:/^Uidentificerede billeder, /})).getAllByRole('listitem')).toHaveLength(7)
 })

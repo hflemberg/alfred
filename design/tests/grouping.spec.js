@@ -18,7 +18,6 @@ test.beforeEach(async({page})=>{
 // The search box starts closed, as in the design.
 const openFilters=page=>page.getByRole('button',{name:'Søg og filtrér'}).click()
 const rows=page=>page.locator('#receipt-list tbody tr')
-const added=page=>page.locator('#receipt-list tbody tr:has(:focus)')
 // Three pictures that can be grouped, and five examples of files that are not read.
 const loose=8
 test('receipt navigation',async({page})=>{
@@ -43,9 +42,10 @@ test('pictures of one receipt are combined on its page',async({page})=>{
  await popup.getByRole('button',{name:'Tilføj (1)'}).click()
  await expect(page.locator('#receipt-view .shots img')).toHaveCount(2)
  await expect(page.locator('#image-count')).toHaveText(String(loose-1))
+ await page.getByLabel('Total',{exact:true}).fill('118,00')
  await button('Gem og godkend kvittering').click()
- await expect(button('Gem')).toBeVisible()
- await button('← Alle kvitteringer').click()
+ await expect(page.locator('#receipt-view')).toBeHidden()
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await expect(rows(page)).toHaveCount(13)
  await checkCount(page,loose-2)
  await openFilters(page)
@@ -64,7 +64,7 @@ test('pictures of one receipt are combined on its page',async({page})=>{
  await inbox(page).click()
  await expect(cards).toHaveCount(loose-2)
 })
-test('approving a single picture clears the filters',async({page})=>{
+test('approving a single picture returns to the pictures and keeps the filters',async({page})=>{
  await checkCount(page,loose)
  await expect(page).toHaveScreenshot('badge-receipts.png',{fullPage:true})
  await expect(page.locator('#inbox img')).toHaveCount(loose-2)
@@ -74,9 +74,9 @@ test('approving a single picture clears the filters',async({page})=>{
  await inbox(page).click()
  await page.getByRole('button',{name:'Vis IMG_8143.jpg',exact:true}).click()
  await page.getByRole('button',{name:'Gem og godkend kvittering'}).click()
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
- await expect(page.locator('#receipt-term')).toHaveValue('')
- await expect(added(page)).toContainText('1 billede')
+ await expect(page.locator('#receipt-view')).toBeHidden()
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+ await expect(page.locator('#receipt-term')).toHaveValue('Ingen fund')
  await checkCount(page,loose-1)
  await expect(page.locator('#inbox img')).toHaveCount(loose-3)
 })

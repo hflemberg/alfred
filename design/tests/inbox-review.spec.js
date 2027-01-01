@@ -25,6 +25,12 @@ const approve=page=>view(page).getByRole('button',{name:'Gem og godkend kvitteri
 const card=(page,name)=>page.locator('#inbox-list li[data-name="'+name+'"]')
 const rows=page=>page.locator('#receipt-list tbody tr')
 const field=(page,name)=>view(page).getByLabel(name,{exact:true})
+const pictures=page=>page.getByRole('tab',{name:'Uidentificerede billeder'})
+// Opens an approved receipt from the list, found by one of its file names.
+const receipt=async(page,file)=>{
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+ await rows(page).getByRole('button',{name:new RegExp('Åbn kvittering [^,]*'+file.replace('.','\\.'))}).click()
+}
 
 test('the picture opens the receipt page with what was read filled in',async({page})=>{
  await open(page,'IMG_8143.jpg')
@@ -35,7 +41,6 @@ test('the picture opens the receipt page with what was read filled in',async({pa
  await expect(view(page).getByLabel('Kommentar til kvitteringen')).toBeVisible()
  await expect(view(page).getByLabel('Vare: Kaffe')).toHaveValue('Kaffe')
  await expect(view(page).getByRole('button',{name:'Vis IMG_8143.jpg stort'})).toBeVisible()
- await expect(view(page)).toContainText('Aflæsningen er usikker.')
  // It is not a receipt yet: nothing to dissolve. Pictures can be added.
  await expect(view(page).getByRole('button',{name:'Opløs kvitteringen'})).toHaveCount(0)
  await expect(view(page).getByRole('button',{name:'+ Tilføj billede'})).toBeVisible()
@@ -43,13 +48,53 @@ test('the picture opens the receipt page with what was read filled in',async({pa
  await expect(view(page).locator('.save-row button')).toHaveText(['Gem og godkend kvittering'])
 })
 
-test('matching is shown as unavailable until the receipt is approved',async({page})=>{
+test('the page has no match, no status flags and no list of what is missing; the approved receipt has them',async({page})=>{
+ for(const name of ['IMG_8142.jpg','IMG_8143.jpg','SCAN_07.jpg','SCAN_08.jpg']){
+  await open(page,name)
+  await expect(view(page).getByRole('button',{name:/Match/i})).toHaveCount(0)
+  await expect(view(page).locator('.tags,.tag,.state,.notice')).toHaveCount(0)
+  await expect(view(page)).not.toContainText(/Kan matches|Ikke godkendt|Tjek beløb|Behandlet|mangler|usikker|Kontrollér/)
+  await back(page)
+ }
  await open(page,'IMG_8143.jpg')
- await expect(view(page).getByRole('button',{name:'Match med en postering'})).toBeDisabled()
- await expect(view(page)).toContainText('Kan matches, når kvitteringen er godkendt.')
  await approve(page)
+ await receipt(page,'IMG_8143')
  await expect(view(page).getByRole('button',{name:'Tilføj match med en bankpostering'})).toBeEnabled()
- await expect(view(page)).not.toContainText('Kan matches, når')
+ await expect(view(page).locator('.processed .state')).toHaveText(/Behandlet/)
+})
+
+test('approving needs a date and a total, and says so only when the button is pressed',async({page})=>{
+ const note=view(page).getByRole('status')
+ await open(page,'SCAN_07.jpg')
+ await expect(view(page)).not.toContainText('Udfyld')
+ await approve(page)
+ await expect(note).toHaveText('Udfyld dato og total for at godkende.')
+ await expect(field(page,'Dato')).toBeFocused()
+ await expect(view(page).locator('[aria-invalid]')).toHaveCount(0)
+ await field(page,'Dato').fill('16-12-2026')
+ await expect(note).toHaveText('')
+ await approve(page)
+ await expect(note).toHaveText('Udfyld totalen for at godkende.')
+ await expect(field(page,'Total')).toBeFocused()
+ await field(page,'Dato').fill('')
+ await field(page,'Total').fill('25,00')
+ await approve(page)
+ await expect(note).toHaveText('Udfyld datoen for at godkende.')
+ // Nothing was approved or saved along the way.
+ await expect(view(page).locator('.save-row button')).toHaveText(['Gem og godkend kvittering'])
+ await field(page,'Dato').fill('16-12-2026')
+ await approve(page)
+ await expect(pictures(page)).toHaveAttribute('aria-selected','true')
+ await expect(card(page,'SCAN_07.jpg')).toHaveCount(0)
+ await expect(rows(page)).toHaveCount(13)
+})
+
+test('a total of zero and a receipt without shop can be approved',async({page})=>{
+ await open(page,'SCAN_08.jpg')
+ await field(page,'Dato').fill('17-12-2026')
+ await field(page,'Total').fill('0,00')
+ await approve(page)
+ await expect(card(page,'SCAN_08.jpg')).toHaveCount(0)
 })
 
 test('one button saves the corrections and approves, and they carry over',async({page})=>{
@@ -60,6 +105,7 @@ test('one button saves the corrections and approves, and they carry over',async(
  await view(page).getByLabel('Kommentar til kvitteringen').fill('Til gæster')
  await view(page).getByLabel('Beløb for Ris').fill('21,00')
  await approve(page)
+ await receipt(page,'IMG_8143')
  await expect(field(page,'Butik')).toHaveValue('Rettet Købmand')
  await expect(field(page,'Total')).toHaveValue('60,00')
  await expect(view(page).getByLabel('Beløb for Ris')).toHaveValue('21,00')
@@ -69,20 +115,71 @@ test('one button saves the corrections and approves, and they carry over',async(
  await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
  await expect(rows(page)).toHaveCount(13)
  await expect(rows(page).filter({hasText:'Rettet Købmand'})).toContainText('16-12-2026')
- await page.getByRole('button',{name:/Åbn kvittering IMG_0416/}).click()
- await expect(view(page).locator('.save-row button')).toHaveText(['Gem'])
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
- await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
+ await pictures(page).click()
  await expect(card(page,'IMG_8143.jpg')).toHaveCount(0)
 })
 
-test('the button approves also when nothing was changed',async({page})=>{
+test('the button approves also when nothing was changed, and returns to the pictures',async({page})=>{
+ await page.setViewportSize({width:page.viewportSize().width,height:500})
+ const target=page.getByRole('button',{name:'Vis SCAN_07.jpg',exact:true})
+ await open(page,'IMG_8143.jpg')
+ await back(page)
+ const picture=page.getByRole('button',{name:'Vis IMG_8143.jpg',exact:true})
+ await picture.evaluate(element=>element.scrollIntoView({block:'center'}))
+ const before=await page.evaluate(()=>scrollY)
+ expect(before).toBeGreaterThan(0)
+ await picture.click()
+ await approve(page)
+ await expect(page.getByRole('status').filter({hasText:'Kvitteringen er godkendt.'})).toHaveCount(1)
+ await expect(pictures(page)).toHaveAttribute('aria-selected','true')
+ await expect(card(page,'IMG_8143.jpg')).toHaveCount(0)
+ expect(await page.evaluate(()=>scrollY)).toBe(before)
+ // The next card takes the focus.
+ await expect(target).toBeFocused()
+ await expect(rows(page)).toHaveCount(13)
+})
+
+test('the button spins while saving and the page is left only afterwards',async({page})=>{
+ await open(page,'IMG_8143.jpg')
+ const button=view(page).getByRole('button',{name:'Gem og godkend kvittering'})
+ await button.click()
+ await expect(button).toHaveAttribute('aria-busy','true')
+ await expect(field(page,'Butik')).toBeVisible()
+ await expect(view(page)).toBeHidden()
+})
+
+test('approving keeps the filters of the receipt list',async({page})=>{
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+ await page.locator('#receipt-toggle').click()
+ await page.locator('#receipt-term').fill('netto')
+ await pictures(page).click()
  await open(page,'IMG_8143.jpg')
  await approve(page)
- await expect(field(page,'Butik')).toHaveValue('Min Købmand')
- await expect(view(page).locator('.save-row button')).toHaveText(['Gem'])
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
- await expect(rows(page)).toHaveCount(13)
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+ await expect(page.locator('#receipt-term')).toHaveValue('netto')
+})
+
+test('Gem on an approved receipt returns to the list as it was',async({page})=>{
+ await page.setViewportSize({width:page.viewportSize().width,height:500})
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+ await page.locator('#receipt-toggle').click()
+ await page.locator('#receipt-term').fill('img')
+ const shown=page.locator('#receipt-list tbody tr:visible'),count=await shown.count()
+ const opener=page.locator('#receipt-list').getByRole('button',{name:/Åbn kvittering IMG_0416/})
+ await opener.evaluate(element=>element.scrollIntoView({block:'center'}))
+ const before=await page.evaluate(()=>scrollY)
+ expect(before).toBeGreaterThan(0)
+ await opener.click()
+ await field(page,'Dato').fill('i går')
+ await view(page).locator('.save-row button').click()
+ await expect(view(page).getByRole('alert').first()).toContainText('dd-mm-åååå')
+ await field(page,'Dato').fill('')
+ await view(page).getByLabel('Kommentar til kvitteringen').fill('Set')
+ await view(page).locator('.save-row button').click()
+ await expect(view(page)).toBeHidden()
+ await expect(page.getByRole('status').filter({hasText:'Gemt'})).toHaveCount(1)
+ await expect(page.locator('#receipt-term')).toHaveValue('img')
+ await expect(shown).toHaveCount(count)
 })
 
 test('a value that cannot be understood is refused and nothing is approved',async({page})=>{
@@ -94,28 +191,22 @@ test('a value that cannot be understood is refused and nothing is approved',asyn
  await field(page,'Dato').fill('19-12-2026')
  await field(page,'Total').fill('69,00')
  await approve(page)
- await expect(field(page,'Total')).toHaveValue('69,00')
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await expect(rows(page).filter({hasText:'Torvehallen'}).filter({hasText:'69,00'})).toHaveCount(1)
 })
 
-test('a picture with nothing read has empty fields, which can be filled in or left empty',async({page})=>{
+test('a picture with nothing read has empty fields, which can be filled in',async({page})=>{
  await open(page,'SCAN_08.jpg')
  for(const name of ['Butik','Dato','Total'])await expect(field(page,name)).toHaveValue('')
- await expect(view(page)).toContainText('Mislykkedes')
  await view(page).getByRole('link',{name:'Aflæsning af SCAN_08.jpg'}).click()
+ await expect(view(page)).not.toContainText('Ikke godkendt')
  await view(page).getByRole('link',{name:'Til kvitteringen →'}).click()
  await field(page,'Butik').fill('Kiosken')
+ await field(page,'Dato').fill('17-12-2026')
  await field(page,'Total').fill('25,00')
  await approve(page)
+ await receipt(page,'SCAN_08')
  await expect(field(page,'Butik')).toHaveValue('Kiosken')
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
- await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
- // Nothing is required: an empty one can be approved too.
- await open(page,'SCAN_07.jpg')
- await approve(page)
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
- await expect(rows(page)).toHaveCount(14)
 })
 
 test('a PDF shows its pages and a link, and says what was not read',async({page})=>{
@@ -185,9 +276,10 @@ test('pictures added on the page leave the list, and the receipt still waits',as
  await expect(page.locator('#image-count')).toHaveText('7')
  await expect(rows(page)).toHaveCount(12)
  await open(page,'IMG_8142.jpg')
+ await field(page,'Total').fill('118,00')
  await approve(page)
- await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
  await expect(rows(page)).toHaveCount(13)
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await expect(rows(page).filter({has:page.getByRole('button',{name:/IMG_8142/})})).toContainText('2 billeder')
 })
 
@@ -224,6 +316,8 @@ for(const from of ['a picture that is not approved','an approved receipt'])test(
  await picker.focus()
  await expect(picker).toHaveValue('2026-12-04')
  await view(page).locator('.save-row button').click()
+ await expect(view(page)).toBeHidden()
+ await receipt(page,approved?'IMG_0416':'IMG_8143')
  await expect(field(page,'Dato')).toHaveValue('04-12-2026')
 })
 
@@ -233,8 +327,6 @@ test('a date that was not read stays empty in the field and the picker',async({p
  await expect(field(page,'Dato')).toHaveValue('')
  await picker.focus()
  await expect(picker).toHaveValue('')
- await expect(field(page,'Dato')).toHaveValue('')
- await approve(page)
  await expect(field(page,'Dato')).toHaveValue('')
  await expect(view(page).locator('.title-line')).toContainText('uden dato')
 })

@@ -518,9 +518,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #inbox .name{display:flex;align-items:center;min-height:44px;font-size:14px;overflow-wrap:anywhere}
 #inbox .reading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:8px 2px 2px}
 #inbox .meta{display:block;padding:2px 2px 8px}
-#inbox .file{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;padding:0 2px}
-#inbox .dates{margin-left:auto;padding:4px 0 8px;text-align:right;color:#435879;font-size:12px;line-height:1.5}
-#inbox .dates span{display:block}
+#inbox .file{padding:0 2px}
+#inbox .dates{display:grid;grid-template-columns:12ch auto;gap:0 8px;justify-content:start;margin:0;padding:0 0 8px;color:#435879;font-size:12px;line-height:1.5}
+#inbox .dates dd{margin:0}
 #inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
 #inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
@@ -2063,7 +2063,7 @@ function commentField(receipt){
 function saveRow(saved){
  const button=make('button',{type:'button',className:'save',textContent:'Gem'});
  button.dataset.op='';
- button.onclick=()=>{if(saveDrafts()){saved();announce('Gemt')}};
+ button.onclick=()=>{if(saveDrafts()){drafts=[];saved();announce('Gemt')}};
  return make('div',{className:'save-row'},button);
 }
 // Every way out of a receipt asks before typed comments are lost.
@@ -2113,7 +2113,7 @@ function valueFields(receipt){
  const normal=([s,d,t,c])=>JSON.stringify([s,d,t&&!Number.isNaN(parseAmount(t))?format(parseAmount(t)):t,c.toUpperCase()]);
  const box=make('div',{},make('div',{className:'values'},...fields.map(f=>f.label)),error);
  box.addEventListener('input',()=>{error.textContent='';fields.forEach(f=>f.input.removeAttribute('aria-invalid'))});
- return {box,total:fields[2].input,draft:{
+ return {box,date:dated,total:fields[2].input,draft:{
   changed:()=>normal(values())!==normal(shown()),
   valid:()=>{
    const wrong=bad();
@@ -2336,14 +2336,10 @@ const processing=receipt=>receipt.status==='Afventer'?['wait','Ikke påbegyndt',
  receipt.status==='Mislykkedes'||receipt.status==='Kan ikke aflæses'?['review',receipt.status,true]:
  receipt.status==='Tjek beløb'?['review','Tjek beløb',true]:['done','Behandlet',true];
 const statusBadge=([kind,text])=>make('span',{className:'state '+kind,textContent:text});
+// Where the open receipt was reached from, so its reading page leads back to the same place.
+let opened={};
 function openReceipt(receipt,backLabel,goBack){
- // Gem redraws the page, so status, totals and tag all show what was saved.
- const redraw=()=>{
-  const y=scrollY;
-  openReceipt(receipt,backLabel,goBack);
-  scrollTo(0,y);
-  receiptView.querySelector('.save').focus({preventScroll:true});
- };
+ opened={receipt,backLabel,goBack};
  // A picture not yet approved has the same page. Its fields are there even when nothing was read.
  const pending=receipt.photo, read=pending||processing(receipt)[2];
  const boxes=[receiptPictures(receipt)];
@@ -2358,29 +2354,36 @@ function openReceipt(receipt,backLabel,goBack){
   drafts.push(settleDraft(receipt));
   // Saved last, so a moved comment lands under the one typed here instead of being overwritten by it.
   if(draft)drafts.push(...drafts.splice(drafts.indexOf(draft),1));
-  if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
-  column.append(pending?matchLater():matchArea(receipt,draft),pending?approveRow(receipt):saveRow(redraw));
+  if(!pending&&receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
+  column.append(...(pending?[approveRow(receipt,values,goBack)]:[matchArea(receipt,draft),saveRow(goBack)]));
   boxes.push(column);
  }
  const shot=pending&&receipt.photo;
- const notes=pending?[shot.state==='Kan ikke aflæses'?'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.':shot.hold]
-  .filter(Boolean).map(textContent=>make('p',{className:'notice',textContent})):[];
+ const notes=shot?.state==='Kan ikke aflæses'?[make('p',{className:'notice',textContent:'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.'})]:[];
  showDetail(backLabel,goBack,...notes,make('div',{className:'receipt-detail stacked'},...boxes));
 }
-// A picture has one button: it saves the corrections and approves, also when nothing was changed.
-function approveRow(receipt){
+// A picture has one button: it saves the corrections and approves, also when nothing was changed. Only a date
+// and a total are required, and that is said when the button is pressed without them.
+function approveRow(receipt,values,goBack){
  const row=saveRow(()=>{}), button=row.firstChild;
+ const needed=make('p');
+ needed.setAttribute('role','status');
+ const clear=()=>needed.textContent='';
+ values.box.addEventListener('input',clear);
+ values.box.addEventListener('change',clear);
+ row.prepend(needed);
  button.textContent='Gem og godkend kvittering';
- button.onclick=()=>{if(saveDrafts())approvePhoto(receipt.photo)};
+ button.onclick=()=>{
+  if(drafts.some(draft=>draft.valid&&!draft.valid()))return;
+  const empty=[['dato','datoen',values.date],['total','totalen',values.total]].filter(([,,input])=>!input.value.trim());
+  if(empty.length){
+   needed.textContent='Udfyld '+(empty.length>1?'dato og total':empty[0][1])+' for at godkende.';
+   empty[0][2].focus();
+   return;
+  }
+  if(saveDrafts())approvePhoto(receipt.photo,goBack);
+ };
  return row;
-}
-// Matching waits for the approval, for the owner and for the automatic rule alike.
-function matchLater(){
- const tag=make('button',{type:'button',className:'tag',disabled:true});
- tag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H11L21 13 13 21 3 11Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
- tag.append('+ Match');
- tag.setAttribute('aria-label','Match med en postering');
- return make('div',{className:'tags'},tag,make('span',{className:'booked',textContent:'Kan matches, når kvitteringen er godkendt.'}));
 }
 // Changes to the pictures take effect at once and redraw only the pictures, so unsaved edits stay.
 // What is written on the receipt, its comments and its match are never read again because of them.
@@ -2482,7 +2485,7 @@ const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislyk
   return make('p',{},link);
  });
  box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],...(nav?[nav]:[]),
-  make('p',{className:'processed'},statusBadge(processing(receipt)),...(receipt.photo?[' ',make('span',{className:'state review',textContent:'Ikke godkendt'})]:[])),...unread,
+  ...(receipt.photo?[]:[make('p',{className:'processed'},statusBadge(processing(receipt)))]),...unread,
   make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[]:[dissolve])));
  box.prepend(...pictures.map(truncation).filter(Boolean));
  return box;
@@ -2560,12 +2563,10 @@ function approve(photo){
  drawCard(receipt);
  return receipt;
 }
-function approvePhoto(photo){
- const receipt=approve(photo);
- renderInbox();
- resetReceipts();
- listY=0;
- openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
+function approvePhoto(photo,goBack){
+ approve(photo);
+ drafts=[];
+ goBack();
  announce('Kvitteringen er godkendt.');
 }
 // The list is left where it was scrolled to; its filters stay as they are.
@@ -2666,10 +2667,12 @@ let available=[
  return {name,shop,date,lines,day:Number(date.slice(0,2)),taken:['2026-12-19T09:41','2026-12-19T09:40','2026-12-18T20:15'][i],total:[null,118,57.5][i],alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
 });
 const tables=document.querySelector('#receipt-tables'), inbox=document.querySelector('#inbox');
+const known=time=>time?fullDate(Number(time.slice(8,10))):'ukendt';
 function renderInbox(){
  const body=inbox.querySelector('#inbox-list');
  body.replaceChildren();
- const shown=[...available].sort((a,b)=>(b.taken??'').localeCompare(a.taken??'')), count=shown.length;
+ // Captured pictures first, by capture time; those without a capture date last, by upload time.
+ const shown=[...available].sort((a,b)=>!!b.taken-!!a.taken||(b.taken??b.uploaded??'').localeCompare(a.taken??a.uploaded??'')), count=shown.length;
  const badge=document.querySelector('#image-count');
  if(badge.textContent!==String(count)){
   badge.textContent=count;
@@ -2688,17 +2691,22 @@ function renderInbox(){
   row.innerHTML=`<button type="button" class="preview-photo" aria-label="Vis ${photo.name}">${photo.document?'<span class="document">PDF</span>':`<img src="${photo.src}" alt="${photo.alt}">`}</button>
    <div class="reading"><button type="button" class="open store" aria-label="Detaljer for ${photo.name}, ${photo.shop}, ${sum}">${photo.shop}</button><span class="sum">${sum}</span></div>
    <small class="meta">Ikke bekræftet${photo.draft?.pictures.length>1?' · '+photo.draft.pictures.length+' billeder':''}</small><div class="file"><span class="name">${photo.name}</span>
-   <small class="dates"><span>${photo.taken?'Taget '+fullDate(Number(photo.taken.slice(8,10))):'Optagelsesdato ukendt'}</span><span>${photo.day==null?'Bondato ukendt':'Bon dateret '+fullDate(photo.day)}</span></small></div>`;
+   <dl class="dates"><dt>${photo.taken?'Optaget':'Uploadet'}</dt><dd>${known(photo.taken??photo.uploaded)}</dd><dt>Bon dateret</dt><dd>${photo.day==null?'ukendt':fullDate(photo.day)}</dd></dl></div>`;
   list.append(row);
-  row.querySelector('.preview-photo').onclick=row.querySelector('.open').onclick=()=>openPhoto(photo);
+  row.querySelector('.preview-photo').onclick=row.querySelector('.open').onclick=()=>{inboxY=scrollY;inboxAt=shown.indexOf(photo);openPhoto(photo)};
  }
 }
-// Returning keeps the selection.
+// The list of pictures is left where it was scrolled to.
+let inboxY=0, inboxAt=0;
 function openPhoto(photo){
  openReceipt(draftOf(photo),'← Uidentificerede billeder',()=>{
   showReceipts();
   selectReceiptTab(1);
-  [...inbox.querySelectorAll('li')].find(item=>item.dataset.name===photo.name)?.querySelector('.preview-photo').focus();
+  scrollTo(0,inboxY);
+  // An approved picture has left the list; the one that took its place gets the focus.
+  const cards=[...inbox.querySelectorAll('li')];
+  const card=cards.find(item=>item.dataset.name===photo.name)??cards[Math.min(inboxAt,cards.length-1)];
+  (card?.querySelector('.preview-photo')??receiptTabs[1]).focus({preventScroll:true});
  });
 }
 const picturePreview=shot=>shot.document?make('span',{className:'document',textContent:'PDF'}):make('img',{src:shot.src,alt:shot.alt});
@@ -2776,12 +2784,11 @@ function openFile(file,receipt,row,message){
  // A picture not yet approved: the reading may have been replaced since the page was opened.
  const pending=receipt.photo;
  if(pending)receipt=draftOf(pending);
- const info=make('div',{},...(pending?[make('span',{className:'state review',textContent:'Ikke godkendt'}),' ']:[]),badge,
+ const info=make('div',{},badge,
   make('h2',{textContent:(read?file.shop:'Ukendt butik')+' · '+file.name}),make('small',{textContent:read?file.date:'Uden dato'}));
  if(read){
   info.append(...file.lines.map(line=>make('p',{textContent:line.replace(/\s+/g,' ')})));
   if(!file.lines.length)info.append(make('p',{textContent:'Ingen varelinjer blev aflæst.'}));
-  if(file.hold&&pending)info.append(make('p',{textContent:file.hold}));
  }else if(file.state==='Kan ikke aflæses')info.append(make('p',{textContent:'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.'}));
  else if(file.state!=='Behandles'){
   if(demo.reading==='off')info.append(make('p',{textContent:'Aflæsning er slået fra. Ingen billeder sendes til Azure.'}));
@@ -2794,7 +2801,7 @@ function openFile(file,receipt,row,message){
   }
  }
  const part=make('a',{href:'#',textContent:pending?'Til kvitteringen →':'Del af kvittering →'});
- const toReceipt=()=>pending?openPhoto(pending):receipt.open();
+ const toReceipt=()=>pending?openPhoto(pending):opened.receipt===receipt?openReceipt(receipt,opened.backLabel,opened.goBack):receipt.open();
  part.onclick=e=>{e.preventDefault();toReceipt()};
  info.append(make('p',{},part));
  showDetail(pending?'← Tilbage':'← Alle kvitteringer',()=>{
@@ -2851,14 +2858,12 @@ function openViewer(photo){
 }
 // ---- The app's states, with synthetic data.
 const card=(text,color)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="15" fill="#162844"><rect width="216" height="172" fill="'+color+'"/><rect x="11" y="6" width="194" height="160" fill="white"/><text x="108" y="90" text-anchor="middle">'+text+'</text></svg>');
-const demoFile=(name,extra)=>({name,shop:'Ukendt butik',date:'Uden dato',day:null,lines:[],total:null,alt:'Eksempelfil '+name,src:card(name,'#dae6f8'),...extra});
-const hold={'IMG_8142.jpg':'Butik, dato eller total mangler.','SCAN_03.jpg':'Kan høre sammen med flere billeder. Muligvis sammen med IMG_8142.jpg.','IMG_8143.jpg':'Aflæsningen er usikker.'};
-for(const photo of available)photo.hold=hold[photo.name];
+const demoFile=(name,extra)=>({name,uploaded:'2026-12-10T10:00',shop:'Ukendt butik',date:'Uden dato',day:null,lines:[],total:null,alt:'Eksempelfil '+name,src:card(name,'#dae6f8'),...extra});
 available.push(
  demoFile('SCAN_07.jpg',{state:'Afventer',taken:'2026-12-16T12:00'}),
- demoFile('SCAN_08.jpg',{state:'Mislykkedes'}),
+ demoFile('SCAN_08.jpg',{state:'Mislykkedes',uploaded:'2026-12-17T10:00'}),
  demoFile('SCAN_09.jpg',{state:'Behandles',taken:'2026-12-18T21:05'}),
- demoFile('Faktura_demo.pdf',{document:true,pages:3,shop:'Demo El',date:'12-12-2026',day:12,total:412,lines:['Elforbrug  412,00'],hold:'Kun de første 2 sider er aflæst.'}),
+ demoFile('Faktura_demo.pdf',{uploaded:'2026-12-12T10:00',document:true,pages:3,shop:'Demo El',date:'12-12-2026',day:12,total:412,lines:['Elforbrug  412,00']}),
  demoFile('Stort_bilag.pdf',{document:true,state:'Kan ikke aflæses'}));
 renderInbox();
 // A matched PDF receipt of three pages, with its posting on the food account.

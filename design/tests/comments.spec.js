@@ -147,7 +147,10 @@ test('the moved comment is added under what the receipt says, also when typed an
  await note(page).fill('Til gæsterne')
  await page.getByRole('button',{name:'Tilføj match med en bankpostering'}).click()
  await match(page).getByRole('button',{name:/^Vælg .*KVICKLY/}).click()
+ // Gem returns to the list; the receipt is opened again to see what was saved.
  await page.locator('.receipt-detail .save').click()
+ await expect(page.locator('#receipt-view')).toBeHidden()
+ await receiptPage(page)
  await expect(note(page)).toHaveValue('Til gæsterne\nIndkøb til fredagsmiddag')
  await page.getByRole('link',{name:'Gå til posteringen'}).click()
  await expect(kvittering(page)).toBeVisible()

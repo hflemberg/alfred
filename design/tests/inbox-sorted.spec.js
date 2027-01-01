@@ -3,14 +3,14 @@ const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
 // Kvitteringer · Uidentificerede billeder: one grid, most recently taken picture first. All data here is made up.
 const expected=[
- ['IMG_8142.jpg','Taget 19-12-2026','Bon dateret 19-12-2026'],
- ['SCAN_03.jpg','Taget 19-12-2026','Bon dateret 19-12-2026'],
- ['SCAN_09.jpg','Taget 18-12-2026','Bondato ukendt'],
- ['IMG_8143.jpg','Taget 18-12-2026','Bon dateret 17-12-2026'],
- ['SCAN_07.jpg','Taget 16-12-2026','Bondato ukendt'],
- ['SCAN_08.jpg','Optagelsesdato ukendt','Bondato ukendt'],
- ['Faktura_demo.pdf','Optagelsesdato ukendt','Bon dateret 12-12-2026'],
- ['Stort_bilag.pdf','Optagelsesdato ukendt','Bondato ukendt']
+ ['IMG_8142.jpg','Optaget','19-12-2026','19-12-2026'],
+ ['SCAN_03.jpg','Optaget','19-12-2026','19-12-2026'],
+ ['SCAN_09.jpg','Optaget','18-12-2026','ukendt'],
+ ['IMG_8143.jpg','Optaget','18-12-2026','17-12-2026'],
+ ['SCAN_07.jpg','Optaget','16-12-2026','ukendt'],
+ ['SCAN_08.jpg','Uploadet','17-12-2026','ukendt'],
+ ['Faktura_demo.pdf','Uploadet','12-12-2026','12-12-2026'],
+ ['Stort_bilag.pdf','Uploadet','10-12-2026','ukendt']
 ]
 let errors
 
@@ -49,13 +49,20 @@ test('the cards fill rows from the upper left corner, left to right',async({page
  }
 })
 
-test('each card names when the picture was taken and the date on the receipt',async({page})=>{
- for(const [name,taken,dated] of expected){
-  const card=page.locator('#inbox-list li[data-name="'+name+'"]')
-  await expect(card.locator('.dates span')).toHaveText([taken,dated])
-  await expect(card.locator('.name')).toHaveText(name)
-  const box=await card.boundingBox(),dates=await card.locator('.dates').boundingBox()
-  expect(dates.x+dates.width,name).toBeLessThanOrEqual(box.x+box.width)
+test('each card names when the picture was taken or uploaded and the date on the receipt, in two columns',async({page})=>{
+ for(const width of [360,1024]){
+  await page.setViewportSize({width,height:900})
+  for(const [name,label,date,dated] of expected){
+   const card=page.locator('#inbox-list li[data-name="'+name+'"]')
+   await expect(card.locator('.dates dt')).toHaveText([label,'Bon dateret'])
+   await expect(card.locator('.dates dd')).toHaveText([date,dated])
+   await expect(card.locator('.name')).toHaveText(name)
+   const lefts=await card.locator('.dates dt,.dates dd').evaluateAll(cells=>cells.map(cell=>Math.round(cell.getBoundingClientRect().x)))
+   expect(lefts[0],'labels line up in '+name).toBe(lefts[2])
+   expect(lefts[1],'dates line up in '+name).toBe(lefts[3])
+   const box=await card.boundingBox(),dates=await card.locator('.dates').boundingBox()
+   expect(dates.x+dates.width,name).toBeLessThanOrEqual(box.x+box.width)
+  }
  }
 })
 
@@ -67,7 +74,7 @@ test('a picture taken out of a receipt returns to its place by when it was taken
  await expect(page.locator('#inbox-list li[data-name="IMG_0416.jpg"]')).toBeVisible()
  const list=await names(page)
  expect(list.indexOf('IMG_0416.jpg')).toBe(list.indexOf('IMG_8143.jpg')+1)
- await expect(page.locator('li[data-name="IMG_0416.jpg"] .dates span').first()).toHaveText('Taget 18-12-2026')
+ await expect(page.locator('li[data-name="IMG_0416.jpg"] .dates dt').first()).toHaveText('Optaget')
 })
 
 test('the receipts list writes its dates as dd-MM-yyyy on one line at every width',async({page})=>{
