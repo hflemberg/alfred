@@ -276,9 +276,12 @@ aside.open span{display:inline}
 .note-pop .save-row{margin-top:8px}
 .note-pop .save-row button{background:#2159b6;color:white;border:0;border-radius:6px;min-height:36px;padding:6px 18px;cursor:pointer}
 /* A receipt line also says what kind of file it is. */
-#receipt-list .listrow:not([hidden]){grid-template-columns:64px minmax(0,1.2fr) 96px minmax(0,1fr) 132px 100px;grid-template-areas:'date name filetype meta status amount'}
+#receipt-list .listrow:not([hidden]){grid-template-columns:84px minmax(0,1.2fr) 96px minmax(0,1fr) 132px 100px;grid-template-areas:'date name filetype meta status amount'}
+#receipt-list .date{white-space:nowrap;font-variant-numeric:tabular-nums}
 #receipt-list .filetype{grid-area:filetype;color:#536988;font-size:12px;white-space:nowrap}
 @media(max-width:700px){#receipt-list .listrow:not([hidden]){grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:'name name name amount' 'date filetype meta status';gap:0 8px}}
+/* On the narrowest screens the pictures stand under the date, so the whole date and the status have room. */
+@media(max-width:480px){#receipt-list .listrow:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'name name name amount' 'date filetype status status' 'meta meta status status'}}
 /* A receipt row opens the receipt; a posting row has only its receipt button. */
 #receipt-list .listrow{cursor:pointer}
 #receipts #receipt-list .open{padding:0;min-height:30px;margin:0;font-size:14px;font-weight:550;text-align:left;justify-content:flex-start;background:transparent;color:inherit;border-radius:4px}
@@ -363,11 +366,12 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .receipt-detail .lines .remove[data-sure]{font-size:11px;background:#fdecea;color:#8c1d17;white-space:normal}
 .receipt-detail .add-line{display:flex;margin:10px 0 0 auto;background:#e1eaff;color:#164796;border-radius:6px;min-height:38px}
 .receipt-detail .remove:hover,.receipt-detail .add-line:hover{background:#285dc3;color:white}
-.values{display:grid;grid-template-columns:2fr 1fr 1fr 80px;gap:0 12px}
+.values{display:grid;grid-template-columns:2fr minmax(160px,1.3fr) 1fr 80px;gap:0 12px}
 .receipt-detail.stacked .values label{min-width:0;font-size:13px;font-weight:550;letter-spacing:normal;margin:6px 0 0}
 .receipt-detail .values input{display:block;font:400 14px/1.45 system-ui,sans-serif;width:100%;min-width:0;min-height:38px;margin-top:5px;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .receipt-detail .values [aria-invalid]{border-color:#b3261e;background:#fdecea}
-@media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child{grid-column:1/-1}}
+@media(max-width:600px){.values{grid-template-columns:1fr 1fr}.values label:first-child,.values label:has(.date-field){grid-column:1/-1}}
+.receipt-detail .values .date-field>input{margin-top:0}
 .line-error{color:#9e2929}
 .line-error:empty{display:none}
 .tags .booked{align-self:center;font-size:13px}
@@ -499,9 +503,6 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings small,#budget-settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
-/* Both stay on one line; on a narrow screen a label breaks inside its own button. */
-.inbox-actions{display:flex;justify-content:flex-end;align-items:stretch;gap:8px;margin-bottom:10px}
-.inbox-actions button{background:#2159b6;color:white;border-radius:6px;min-height:40px;min-width:0;margin:0}
 #receipt-view p{margin:10px 0}
 .group-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-bottom:12px}
 .group-images div{padding:8px;border:2px solid #e6edf9;border-radius:8px;cursor:pointer}
@@ -513,24 +514,17 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #receipt-tables h2{margin:18px 0 8px}
 #inbox ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(224px,100%),1fr));gap:12px;list-style:none;padding:0;margin:12px 0}
 #inbox li{position:relative;padding:6px 6px 0;border:3px solid transparent;border-radius:9px;background:white;min-width:0}
-#inbox li:has(:checked){background:#e4eeff;border-color:#1556c7}
 #inbox img{display:block;width:100%;height:auto;object-fit:contain}
-#inbox input{width:20px;height:20px;accent-color:#2159b6}
-#inbox label{position:relative;z-index:1;width:max-content;max-width:100%;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
+#inbox .name{display:flex;align-items:center;min-height:44px;font-size:14px;overflow-wrap:anywhere}
 #inbox .reading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:8px 2px 2px}
 #inbox .meta{display:block;padding:2px 2px 8px}
-#inbox .date-group>h2{margin-top:16px}
+#inbox .file{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 8px;padding:0 2px}
+#inbox .dates{margin-left:auto;padding:4px 0 8px;text-align:right;color:#435879;font-size:12px;line-height:1.5}
+#inbox .dates span{display:block}
 #inbox li:hover{box-shadow:0 0 0 1px #9bbcf0}
-.inbox-actions button:disabled{background:#dce4f2;color:#435879;cursor:default}
 #inbox .preview-photo{position:relative;z-index:1;padding:0;cursor:zoom-in;background:transparent;width:100%;border-radius:4px}
-#inbox .rank{pointer-events:none;position:absolute;top:5px;right:5px;width:34px;height:34px;display:grid;place-items:center;background:#1556c7;color:white;border:2px solid white;border-radius:50%;font-size:18px}
-#inbox .rank:empty{display:none}
 #viewer{width:min(720px,94vw);padding:14px;border:none;border-radius:12px;color:#142c52}
-#creation,#approval{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
-#creation .row,#approval .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-#creation button,#approval button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:44px}
-#creation #submit-receipt,#approval #submit-approval{background:#2159b6;color:white}
-#creation::backdrop,#approval::backdrop,#viewer::backdrop{background:#102849bb}
+#viewer::backdrop{background:#102849bb}
 #viewer .row{flex-wrap:wrap;margin-bottom:8px}
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
@@ -787,8 +781,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
  <p id="inbox-empty" hidden>Ingen uidentificerede billeder.</p>
  <div id="inbox">
-  <div class="inbox-actions"><button id="approve-all" disabled>Godkend som kvittering (0)</button><button id="collect" disabled>Opret kvittering (0)</button></div>
-  <small>Markér billederne i læserækkefølge. Fjern en markering og vælg igen for at flytte billedet sidst. Tryk på billedet for at se det i fuld størrelse.</small>
+  <small>Nyeste billeder vises først. Billeder uden optagelsesdato står sidst. Tryk på et billede for at rette og godkende det.</small>
   <div id="inbox-list"></div>
  </div>
  </div>
@@ -817,16 +810,6 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <select id="budget-account"></select>
  <small role="status">Budgettets udgifter findes på denne konto.</small>
 </div>
-<dialog id="creation" aria-labelledby="create-question">
- <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
- <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
-</dialog>
-<dialog id="approval" aria-labelledby="approval-question">
- <h2 id="approval-question"></h2>
- <p>Hvert billede bliver til sin egen kvittering.</p>
- <p id="approval-left"></p>
- <div class="row"><button type="button" autofocus>Annuller</button><button type="button" id="submit-approval" data-op>Godkend</button></div>
-</dialog>
 <dialog id="match-dialog" aria-labelledby="match-title"></dialog>
 <dialog id="picture-dialog" aria-labelledby="picture-title"></dialog>
 <dialog id="unsaved" aria-labelledby="unsaved-title">
@@ -2089,6 +2072,7 @@ function leave(go){
  const done=()=>{drafts=[];go()};
  if(!unsaved()){done();return}
  const [stay,discard,save]=unsavedDialog.querySelectorAll('button');
+ save.hidden=drafts.some(draft=>draft.approves);
  stay.onclick=()=>unsavedDialog.close();
  discard.onclick=()=>{unsavedDialog.close();done()};
  save.onclick=()=>{const saved=saveDrafts();unsavedDialog.close();if(saved)done()};
@@ -2116,9 +2100,12 @@ function valueFields(receipt){
  };
  const shown=()=>[receipt.shownStore,receipt.shownDay==null?'':fullDate(receipt.shownDay),receipt.printed==null?'':format(receipt.printed),receipt.currency??'DKK'];
  const [store,date,total,currency]=shown();
- const fields=[field('Butik',store,'text'),field('Dato',date,'text'),field('Total',total,'text'),field('Valuta',currency,'text')];
+ // The date has the same picker as the filters, and can still be typed.
+ const dated=dateField('Dato','kvitterings'), dateBox={input:dated,label:dated.box};
+ dated.value=date;
+ dated.oninput=()=>{};
+ const fields=[field('Butik',store,'text'),dateBox,field('Total',total,'text'),field('Valuta',currency,'text')];
  fields[3].input.maxLength=3;
- fields[1].input.placeholder='dd-mm-åååå';
  const error=make('p',{className:'line-error'});
  error.setAttribute('role','alert');
  const values=()=>fields.map(f=>f.input.value.trim());
@@ -2150,6 +2137,15 @@ function valueFields(receipt){
 function settleDraft(receipt){
  const state=()=>JSON.stringify([receipt.shownStore,receipt.shownDay,receipt.printed,receipt.items,receipt.currency]);
  const before=state();
+ if(receipt.photo){
+  // Values are saved only by approving, so leaving offers no saving.
+  return {changed:()=>false,approves:true,save:()=>{
+   if(state()===before)return;
+   const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
+   receipt.status=balanced?'Aflæst':'Tjek beløb';
+   if(balanced)receipt.total=receipt.shownTotal=receipt.printed;
+  }};
+ }
  return {changed:()=>false,save:()=>{
   if(state()===before)return;
   const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
@@ -2348,11 +2344,12 @@ function openReceipt(receipt,backLabel,goBack){
   scrollTo(0,y);
   receiptView.querySelector('.save').focus({preventScroll:true});
  };
- const [,,read]=processing(receipt);
+ // A picture not yet approved has the same page. Its fields are there even when nothing was read.
+ const pending=receipt.photo, read=pending||processing(receipt)[2];
  const boxes=[receiptPictures(receipt)];
  drafts=[];
  if(read){
-  const draft=matchDraft(receipt);
+  const draft=!pending&&matchDraft(receipt);
   const column=make('div',{},make('h2',{className:'title-line',textContent:receiptTitle(receipt.shownStore,receipt.shownDay)}),
    );
   const values=valueFields(receipt);
@@ -2360,12 +2357,30 @@ function openReceipt(receipt,backLabel,goBack){
   column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
   drafts.push(settleDraft(receipt));
   // Saved last, so a moved comment lands under the one typed here instead of being overwritten by it.
-  drafts.push(...drafts.splice(drafts.indexOf(draft),1));
+  if(draft)drafts.push(...drafts.splice(drafts.indexOf(draft),1));
   if(receipt.status==='Tjek beløb')column.append(make('p',{textContent:'Kontrollér summen på billedet, før beløbet bruges i statistik.'}));
-  column.append(matchArea(receipt,draft),saveRow(redraw));
+  column.append(pending?matchLater():matchArea(receipt,draft),pending?approveRow(receipt):saveRow(redraw));
   boxes.push(column);
  }
- showDetail(backLabel,goBack,make('div',{className:'receipt-detail stacked'},...boxes));
+ const shot=pending&&receipt.photo;
+ const notes=pending?[shot.state==='Kan ikke aflæses'?'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.':shot.hold]
+  .filter(Boolean).map(textContent=>make('p',{className:'notice',textContent})):[];
+ showDetail(backLabel,goBack,...notes,make('div',{className:'receipt-detail stacked'},...boxes));
+}
+// A picture has one button: it saves the corrections and approves, also when nothing was changed.
+function approveRow(receipt){
+ const row=saveRow(()=>{}), button=row.firstChild;
+ button.textContent='Gem og godkend kvittering';
+ button.onclick=()=>{if(saveDrafts())approvePhoto(receipt.photo)};
+ return row;
+}
+// Matching waits for the approval, for the owner and for the automatic rule alike.
+function matchLater(){
+ const tag=make('button',{type:'button',className:'tag',disabled:true});
+ tag.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H11L21 13 13 21 3 11Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+ tag.append('+ Match');
+ tag.setAttribute('aria-label','Match med en postering');
+ return make('div',{className:'tags'},tag,make('span',{className:'booked',textContent:'Kan matches, når kvitteringen er godkendt.'}));
 }
 // Changes to the pictures take effect at once and redraw only the pictures, so unsaved edits stay.
 // What is written on the receipt, its comments and its match are never read again because of them.
@@ -2387,7 +2402,20 @@ function receiptPictures(receipt){
   announce(said);
  };
  const setPictures=list=>{
+  const carrier=receipt.photo;
   Object.assign(receipt,{pictures:list,images:list.length,file:list[0].name,files:list.map(shot=>shot.name).join(' '),image:list[0].src,alt:list[0].alt});
+  // Before approval the first picture stands for the receipt on the list.
+  if(carrier){
+   const head=list[0];
+   if(head!==carrier){
+    delete carrier.draft;
+    available=available.filter(item=>item!==head).map(item=>item===carrier?head:item);
+    head.draft=receipt;
+    receipt.photo=head;
+   }
+   renderInbox();
+   return;
+  }
   drawCard(receipt);
   receiptRows.find(item=>item.row===receipt.row).text=(receipt.files+' '+receipt.shownStore).toLowerCase();
  };
@@ -2419,8 +2447,10 @@ function receiptPictures(receipt){
   delete take.dataset.op;
   take.onclick=()=>confirmAction('Tag '+shot.name+' ud af kvitteringen?',
    'Billedet lægges tilbage under Uidentificerede billeder. Oplysninger, kommentarer og match på kvitteringen ændres ikke.','Tag ud',()=>{
-    available.push({...shot,source:receipt.source});
     setPictures(pictures.filter(item=>item!==shot));
+    // The picture itself returns when the receipt is not approved; a receipt gives back a copy.
+    const back=receipt.photo?shot:{...shot,source:receipt.source};
+    if(!available.includes(back))available.push(back);
     renderInbox();
     redraw('add','Billedet er taget ud.');
    });
@@ -2433,8 +2463,11 @@ function receiptPictures(receipt){
  const add=make('button',{type:'button',className:'add-picture',textContent:'+ Tilføj billede'});
  add.dataset.focus='add';
  add.onclick=()=>choosePictures(receipt,chosen=>{
+  // A picture that already has others added to it brings them along.
+  const added=chosen.flatMap(photo=>photo.draft?.pictures??[photo]);
   available=available.filter(photo=>!chosen.includes(photo));
-  setPictures([...pictures,...chosen]);
+  chosen.forEach(photo=>delete photo.draft);
+  setPictures([...pictures,...added]);
   receipt.shown=chosen[0];
   renderInbox();
   redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
@@ -2445,11 +2478,12 @@ function receiptPictures(receipt){
 const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislykkedes').map(shot=>{
   const link=make('a',{href:'#',textContent:'Aflæsning →'});
   link.setAttribute('aria-label','Aflæsning af '+shot.name);
-  link.onclick=e=>{e.preventDefault();leave(()=>openFile(shot,receipt))};
+  link.onclick=e=>{e.preventDefault();leave(()=>openFile(shot,receipt,receipt.row))};
   return make('p',{},link);
  });
  box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],...(nav?[nav]:[]),
-  make('p',{className:'processed'},statusBadge(processing(receipt))),...unread,make('div',{className:'picture-actions picture-tools'},add,dissolve));
+  make('p',{className:'processed'},statusBadge(processing(receipt)),...(receipt.photo?[' ',make('span',{className:'state review',textContent:'Ikke godkendt'})]:[])),...unread,
+  make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[]:[dissolve])));
  box.prepend(...pictures.map(truncation).filter(Boolean));
  return box;
 }
@@ -2465,7 +2499,7 @@ function confirmAction(title,text,label,run){
 // The order of selection is the order the pictures are added in.
 function choosePictures(receipt,run){
  let picked=[];
- const found=available;
+ const found=available.filter(photo=>!receipt.pictures.includes(photo));
  const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
  cancel.onclick=()=>pictureDialog.close();
  const go=make('button',{type:'button',className:'primary',textContent:'Tilføj (0)',disabled:true});
@@ -2504,17 +2538,26 @@ function createReceipt(group,values){
  addReceipt(receipt);
  return receipt;
 }
-// A read picture can be approved as a receipt of its own.
-const approvable=photo=>(!photo.state||photo.state==='Aflæst')&&photo.lines.length>0;
-function approve(photo){
- const items=photo.lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
-  .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
- const total=photo.total??null, ok=total!=null&&Math.abs(items.reduce((sum,[,amount])=>sum+amount,0)-total)<0.005;
- available=available.filter(item=>item!==photo);
- const day=photo.day??null;
+// What was read on a picture that is not approved, as a receipt the page can show.
+const parsedLines=lines=>lines.map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
+ .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
+function draftOf(photo){
+ if(photo.draft)return photo.draft;
  // A picture from a dissolved receipt is read again, like any new picture.
- const receipt=createReceipt([photo],photo.reread?{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null}:
-  {store:photo.shop,status:ok?'Aflæst':'Tjek beløb',items,printed:total,day,total:ok?total:null,shownDay:day,shownStore:photo.shop,shownTotal:ok?total:null});
+ const state=photo.reread?'Afventer':photo.state||'Aflæst', read=state==='Aflæst';
+ const items=read?parsedLines(photo.lines):[], printed=read?photo.total??null:null, ok=printed!=null&&adds(items,printed);
+ const day=read?photo.day??null:null, store=read&&photo.shop!=='Ukendt butik'?photo.shop:'';
+ return photo.draft={photo,file:photo.name,files:photo.name,images:1,pictures:[photo],image:photo.src,alt:photo.alt,source:photo.source||'main',
+  store,shownStore:store,status:read?(ok?'Aflæst':'Tjek beløb'):state,items,printed,total:ok?printed:null,shownTotal:ok?printed:null,
+  day,shownDay:day,comment:'',notes:{},tx:null,row:null};
+}
+function approve(photo){
+ const {pictures,store,status,items,printed,total,day,shownStore,shownDay,shownTotal,currency,comment,notes}=draftOf(photo);
+ available=available.filter(item=>item!==photo);
+ delete photo.draft;
+ const receipt=createReceipt(pictures,{store,status,items,printed,total,day,shownStore,shownDay,shownTotal,currency});
+ Object.assign(receipt,{comment,notes});
+ drawCard(receipt);
  return receipt;
 }
 function approvePhoto(photo){
@@ -2523,7 +2566,7 @@ function approvePhoto(photo){
  resetReceipts();
  listY=0;
  openReceipt(receipt,'← Alle kvitteringer',()=>backToList(receipt));
- announce('Kvitteringen er oprettet.');
+ announce('Kvitteringen er godkendt.');
 }
 // The list is left where it was scrolled to; its filters stay as they are.
 let listY=0;
@@ -2535,7 +2578,7 @@ function backToList(receipt){
 function drawCard(receipt){
  const {row,file,images,shownDay}=receipt;
  const store=receipt.shownStore||'—', sum=receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal);
- const date=shownDay==null?'Uden dato':shortDate(shownDay);
+ const date=shownDay==null?'Uden dato':fullDate(shownDay);
  const open=make('button',{type:'button',className:'open',textContent:store});
  open.setAttribute('aria-label','Åbn kvittering '+file+', '+date+', '+store+', '+sum);
  const [kind,label]=processing(receipt);
@@ -2591,7 +2634,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
  <text x="120" y="46" font-family="sans-serif" font-size="28" font-weight="bold" text-anchor="middle">${store}</text>
  <text x="120" y="68" text-anchor="middle">${date}</text>
  <path d="M25 79H215M25 175H215" stroke="#71839a" stroke-dasharray="4 3"/>${lines}${end}</svg>`;
-  return {name,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(second?printed(name,rows,last):svg),alt:'Eksempel på bon fra '+store+', '+date,
+  return {name,taken:'2026-12-'+String(day).padStart(2,'0')+'T17:45',src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(second?printed(name,rows,last):svg),alt:'Eksempel på bon fra '+store+', '+date,
    shop:pending?'Ukendt butik':store,date:pending?'Uden dato':date,day:pending?null:day,
    lines:pending?[]:rows.map(([name,amount])=>name+'  '+format(amount)),total:pending||!last?null:sum,
    state:pending?'Afventer':'Aflæst',reading:pending?{shop:store,date,day,lines:rows.map(([name,amount])=>name+'  '+format(amount)),total:sum}:null};
@@ -2609,10 +2652,7 @@ receipts.forEach(([file,day,store,status,items,color,source="main",second],index
 });
 for(const [file,name,day] of [['IMG_0416.jpg','Føtex',18],['IMG_0408.jpg','REMA 1000',16],['IMG_0401.jpg','Bageren',15]])
  link(receipts.find(receipt=>receipt.file===file),transactions.find(tx=>tx.name===name&&tx.day===day));
-const collect=document.querySelector('#collect'), approveAll=document.querySelector('#approve-all');
-// The ticked pictures, or all of them when none is ticked.
-const ticked=()=>chosen.length?chosen:available;
-// Independent demo photos. Only the owner's selection determines membership and order.
+// Independent demo photos. Only the owner decides which belong together, and in what order.
 let available=[
  ['IMG_8142.jpg','Torvehallen','19-12-2026',['Pærer     18,00','Rugbrød   29,00','Smør      22,00']],
  ['SCAN_03.jpg','Torvehallen','19-12-2026',['Smør      22,00','Kaffe     49,00','I ALT    118,00']],
@@ -2623,15 +2663,13 @@ let available=[
  <text x="108" y="34" text-anchor="middle" font-weight="bold">${shop}</text><text x="108" y="55" text-anchor="middle" font-size="13">${date}</text>
  <path d="M25 67H191" stroke="#90a6c1" stroke-dasharray="4"/>
  ${lines.map((line,i)=>'<text xml:space="preserve" x="30" y="'+(93+i*25)+'">'+line+'</text>').join('')}</svg>`;
- return {name,shop,date,lines,day:Number(date.slice(0,2)),total:[null,118,57.5][i],alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+ return {name,shop,date,lines,day:Number(date.slice(0,2)),taken:['2026-12-19T09:41','2026-12-19T09:40','2026-12-18T20:15'][i],total:[null,118,57.5][i],alt:[shop,date,...lines].join(', '),src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
 });
 const tables=document.querySelector('#receipt-tables'), inbox=document.querySelector('#inbox');
-let chosen=[];
 function renderInbox(){
- chosen=[];
  const body=inbox.querySelector('#inbox-list');
  body.replaceChildren();
- const shown=available, count=shown.length;
+ const shown=[...available].sort((a,b)=>(b.taken??'').localeCompare(a.taken??'')), count=shown.length;
  const badge=document.querySelector('#image-count');
  if(badge.textContent!==String(count)){
   badge.textContent=count;
@@ -2639,31 +2677,30 @@ function renderInbox(){
  }
  inbox.hidden=count===0;
  document.querySelector('#inbox-empty').hidden=!inbox.hidden;
- updateSelection();
  if(inbox.hidden)return;
+ const list=make('ul',{className:'cards'});
+ list.setAttribute('aria-label','Uidentificerede billeder, nyeste først');
+ body.append(list);
  for(const photo of shown){
   const row=document.createElement('li');
   const sum=photo.total==null?'—':format(photo.total)+' kr.';
   row.dataset.name=photo.name;
   row.innerHTML=`<button type="button" class="preview-photo" aria-label="Vis ${photo.name}">${photo.document?'<span class="document">PDF</span>':`<img src="${photo.src}" alt="${photo.alt}">`}</button>
-   <span class="rank" aria-hidden="true"></span><div class="reading"><button type="button" class="open store" aria-label="Detaljer for ${photo.name}, ${photo.shop}, ${sum}">${photo.shop}</button><span class="sum">${sum}</span></div>
-   <small class="meta">Ikke bekræftet</small><label><input type="checkbox" aria-label="Vælg ${photo.name}">${photo.name}</label>`;
-  const list=dateSection(body,photo.day);
-  list.setAttribute('aria-label','Uidentificerede billeder, '+dayName(photo.day));
+   <div class="reading"><button type="button" class="open store" aria-label="Detaljer for ${photo.name}, ${photo.shop}, ${sum}">${photo.shop}</button><span class="sum">${sum}</span></div>
+   <small class="meta">Ikke bekræftet${photo.draft?.pictures.length>1?' · '+photo.draft.pictures.length+' billeder':''}</small><div class="file"><span class="name">${photo.name}</span>
+   <small class="dates"><span>${photo.taken?'Taget '+fullDate(Number(photo.taken.slice(8,10))):'Optagelsesdato ukendt'}</span><span>${photo.day==null?'Bondato ukendt':'Bon dateret '+fullDate(photo.day)}</span></small></div>`;
   list.append(row);
-  row.querySelector('.preview-photo').onclick=e=>{
-   e.currentTarget.focus();
-   photo.document?openPhoto(photo,row):openViewer(photo);
-  };
-  row.querySelector('.open').onclick=()=>openPhoto(photo,row);
-  row.querySelector('input').onchange=e=>{
-   chosen=e.target.checked?[...chosen,photo]:chosen.filter(item=>item!==photo);
-   updateSelection();
-  };
+  row.querySelector('.preview-photo').onclick=row.querySelector('.open').onclick=()=>openPhoto(photo);
  }
 }
-// Returning keeps the selection: the grid is hidden, not rebuilt.
-function openPhoto(photo,row){openFile(photo,null,row)}
+// Returning keeps the selection.
+function openPhoto(photo){
+ openReceipt(draftOf(photo),'← Uidentificerede billeder',()=>{
+  showReceipts();
+  selectReceiptTab(1);
+  [...inbox.querySelectorAll('li')].find(item=>item.dataset.name===photo.name)?.querySelector('.preview-photo').focus();
+ });
+}
 const picturePreview=shot=>shot.document?make('span',{className:'document',textContent:'PDF'}):make('img',{src:shot.src,alt:shot.alt});
 const truncation=shot=>shot.pages>2&&make('p',{className:'notice',textContent:'PDF\'en har '+shot.pages+' sider. Kun de første 2 aflæses.'});
 // The app opens the PDF in the browser; the demo file is built here.
@@ -2736,12 +2773,15 @@ function openFile(file,receipt,row,message){
   picture.onclick=()=>openViewer(file);
  }
  const badge=statusBadge(processing({status:read?'Aflæst':file.state}));
- const info=make('div',{},...(receipt?[]:[make('span',{className:'state review',textContent:'Ikke bekræftet'}),' ']),badge,
+ // A picture not yet approved: the reading may have been replaced since the page was opened.
+ const pending=receipt.photo;
+ if(pending)receipt=draftOf(pending);
+ const info=make('div',{},...(pending?[make('span',{className:'state review',textContent:'Ikke godkendt'}),' ']:[]),badge,
   make('h2',{textContent:(read?file.shop:'Ukendt butik')+' · '+file.name}),make('small',{textContent:read?file.date:'Uden dato'}));
  if(read){
   info.append(...file.lines.map(line=>make('p',{textContent:line.replace(/\s+/g,' ')})));
   if(!file.lines.length)info.append(make('p',{textContent:'Ingen varelinjer blev aflæst.'}));
-  if(file.hold&&!receipt)info.append(make('p',{textContent:file.hold}));
+  if(file.hold&&pending)info.append(make('p',{textContent:file.hold}));
  }else if(file.state==='Kan ikke aflæses')info.append(make('p',{textContent:'Filen kan ikke aflæses. PDF\'er må højst fylde 4 MB.'}));
  else if(file.state!=='Behandles'){
   if(demo.reading==='off')info.append(make('p',{textContent:'Aflæsning er slået fra. Ingen billeder sendes til Azure.'}));
@@ -2753,19 +2793,14 @@ function openFile(file,receipt,row,message){
    info.append(form);
   }
  }
- if(receipt){
-  const part=make('a',{href:'#',textContent:'Del af kvittering →'});
-  part.onclick=e=>{e.preventDefault();receipt.open()};
-  info.append(make('p',{},part));
- }else if(read&&file.lines.length)
-  info.append(actionButton('Godkend som kvittering','Godkend '+file.name+' som kvittering',()=>approvePhoto(file),'approve'));
- showDetail(receipt?'← Alle kvitteringer':'← Uidentificerede billeder',()=>{
-  tables.hidden=false;
-  receiptView.hidden=true;
-  if(receipt){showReceipts();receipt.row.querySelector('.open').focus();return}
+ const part=make('a',{href:'#',textContent:pending?'Til kvitteringen →':'Del af kvittering →'});
+ const toReceipt=()=>pending?openPhoto(pending):receipt.open();
+ part.onclick=e=>{e.preventDefault();toReceipt()};
+ info.append(make('p',{},part));
+ showDetail(pending?'← Tilbage':'← Alle kvitteringer',()=>{
+  if(pending){openPhoto(pending);return}
   showReceipts();
-  selectReceiptTab(1);
-  [...inbox.querySelectorAll('li')].find(item=>item.dataset.name===file.name)?.querySelector('.open').focus();
+  receipt.row.querySelector('.open').focus();
  },...[message&&make('p',{className:'notice',textContent:message}),truncation(file),make('div',{className:'receipt-detail'},picture,info)].filter(Boolean));
 }
 const readingResults={
@@ -2775,9 +2810,15 @@ const readingResults={
 };
 function analyze(file,receipt,row){
  const result=demo.result;
+ if(receipt.photo){
+  // The page is filled in again from the new reading; the pictures stay together.
+  const {photo,pictures}=receipt;
+  delete photo.draft;
+  Object.assign(draftOf(photo),{pictures,images:pictures.length,files:pictures.map(shot=>shot.name).join(' ')});
+ }
  if(!result){
   Object.assign(file,file.reading||{shop:'Netto',date:'18-12-2026',day:18,lines:['Mælk  12,50','Æg  28,00'],total:40.5},{state:'Aflæst'});
-  if(receipt&&receipt.status!=='Aflæst'&&receipt.pictures.every(shot=>!shot.state||shot.state==='Aflæst')){
+  if(!receipt.photo&&receipt.status!=='Aflæst'&&receipt.pictures.every(shot=>!shot.state||shot.state==='Aflæst')){
    const items=receipt.pictures.flatMap(shot=>shot.lines).map(line=>line.match(/^(.*?)\s+(-?\d+,\d\d)$/)).filter(found=>found&&found[1]!=='I ALT')
     .map(([,name,amount])=>[name.trim(),Number(amount.replace(',','.'))]);
    const total=Math.round(items.reduce((sum,[,amount])=>sum+amount,0)*100)/100;
@@ -2786,7 +2827,7 @@ function analyze(file,receipt,row){
   }
  }else if(result==='failed'){
   file.state='Mislykkedes';
-  if(receipt){receipt.status='Mislykkedes';refreshReceipt(receipt)}
+  if(!receipt.photo){receipt.status='Mislykkedes';refreshReceipt(receipt)}
  }
  renderInbox();
  openFile(file,receipt,row,result?readingResults[result]:'Billedet er aflæst.');
@@ -2796,18 +2837,6 @@ function refreshReceipt(receipt){
  place(receipt);
  Object.assign(receiptRows.find(item=>item.row===receipt.row),{text:(receipt.files+' '+receipt.file+' '+receipt.shownStore).toLowerCase(),
   date:receipt.shownDay==null?NaN:Date.UTC(2026,11,receipt.shownDay),amount:receipt.shownTotal??NaN});
-}
-function updateSelection(){
- inbox.querySelectorAll('li').forEach(tile=>{
-  const rank=chosen.findIndex(photo=>photo.name===tile.dataset.name)+1;
-  tile.querySelector('.rank').textContent=rank||'';
-  tile.querySelector('input').setAttribute('aria-description',rank?'Billede nummer '+rank:'Ikke valgt');
- });
- collect.disabled=!chosen.length;
- collect.textContent='Opret kvittering ('+chosen.length+')';
- const count=ticked().filter(approvable).length;
- approveAll.disabled=!count;
- approveAll.textContent='Godkend som kvittering ('+count+')';
 }
 const viewer=document.querySelector('#viewer');
 function openViewer(photo){
@@ -2820,57 +2849,15 @@ function openViewer(photo){
  viewer.showModal();
  img.parentElement.scrollTo(0,0);
 }
-const creation=document.querySelector('#creation');
-creation.querySelector('button').onclick=()=>creation.close();
-collect.onclick=()=>{
- if(chosen.length&&!creation.open)creation.showModal();
-};
-const approval=document.querySelector('#approval');
-approval.querySelector('button').onclick=()=>approval.close();
-approveAll.onclick=()=>{
- const count=ticked().filter(approvable).length, left=ticked().length-count;
- if(!count||approval.open)return;
- approval.querySelector('h2').textContent='Vil du oprette '+count+(count===1?' kvittering?':' kvitteringer?');
- const note=approval.querySelector('#approval-left');
- note.hidden=!left;
- note.textContent=left?left+(left===1?' billede udelades, fordi det ikke er aflæst.':' billeder udelades, fordi de ikke er aflæst.'):'';
- approval.showModal();
-};
-// Shows the list of receipts with a new one in focus.
-function showCreated(receipt){
- const filtered=[receiptTerm,...receiptFields].some(input=>input.value);
- resetReceipts();
- showReceipts();
- if(filtered)document.querySelector('#receipt-result').textContent+=' · Filtre nulstillet for at vise den nye kvittering.';
- receipt.row.querySelector('.open').focus();
-}
-document.querySelector('#submit-approval').onclick=()=>{
- if(!approval.open)return;
- approval.close();
- const made=ticked().filter(approvable).map(approve);
- if(!made.length)return;
- renderInbox();
- showCreated(made[0]);
- announce(made.length===1?'Kvitteringen er oprettet.':made.length+' kvitteringer er oprettet.');
-};
-document.querySelector('#submit-receipt').onclick=()=>{
- if(!creation.open)return;
- creation.close();
- if(!chosen.length)return;
- const group=[...chosen];
- available=available.filter(photo=>!group.includes(photo));
- const receipt=createReceipt(group,{status:'Afventer',items:[],day:null,total:null,shownDay:null,shownStore:'',shownTotal:null});
- showCreated(receipt);
-};
 // ---- The app's states, with synthetic data.
 const card=(text,color)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="216" height="172" font-family="monospace" font-size="15" fill="#162844"><rect width="216" height="172" fill="'+color+'"/><rect x="11" y="6" width="194" height="160" fill="white"/><text x="108" y="90" text-anchor="middle">'+text+'</text></svg>');
 const demoFile=(name,extra)=>({name,shop:'Ukendt butik',date:'Uden dato',day:null,lines:[],total:null,alt:'Eksempelfil '+name,src:card(name,'#dae6f8'),...extra});
 const hold={'IMG_8142.jpg':'Butik, dato eller total mangler.','SCAN_03.jpg':'Kan høre sammen med flere billeder. Muligvis sammen med IMG_8142.jpg.','IMG_8143.jpg':'Aflæsningen er usikker.'};
 for(const photo of available)photo.hold=hold[photo.name];
 available.push(
- demoFile('SCAN_07.jpg',{state:'Afventer'}),
+ demoFile('SCAN_07.jpg',{state:'Afventer',taken:'2026-12-16T12:00'}),
  demoFile('SCAN_08.jpg',{state:'Mislykkedes'}),
- demoFile('SCAN_09.jpg',{state:'Behandles'}),
+ demoFile('SCAN_09.jpg',{state:'Behandles',taken:'2026-12-18T21:05'}),
  demoFile('Faktura_demo.pdf',{document:true,pages:3,shop:'Demo El',date:'12-12-2026',day:12,total:412,lines:['Elforbrug  412,00'],hold:'Kun de første 2 sider er aflæst.'}),
  demoFile('Stort_bilag.pdf',{document:true,state:'Kan ikke aflæses'}));
 renderInbox();
