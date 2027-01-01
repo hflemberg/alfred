@@ -491,7 +491,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .lines thead .del,.lines tfoot .del{display:block}
  .lines th.note,.lines tfoot .note{display:none}
 }
-#settings,#calendar-settings,#bank-settings,#aula-settings,#budget-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
+#settings,#calendar-settings,#bank-settings,#aula-settings,#budget-settings,#menu-order,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
 #settings label,#budget-settings label{display:block;font-weight:600;margin-top:22px}
 #settings select,#budget-settings select,#receipt-term{font:inherit;width:100%;padding:11px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px;margin:6px 0 14px}
 #settings button,#calendar-settings button,#bank-settings button,#aula-settings>button,#receipt-filters button,.source button{background:#e1eaff;color:#164796;margin-top:12px}
@@ -573,17 +573,32 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings p,#calendar-settings p,#bank-settings p,#aula-settings>p{margin:10px 0}
 /* The menu of Indstillinger: above the content on a narrow screen, left of it where there is room. */
 #settings-page{container-type:inline-size;min-width:0}
-#settings-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
-#settings-menu{display:block;order:0;width:auto;margin:0;overflow:visible}
+#settings-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+#settings-menu{display:block;order:0;width:auto;margin:0;padding:12px 8px 8px;overflow:visible;background:#e4e7ec;border-radius:9px}
 #settings-menu [role=group]{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 #settings-menu h2{flex-basis:100%;margin:0;padding:0 12px;font-size:12px;letter-spacing:0;color:#536988}
 #settings-menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none}
-#settings-menu a:hover{background:#dfeafa}
+#settings-menu a:hover{background:#d5dae2}
+#settings-menu [role=group]:last-child{margin-bottom:0}
 #settings-menu a[aria-current=page]{background:white;color:#174eae;font-weight:600;box-shadow:0 1px 4px #1437721a}
 @container (min-width:600px){
  #settings-layout{grid-template-columns:170px minmax(0,1fr);gap:24px}
  #settings-menu [role=group]{display:grid;margin-bottom:18px}
 }
+/* Arranging the menu, under Generelt. */
+#menu-order fieldset{border:0;margin:12px 0 0;padding:0;min-width:0}
+#menu-order legend{font-weight:600;padding:0}
+#menu-order label{display:flex;align-items:center;gap:10px;min-height:44px}
+#menu-order input{width:20px;height:20px;flex:none;accent-color:#2159b6}
+#menu-order ol{list-style:none;margin:0;padding:0}
+#menu-order ol ol{padding-left:16px}
+#menu-arrange{margin-top:10px;max-width:420px}
+.menu-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid #e1e9fa}
+.menu-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+#menu-arrange>ol>li>.menu-row{font-weight:600}
+#menu-order button{flex:none;justify-content:center;width:44px;height:44px;border-radius:6px;background:#e1eaff;color:#164796;font-size:18px}
+#menu-order button:hover{background:#285dc3;color:white}
+#menu-order button:disabled{background:#eef1f6;color:#9aa6b8;cursor:default}
 #aula-remove-dialog{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
 #aula-remove-dialog::backdrop{background:#102849bb}
 #aula-remove-dialog .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
@@ -816,21 +831,21 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <div id="settings-page" hidden>
 <div id="settings-layout">
 <nav id="settings-menu" aria-label="Indstillinger">
- <div role="group" aria-labelledby="settings-integrations">
-  <h2 id="settings-integrations">Integrationer</h2>
-  <a href="#indstillinger-google-drev">Google Drev</a>
-  <a href="#indstillinger-google-kalender">Google Kalender</a>
-  <a href="#indstillinger-bank">Bank</a>
-  <a href="#indstillinger-aula">Aula</a>
- </div>
- <div role="group" aria-labelledby="settings-general">
+ <div role="group" data-section="general" aria-labelledby="settings-general">
   <h2 id="settings-general">Generelt</h2>
   <a href="#indstillinger-generelt">Generelt</a>
+ </div>
+ <div role="group" data-section="integrations" aria-labelledby="settings-integrations">
+  <h2 id="settings-integrations">Integrationer</h2>
+  <a href="#indstillinger-aula">Aula</a>
+  <a href="#indstillinger-bank">Bank</a>
+  <a href="#indstillinger-google-drev">Google Drev</a>
+  <a href="#indstillinger-google-kalender">Google Kalender</a>
  </div>
 </nav>
 <div id="settings-content">
 <div id="settings" hidden>
- <h2>Kvitteringer fra Google Drive</h2>
+ <h2>Google Drev</h2>
  <small>Demo · Mapperne er fiktive og viser kun eksempler.</small>
  <label for="folder">Mappe med kvitteringer</label>
  <select id="folder">
@@ -860,6 +875,16 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
   <label for="budget-account">Budgetkonto</label>
   <select id="budget-account"></select>
   <small role="status">Budgettets udgifter findes på denne konto.</small>
+ </div>
+ <div id="menu-order">
+  <h2>Menuen i Indstillinger</h2>
+  <fieldset>
+   <legend>Rækkefølge</legend>
+   <label><input type="radio" name="menu-order" value="alphabetical">Alfabetisk, med Generelt øverst</label>
+   <label><input type="radio" name="menu-order" value="custom">Egen rækkefølge</label>
+  </fieldset>
+  <div id="menu-arrange" hidden></div>
+  <span id="menu-moved" class="busy-note" role="status"></span>
  </div>
  <p id="owner-path" hidden><a href="/live">Åbn egne data</a> · Adskilt fra demoen</p>
 </div>
@@ -1009,7 +1034,81 @@ function show(n,keep){
 }
 // Each item of the settings menu has its own address, #indstillinger-<item>, so it can be linked and survives a reload.
 const settingsPanels={'google-drev':'#settings','google-kalender':'#calendar-settings',bank:'#bank-settings',aula:'#aula-settings',generelt:'#general-settings'};
-let settingsItem='google-drev';
+// The menu's order is alphabetical with Generelt first, or the owner's own. The browser stands in for the database.
+const menuNav=document.querySelector('#settings-menu'),menuKey='alfred.settings-menu';
+const menuLink=name=>menuNav.querySelector('[href="#indstillinger-'+name+'"]');
+const menuSection=id=>menuNav.querySelector('[data-section="'+id+'"]');
+const menuTitle=id=>menuSection(id).querySelector('h2').textContent;
+const alphabetical=(()=>{
+ const compare=new Intl.Collator('da').compare;
+ const sections=[...menuNav.querySelectorAll('[data-section]')].map(group=>group.dataset.section)
+  .sort((a,b)=>(b==='general')-(a==='general')||compare(menuTitle(a),menuTitle(b)));
+ const items=Object.fromEntries(sections.map(id=>[id,[...menuSection(id).querySelectorAll('a')]
+  .sort((a,b)=>compare(a.textContent,b.textContent)).map(link=>link.hash.slice('#indstillinger-'.length))]));
+ return {sections,items};
+})();
+const menuOrder=(()=>{
+ let saved;
+ try{saved=JSON.parse(localStorage.getItem(menuKey))}catch{}
+ // What is stored is kept as far as it still fits; anything missing follows alphabetically.
+ const complete=(stored,all)=>{
+  const known=Array.isArray(stored)?[...new Set(stored)].filter(id=>all.includes(id)):[];
+  return [...known,...all.filter(id=>!known.includes(id))];
+ };
+ return {mode:saved?.mode==='custom'?'custom':'alphabetical',sections:complete(saved?.sections,alphabetical.sections),
+  items:Object.fromEntries(alphabetical.sections.map(id=>[id,complete(saved?.items?.[id],alphabetical.items[id])]))};
+})();
+function applyMenuOrder(){
+ const view=menuOrder.mode==='custom'?menuOrder:alphabetical;
+ for(const id of view.sections){
+  const group=menuSection(id);
+  group.append(...view.items[id].map(menuLink));
+  menuNav.append(group);
+ }
+}
+const saveMenuOrder=()=>{try{localStorage.setItem(menuKey,JSON.stringify(menuOrder))}catch{}};
+const firstSettingsItem=()=>menuNav.querySelector('a').hash.slice('#indstillinger-'.length);
+// section is empty for the row that moves a whole section.
+function moveInMenu(section,id,step){
+ const list=section?menuOrder.items[section]:menuOrder.sections;
+ const from=list.indexOf(id),to=from+step;
+ [list[from],list[to]]=[list[to],list[from]];
+ saveMenuOrder();applyMenuOrder();drawMenuOrder();
+ // Focus stays with the row, on the other button once it is at an end.
+ const buttons=[...document.querySelector('[data-row="'+section+'/'+id+'"]').querySelectorAll('button')];
+ const same=buttons[step<0?0:1];
+ (same.disabled?buttons[step<0?1:0]:same).focus();
+ document.querySelector('#menu-moved').textContent=(section?menuLink(id).textContent:menuTitle(id))+' er nu nr. '+(to+1)+' af '+list.length+'.';
+}
+function drawMenuOrder(){
+ const box=document.querySelector('#menu-arrange');
+ box.hidden=menuOrder.mode!=='custom';
+ const element=(tag,...content)=>{const made=document.createElement(tag);made.append(...content);return made};
+ const row=(section,id,index,length)=>{
+  const name=section?menuLink(id).textContent:menuTitle(id);
+  const line=element('div',element('span',name));
+  line.className='menu-row';
+  line.dataset.row=section+'/'+id;
+  for(const [step,arrow,way] of [[-1,'↑','op'],[1,'↓','ned']]){
+   const button=element('button',arrow);
+   button.type='button';
+   button.setAttribute('aria-label','Flyt '+(section?'':'afsnittet ')+name+' '+way);
+   button.disabled=index+step<0||index+step>=length;
+   button.onclick=()=>moveInMenu(section,id,step);
+   line.append(button);
+  }
+  return line;
+ };
+ box.replaceChildren(element('ol',...menuOrder.sections.map((id,index)=>element('li',row('',id,index,menuOrder.sections.length),
+  element('ol',...menuOrder.items[id].map((name,at)=>element('li',row(id,name,at,menuOrder.items[id].length))))))));
+}
+for(const radio of document.querySelectorAll('#menu-order input')){
+ radio.checked=radio.value===menuOrder.mode;
+ radio.onchange=()=>{menuOrder.mode=radio.value;saveMenuOrder();applyMenuOrder();drawMenuOrder()};
+}
+applyMenuOrder();
+drawMenuOrder();
+let settingsItem=firstSettingsItem();
 function settingsAddress(open){
  if(open){
   for(const [name,panel] of Object.entries(settingsPanels)){
@@ -1023,7 +1122,7 @@ function settingsAddress(open){
 function openSettingsAddress(){
  if(!location.hash.startsWith('#indstillinger'))return;
  const name=location.hash.slice('#indstillinger-'.length);
- settingsItem=Object.hasOwn(settingsPanels,name)?name:'google-drev';
+ settingsItem=Object.hasOwn(settingsPanels,name)?name:firstSettingsItem();
  if(document.querySelector('#settings-page').hidden)leave(()=>show(6));
  else settingsAddress(true);
 }
@@ -1040,7 +1139,7 @@ document.querySelector('#calendar-settings button').onclick=()=>announce('Godken
   remove.replaceWith(Object.assign(document.createElement('p'),{textContent:'Dobbeltklik på «Tilslut Aula» på din pc for at logge ind med MitID.'}));
  };
 }
-tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>{if(i===6)settingsItem='google-drev';show(i)}));
+tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>{if(i===6)settingsItem=firstSettingsItem();show(i)}));
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
 const accounts=['','Budget','Løn','Opsparing','Opsparing (ferie)','Opsparing (bil)','Udlejning','Mad & husholdning','Diverse','Anskaffelser','Periodiske udg.','Lån til Dan'];
 const balances=[18432.50,12160,42000,12650,5670,9320,4250,1450,3800,2900,7500];

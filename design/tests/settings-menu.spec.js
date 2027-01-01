@@ -4,12 +4,18 @@ const {resolve}=require('node:path')
 // The menu of Indstillinger: titled sections, one item shown at a time, each with its own address. All data is invented.
 const mockup=pathToFileURL(resolve('../index.html')).href
 const items=[
- ['Integrationer','Google Drev','google-drev','#settings'],
- ['Integrationer','Google Kalender','google-kalender','#calendar-settings'],
- ['Integrationer','Bank','bank','#bank-settings'],
+ ['Generelt','Generelt','generelt','#general-settings'],
  ['Integrationer','Aula','aula','#aula-settings'],
- ['Generelt','Generelt','generelt','#general-settings']
+ ['Integrationer','Bank','bank','#bank-settings'],
+ ['Integrationer','Google Drev','google-drev','#settings'],
+ ['Integrationer','Google Kalender','google-kalender','#calendar-settings']
 ]
+const names=items.map(i=>i[1])
+const order=page=>expect(menu(page).getByRole('link'))
+const titles=page=>expect(menu(page).getByRole('heading'))
+const own=page=>page.getByRole('radio',{name:'Egen rækkefølge'})
+const alphabetical=page=>page.getByRole('radio',{name:'Alfabetisk, med Generelt øverst'})
+const arrange=(page,name)=>page.getByRole('button',{name,exact:true})
 const menu=page=>page.getByRole('navigation',{name:'Indstillinger'})
 const item=(page,name)=>menu(page).getByRole('link',{name,exact:true})
 const rail=(page,name)=>page.getByRole('button',{name,exact:true})
@@ -22,12 +28,15 @@ const shows=async(page,name)=>{
 test('the menu has two titled sections and shows one item at a time',async({page})=>{
  await page.goto(mockup)
  await rail(page,'Indstillinger').click()
- for(const title of ['Integrationer','Generelt']){
+ await titles(page).toHaveText(['Generelt','Integrationer'])
+ await order(page).toHaveText(names)
+ for(const title of ['Generelt','Integrationer']){
   const group=menu(page).getByRole('group',{name:title})
   await expect(group.getByRole('heading',{name:title})).toBeVisible()
   await expect(group.getByRole('link')).toHaveText(items.filter(i=>i[0]===title).map(i=>i[1]))
  }
- await shows(page,'Google Drev')
+ // The first item in the menu opens from the main menu.
+ await shows(page,'Generelt')
  for(const [,name,hash] of items){
   await item(page,name).click()
   await shows(page,name)
@@ -47,10 +56,10 @@ test('each item is linkable, kept on reload and reached by Back',async({page})=>
  }
  await item(page,'Bank').click()
  await page.goBack()
- await shows(page,'Generelt')
+ await shows(page,'Google Kalender')
 })
 
-test('leaving Indstillinger drops the address, and the main menu opens the first item',async({page})=>{
+test('leaving Indstillinger drops the address, and the main menu opens the first item again',async({page})=>{
  await page.goto(mockup+'#indstillinger-bank')
  await rail(page,'Kalender').click()
  expect(new URL(page.url()).hash).toBe('')
@@ -58,7 +67,7 @@ test('leaving Indstillinger drops the address, and the main menu opens the first
  await page.reload()
  await expect(menu(page)).toBeHidden()
  await rail(page,'Indstillinger').click()
- await shows(page,'Google Drev')
+ await shows(page,'Generelt')
  for(const name of ['Alfred','Aula']){
   await rail(page,name).click()
   await expect(menu(page)).toBeHidden()
@@ -67,6 +76,7 @@ test('leaving Indstillinger drops the address, and the main menu opens the first
 
 test('every item keeps its own content, and the budget account is under Generelt',async({page})=>{
  await page.goto(mockup+'#indstillinger-google-drev')
+ await expect(page.locator('#settings h2').first()).toHaveText('Google Drev')
  await expect(page.getByLabel('Mappe med kvitteringer')).toBeVisible()
  await expect(page.getByRole('button',{name:'Hent billedliste fra Drev'})).toBeVisible()
  await item(page,'Bank').click()
@@ -109,4 +119,71 @@ test('the menu stands left of the content, and above it on a narrow screen',asyn
   expect(content.y).toBeLessThan(450)
  }
  for(const [,name] of items)expect((await item(page,name).boundingBox()).height).toBeGreaterThanOrEqual(44)
+})
+
+test('an own order is arranged by keyboard and pointer, followed at once and kept',async({page})=>{
+ await page.goto(mockup+'#indstillinger-generelt')
+ await expect(alphabetical(page)).toBeChecked()
+ await expect(arrange(page,'Flyt Bank op')).toBeHidden()
+ await own(page).check()
+ // Nothing moves until something is moved, and the ends cannot go further.
+ await order(page).toHaveText(names)
+ for(const name of ['Flyt Aula op','Flyt Google Kalender ned','Flyt afsnittet Generelt op','Flyt afsnittet Integrationer ned','Flyt Generelt op','Flyt Generelt ned'])
+  await expect(arrange(page,name)).toBeDisabled()
+ // Keyboard: focus follows the moved row, also to an end.
+ await arrange(page,'Flyt Google Drev op').focus()
+ await page.keyboard.press('Enter')
+ await order(page).toHaveText(['Generelt','Aula','Google Drev','Bank','Google Kalender'])
+ await expect(arrange(page,'Flyt Google Drev op')).toBeFocused()
+ await page.keyboard.press('Space')
+ await order(page).toHaveText(['Generelt','Google Drev','Aula','Bank','Google Kalender'])
+ await expect(arrange(page,'Flyt Google Drev ned')).toBeFocused()
+ await expect(page.locator('#menu-moved')).toHaveText('Google Drev er nu nr. 1 af 4.')
+ // Pointer: the sections.
+ await arrange(page,'Flyt afsnittet Integrationer op').click()
+ await titles(page).toHaveText(['Integrationer','Generelt'])
+ const chosen=['Google Drev','Aula','Bank','Google Kalender','Generelt']
+ await order(page).toHaveText(chosen)
+ await noSidewaysScroll(page)
+ for(const name of ['Flyt Bank op','Flyt Bank ned']){
+  const box=await arrange(page,name).boundingBox()
+  expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44)
+ }
+ await page.reload()
+ await order(page).toHaveText(chosen)
+ await expect(own(page)).toBeChecked()
+ await rail(page,'Indstillinger').click()
+ await shows(page,'Google Drev')
+ await page.goto(mockup+'#indstillinger')
+ await shows(page,'Google Drev')
+ // Alphabetical again; the own order is not lost.
+ await item(page,'Generelt').click()
+ await alphabetical(page).check()
+ await order(page).toHaveText(names)
+ await titles(page).toHaveText(['Generelt','Integrationer'])
+ await expect(arrange(page,'Flyt Bank op')).toBeHidden()
+ await page.reload()
+ await order(page).toHaveText(names)
+ await own(page).check()
+ await order(page).toHaveText(chosen)
+})
+
+test('a stored order that cannot be read gives the alphabetical menu',async({page})=>{
+ await page.goto(mockup)
+ for(const stored of ['not json','null','{"mode":"custom","sections":5,"items":{"integrations":["gone","bank","bank"]}}']){
+  await page.evaluate(value=>localStorage.setItem('alfred.settings-menu',value),stored)
+  await page.goto('about:blank')
+  await page.goto(mockup+'#indstillinger-generelt')
+  await order(page).toHaveText(stored.startsWith('{')?['Generelt','Bank','Aula','Google Drev','Google Kalender']:names)
+  await shows(page,'Generelt')
+ }
+})
+
+test('the settings menu has its own darker grey ground',async({page})=>{
+ await page.goto(mockup+'#indstillinger-generelt')
+ const ground=await menu(page).evaluate(e=>getComputedStyle(e).backgroundColor)
+ const [r,g,b]=ground.match(/[\d.]+/g).map(Number)
+ expect(Math.max(r,g,b)-Math.min(r,g,b)).toBeLessThanOrEqual(12)
+ expect(g).toBeLessThan(238)
+ expect(g).toBeGreaterThan(200)
 })

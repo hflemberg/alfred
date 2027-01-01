@@ -70,7 +70,11 @@ test('menu button, pin, keyboard and Escape behave as in the mockup',async({page
 
 test('frame, cards and settings have the mockup measures and colours',async({page})=>{
  await compare(page,async()=>{},['aside','main','.title h1','.title small:first-child','section','article','article h2','article strong','article details'])
- await compare(page,async(page,name)=>{ await page.getByRole(name==='app'?'link':'button',{name:'Indstillinger',exact:true}).click() },
+ await compare(page,async(page,name)=>{
+  await page.getByRole(name==='app'?'link':'button',{name:'Indstillinger',exact:true}).click()
+  // The mockup shows one settings card at a time.
+  if(name==='mockup')await page.getByRole('link',{name:'Google Drev',exact:true}).click()
+ },
   ['.title h1','#settings h2','#settings label','#folder'])
 })
 

@@ -72,6 +72,7 @@ test('group manually',async({page})=>{
  await expect(page.locator('#receipt-view .shots img')).toHaveCount(2)
  await expect(page.locator('#receipt-view .shots figcaption').first()).toContainText('SCAN_03.jpg')
  await button('Indstillinger').click()
+ await page.getByRole('link',{name:'Google Drev',exact:true}).click()
  await page.locator('#folder').selectOption('home')
  await button('Vis kvitteringer →').click()
  // Pictures already fetched stay when another folder is chosen.

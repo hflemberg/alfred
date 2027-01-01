@@ -763,7 +763,8 @@ Plan written before the mockup change, from the owner's words. Mockup only; the 
 
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
-| A menu with the titled sections Integrationer (Google Drev, Google Kalender, Bank, Aula) and Generelt (Generelt). One item is shown at a time; the main menu opens Google Drev. | `settings-menu.spec.js` |
+| A menu with titled sections, on a darker grey ground: Generelt (Generelt) on top, then Integrationer (Aula, Bank, Google Drev, Google Kalender). One item is shown at a time; the main menu opens the first item in the menu. The Drive card is headed Google Drev. | `settings-menu.spec.js` |
+| Under Generelt the order is alphabetical (default) or the owner's own, arranged with up and down buttons by keyboard or touch, sections and items within them. The menu follows at once and keeps it across reload. An unreadable stored order gives the alphabetical one. | `settings-menu.spec.js` |
 | Each item has its own address (`#indstillinger-bank`), is kept on reload and is reached by Back. Leaving Indstillinger drops it. | `settings-menu.spec.js` |
 | The menu stands left of the content; on a narrow screen above it, without sideways scroll and with 44 pixel items. | `settings-menu.spec.js`, `settings-width.spec.js` |
 | Google Kalender and Aula show what the app shows when connected; removing Aula asks first. | `settings-menu.spec.js` |
