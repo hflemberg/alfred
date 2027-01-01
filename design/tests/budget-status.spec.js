@@ -135,6 +135,7 @@ test('the dates, amounts and direction narrow the transactions',async({page})=>{
 
 test('the account chosen under Indstillinger is the one searched',async({page})=>{
  await page.getByRole('button',{name:'Indstillinger',exact:true}).click()
+ await page.getByRole('link',{name:'Generelt',exact:true}).click()
  await page.getByLabel('Budgetkonto').selectOption('Løn')
  await page.getByRole('button',{name:'Økonomi',exact:true}).click()
  await page.getByRole('tab',{name:'Budget status',exact:true}).click()

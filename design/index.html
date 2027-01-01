@@ -491,11 +491,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .lines thead .del,.lines tfoot .del{display:block}
  .lines th.note,.lines tfoot .note{display:none}
 }
-#settings,#bank-settings,#budget-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
+#settings,#calendar-settings,#bank-settings,#aula-settings,#budget-settings,#receipt-filters{background:white;border-radius:9px;padding:18px;margin-bottom:16px;color:#142c52}
 #settings label,#budget-settings label{display:block;font-weight:600;margin-top:22px}
 #settings select,#budget-settings select,#receipt-term{font:inherit;width:100%;padding:11px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px;margin:6px 0 14px}
-#settings button,#bank-settings button,#receipt-filters button,.source button{background:#e1eaff;color:#164796;margin-top:12px}
-#settings button:hover,#bank-settings button:hover,#receipt-filters button:hover,.source button:hover{background:#285dc3;color:white}
+#settings button,#calendar-settings button,#bank-settings button,#aula-settings>button,#receipt-filters button,.source button{background:#e1eaff;color:#164796;margin-top:12px}
+#settings button:hover,#calendar-settings button:hover,#bank-settings button:hover,#aula-settings>button:hover,#receipt-filters button:hover,.source button:hover{background:#285dc3;color:white}
 #settings small,#budget-settings small{display:block;margin:10px 0}
 #receipt-error{color:#982121}
 #receipt-result{display:block;margin-top:10px}
@@ -570,7 +570,25 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .source select,#demo select{font:inherit;width:100%;max-width:420px;display:block;padding:10px;margin:5px 0 8px;background:#f1f5fc;border:1px solid #daded6;color:inherit;border-radius:5px}
 .source button:hover,.notice button:hover,.receipt-detail .send:hover{background:#285dc3;color:white}
 #bank-settings{margin-bottom:16px}
-#settings p,#bank-settings p{margin:10px 0}
+#settings p,#calendar-settings p,#bank-settings p,#aula-settings>p{margin:10px 0}
+/* The menu of Indstillinger: above the content on a narrow screen, left of it where there is room. */
+#settings-page{container-type:inline-size;min-width:0}
+#settings-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
+#settings-menu{display:block;order:0;width:auto;margin:0;overflow:visible}
+#settings-menu [role=group]{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+#settings-menu h2{flex-basis:100%;margin:0;padding:0 12px;font-size:12px;letter-spacing:0;color:#536988}
+#settings-menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none}
+#settings-menu a:hover{background:#dfeafa}
+#settings-menu a[aria-current=page]{background:white;color:#174eae;font-weight:600;box-shadow:0 1px 4px #1437721a}
+@container (min-width:600px){
+ #settings-layout{grid-template-columns:170px minmax(0,1fr);gap:24px}
+ #settings-menu [role=group]{display:grid;margin-bottom:18px}
+}
+#aula-remove-dialog{width:min(420px,92vw);padding:24px;border:0;border-radius:12px;color:#142c52}
+#aula-remove-dialog::backdrop{background:#102849bb}
+#aula-remove-dialog .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#aula-remove-dialog button{min-height:44px;border-radius:6px;background:#e4eeff;color:#174eae}
+#aula-remove-dialog button[data-op]{background:#2159b6;color:white}
 #settings a,.document-link{display:inline-block;padding:8px 0;color:#174eae}
 .pager{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 4px 4px;font-size:14px}
 .document,.receipt-detail .picture .document,#inbox .document{display:grid;place-items:center;min-height:160px;width:100%;background:#dae6f8;color:#142c52;font-weight:600}
@@ -795,8 +813,23 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  </div>
  <div id="receipt-view" hidden></div>
 </div>
+<div id="settings-page" hidden>
+<div id="settings-layout">
+<nav id="settings-menu" aria-label="Indstillinger">
+ <div role="group" aria-labelledby="settings-integrations">
+  <h2 id="settings-integrations">Integrationer</h2>
+  <a href="#indstillinger-google-drev">Google Drev</a>
+  <a href="#indstillinger-google-kalender">Google Kalender</a>
+  <a href="#indstillinger-bank">Bank</a>
+  <a href="#indstillinger-aula">Aula</a>
+ </div>
+ <div role="group" aria-labelledby="settings-general">
+  <h2 id="settings-general">Generelt</h2>
+  <a href="#indstillinger-generelt">Generelt</a>
+ </div>
+</nav>
+<div id="settings-content">
 <div id="settings" hidden>
- <p id="owner-path" hidden><a href="/live">Åbn egne data</a> · Adskilt fra demoen</p>
  <h2>Kvitteringer fra Google Drive</h2>
  <small>Demo · Mapperne er fiktive og viser kun eksempler.</small>
  <label for="folder">Mappe med kvitteringer</label>
@@ -810,13 +843,34 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <button onclick="show(5)">Vis kvitteringer →</button>
  <div id="reading-functions"></div>
 </div>
-<div id="bank-settings" hidden></div>
-<div id="budget-settings" hidden>
- <h2>Budget</h2>
- <label for="budget-account">Budgetkonto</label>
- <select id="budget-account"></select>
- <small role="status">Budgettets udgifter findes på denne konto.</small>
+<div id="calendar-settings" hidden>
+ <h2>Google Kalender</h2>
+ <p>Google Kalender er forbundet.</p>
+ <button type="button" data-op>Forny Google-forbindelse</button>
 </div>
+<div id="bank-settings" hidden></div>
+<div id="aula-settings" hidden>
+ <h2>Aula</h2>
+ <p id="aula-connection" role="status">Hentet fra Aula 19. december kl. 06:45.</p>
+ <button type="button" id="aula-remove">Afbryd og slet Aula-data</button>
+</div>
+<div id="general-settings" hidden>
+ <div id="budget-settings">
+  <h2>Budget</h2>
+  <label for="budget-account">Budgetkonto</label>
+  <select id="budget-account"></select>
+  <small role="status">Budgettets udgifter findes på denne konto.</small>
+ </div>
+ <p id="owner-path" hidden><a href="/live">Åbn egne data</a> · Adskilt fra demoen</p>
+</div>
+</div>
+</div>
+</div>
+<dialog id="aula-remove-dialog" aria-labelledby="aula-remove-title">
+ <h2 id="aula-remove-title">Afbryd Aula?</h2>
+ <p>Loginet og alt, der er hentet fra Aula, slettes fra Alfred.</p>
+ <div class="row"><button type="button" autofocus>Annuller</button><button type="button" data-op>Slet</button></div>
+</dialog>
 <dialog id="creation" aria-labelledby="create-question">
  <h2 id="create-question">Er du sikker på, at du vil oprette kvitteringen?</h2>
  <div class="row"><button autofocus>Annuller</button><button id="submit-receipt" data-op>Opret kvittering</button></div>
@@ -939,8 +993,8 @@ function show(n,keep){
  document.querySelector('#kalender').hidden=n!==1;
  if(n===1)document.querySelector('#kalender').dispatchEvent(new Event('kalender:show'));
  document.querySelector('#receipts').hidden=n!==5;
- document.querySelector('#settings').hidden=n!==6;
- document.querySelector('#budget-settings').hidden=n!==6;
+ document.querySelector('#settings-page').hidden=n!==6;
+ settingsAddress(n===6);
  if(n===5){receiptBox.open(false);showReceipts()}
  document.querySelector('#bank').hidden=n!==2;
  document.title='Alfred · '+tabs[n].textContent;
@@ -953,7 +1007,40 @@ function show(n,keep){
  document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Hildur';
  window.scrollTo(0,0);
 }
-tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>show(i)));
+// Each item of the settings menu has its own address, #indstillinger-<item>, so it can be linked and survives a reload.
+const settingsPanels={'google-drev':'#settings','google-kalender':'#calendar-settings',bank:'#bank-settings',aula:'#aula-settings',generelt:'#general-settings'};
+let settingsItem='google-drev';
+function settingsAddress(open){
+ if(open){
+  for(const [name,panel] of Object.entries(settingsPanels)){
+   document.querySelector(panel).hidden=name!==settingsItem;
+   const link=document.querySelector('#settings-menu [href="#indstillinger-'+name+'"]');
+   name===settingsItem?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current');
+  }
+  history.replaceState(null,'','#indstillinger-'+settingsItem);
+ }else if(location.hash.startsWith('#indstillinger'))history.replaceState(null,'',location.pathname+location.search);
+}
+function openSettingsAddress(){
+ if(!location.hash.startsWith('#indstillinger'))return;
+ const name=location.hash.slice('#indstillinger-'.length);
+ settingsItem=Object.hasOwn(settingsPanels,name)?name:'google-drev';
+ if(document.querySelector('#settings-page').hidden)leave(()=>show(6));
+ else settingsAddress(true);
+}
+addEventListener('hashchange',openSettingsAddress);
+document.querySelector('#calendar-settings button').onclick=()=>announce('Godkendt hos Google (simuleret).');
+{
+ const dialog=document.querySelector('#aula-remove-dialog'),remove=document.querySelector('#aula-remove');
+ const [cancel,confirm]=dialog.querySelectorAll('button');
+ remove.onclick=()=>dialog.showModal();
+ cancel.onclick=()=>dialog.close();
+ confirm.onclick=()=>{
+  dialog.close();
+  document.querySelector('#aula-connection').textContent='Aula er ikke tilsluttet.';
+  remove.replaceWith(Object.assign(document.createElement('p'),{textContent:'Dobbeltklik på «Tilslut Aula» på din pc for at logge ind med MitID.'}));
+ };
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>{if(i===6)settingsItem='google-drev';show(i)}));
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
 const accounts=['','Budget','Løn','Opsparing','Opsparing (ferie)','Opsparing (bil)','Udlejning','Mad & husholdning','Diverse','Anskaffelser','Periodiske udg.','Lån til Dan'];
 const balances=[18432.50,12160,42000,12650,5670,9320,4250,1450,3800,2900,7500];
@@ -2961,8 +3048,8 @@ function connected(){
 function setDemoBank(value){demo.bank=value;document.querySelector('#demo-bank').value=value}
 function renewButton(){return actionButton('Forny samtykke','Forny samtykke',connected)}
 function settingsLink(text){
- const link=make('a',{href:'#',textContent:text});
- link.onclick=e=>{e.preventDefault();leave(()=>{show(6);document.querySelector('#bank-settings').scrollIntoView()})};
+ const link=make('a',{href:'#indstillinger-bank',textContent:text});
+ link.onclick=e=>{e.preventDefault();leave(()=>{settingsItem='bank';show(6)})};
  return link;
 }
 const renewLink=()=>settingsLink('Forny samtykke i Indstillinger');
@@ -3044,7 +3131,6 @@ const showView=show;
 show=(n,keep)=>{
  shownView=n;
  showView(n,keep);
- document.querySelector('#bank-settings').hidden=n!==6;
  homeNotice();
  if(n===5)receiptTroubles();
  if(n===6){renderReadingFunctions();bankSettings()}
@@ -7313,4 +7399,6 @@ if(location.hash==='#aula')showAula();
 })();
 </script>
 <!-- Aula: end -->
+<!-- Last, so that every page is set up before an address opens Indstillinger. -->
+<script>openSettingsAddress()</script>
 </html>

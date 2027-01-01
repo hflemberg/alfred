@@ -453,11 +453,13 @@ test('the local file is used when served on this PC',async({page})=>{
 test('the budget account is chosen under Indstillinger',async({page})=>{
  await expect(page.locator('#budget select[aria-label=Budgetkonto]')).toHaveCount(0)
  await button(page,'Indstillinger').click()
+ await page.getByRole('link',{name:'Generelt',exact:true}).click()
  const account=page.getByLabel('Budgetkonto')
  await expect(account).toHaveValue('Budget')
  await account.selectOption('Løn')
  await open(page)
  await button(page,'Indstillinger').click()
+ await page.getByRole('link',{name:'Generelt',exact:true}).click()
  await expect(page.getByLabel('Budgetkonto')).toHaveValue('Løn')
 })
 

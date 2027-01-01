@@ -1,0 +1,112 @@
+const {test,expect}=require('@playwright/test')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+// The menu of Indstillinger: titled sections, one item shown at a time, each with its own address. All data is invented.
+const mockup=pathToFileURL(resolve('../index.html')).href
+const items=[
+ ['Integrationer','Google Drev','google-drev','#settings'],
+ ['Integrationer','Google Kalender','google-kalender','#calendar-settings'],
+ ['Integrationer','Bank','bank','#bank-settings'],
+ ['Integrationer','Aula','aula','#aula-settings'],
+ ['Generelt','Generelt','generelt','#general-settings']
+]
+const menu=page=>page.getByRole('navigation',{name:'Indstillinger'})
+const item=(page,name)=>menu(page).getByRole('link',{name,exact:true})
+const rail=(page,name)=>page.getByRole('button',{name,exact:true})
+const noSidewaysScroll=async page=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
+const shows=async(page,name)=>{
+ for(const [,other,,id] of items)await expect(page.locator(id))[other===name?'toBeVisible':'toBeHidden']()
+ await expect(menu(page).locator('[aria-current=page]')).toHaveText(name)
+}
+
+test('the menu has two titled sections and shows one item at a time',async({page})=>{
+ await page.goto(mockup)
+ await rail(page,'Indstillinger').click()
+ for(const title of ['Integrationer','Generelt']){
+  const group=menu(page).getByRole('group',{name:title})
+  await expect(group.getByRole('heading',{name:title})).toBeVisible()
+  await expect(group.getByRole('link')).toHaveText(items.filter(i=>i[0]===title).map(i=>i[1]))
+ }
+ await shows(page,'Google Drev')
+ for(const [,name,hash] of items){
+  await item(page,name).click()
+  await shows(page,name)
+  expect(new URL(page.url()).hash).toBe('#indstillinger-'+hash)
+  await noSidewaysScroll(page)
+ }
+})
+
+test('each item is linkable, kept on reload and reached by Back',async({page})=>{
+ for(const [,name,hash] of items){
+  await page.goto('about:blank')
+  await page.goto(mockup+'#indstillinger-'+hash)
+  await shows(page,name)
+  await page.reload()
+  await shows(page,name)
+  await expect(page.locator('main>.title h1')).toHaveText('Indstillinger')
+ }
+ await item(page,'Bank').click()
+ await page.goBack()
+ await shows(page,'Generelt')
+})
+
+test('leaving Indstillinger drops the address, and the main menu opens the first item',async({page})=>{
+ await page.goto(mockup+'#indstillinger-bank')
+ await rail(page,'Kalender').click()
+ expect(new URL(page.url()).hash).toBe('')
+ await expect(menu(page)).toBeHidden()
+ await page.reload()
+ await expect(menu(page)).toBeHidden()
+ await rail(page,'Indstillinger').click()
+ await shows(page,'Google Drev')
+ for(const name of ['Alfred','Aula']){
+  await rail(page,name).click()
+  await expect(menu(page)).toBeHidden()
+ }
+})
+
+test('every item keeps its own content, and the budget account is under Generelt',async({page})=>{
+ await page.goto(mockup+'#indstillinger-google-drev')
+ await expect(page.getByLabel('Mappe med kvitteringer')).toBeVisible()
+ await expect(page.getByRole('button',{name:'Hent billedliste fra Drev'})).toBeVisible()
+ await item(page,'Bank').click()
+ for(const name of ['Forny samtykke','Hent råt svar fra banken'])await expect(page.getByRole('button',{name,exact:true})).toBeVisible()
+ await expect(page.getByRole('combobox',{name:'Bank',exact:true})).toBeVisible()
+ await item(page,'Generelt').click()
+ await expect(page.getByLabel('Budgetkonto')).toBeVisible()
+})
+
+test('Google Kalender and Aula are as the app shows them',async({page})=>{
+ await page.goto(mockup+'#indstillinger-google-kalender')
+ const calendar=page.locator('#calendar-settings')
+ await expect(calendar).toContainText('Google Kalender er forbundet.')
+ await calendar.getByRole('button',{name:'Forny Google-forbindelse'}).click()
+ await expect(calendar.getByRole('button',{name:'Forny Google-forbindelse'})).toHaveAttribute('aria-busy','true')
+ // Other clicks wait while it works.
+ await expect(calendar.locator('button')).not.toHaveAttribute('aria-busy')
+ await item(page,'Aula').click()
+ const aula=page.locator('#aula-settings'),remove=aula.getByRole('button',{name:'Afbryd og slet Aula-data'})
+ await expect(aula).toContainText('Hentet fra Aula')
+ await remove.click()
+ const ask=page.getByRole('dialog',{name:'Afbryd Aula?'})
+ await expect(ask).toContainText('slettes fra Alfred')
+ await ask.getByRole('button',{name:'Annuller'}).click()
+ await expect(remove).toBeVisible()
+ await remove.click()
+ await ask.getByRole('button',{name:'Slet'}).click()
+ await expect(aula).toContainText('Aula er ikke tilsluttet.')
+ await expect(aula).toContainText('Dobbeltklik på «Tilslut Aula»')
+ await expect(remove).toHaveCount(0)
+})
+
+test('the menu stands left of the content, and above it on a narrow screen',async({page})=>{
+ await page.goto(mockup+'#indstillinger-google-drev')
+ const nav=await menu(page).boundingBox(),content=await page.locator('#settings').boundingBox()
+ if(page.viewportSize().width>=1024)expect(nav.x+nav.width).toBeLessThanOrEqual(content.x)
+ else{
+  expect(nav.y+nav.height).toBeLessThanOrEqual(content.y)
+  // The menu must not push the content off a phone's first screen.
+  expect(content.y).toBeLessThan(450)
+ }
+ for(const [,name] of items)expect((await item(page,name).boundingBox()).height).toBeGreaterThanOrEqual(44)
+})

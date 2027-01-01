@@ -756,3 +756,17 @@ Plan written before the app change. Synthetic data only. `src/Budget.Tests` (rul
 | Importing replaces the year only after a question, and only on Gem, which also removes the year's links. | `budget.live.js`, `Budget.Tests` |
 | «Godkend som kvittering» makes one receipt per approvable picture; repeating it makes no more. | `pipeline.live.js`, `Receipt.Tests` |
 | A transaction with a receipt has the comment button, which shows and changes the receipt's one comment; «Åbn kvittering» and back returns to the same place. | `pipeline.live.js` |
+
+## Mockup of the menu on Indstillinger
+
+Plan written before the mockup change, from the owner's words. Mockup only; the app still shows every card on one page. All data is invented.
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| A menu with the titled sections Integrationer (Google Drev, Google Kalender, Bank, Aula) and Generelt (Generelt). One item is shown at a time; the main menu opens Google Drev. | `settings-menu.spec.js` |
+| Each item has its own address (`#indstillinger-bank`), is kept on reload and is reached by Back. Leaving Indstillinger drops it. | `settings-menu.spec.js` |
+| The menu stands left of the content; on a narrow screen above it, without sideways scroll and with 44 pixel items. | `settings-menu.spec.js`, `settings-width.spec.js` |
+| Google Kalender and Aula show what the app shows when connected; removing Aula asks first. | `settings-menu.spec.js` |
+| The budget account is chosen under Generelt. | `budget.spec.js`, `budget-status.spec.js` |
+
+`app.live.js` compares the settings card of the app with the mockup's, position and width included. At 1024 pixels it fails on those two until the app gets the menu; at 360 it passes.
