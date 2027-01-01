@@ -96,7 +96,7 @@ test('Google Kalender and Aula are as the app shows them',async({page})=>{
  await expect(calendar.locator('button')).not.toHaveAttribute('aria-busy')
  await item(page,'Aula').click()
  const aula=page.locator('#aula-settings'),remove=aula.getByRole('button',{name:'Afbryd og slet Aula-data'})
- await expect(aula).toContainText('Hentet fra Aula')
+ await expect(aula).toContainText('hentet fra Aula')
  await remove.click()
  const ask=page.getByRole('dialog',{name:'Afbryd Aula?'})
  await expect(ask).toContainText('slettes fra Alfred')
@@ -206,4 +206,21 @@ test('section titles are shown in capitals and every item has its own small icon
  }
  expect(new Set(drawings).size).toBe(names.length)
  await noSidewaysScroll(page)
+})
+
+test('Generelt has a gear, and no item breaks over two lines, also when chosen',async({page})=>{
+ await page.goto(mockup+'#indstillinger-generelt')
+ await expect(item(page,'Generelt').locator('svg')).toHaveAttribute('data-icon','gear')
+ for(const width of [360,600,700,768,1024,1440]){
+  await page.setViewportSize({width,height:900})
+  for(const [,name] of items){
+   await item(page,name).click()
+   for(const [,other] of items){
+    const link=item(page,other)
+    const box=await link.evaluate(element=>{const range=document.createRange();range.selectNodeContents(element.lastChild)
+     return {lines:range.getClientRects().length,over:element.scrollWidth-element.clientWidth,height:element.getBoundingClientRect().height}})
+    expect(box,other+' at '+width+' with '+name+' chosen').toEqual({lines:1,over:0,height:44})
+   }
+  }
+ }
 })

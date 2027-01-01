@@ -16,17 +16,17 @@ const warns=async(box,role)=>{
  else await expect(box).not.toHaveClass(/notice/)
 }
 const states=[
- ['bank','bank','',null,['Udløb: 17-06-2027','«Forny samtykke»']],
- ['bank','bank','soon','status',['Udløb: 28-12-2026','udløber snart','«Forny samtykke»']],
- ['bank','bank','expired','alert',['Udløbet 17-12-2026','«Forny samtykke»']],
+ ['bank','bank','',null,['Udløb: 17-06-2027 14:05','«Forny samtykke»']],
+ ['bank','bank','soon','status',['Udløb: 28-12-2026 09:30','udløber snart','«Forny samtykke»']],
+ ['bank','bank','expired','alert',['Udløbet 17-12-2026 12:00','«Forny samtykke»']],
  ['google-drev','drive','',null,['Udløb: Ingen udløbsdato','tjenestekonto','intet Google-login']],
  ['google-drev','drive','folder','alert',['Alfred kan ikke åbne mappen','Del mappen','i Google Drev']],
  ['google-kalender','calendar','',null,['Udløb: Ukendt','«Forny Google-forbindelse»']],
- ['google-kalender','calendar','date',null,['Udløb: 26-12-2026','«Forny Google-forbindelse»']],
- ['google-kalender','calendar','soon','status',['Udløb: 20-12-2026','udløber snart','«Forny Google-forbindelse»']],
- ['google-kalender','calendar','expired','alert',['Udløbet','«Forny Google-forbindelse»']],
+ ['google-kalender','calendar','date',null,['Udløb: 26-12-2026 09:12','«Forny Google-forbindelse»']],
+ ['google-kalender','calendar','soon','status',['Udløb: 20-12-2026 09:12','udløber snart','«Forny Google-forbindelse»']],
+ ['google-kalender','calendar','expired','alert',['Udløbet 17-12-2026 09:12','«Forny Google-forbindelse»']],
  ['aula','aula','',null,['Udløb: Ingen fast dato','«Tilslut Aula» på din pc']],
- ['aula','aula','stale','status',['ikke hentet fra Aula siden 27-10-2026','to måneder','«Tilslut Aula» på din pc']],
+ ['aula','aula','stale','status',['ikke hentet fra Aula siden 27-10-2026 06:45','to måneder','«Tilslut Aula» på din pc']],
  ['aula','aula','expired','alert',['Udløbet','«Tilslut Aula» på din pc']]
 ]
 for(const [item,control,value,role,texts] of states)test(item+' says when it expires: '+(value||'connected'),async({page})=>{
@@ -43,7 +43,7 @@ test('renewing where it says clears the warning',async({page})=>{
  await open(page,'bank')
  await show(page,'bank','expired')
  await page.locator('#bank-settings').getByRole('button',{name:'Forny samtykke'}).click()
- await expect(page.locator('#bank-expiry')).toContainText('Udløb: 17-06-2027')
+ await expect(page.locator('#bank-expiry')).toContainText('Udløb: 17-06-2027 14:05')
  await open(page,'google-kalender')
  await show(page,'calendar','expired')
  const calendar=page.locator('#calendar-settings')
@@ -51,6 +51,11 @@ test('renewing where it says clears the warning',async({page})=>{
  await calendar.getByRole('button',{name:'Forny Google-forbindelse'}).click()
  await expect(calendar.getByText('Google Kalender er forbundet.')).toBeVisible()
  await warns(page.locator('#google-kalender-expiry'),null)
+})
+
+test('Aula says when it was last renewed, with the time',async({page})=>{
+ await open(page,'aula')
+ await expect(page.locator('#aula-connection')).toHaveText('Senest hentet fra Aula 19-12-2026 06:45.')
 })
 
 test('no connection, no expiry',async({page})=>{

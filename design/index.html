@@ -571,13 +571,13 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings-menu{display:block;order:0;width:auto;margin:0;padding:12px 8px 8px;overflow:visible;background:#e4e7ec;border-radius:9px}
 #settings-menu [role=group]{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 #settings-menu h2{flex-basis:100%;margin:0;padding:0 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#536988}
-#settings-menu a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none}
+#settings-menu a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none;white-space:nowrap}
 #settings-menu svg{flex:none;width:18px;height:18px;margin:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
 #settings-menu a:hover{background:#d5dae2}
 #settings-menu [role=group]:last-child{margin-bottom:0}
 #settings-menu a[aria-current=page]{background:white;color:#174eae;font-weight:600;box-shadow:0 1px 4px #1437721a}
 @container (min-width:600px){
- #settings-layout{grid-template-columns:170px minmax(0,1fr);gap:24px}
+ #settings-layout{grid-template-columns:184px minmax(0,1fr);gap:24px}
  #settings-menu [role=group]{display:grid;margin-bottom:18px}
 }
 /* When a connection expires. Calm text, or the notice box when something must be done. */
@@ -832,7 +832,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <nav id="settings-menu" aria-label="Indstillinger">
  <div role="group" data-section="general" aria-labelledby="settings-general">
   <h2 id="settings-general">Generelt</h2>
-  <a href="#indstillinger-generelt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M19 5L17 7M7 17L5 19"/><circle cx="12" cy="12" r="4"/></svg>Generelt</a>
+  <a href="#indstillinger-generelt"><svg viewBox="0 0 24 24" aria-hidden="true" data-icon="gear"><path d="M10 3H14L14.6 5.6 16.5 6.7 19 6 21 9.4 19.1 11V13L21 14.6 19 18 16.5 17.3 14.6 18.4 14 21H10L9.4 18.4 7.5 17.3 5 18 3 14.6 4.9 13V11L3 9.4 5 6 7.5 6.7 9.4 5.6Z"/><circle cx="12" cy="12" r="3"/></svg>Generelt</a>
  </div>
  <div role="group" data-section="integrations" aria-labelledby="settings-integrations">
   <h2 id="settings-integrations">Integrationer</h2>
@@ -3214,9 +3214,9 @@ function bankSettings(){
   if(state!=='none'){
    const expiry=make('div',{id:'bank-expiry',className:'expiry'});
    const renew='Fornyes her med «Forny samtykke».';
-   if(state==='expired')showExpiry(expiry,'alert','Udløbet 17-12-2026','Gemte data vises, men opdateres ikke. Forny her med «Forny samtykke».');
-   else if(state==='soon')showExpiry(expiry,'status','28-12-2026 – udløber snart',renew);
-   else showExpiry(expiry,'','17-06-2027',renew);
+   if(state==='expired')showExpiry(expiry,'alert','Udløbet 17-12-2026 12:00','Gemte data vises, men opdateres ikke. Forny her med «Forny samtykke».');
+   else if(state==='soon')showExpiry(expiry,'status','28-12-2026 09:30 – udløber snart',renew);
+   else showExpiry(expiry,'','17-06-2027 14:05',renew);
    parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'}),expiry,make('p',{},renewButton()),rawAnswer());
   }
   parts.push(connectForm());
@@ -3237,17 +3237,17 @@ function connectionExpiry(){
  const renew='Forny her med «Forny Google-forbindelse».';
  const calendar={
   '':['','Ukendt','Alfred gemmer ikke, hvornår du gav adgang, og ved det først, når Google afviser forbindelsen. '+renew],
-  date:['','26-12-2026',renew],
-  soon:['status','20-12-2026 – udløber snart',renew],
-  expired:['alert','Udløbet','Google har afvist forbindelsen. Kalenderen kan hverken vises eller ændres. '+renew]
+  date:['','26-12-2026 09:12',renew],
+  soon:['status','20-12-2026 09:12 – udløber snart',renew],
+  expired:['alert','Udløbet 17-12-2026 09:12','Google har afvist forbindelsen. Kalenderen kan hverken vises eller ændres. '+renew]
  }[demo.calendar];
  showExpiry(box('google-kalender'),...calendar);
  document.querySelector('#calendar-connected').hidden=demo.calendar==='expired';
  const login='Log ind igen med «Tilslut Aula» på din pc';
  const [level,when,how,status]={
-  '':['','Ingen fast dato','Alfred fornyer selv forbindelsen. Udløber den, logger du ind igen med «Tilslut Aula» på din pc.','Hentet fra Aula 19. december kl. 06:45.'],
-  stale:['status','Kan udløbe snart','Der er ikke hentet fra Aula siden 27-10-2026. Forbindelsen udløber efter cirka to måneder uden fornyelse. '+login+', hvis den ikke kommer i gang igen.','Hentet fra Aula 27. oktober kl. 06:45. Noget kunne ikke hentes sidst.'],
-  expired:['alert','Udløbet',login+' og MitID.','Aula-login er udløbet. Oplysningerne er fra 17. december kl. 20:45.']
+  '':['','Ingen fast dato','Alfred fornyer selv forbindelsen. Udløber den, logger du ind igen med «Tilslut Aula» på din pc.','Senest hentet fra Aula 19-12-2026 06:45.'],
+  stale:['status','Kan udløbe snart','Der er ikke hentet fra Aula siden 27-10-2026 06:45. Forbindelsen udløber efter cirka to måneder uden fornyelse. '+login+', hvis den ikke kommer i gang igen.','Senest hentet fra Aula 27-10-2026 06:45. Noget kunne ikke hentes sidst.'],
+  expired:['alert','Udløbet',login+' og MitID.','Aula-login er udløbet. Oplysningerne er fra 17-12-2026 20:45.']
  }[demo.aula];
  const removed=demo.aulaRemoved;
  showExpiry(box('aula'),level,when,how);
