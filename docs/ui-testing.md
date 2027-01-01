@@ -764,10 +764,12 @@ Plan written before the mockup change, from the owner's words. Mockup only; the 
 | Behaviour | Test (360 and 1024) |
 | --- | --- |
 | A menu with titled sections, on a darker grey ground: Generelt (Generelt) on top, then Integrationer (Aula, Bank, Google Drev, Google Kalender). One item is shown at a time; the main menu opens the first item in the menu. The Drive card is headed Google Drev. | `settings-menu.spec.js` |
+| Section titles are shown in capitals, with normal text underneath, and every item has its own small inline icon. | `settings-menu.spec.js` |
 | Under Generelt the order is alphabetical (default) or the owner's own, arranged with up and down buttons by keyboard or touch, sections and items within them. The menu follows at once and keeps it across reload. An unreadable stored order gives the alphabetical one. | `settings-menu.spec.js` |
 | Each item has its own address (`#indstillinger-bank`), is kept on reload and is reached by Back. Leaving Indstillinger drops it. | `settings-menu.spec.js` |
 | The menu stands left of the content; on a narrow screen above it, without sideways scroll and with 44 pixel items. | `settings-menu.spec.js`, `settings-width.spec.js` |
 | Google Kalender and Aula show what the app shows when connected; removing Aula asks first. | `settings-menu.spec.js` |
 | The budget account is chosen under Generelt. | `budget.spec.js`, `budget-status.spec.js` |
+| Each integration says when it expires and where it is renewed, with a calm warning ahead of time and once expired. Only a date the system can know is shown: the bank's consent date. Drive has none, Google Kalender's is unknown until the app stores it, Aula has no fixed date. | `settings-expiry.spec.js` |
 
 `app.live.js` compares the settings card of the app with the mockup's, position and width included. At 1024 pixels it fails on those two until the app gets the menu; at 360 it passes.

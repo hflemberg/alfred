@@ -576,8 +576,9 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #settings-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 #settings-menu{display:block;order:0;width:auto;margin:0;padding:12px 8px 8px;overflow:visible;background:#e4e7ec;border-radius:9px}
 #settings-menu [role=group]{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
-#settings-menu h2{flex-basis:100%;margin:0;padding:0 12px;font-size:12px;letter-spacing:0;color:#536988}
-#settings-menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none}
+#settings-menu h2{flex-basis:100%;margin:0;padding:0 12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#536988}
+#settings-menu a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:6px;color:#254778;font-size:14px;text-decoration:none}
+#settings-menu svg{flex:none;width:18px;height:18px;margin:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
 #settings-menu a:hover{background:#d5dae2}
 #settings-menu [role=group]:last-child{margin-bottom:0}
 #settings-menu a[aria-current=page]{background:white;color:#174eae;font-weight:600;box-shadow:0 1px 4px #1437721a}
@@ -585,6 +586,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  #settings-layout{grid-template-columns:170px minmax(0,1fr);gap:24px}
  #settings-menu [role=group]{display:grid;margin-bottom:18px}
 }
+/* When a connection expires. Calm text, or the notice box when something must be done. */
+#settings-content .expiry{margin:12px 0;font-size:14px}
+#settings-content .expiry p{margin:0}
+#settings-content .expiry p+p{margin-top:4px}
+.expiry-label{font-weight:600}
 /* Arranging the menu, under Generelt. */
 #menu-order fieldset{border:0;margin:12px 0 0;padding:0;min-width:0}
 #menu-order legend{font-weight:600;padding:0}
@@ -833,19 +839,20 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <nav id="settings-menu" aria-label="Indstillinger">
  <div role="group" data-section="general" aria-labelledby="settings-general">
   <h2 id="settings-general">Generelt</h2>
-  <a href="#indstillinger-generelt">Generelt</a>
+  <a href="#indstillinger-generelt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M19 5L17 7M7 17L5 19"/><circle cx="12" cy="12" r="4"/></svg>Generelt</a>
  </div>
  <div role="group" data-section="integrations" aria-labelledby="settings-integrations">
   <h2 id="settings-integrations">Integrationer</h2>
-  <a href="#indstillinger-aula">Aula</a>
-  <a href="#indstillinger-bank">Bank</a>
-  <a href="#indstillinger-google-drev">Google Drev</a>
-  <a href="#indstillinger-google-kalender">Google Kalender</a>
+  <a href="#indstillinger-aula"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V11Q6 6 12 6T18 11V21ZM9 6V4Q9 3 12 3T15 4V6M9 21V15H15V21M9 11H15"/></svg>Aula</a>
+  <a href="#indstillinger-bank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21"/></svg>Bank</a>
+  <a href="#indstillinger-google-drev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H9L11 8H21V19H3Z"/></svg>Google Drev</a>
+  <a href="#indstillinger-google-kalender"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM3 11H21M8 3V8M16 3V8"/></svg>Google Kalender</a>
  </div>
 </nav>
 <div id="settings-content">
 <div id="settings" hidden>
  <h2>Google Drev</h2>
+ <div id="google-drev-expiry" class="expiry"></div>
  <small>Demo · Mapperne er fiktive og viser kun eksempler.</small>
  <label for="folder">Mappe med kvitteringer</label>
  <select id="folder">
@@ -860,13 +867,16 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 </div>
 <div id="calendar-settings" hidden>
  <h2>Google Kalender</h2>
- <p>Google Kalender er forbundet.</p>
+ <div id="google-kalender-expiry" class="expiry"></div>
+ <p id="calendar-connected">Google Kalender er forbundet.</p>
  <button type="button" data-op>Forny Google-forbindelse</button>
 </div>
 <div id="bank-settings" hidden></div>
 <div id="aula-settings" hidden>
  <h2>Aula</h2>
- <p id="aula-connection" role="status">Hentet fra Aula 19. december kl. 06:45.</p>
+ <div id="aula-expiry" class="expiry"></div>
+ <p id="aula-connection" role="status"></p>
+ <p id="aula-login">Dobbeltklik på «Tilslut Aula» på din pc for at logge ind med MitID.</p>
  <button type="button" id="aula-remove">Afbryd og slet Aula-data</button>
 </div>
 <div id="general-settings" hidden>
@@ -927,6 +937,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  <label>Aflæsning<select id="demo-reading"><option value="">Slået til</option><option value="off">Slået fra</option><option value="status">Status kan ikke hentes</option></select></label>
  <label>Næste "Send og aflæs"<select id="demo-result"><option value="">Lykkes</option><option value="failed">Mislykkes</option><option value="quota">Månedens grænse er nået</option><option value="refused">Azure afviser</option></select></label>
  <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
+ <label>Google Kalender<select id="demo-calendar"><option value="">Forbundet · dato ukendt (som i dag)</option><option value="date">Forbundet · dato gemt (kræver ændring i appen)</option><option value="soon">Udløber snart (kræver ændring i appen)</option><option value="expired">Udløbet</option></select></label>
+ <label>Aula-forbindelsen<select id="demo-aula"><option value="">Virker</option><option value="stale">Ikke fornyet længe</option><option value="expired">Udløbet</option></select></label>
  <p><button type="button" id="demo-match" data-op>Kør automatisk match</button> <span id="demo-matched" role="status"></span></p>
  <label><input type="checkbox" id="demo-pages"> Vis sideskift på posteringer (mockuppen viser 5 pr. side, appen 50)</label>
 </details>
@@ -1127,17 +1139,19 @@ function openSettingsAddress(){
  else settingsAddress(true);
 }
 addEventListener('hashchange',openSettingsAddress);
-document.querySelector('#calendar-settings button').onclick=()=>announce('Godkendt hos Google (simuleret).');
+// Renewing gives the connection a new date only where the app would have stored one.
+document.querySelector('#calendar-settings button').onclick=()=>{
+ demo.calendar=demo.calendar==='date'||demo.calendar==='soon'?'date':'';
+ document.querySelector('#demo-calendar').value=demo.calendar;
+ connectionExpiry();
+ announce('Godkendt hos Google (simuleret).');
+};
 {
- const dialog=document.querySelector('#aula-remove-dialog'),remove=document.querySelector('#aula-remove');
+ const dialog=document.querySelector('#aula-remove-dialog');
  const [cancel,confirm]=dialog.querySelectorAll('button');
- remove.onclick=()=>dialog.showModal();
+ document.querySelector('#aula-remove').onclick=()=>dialog.showModal();
  cancel.onclick=()=>dialog.close();
- confirm.onclick=()=>{
-  dialog.close();
-  document.querySelector('#aula-connection').textContent='Aula er ikke tilsluttet.';
-  remove.replaceWith(Object.assign(document.createElement('p'),{textContent:'Dobbeltklik på «Tilslut Aula» på din pc for at logge ind med MitID.'}));
- };
+ confirm.onclick=()=>{dialog.close();demo.aulaRemoved=true;connectionExpiry()};
 }
 tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>{if(i===6)settingsItem=firstSettingsItem();show(i)}));
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
@@ -1206,7 +1220,7 @@ const format=value=>value.toLocaleString('da-DK',{minimumFractionDigits:2,maximu
 const query=document.querySelector('#query'), flow=document.querySelector('#flow');
 const entries=document.querySelector('#entries');
 let selected=0, page=1, shownView=0;
-const demo={bank:'',reading:'',result:'',drive:'',pages:false,imported:new Set()};
+const demo={bank:'',reading:'',result:'',drive:'',calendar:'',aula:'',aulaRemoved:false,pages:false,imported:new Set()};
 const bankName='Demobank';
 const list=document.querySelector('#accounts'), back=document.querySelector('#back');
 const groups=[
@@ -3206,12 +3220,49 @@ function bankSettings(){
  else if(state==='unavailable')parts.push(notice_(false,'Bankoversigten kunne ikke hentes lige nu.'));
  else{
   if(state!=='none'){
-   const expired=state==='expired';
-   parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'+(expired?' Samtykket er udløbet.':' Samtykke til '+(state==='soon'?'28-12-2026':'17-06-2027')+'.')}),make('p',{},renewButton()),rawAnswer());
+   const expiry=make('div',{id:'bank-expiry',className:'expiry'});
+   const renew='Fornyes her med «Forny samtykke».';
+   if(state==='expired')showExpiry(expiry,'alert','Udløbet 17-12-2026','Gemte data vises, men opdateres ikke. Forny her med «Forny samtykke».');
+   else if(state==='soon')showExpiry(expiry,'status','28-12-2026 – udløber snart',renew);
+   else showExpiry(expiry,'','17-06-2027',renew);
+   parts.push(make('p',{textContent:bankName+' · Senest opdateret 19-12-2026 kl. 06.00.'}),expiry,make('p',{},renewButton()),rawAnswer());
   }
   parts.push(connectForm());
  }
  box.replaceChildren(...parts);
+}
+// level: '' for plain text, 'status' for a warning ahead of time, 'alert' once the connection no longer works.
+function showExpiry(box,level,when,how){
+ box.classList.toggle('notice',!!level);
+ level?box.setAttribute('role',level):box.removeAttribute('role');
+ box.replaceChildren(make('p',{},make('span',{className:'expiry-label',textContent:'Udløb: '}),when),make('p',{textContent:how}));
+}
+// Only what the system can know is dated. Drive has no sign-in, and Aula has no fixed end.
+function connectionExpiry(){
+ const box=name=>document.querySelector('#'+name+'-expiry');
+ if(demo.drive==='folder')showExpiry(box('google-drev'),'alert','Ingen udløbsdato','Alfred kan ikke åbne mappen. Del mappen med Alfreds tjenestekonto igen i Google Drev.');
+ else showExpiry(box('google-drev'),'','Ingen udløbsdato','Alfred læser mappen med en tjenestekonto. Der er intet Google-login, der skal fornyes.');
+ const renew='Forny her med «Forny Google-forbindelse».';
+ const calendar={
+  '':['','Ukendt','Alfred gemmer ikke, hvornår du gav adgang, og ved det først, når Google afviser forbindelsen. '+renew],
+  date:['','26-12-2026',renew],
+  soon:['status','20-12-2026 – udløber snart',renew],
+  expired:['alert','Udløbet','Google har afvist forbindelsen. Kalenderen kan hverken vises eller ændres. '+renew]
+ }[demo.calendar];
+ showExpiry(box('google-kalender'),...calendar);
+ document.querySelector('#calendar-connected').hidden=demo.calendar==='expired';
+ const login='Log ind igen med «Tilslut Aula» på din pc';
+ const [level,when,how,status]={
+  '':['','Ingen fast dato','Alfred fornyer selv forbindelsen. Udløber den, logger du ind igen med «Tilslut Aula» på din pc.','Hentet fra Aula 19. december kl. 06:45.'],
+  stale:['status','Kan udløbe snart','Der er ikke hentet fra Aula siden 27-10-2026. Forbindelsen udløber efter cirka to måneder uden fornyelse. '+login+', hvis den ikke kommer i gang igen.','Hentet fra Aula 27. oktober kl. 06:45. Noget kunne ikke hentes sidst.'],
+  expired:['alert','Udløbet',login+' og MitID.','Aula-login er udløbet. Oplysningerne er fra 17. december kl. 20:45.']
+ }[demo.aula];
+ const removed=demo.aulaRemoved;
+ showExpiry(box('aula'),level,when,how);
+ box('aula').hidden=removed;
+ document.querySelector('#aula-connection').textContent=removed?'Aula er ikke tilsluttet.':status;
+ document.querySelector('#aula-login').hidden=!removed&&demo.aula!=='expired';
+ document.querySelector('#aula-remove').hidden=removed;
 }
 // The start page warns about consent without opening the accounts.
 function homeNotice(){
@@ -3232,9 +3283,9 @@ show=(n,keep)=>{
  showView(n,keep);
  homeNotice();
  if(n===5)receiptTroubles();
- if(n===6){renderReadingFunctions();bankSettings()}
+ if(n===6){renderReadingFunctions();bankSettings();connectionExpiry()}
 };
-for(const key of ['bank','reading','result','drive','pages']){
+for(const key of ['bank','reading','result','drive','calendar','aula','pages']){
  const control=document.querySelector('#demo-'+key);
  control.onchange=()=>{
   demo[key]=key==='pages'?control.checked:control.value;

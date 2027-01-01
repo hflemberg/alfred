@@ -187,3 +187,23 @@ test('the settings menu has its own darker grey ground',async({page})=>{
  expect(g).toBeLessThan(238)
  expect(g).toBeGreaterThan(200)
 })
+
+test('section titles are shown in capitals and every item has its own small icon',async({page})=>{
+ await page.goto(mockup+'#indstillinger-generelt')
+ for(const title of ['Generelt','Integrationer']){
+  const heading=menu(page).getByRole('heading',{name:title})
+  await expect(heading).toHaveText(title)
+  await expect(heading).toHaveCSS('text-transform','uppercase')
+ }
+ const drawings=[]
+ for(const name of names){
+  const icon=item(page,name).locator('svg')
+  await expect(icon).toHaveAttribute('aria-hidden','true')
+  const box=await icon.boundingBox(),link=await item(page,name).boundingBox()
+  expect([box.width,box.height]).toEqual([18,18])
+  expect(box.x-link.x).toBeLessThanOrEqual(12)
+  drawings.push(await icon.innerHTML())
+ }
+ expect(new Set(drawings).size).toBe(names.length)
+ await noSidewaysScroll(page)
+})
