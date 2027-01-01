@@ -118,7 +118,8 @@ static class BookChecks
         Require((await Of("bottom")) is { GroupingState: "Pending", PostingId: null });
         Require((await pipeline.Unidentified(default)).Single(r => r.Id == bottom).Hold == ReceiptPipeline.Split);
         view = (await pipeline.View(id, default))!;
-        Require(view.Files.Count == 1 && view.Linked == null);
+        // The approved total still stands, although the lines left no longer add up to it, so the same posting fits.
+        Require(view.Files.Count == 1 && view.Linked?.Id == long_);
 
         // Dissolved, the pictures are read again, wait, and can be put together once more.
         Require(await pipeline.Dissolve(id, view.Revision, default) == EditOutcome.Done);

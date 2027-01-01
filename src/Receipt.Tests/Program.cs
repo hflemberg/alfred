@@ -93,6 +93,16 @@ if (browser)
             new(page.Summary.Merchant, page.Summary.Date, page.Summary.Total, "DKK", null, null), ct);
         return outcome == EditOutcome.Done ? Results.Ok() : Results.Conflict();
     });
+    // As an earlier version left one: accepted with lines that do not add up, and not saved since.
+    app.MapPost("/test/unchecked", async () =>
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var version = await db.ReceiptExtractions.Where(e => e.Merchant!.StartsWith("Prøvebageren")).OrderByDescending(e => e.ExtractionId).FirstAsync();
+        var receipt = await db.Receipts.SingleAsync(r => r.ReceiptId == version.ReceiptId);
+        (receipt.GroupingState, receipt.CurrentExtractionId) = ("Auto", version.ExtractionId);
+        await db.SaveChangesAsync();
+        return Results.Ok();
+    });
     app.MapPost("/test/posting/{amount:int}/{day:int}", async (int amount, int day) =>
     {
         await using var db = Db();
@@ -147,6 +157,7 @@ try
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await SecondPassChecks.Run(factory, pipeline, options, drive, azure, Reset);
+    await ApprovalChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await NoteChecks.Run(client, factory, pipeline, options, drive, Reset);
     await app.StopAsync();
     Console.WriteLine("Receipt import, reading, grouping, matching and safety checks passed.");

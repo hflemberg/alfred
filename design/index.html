@@ -2340,24 +2340,20 @@ function valueFields(receipt){
   }
  }};
 }
-// After the values and lines are saved: status, list row, order and filters follow them.
+// After the values and lines are saved: status, list row, order and filters follow them. "Gem" is the owner's
+// approval, also with nothing changed: nothing asks to be checked after it, and the list shows what was saved.
 function settleDraft(receipt){
- const state=()=>JSON.stringify([receipt.shownStore,receipt.shownDay,receipt.printed,receipt.items,receipt.currency]);
- const before=state();
+ const settle=()=>receipt.total=receipt.shownTotal=receipt.printed;
  if(receipt.photo){
   // Values are saved only by approving, so leaving offers no saving.
   return {changed:()=>false,approves:true,save:()=>{
-   if(state()===before)return;
-   const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
-   receipt.status=balanced?'Aflæst':'Tjek beløb';
-   if(balanced)receipt.total=receipt.shownTotal=receipt.printed;
+   receipt.status='Aflæst';
+   settle();
   }};
  }
  return {changed:()=>false,save:()=>{
-  if(state()===before)return;
-  const balanced=receipt.printed!=null&&adds(receipt.items,receipt.printed);
-  receipt.status=balanced?'Aflæst':'Tjek beløb';
-  if(balanced)receipt.total=receipt.shownTotal=receipt.printed;
+  if(receipt.status==='Tjek beløb')receipt.status='Aflæst';
+  settle();
   drawCard(receipt);
   place(receipt);
   Object.assign(receiptRows.find(entry=>entry.row===receipt.row),{text:(receipt.file+' '+receipt.files+' '+receipt.shownStore).toLowerCase(),

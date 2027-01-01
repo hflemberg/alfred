@@ -244,8 +244,8 @@ test('photos of one receipt are combined by the owner and matched, and can be ch
  await expect(order.first()).toContainText('Lang bon 2')
  await expect(order.filter({visible:true})).toContainText('Lang bon 1')
  await expect(at).toHaveText('2 af 2')
- // In the wrong order the shared lines no longer collapse, and that is said.
- await expect(page.locator('.processed')).toHaveText('Tjek beløb')
+ // In the wrong order the shared lines no longer collapse. The owner has approved the receipt, so nothing asks to be checked.
+ await expect(page.locator('.processed')).toHaveText('Behandlet')
  await page.getByRole('button',{name:'Flyt tidligere: Lang bon 1.png'}).press('Enter')
  await expect(order.first()).toContainText('Lang bon 1')
  await expect(page.locator('.processed')).toHaveText('Behandlet')
@@ -657,6 +657,31 @@ test('the currency field decides the currency of the total, before and after sav
  await expect(sum).toHaveText(/ NOKKvitteringen: 1,00 NOK$/)
  await page.goto(list)
  await expect(open).toHaveAccessibleName(/1,00 NOK$/)
+})
+
+test('Gem approves a receipt that asks to be checked, also when nothing was changed',async({page,request})=>{
+ await post(request,'/test/analysis/true')
+ await importFiles(page)
+ await post(request,'/test/round')
+ await post(request,'/test/unchecked')
+ await page.goto(list)
+ const row=page.locator('#receipt-list tbody tr').filter({hasText:'Prøvebageren'})
+ const open=row.getByRole('link',{name:/Åbn kvittering/})
+ await expect(row.locator('.status')).toHaveText('Tjek beløb')
+ await expect(row.locator('.amount')).toHaveText('—')
+ await open.click()
+ await expect(page.locator('.processed')).toHaveText('Tjek beløb')
+ await expect(page.getByText('Kontrollér summen på billedet')).toBeVisible()
+ await savedAndReopened(page,page.getByRole('button',{name:'Gem',exact:true}))
+ await expect(page.locator('.processed')).toHaveText('Behandlet')
+ await expect(page.getByText('Kontrollér summen på billedet')).toHaveCount(0)
+ await post(request,'/test/round')
+ await page.goto(list)
+ await expect(row.locator('.status')).toHaveText('Behandlet')
+ await expect(row.locator('.amount')).toHaveText('100,00 kr.')
+ await openFilters(page)
+ await page.getByLabel('Kun ikke behandlede').check()
+ await expect(row).toBeHidden()
 })
 
 test('postings are boxed by date and can be narrowed by receipt, also across pages',async({page,request})=>{

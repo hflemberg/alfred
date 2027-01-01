@@ -2,8 +2,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 public enum EditOutcome { Done, NotFound, Stale, Invalid, Taken }
-// Review: the lines do not add up and the owner has not typed the total. The total is then neither shown nor matched,
-// unless the bank has confirmed it.
+// Review: the lines do not add up, and the owner has neither typed the total nor saved the receipt. The total is then
+// neither shown nor matched, unless the bank has confirmed it.
 public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName, int Images, string Status, string? Merchant,
     DateOnly? Date, decimal? Total, string? Currency, bool ByOwner, bool Matched, bool Review = false, string FileNames = "", bool Confirmed = false)
 {
@@ -43,8 +43,8 @@ public sealed record ReceiptEdit(string? Merchant, DateOnly? Date, decimal? Tota
 // Total is the one a posting confirmed, when Hold is "Bank".
 sealed record HoldNote(string Hold, string[]? With, decimal? Total = null);
 // Stored with a version: the fields the owner emptied, which a later reading must not fill again, whether the owner
-// typed the total, and whether the lines are the owner's own.
-sealed record Emptied(string[]? Cleared, bool? TotalTyped = null, bool? Lines = null);
+// typed the total, whether the lines are the owner's own, and whether the owner has saved the receipt as it is.
+sealed record Emptied(string[]? Cleared, bool? TotalTyped = null, bool? Lines = null, bool? Checked = null);
 
 // Receipts as the owner sees them, the rules that approve and match them, and the owner's corrections.
 public sealed partial class ReceiptPipeline
@@ -64,8 +64,10 @@ public sealed partial class ReceiptPipeline
     // A version the owner saved before the mark existed holds a typed total.
     static bool Typed(ReceiptExtraction? version) =>
         version != null && (Marks(version).TotalTyped ?? version.MergeVersion == OwnerMerge) && version.Total != null;
+    // "Gem" on the receipt is the owner's approval of what it says. Nothing asks to be checked after it.
+    static bool Checked(ReceiptExtraction? version) => version != null && Marks(version).Checked == true;
     static bool NeedsReview(ReceiptExtraction? version, IReadOnlyCollection<decimal?> lines) => version is { Total: { } total }
-        && lines.Count > 0 && !Typed(version) && !ReceiptMatching.AddsUp(lines, total, version.Currency);
+        && lines.Count > 0 && !Checked(version) && !Typed(version) && !ReceiptMatching.AddsUp(lines, total, version.Currency);
     static decimal? Exact(ReceiptExtraction? version, IReadOnlyCollection<decimal?> lines) =>
         version == null || Typed(version) ? null : ReceiptMatching.Exact(lines, version.Total, version.Currency);
 
@@ -74,7 +76,11 @@ public sealed partial class ReceiptPipeline
         version?.Total is { } total && Held(receipt.Evidence) is { Hold: Bank } note && note.Total == total;
     // A confirmed receipt stays to be checked until its lines add up, also when nothing was read as a line.
     static bool Review(Receipt receipt, ReceiptExtraction? version, IReadOnlyCollection<decimal?> lines) =>
-        NeedsReview(version, lines) || lines.Count == 0 && Confirmed(receipt, version) && !Typed(version);
+        NeedsReview(version, lines) || lines.Count == 0 && Confirmed(receipt, version) && !Typed(version) && !Checked(version);
+
+    // Whether the owner has saved the receipt as it now is.
+    static async Task<bool> Saved(AlfredDb db, Receipt receipt, CancellationToken ct) => Checked(await db.ReceiptExtractions.AsNoTracking()
+        .Where(e => e.ReceiptId == receipt.ReceiptId).OrderByDescending(e => e.ExtractionId).FirstOrDefaultAsync(ct));
 
     // Anything the owner wrote on the receipt. It is never overwritten by reading again.
     static async Task<bool> Edited(AlfredDb db, Receipt receipt, CancellationToken ct) => receipt.Comment != null
@@ -155,7 +161,7 @@ public sealed partial class ReceiptPipeline
             ReceiptId = receipt.ReceiptId, GroupingRevision = receipt.GroupingRevision,
             MergeVersion = second ? SecondMerge : read.Count == 1 ? SingleMerge : OverlapMerge,
             MergedJson = JsonSerializer.Serialize(new { Merchant = merchant, Date = date, Total = total, Currency = currency, merged.LinesAddUp,
-                TotalTyped = Typed(owner) }),
+                TotalTyped = Typed(owner), Checked = Checked(owner) }),
             Merchant = merchant, PurchaseDate = date, Total = total, Currency = currency
         };
         db.Add(version);
@@ -518,7 +524,7 @@ public sealed partial class ReceiptPipeline
     // The owner's values replace the reading in a new version. The lines and their sources are kept.
     public Task<EditOutcome> Correct(long receiptId, int revision, string? merchant, DateOnly? date, decimal? total, string? currency,
         CancellationToken ct) => Edit(receiptId, revision, async (db, receipt, _) =>
-        await Apply(db, receipt, new(merchant, date, total, currency, receipt.Comment, null), ct), ct);
+        await Apply(db, receipt, new(merchant, date, total, currency, receipt.Comment, null), false, ct), ct);
 
     // Everything the receipt page saves at once: the match, the values, the comment and the lines. All or nothing.
     public Task<EditOutcome> Save(long receiptId, int revision, ReceiptEdit edit, CancellationToken ct) =>
@@ -530,12 +536,13 @@ public sealed partial class ReceiptPipeline
             var matched = edit.Posting is { } posting ? await Choose(db, receipt, posting, ct) : await Refuse(db, receipt, ct);
             if (matched != EditOutcome.Done) return matched;
         }
-        return await Apply(db, receipt, edit, ct);
+        return await Apply(db, receipt, edit, true, ct);
     }, ct);
 
     static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.ReplaceLineEndings(" ").Trim();
 
-    static async Task<EditOutcome> Apply(AlfredDb db, Receipt receipt, ReceiptEdit edit, CancellationToken ct)
+    // Approving is the owner saving the receipt page: also with nothing changed, what it says is then the owner's own.
+    static async Task<EditOutcome> Apply(AlfredDb db, Receipt receipt, ReceiptEdit edit, bool approving, CancellationToken ct)
     {
         var (id, merchant, date, total) = (receipt.ReceiptId, Clean(edit.Merchant), edit.Date, edit.Total);
         var currency = Clean(edit.Currency)?.ToUpperInvariant();
@@ -579,7 +586,8 @@ public sealed partial class ReceiptPipeline
             receipt.Comment = comment;
             receipt.GroupingRevision++;
         }
-        if (!values && changed == null) return EditOutcome.Done;
+        var approval = approving && !Checked(shown);
+        if (!values && changed == null && !approval) return EditOutcome.Done;
 
         // A field is emptied by the owner when it had a value, or was emptied before and is left empty.
         var owner = await OwnerValues(db, id, ct);
@@ -592,12 +600,14 @@ public sealed partial class ReceiptPipeline
         var typed = total != shown?.Total ? total != null : Typed(shown);
         var ownLines = changed != null || Marks(owner).Lines == true;
         var inputs = await db.ExtractionInputs.AsNoTracking().Where(i => i.ExtractionId == shownId).ToListAsync(ct);
-        Changed(receipt);
+        // Approving alone changes nothing a match was judged by, so the match stays.
+        if (values || changed != null) Changed(receipt);
+        else receipt.GroupingRevision++;
         receipt.GroupingState = ByOwner;
         var version = new ReceiptExtraction
         {
             ReceiptId = id, GroupingRevision = receipt.GroupingRevision, MergeVersion = OwnerMerge, ReviewState = "Confirmed",
-            MergedJson = JsonSerializer.Serialize(new { merchant, date, total, currency, Cleared = cleared, TotalTyped = typed, Lines = ownLines }),
+            MergedJson = JsonSerializer.Serialize(new { merchant, date, total, currency, Cleared = cleared, TotalTyped = typed, Lines = ownLines, Checked = approving || Checked(shown) }),
             Merchant = merchant, PurchaseDate = date, Total = total, Currency = currency
         };
         db.Add(version);

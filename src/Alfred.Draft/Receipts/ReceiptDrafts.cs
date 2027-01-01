@@ -41,7 +41,7 @@ public sealed partial class ReceiptPipeline
         {
             var (state, receipt, _) = await Holding(db, imageId, revision, ct);
             if (receipt == null) return state;
-            var applied = await Apply(db, receipt, edit with { MatchChanged = false }, ct);
+            var applied = await Apply(db, receipt, edit with { MatchChanged = false }, true, ct);
             if (applied != EditOutcome.Done) return applied;
             await db.SaveChangesAsync(ct);
             receipt.CurrentExtractionId = await db.ReceiptExtractions.Where(e => e.ReceiptId == receipt.ReceiptId)
@@ -139,7 +139,7 @@ public sealed partial class ReceiptPipeline
         {
             ReceiptId = receipt.ReceiptId, GroupingRevision = receipt.GroupingRevision, MergeVersion = OwnerMerge,
             MergedJson = System.Text.Json.JsonSerializer.Serialize(new
-            { latest.Merchant, Date = latest.PurchaseDate, latest.Total, latest.Currency, Marks(latest).Cleared, TotalTyped = false, Lines = true }),
+            { latest.Merchant, Date = latest.PurchaseDate, latest.Total, latest.Currency, Marks(latest).Cleared, TotalTyped = false, Lines = true, Checked = Checked(latest) }),
             Merchant = latest.Merchant, PurchaseDate = latest.PurchaseDate, Total = latest.Total, Currency = latest.Currency
         };
         db.Add(copy);

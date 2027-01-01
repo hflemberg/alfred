@@ -123,7 +123,8 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                     receipt.GroupingRevision++;
                     if (Accepted(receipt.GroupingState))
                     {
-                        if (!await Edited(db, receipt, ct)) await Keep(db, receipt, ct);
+                        // Saved lines are kept like everything else the owner approved.
+                        if (!await Edited(db, receipt, ct) || await Saved(db, receipt, ct)) await Keep(db, receipt, ct);
                         foreach (var (old, image) in changes.Where(c => c.Old.ReceiptId == receipt.ReceiptId
                             && (c.New.ReceiptId == null || c.New.ReceiptId == receipt.ReceiptId)))
                         {

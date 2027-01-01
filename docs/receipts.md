@@ -85,7 +85,7 @@ A picture opens a page like the receipt page, with what was read filled in. "Til
 | File status `Pending`, `Processing`, `Read`, `Failed`, `Unsupported` | Not yet read, being read, read, the last attempt failed, cannot be read. `Processing` older than ten minutes counts as failed. |
 | Receipt `GroupingState` `Pending`, `Auto`, `Manual`, `Dissolved` | Held, accepted by the app, accepted or changed by you, no longer a receipt. |
 | Receipt `MatchState` empty, `Auto`, `Manual`, `Rejected` | No match decision, matched by the app, matched by you, you removed or moved the match. |
-| "Tjek beløb" (shown, not stored) | The lines do not add up to the total and you have not typed the total. |
+| "Tjek beløb" (shown, not stored) | The lines do not add up to the total, and you have neither typed the total nor saved the receipt. |
 
 ## Matching
 
@@ -108,7 +108,9 @@ Automatic matches are judged again every time. A later posting or receipt that m
 
 ### Receipts the bank confirmed earlier
 
-An earlier version approved some receipts because one posting had the read total. The app no longer does this. Those receipts stay, keep "Tjek beløb" until their lines add up, and stay linked while exactly one posting fits.
+An earlier version approved some receipts because one posting had the read total. The app no longer does this. Those receipts stay, keep "Tjek beløb" until their lines add up or you save them, and stay linked while exactly one posting fits.
+
+**"Gem" approves.** Saving the receipt page ("Gem" or "Gem og godkend kvittering"), also with nothing changed, makes what it shows the receipt's own: "Tjek beløb" and "Kontrollér summen" go, the list shows the saved total, and reading a file again changes neither the values nor the lines. Moving, adding or removing a picture can still rebuild lines you never changed, without bringing the warning back. The other statuses say what happened to a file and are unaffected. Receipts you have not saved keep their warning.
 
 ### Comparing shop names
 
