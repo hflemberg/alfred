@@ -2306,6 +2306,13 @@ function valueFields(receipt){
  dated.oninput=()=>{};
  const fields=[field('Butik',store,'text'),dateBox,field('Total',total,'text'),field('Valuta',currency,'text')];
  fields[3].input.maxLength=3;
+ // The Valuta field decides the currency of everything said about the receipt. An empty field is Danish kroner;
+ // a half typed code decides nothing yet.
+ let code=receipt.currency||'DKK';
+ fields[3].input.addEventListener('input',()=>{
+  const typed=fields[3].input.value.trim().toUpperCase();
+  if(!typed||/^[A-Z]{3}$/.test(typed))code=typed||'DKK';
+ });
  const error=make('p',{className:'line-error'});
  error.setAttribute('role','alert');
  const values=()=>fields.map(f=>f.input.value.trim());
@@ -2313,7 +2320,7 @@ function valueFields(receipt){
  const normal=([s,d,t,c])=>JSON.stringify([s,d,t&&!Number.isNaN(parseAmount(t))?format(parseAmount(t)):t,c.toUpperCase()]);
  const box=make('div',{},make('div',{className:'values'},...fields.map(f=>f.label)),error);
  box.addEventListener('input',()=>{error.textContent='';fields.forEach(f=>f.input.removeAttribute('aria-invalid'))});
- return {box,date:dated,total:fields[2].input,draft:{
+ return {box,date:dated,total:fields[2].input,currency:fields[3].input,written:()=>({currency:code}),draft:{
   changed:()=>normal(values())!==normal(shown()),
   valid:()=>{
    const wrong=bad();
@@ -2325,7 +2332,7 @@ function valueFields(receipt){
   save:()=>{
    if(normal(values())===normal(shown()))return;
    const [store,date,total,currency]=values(), printed=total?parseAmount(total):null;
-   receipt.currency=currency.toUpperCase();
+   receipt.currency=currency.toUpperCase()||'DKK';
    // A total the owner typed counts, also when the lines do not add up to it.
    if(printed!==receipt.printed)receipt.printed=receipt.total=receipt.shownTotal=printed;
    receipt.store=receipt.shownStore=store;
@@ -2358,7 +2365,7 @@ function settleDraft(receipt){
  }};
 }
 // Every column of every line can be corrected, and lines added and removed. Gem saves them.
-function lineTable(receipt,totalField){
+function lineTable(receipt,{total:totalField,currency:currencyField,written}){
  let rows=[];
  const body=make('tbody'), sum=make('td',{className:'amount'});
  const error=make('p',{className:'line-error'});
@@ -2369,9 +2376,9 @@ function lineTable(receipt,totalField){
  const saved=()=>shape(receipt.items.map(([name,amount],i)=>[name,receipt.notes[i]||'',format(amount)]));
  const total=()=>{
   const value=rows.reduce((all,row)=>all+(parseAmount(row.amount.value)||0),0);
-  sum.replaceChildren(format(value)+' '+unit(receipt));
+  sum.replaceChildren(format(value)+' '+unit(written()));
   const stated=parseAmount(totalField.value);
-  if(Math.abs(value-stated)>=0.005)sum.append(make('small',{textContent:'Kvitteringen: '+format(stated)+' '+unit(receipt)}));
+  if(Math.abs(value-stated)>=0.005)sum.append(make('small',{textContent:'Kvitteringen: '+format(stated)+' '+unit(written())}));
  };
  function addRow(name='',note='',amount=''){
   const row={name:make('input',{value:name}),note:make('textarea',{rows:1,value:note,placeholder:'Kommentar'}),
@@ -2405,6 +2412,7 @@ function lineTable(receipt,totalField){
  receipt.items.forEach(([name,amount],i)=>addRow(name,receipt.notes[i]||'',format(amount)));
  total();
  totalField.addEventListener('input',total);
+ currencyField.addEventListener('input',total);
  const add=make('button',{type:'button',className:'add-line',textContent:'+ Tilføj linje'});
  add.onclick=()=>addRow().name.focus();
  drafts.push({
@@ -2456,13 +2464,19 @@ function matchArea(receipt,draft){
  tag.setAttribute('aria-haspopup','dialog');
  const area=make('div',{className:'tags'},tag);
  tag.onclick=()=>openBank(receipt,draft,area);
- if(tx&&foreign(receipt))area.append(make('span',{className:'booked',textContent:'Bogført '+signed(tx.value)+' kr.'}));
+ showBooked(area,draft);
  if(tx&&!pending){
   const go=make('a',{href:'#',textContent:'Gå til posteringen'});
   go.onclick=e=>{e.preventDefault();leave(()=>openTransaction(tx))};
   area.append(go);
  }
  return area;
+}
+// What the bank booked stands beside the match of a receipt in another currency, as the Valuta field has it now.
+function showBooked(area,draft){
+ const tx=transactions.find(item=>item.id===draft.tx);
+ area.querySelector('.booked')?.remove();
+ if(tx&&foreign(draft.written()))area.querySelector('.tag').after(make('span',{className:'booked',textContent:'Bogført '+signed(tx.value)+' kr.'}));
 }
 // The receipt's side chooses from a table; Gem on the page saves.
 function openBank(receipt,draft,area){
@@ -2550,7 +2564,11 @@ function openReceipt(receipt,backLabel,goBack){
    );
   const values=valueFields(receipt);
   drafts.push(values.draft);
-  column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values.total));
+  column.append(values.box,commentField(receipt),make('h2',{textContent:'Varelinjer'}),lineTable(receipt,values));
+  if(draft){
+   draft.written=values.written;
+   values.currency.addEventListener('input',()=>showBooked(column.querySelector('.tags'),draft));
+  }
   drafts.push(settleDraft(receipt));
   // Saved last, so a moved comment lands under the one typed here instead of being overwritten by it.
   if(draft)drafts.push(...drafts.splice(drafts.indexOf(draft),1));

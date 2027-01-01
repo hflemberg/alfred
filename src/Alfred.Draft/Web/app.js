@@ -1095,13 +1095,18 @@ if ($('#receipt-view[data-home]')) {
   return !!now && !!saved && (now.lines !== saved.lines || names.some(name => now.fields[name] !== saved.fields[name]));
  };
 
- // The sum of the lines, and what the receipt says when that is something else.
+ // The sum of the lines, and what the receipt says when that is something else, in the currency the Valuta field
+ // holds. An empty field is Danish kroner; a half typed code decides nothing yet.
  const total = () => {
   const cell = $('tfoot .amount', form());
+  const code = form().elements.currency.value.trim().toUpperCase();
+  if (!code || /^[A-Z]{3}$/.test(code)) cell.dataset.unit = !code || code === 'DKK' ? 'kr.' : code;
   const value = rows().reduce((all, row) => all + (parseAmount($('[name=amount]', row).value) || 0), 0);
   cell.replaceChildren(format(value) + ' ' + cell.dataset.unit);
   const stated = parseAmount(form().elements.total.value);
   if (Math.abs(value - stated) >= 0.005) cell.append(make('small', {textContent: 'Kvitteringen: ' + format(stated) + ' ' + cell.dataset.unit}));
+  // What the bank booked stands beside the match of a receipt in another currency.
+  tag();
  };
  const label = row => {
   const item = $('[name=text]', row).value.trim() || 'ny linje', remove = $('.remove', row);
@@ -1130,7 +1135,9 @@ if ($('#receipt-view[data-home]')) {
    pending ? 'Matchet fjernes' : 'Tilføj match med en bankpostering') + (pending ? '. Ikke gemt' : ''));
   $('a', area)?.remove();
   $('.booked', area)?.remove();
-  if (row?.dataset?.booked) area.append(make('span', {className: 'booked', textContent: 'Bogført ' + row.dataset.booked}));
+  const unit = $('tfoot .amount', form()).dataset.unit;
+  if (row && unit !== 'kr.' && unit !== row.dataset.bankUnit)
+   area.append(make('span', {className: 'booked', textContent: 'Bogført ' + row.dataset.booked}));
   if (chosen && !pending) area.append(make('a', {href: '/konti/postings/' + chosen, textContent: 'Gå til posteringen'}));
  };
  const choose = posting => {

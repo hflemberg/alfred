@@ -97,6 +97,7 @@ A receipt takes part when it is accepted and its match was not removed. Each rec
 - **Window:** from the purchase date to **4 days** after.
 - **Amount:** exactly the total, with opposite sign (a purchase is money out). The only exception is [cash rounding](#cash-rounding).
 - **Currency:** the account's. A reading without a currency counts as DKK.
+- **A receipt's currency** is what the Valuta field holds. The receipt page writes the sum of the lines, the total beside it and whether the booked amount is shown in that currency as it is typed; an empty field is DKK, and a half typed code changes nothing. Lists and popups show the saved currency. A file's own reading page keeps what was read from that file.
 - **Ambiguity:** exactly one free posting fits the receipt, and only that receipt claims the posting. Otherwise neither is matched. There is no nearest-date or name tie-break.
 - A positive total on a reading that mentions a refund or credit note is left to you. A negative total matches a deposit.
 - A receipt whose lines do not add up, and whose total you have not typed, is never matched by this rule, unless an earlier version approved it on the bank's word.

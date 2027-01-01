@@ -323,7 +323,8 @@ public static class ReceiptPages
             .Append($"<th scope=\"col\" class=\"amount\">{(foreign ? "Beløb (kr.)" : "Beløb")}</th></tr></thead><tbody>");
         foreach (var c in postings)
         {
-            var booked = foreign && c.Currency.Trim() != currency ? $" data-booked=\"{H($"{Shell.Signed(c.Amount)} {Shell.Unit(c.Currency)}")}\"" : "";
+            // What the bank booked, for the page to show when the receipt's currency field names another one.
+            var booked = $" data-bank-unit=\"{H(Shell.Unit(c.Currency))}\" data-booked=\"{H($"{Shell.Signed(c.Amount)} {Shell.Unit(c.Currency)}")}\"";
             html.Append($"<tr data-posting=\"{c.Id}\" data-account=\"{H(c.Account)}\"{booked} data-label=\"{Shell.Weekday(c.Date)}, {H(c.Description)}, {H(c.Account)}, {Shell.Signed(c.Amount)} {H(Shell.Unit(c.Currency))}\">")
                 .Append($"<td class=\"date\"><button type=\"button\">{Shell.Weekday(c.Date)}</button></td><td class=\"what\">{H(c.Description)}</td>")
                 .Append($"<td class=\"account\">{H(c.Account)}</td><td class=\"amount {(c.Amount > 0 ? "pos" : "neg")}\">{Shell.Signed(c.Amount)}</td></tr>");

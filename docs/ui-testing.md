@@ -21,6 +21,7 @@ Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthe
 - Of several pictures one shows, with 44 pixel arrows and "1 af 2"; one picture has none. The shown one enlarges.
 - The list's dates are typed or picked, and always written dd-mm-åååå.
 - The currency list holds every ISO 4217 currency, the usual ones first, is searched by code or name, and narrows the list.
+- The receipt page's Valuta field decides the currency of the line total, the stated total and the booked amount beside the match, as it is typed and after saving; the list shows the saved one. `design/tests/receipt-currency.spec.js`, and in the app `design/tests/pipeline.live.js`.
 
 ## Finding a match, comment keys and the kept receipt list
 
