@@ -773,3 +773,18 @@ Plan written before the mockup change, from the owner's words. Mockup only; the 
 | Each integration says when it expires and where it is renewed, with a calm warning ahead of time and once expired. Only a date the system can know is shown: the bank's consent date. Drive has none, Google Kalender's is unknown until the app stores it, Aula has no fixed date. | `settings-expiry.spec.js` |
 
 `app.live.js` compares the settings card of the app with the mockup's, position and width included. At 1024 pixels it fails on those two until the app gets the menu; at 360 it passes.
+
+## Mockup of the sorted pictures and the review page
+
+Plan written before the mockup change. Mockup only; all data is made up. The rules to build later are under [planned approval rules](receipts.md#planned-approval-rules-decided-not-built).
+
+| Behaviour | Test (360 and 1024) |
+| --- | --- |
+| "Uidentificerede billeder" is one grid without date headings, most recently taken picture first and those without a capture date last, by upload date. Each card shows "Optaget" or "Uploadet" and "Bon dateret" with their dates in two left-aligned columns. | `inbox-sorted.spec.js` |
+| The receipts list writes its dates as dd-MM-yyyy on one line, clear of the other columns, at every width. | `inbox-sorted.spec.js` |
+| The list has no buttons and nothing to tick. A card opens a page like the receipt page, with what was read filled in, and empty fields when nothing was. A PDF shows its pages and a link. | `inbox-review.spec.js` |
+| "Gem og godkend kvittering" saves the corrections and approves, also when nothing was changed. A value that cannot be understood stops it, and so does a missing date or total, said only when pressed. Receipts keep "Gem". Typing is never saved without approving. | `inbox-review.spec.js` |
+| Before approval there is no matching, no status flag and no list of missing data; the approved receipt page is unchanged. | `inbox-review.spec.js` |
+| A successful save returns to where the page was opened from, with its filters and scroll position, after the button's spinner; a blocked save stays. | `inbox-review.spec.js`, `shared-comment.spec.js` |
+| "Tilføj billede" combines pictures before approval and "Tag ud" takes one back to the list. | `inbox-review.spec.js` |
+| "Dato" has the date picker of the filters on both pages, writes dd-MM-yyyy, can be typed, stays empty when unread and can be read in full at every width. | `inbox-review.spec.js` |

@@ -243,8 +243,7 @@ test('after matching and saving, the receipt list keeps its filter and scroll po
   await choices(page).first().click()
   if(how==='Gem'){
    await page.getByRole('button',{name:'Gem',exact:true}).click()
-    await expect(page.getByRole('link',{name:'Gå til posteringen'})).toBeVisible()
-   await page.locator('#receipt-back').click()
+   await expect(page.locator('#receipt-view')).toBeHidden()
   }else{
    await page.locator('#receipt-back').click()
    await page.getByRole('button',{name:how}).click()

@@ -75,6 +75,25 @@ A receipt, single or joined, is accepted only when nothing below applies. Checks
 
 A held file is under "uidentificerede". It can be matched only after it becomes a receipt: you combine it (one file is enough), or the [bank confirms its total](#the-bank-confirms-a-total).
 
+## Planned approval rules (decided, not built)
+
+The owner has decided these. The app still follows [Grouping](#grouping) as described above until they are built.
+
+A receipt goes to "Kvitteringer" by itself only when all of this holds:
+
+- Shop, date and total were read.
+- The reading is at least 90 % confident. Today the limit is 80 %.
+- The item lines equal the total to the last cent, with no cash rounding or other tolerance. A bank posting that fits the total no longer approves a receipt whose lines do not.
+- It is not photographed in parts. Photos are no longer combined automatically.
+- The whole file was read.
+- It does not look like a duplicate.
+
+Everything else stays under "Uidentificerede billeder". Receipts already on "Kvitteringer" stay there, also when they do not meet these rules.
+
+A picture under "Uidentificerede billeder" opens a page like the receipt page, with what was read filled in. Photos of one receipt are combined there with "Tilføj billede", and "Tag ud" takes one back. One button, "Gem og godkend kvittering", saves the corrections and moves the receipt to "Kvitteringer". It requires a date and a total, and says which is missing only when pressed without them. There is no saving without approving, and no transaction can be matched before approval, by the owner or automatically. The list has no buttons of its own: "Opret kvittering" and "Godkend som kvittering" go.
+
+A picture without a capture date shows the Drive date as "Uploadet" and sorts after those with one. Before approval the page has no matching, no status flags and no list of missing data. After a save the page goes back to where it was opened from.
+
 ## Status values
 
 | Value | Meaning |

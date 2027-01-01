@@ -1,8 +1,8 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import {it,expect,vi} from 'vitest'
 import {within,fireEvent} from '@testing-library/react'
 import {readFileSync} from 'node:fs'
-it('requires explicit selection and confirmation',()=>{
+it('approves a picture only from its own page',()=>{
  const html=readFileSync('../index.html','utf8')
  document.body.innerHTML=html
  window.scrollTo=()=>{}
@@ -15,33 +15,18 @@ it('requires explicit selection and confirmation',()=>{
  const checkboxes=()=>ui.queryAllByRole('checkbox').filter(box=>!box.closest('#demo'))
  expect(checkboxes()).toHaveLength(0)
  const count=document.querySelector('#image-count')
- // Three pictures to group, and five examples of files that are not read.
+ // Three readable pictures and five examples of files that are not read.
  expect(count?.textContent).toBe('8')
  expect(document.querySelector('#count-status').getAttribute('aria-live')).toBe('polite')
  fireEvent.click(ui.getByRole('tab',{name:'Uidentificerede billeder'}))
- expect(button('Opret kvittering (0)').disabled).toBe(true)
- const photos=checkboxes()
- // The pictures are divided by the date read on them, one list a date.
- const grids=ui.getAllByRole('list',{name:/^Uidentificerede billeder, /})
- expect(grids.flatMap(grid=>within(grid).getAllByRole('listitem'))).toHaveLength(8)
- expect(grids.flatMap(grid=>within(grid).getAllByRole('button',{name:/Vis /}))).toHaveLength(8)
- expect(photos.every(p=>!p.checked)).toBe(true)
- fireEvent.click(photos[0])
- expect(button('Opret kvittering (1)').disabled).toBe(false)
- fireEvent.click(photos[1])
- expect(button('Opret kvittering (2)').disabled).toBe(false)
- fireEvent.click(photos[0])
- expect(button('Opret kvittering (1)').disabled).toBe(false)
- fireEvent.click(photos[0])
- expect([...document.querySelectorAll('#inbox .rank')].map(rank=>rank.textContent)).toEqual(['2','1','','','','','',''])
+ const grid=ui.getByRole('list',{name:/^Uidentificerede billeder, /})
+ expect(within(grid).getAllByRole('listitem')).toHaveLength(8)
+ expect(checkboxes()).toHaveLength(0)
+ expect(ui.queryByRole('button',{name:/Opret kvittering|Godkend som kvittering/})).toBeNull()
  const receipts=()=>document.querySelectorAll('#receipt-list tbody tr').length, before=receipts()
- const confirm=button('Opret kvittering (2)')
- const dialog=document.querySelector('#creation')
- dialog.showModal=()=>dialog.open=true
- dialog.close=()=>dialog.open=false
- fireEvent.click(confirm)
- expect(dialog.open).toBe(true)
- const submit=within(dialog).getByText('Opret kvittering')
+ fireEvent.click(button('Vis IMG_8143.jpg'))
+ expect(ui.getByLabelText('Butik').value).toBe('Min Købmand')
+ const submit=button('Gem og godkend kvittering')
  // The button spins until the operation is done; a second click meanwhile does nothing.
  vi.useFakeTimers()
  fireEvent.click(submit)
@@ -51,7 +36,7 @@ it('requires explicit selection and confirmation',()=>{
  vi.advanceTimersByTime(1000)
  vi.useRealTimers()
  expect(receipts()).toBe(before+1)
- expect(count.textContent).toBe('6')
- // It has no date yet, so it is listed last, and it has the focus.
- expect(document.activeElement.closest('tr').textContent).toContain('Ikke påbegyndt')
+ expect(count.textContent).toBe('7')
+ // Back on the pictures, without the approved one.
+ expect(within(ui.getByRole('list',{name:/^Uidentificerede billeder, /})).getAllByRole('listitem')).toHaveLength(7)
 })
