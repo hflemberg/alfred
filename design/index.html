@@ -2690,6 +2690,14 @@ function receiptPictures(receipt){
   renderInbox();
   redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
  });
+ // A receipt that is not approved yet can be deleted, and its pictures are then removed from Google Drive too.
+ const remove=make('button',{type:'button',className:'danger',textContent:'Slet kvittering'});
+ remove.onclick=()=>{
+  const {pictures}=receipt;
+  confirmAction('Slet kvitteringen?',(pictures.length>1?
+   'Alle '+pictures.length+' billeder slettes også fra Google Drev: de flyttes':
+   'Billedet slettes også fra Google Drev: det flyttes')+' til papirkurven og kan gendannes der i 30 dage. Det, du har skrevet på kvitteringen, slettes for altid.','Slet',()=>deletePhotos(receipt));
+ };
  const dissolve=make('button',{type:'button',className:'danger',textContent:'Opløs kvitteringen'});
  dissolve.onclick=()=>confirmAction('Opløs kvitteringen?',
   'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.','Opløs kvitteringen',()=>dissolveReceipt(receipt));
@@ -2701,9 +2709,17 @@ const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislyk
  });
  box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],...(nav?[nav]:[]),
   ...(receipt.photo?[]:[make('p',{className:'processed'},statusBadge(processing(receipt)))]),...unread,
-  make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[]:[dissolve])));
+  make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[remove]:[dissolve])));
  box.prepend(...pictures.map(truncation).filter(Boolean));
  return box;
+}
+// Nothing of a deleted receipt is kept, and its pictures are no longer in the Drive folder to be fetched.
+function deletePhotos(receipt){
+ drafts=[];
+ available=available.filter(photo=>photo!==receipt.photo&&!receipt.pictures.includes(photo));
+ renderInbox();
+ opened.goBack();
+ announce('Kvitteringen er slettet.');
 }
 function confirmAction(title,text,label,run){
  const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
