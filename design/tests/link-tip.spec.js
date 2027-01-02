@@ -9,6 +9,8 @@ test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto(pathToFileURL(resolve('../index.html')).href+'#konto')
+ // The sample link is on another account.
+ await page.evaluate(()=>openAccount(transactions.find(tx=>tx.name==='Til opsparing').account))
 })
 test.afterEach(async({page})=>{
  expect(errors).toEqual([])
