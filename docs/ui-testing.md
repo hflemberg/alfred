@@ -25,6 +25,7 @@ Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthe
 - "Gem" on a receipt is the owner's approval, also unchanged: "Tjek beløb", "Mislykkedes" and "Kan ikke aflæses" go, the list shows the saved total, and unsaved receipts keep the warning. `design/tests/receipt-approve.spec.js`, `design/tests/pipeline.live.js` and `src/Receipt.Tests/ApprovalChecks.cs`.
 - Mockup only: a receipt not yet approved can be deleted from its review page, after a popup saying that its pictures go to the trash in Google Drive for 30 days. `design/tests/delete-unidentified.spec.js`.
 - Mockup only: a posting's attached "Kvittering" tag shows shop, date and amount in a tooltip on hover and keyboard focus. `design/tests/receipt-tip.spec.js`.
+- Mockup only: a filled comment icon shows its comment the same way, line breaks kept and cut off after 12 lines. `design/tests/comment-tip.spec.js`.
 
 ## Finding a match, comment keys and the kept receipt list
 

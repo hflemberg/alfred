@@ -34,7 +34,7 @@ test('every transaction has the icon, and it shows whether there is a comment',a
  const rows=page.locator('#entries .listrow')
  await expect(rows.locator('.note')).toHaveCount(await rows.count())
  await expect(icon(page,'MobilePay til Mette')).toHaveClass(/filled/)
- await expect(icon(page,'MobilePay til Mette')).toHaveAttribute('title','Min del af gaven')
+ await icon(page,'MobilePay til Mette').hover();await expect(page.getByRole('tooltip')).toHaveText('Min del af gaven')
  await expect(icon(page,'MobilePay fra Jonas')).not.toHaveClass(/filled/)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false)
 })

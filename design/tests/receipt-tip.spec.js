@@ -34,11 +34,11 @@ test('hovering an attached receipt shows shop, date and amount, inside the windo
  await expect(tip(page).locator('dd').nth(0)).not.toBeEmpty()
  await expect(tip(page).locator('dd').nth(1)).toHaveText(/^\d\d-\d\d-\d{4}$/)
  await expect(tip(page).locator('dd').nth(2)).toHaveText(/^−?[\d.]+,\d\d (kr\.|[A-Z]{3})$|^—$/)
- await expect(attached(page)).toHaveAttribute('aria-describedby','receipt-tip')
+ await expect(attached(page)).toHaveAttribute('aria-describedby','tag-tip')
  await inside(page)
  await away(page)
  await expect(tip(page)).toBeHidden()
- await expect(attached(page)).not.toHaveAttribute('aria-describedby','receipt-tip')
+ await expect(attached(page)).not.toHaveAttribute('aria-describedby','tag-tip')
 })
 
 test('the amount is in the receipt\'s own currency',async({page})=>{
