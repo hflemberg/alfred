@@ -84,6 +84,36 @@ public static class ApprovalChecks
         view = await Only();
         Require(view.Files.Count == 2 && Approved(view));
 
+        // A file that could not be read no longer says so once the owner has saved the receipt.
+        await reset(); options.Enabled = true; drive.Files = [FakeDrive.Image("b", "Bon B.png")];
+        azure.FailNext = 1000;
+        await pipeline.RunAutomatic(default);
+        file = (await pipeline.Unidentified(default)).Single();
+        Require(file.Status == ReceiptPipeline.Failed);
+        draft = (await pipeline.Draft(file.Id, default))!;
+        Require(await pipeline.Approve(file.Id, draft.Revision, new ReceiptEdit("Prøvebageren", new(2026, 1, 3), 100m, "DKK", null, null), default)
+            == EditOutcome.Done);
+        Require((await Only()).Summary is { Status: ReceiptPipeline.Read, Review: false, ShownTotal: 100m });
+        // Reading it again, and failing again, does not bring it back.
+        drive.Files = [FakeDrive.Image("b", "Bon B.png", "2")];
+        await pipeline.RunAutomatic(default);
+        await pipeline.RunAutomatic(default);
+        Require((await Only()).Summary is { Status: ReceiptPipeline.Read, ShownTotal: 100m });
+        azure.FailNext = 0;
+
+        // Nor does a file that cannot be read at all; a receipt not saved since still says so.
+        await Start();
+        await AsAccepted();
+        await using (var db = Db())
+        {
+            (await db.ReceiptImages.SingleAsync()).Status = ReceiptPipeline.Unsupported;
+            await db.SaveChangesAsync();
+        }
+        view = await Only();
+        Require(view.Summary.Status == ReceiptPipeline.Unsupported);
+        await Save(view);
+        Require((await Only()).Summary is { Status: ReceiptPipeline.Read, Review: false });
+
         // A match made by itself is kept when the receipt is saved unchanged.
         await Start();
         await using (var db = Db())

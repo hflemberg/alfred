@@ -22,7 +22,7 @@ Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthe
 - The list's dates are typed or picked, and always written dd-mm-åååå.
 - The currency list holds every ISO 4217 currency, the usual ones first, is searched by code or name, and narrows the list.
 - The receipt page's Valuta field decides the currency of the line total, the stated total and the booked amount beside the match, as it is typed and after saving; the list shows the saved one. `design/tests/receipt-currency.spec.js`, and in the app `design/tests/pipeline.live.js`.
-- "Gem" on a receipt is the owner's approval, also unchanged: "Tjek beløb" goes, the list shows the saved total, and unsaved receipts keep the warning. `design/tests/receipt-approve.spec.js`, `design/tests/pipeline.live.js` and `src/Receipt.Tests/ApprovalChecks.cs`.
+- "Gem" on a receipt is the owner's approval, also unchanged: "Tjek beløb", "Mislykkedes" and "Kan ikke aflæses" go, the list shows the saved total, and unsaved receipts keep the warning. `design/tests/receipt-approve.spec.js`, `design/tests/pipeline.live.js` and `src/Receipt.Tests/ApprovalChecks.cs`.
 
 ## Finding a match, comment keys and the kept receipt list
 

@@ -2352,7 +2352,8 @@ function settleDraft(receipt){
   }};
  }
  return {changed:()=>false,save:()=>{
-  if(receipt.status==='Tjek beløb')receipt.status='Aflæst';
+  receipt.saved=true;
+  if(['Tjek beløb','Mislykkedes','Kan ikke aflæses'].includes(receipt.status))receipt.status='Aflæst';
   settle();
   drawCard(receipt);
   place(receipt);
@@ -2772,7 +2773,7 @@ function approve(photo){
  const {pictures,store,status,items,printed,total,day,shownStore,shownDay,shownTotal,currency,comment,notes}=draftOf(photo);
  available=available.filter(item=>item!==photo);
  delete photo.draft;
- const receipt=createReceipt(pictures,{store,status,items,printed,total,day,shownStore,shownDay,shownTotal,currency});
+ const receipt=createReceipt(pictures,{saved:true,store,status,items,printed,total,day,shownStore,shownDay,shownTotal,currency});
  Object.assign(receipt,{comment,notes});
  drawCard(receipt);
  return receipt;
@@ -3048,7 +3049,8 @@ function analyze(file,receipt,row){
   }
  }else if(result==='failed'){
   file.state='Mislykkedes';
-  if(!receipt.photo){receipt.status='Mislykkedes';refreshReceipt(receipt)}
+  // A saved receipt does not ask to be read again.
+  if(!receipt.photo&&!receipt.saved){receipt.status='Mislykkedes';refreshReceipt(receipt)}
  }
  renderInbox();
  openFile(file,receipt,row,result?readingResults[result]:'Billedet er aflæst.');

@@ -35,9 +35,48 @@ test('saving a receipt unchanged removes the request to check it and shows its a
  await expect(view).not.toContainText('Kontrollér')
 })
 
+for(const [file,status] of [['SCAN_08.jpg','Mislykkedes'],['Stort_bilag.pdf','Kan ikke aflæses']])
+ test('saving removes "'+status+'"',async({page})=>{
+  await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
+  await page.getByRole('button',{name:'Vis '+file,exact:true}).click()
+  const view=page.locator('#receipt-view')
+  await view.getByLabel('Dato',{exact:true}).fill('16-12-2026')
+  await view.getByLabel('Total',{exact:true}).fill('45,00')
+  await view.getByRole('button',{name:'Gem og godkend kvittering'}).click()
+  await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+  const saved=row(page,file)
+  await expect(saved.locator('.status')).toHaveText('Behandlet')
+  await expect(saved.locator('.amount')).toHaveText('45,00 kr.')
+ })
+
 test('leaving without saving keeps the request to check it',async({page})=>{
  const matas=row(page,'IMG_0412.png')
  await matas.getByRole('button').click()
  await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
  await expect(matas.locator('.status')).toHaveText('Tjek beløb')
+})
+
+test('a saved receipt stops saying that a reading failed, also when it fails again',async({page})=>{
+ const matas=row(page,'IMG_0412.png'),view=page.locator('#receipt-view'),status=view.locator('.processed')
+ // Reading a picture added to the receipt fails.
+ const failReading=async()=>{
+  await view.getByRole('link',{name:'Aflæsning af SCAN_08.jpg'}).click()
+  await page.evaluate(()=>demo.result='failed')
+  await view.getByRole('button',{name:'Send og aflæs'}).click()
+  await expect(view).toContainText('Aflæsningen mislykkedes')
+  await view.getByRole('link',{name:'Del af kvittering →'}).click()
+ }
+ await matas.getByRole('button').click()
+ await view.getByRole('button',{name:'+ Tilføj billede'}).click()
+ const dialog=page.getByRole('dialog')
+ await dialog.getByRole('checkbox',{name:'SCAN_08.jpg'}).check()
+ await dialog.getByRole('button',{name:'Tilføj (1)'}).click()
+ await expect(dialog).toBeHidden()
+ await failReading()
+ await expect(status).toHaveText('Mislykkedes')
+ await view.getByRole('button',{name:'Gem',exact:true}).click()
+ await expect(matas.locator('.status')).toHaveText('Behandlet')
+ await matas.getByRole('button').click()
+ await failReading()
+ await expect(status).toHaveText('Behandlet')
 })

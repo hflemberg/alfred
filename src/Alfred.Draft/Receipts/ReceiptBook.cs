@@ -709,7 +709,10 @@ public sealed partial class ReceiptPipeline
     {
         var first = files.OrderBy(f => f.Image.Position).First();
         var receipt = first.Receipt!;
-        var status = new[] { Processing, Failed, Unsupported, Pending }.FirstOrDefault(s => files.Any(f => f.Status == s)) ?? Read;
+        // Once the owner has saved the receipt, that a file could not be read asks for nothing.
+        var saved = Checked(first.Version);
+        var status = new[] { Processing, Failed, Unsupported, Pending }
+            .FirstOrDefault(s => !(saved && s is Failed or Unsupported) && files.Any(f => f.Status == s)) ?? Read;
         var lines = first.Version == null ? [] : amounts[first.Version.ExtractionId].ToList();
         return new(receipt.ReceiptId, first.Image.ReceiptImageId, first.Image.FileName, files.Count, status, first.Version?.Merchant,
             first.Version?.PurchaseDate, first.Version?.Total, first.Version?.Currency?.Trim(), receipt.GroupingState == ByOwner,

@@ -110,7 +110,7 @@ Automatic matches are judged again every time. A later posting or receipt that m
 
 An earlier version approved some receipts because one posting had the read total. The app no longer does this. Those receipts stay, keep "Tjek beløb" until their lines add up or you save them, and stay linked while exactly one posting fits.
 
-**"Gem" approves.** Saving the receipt page ("Gem" or "Gem og godkend kvittering"), also with nothing changed, makes what it shows the receipt's own: "Tjek beløb" and "Kontrollér summen" go, the list shows the saved total, and reading a file again changes neither the values nor the lines. Moving, adding or removing a picture can still rebuild lines you never changed, without bringing the warning back. The other statuses say what happened to a file and are unaffected. Receipts you have not saved keep their warning.
+**"Gem" approves.** Saving the receipt page ("Gem" or "Gem og godkend kvittering"), also with nothing changed, makes what it shows the receipt's own: "Tjek beløb", "Kontrollér summen", "Mislykkedes" and "Kan ikke aflæses" go, the list shows the saved total, and reading a file again changes neither the values nor the lines. Moving, adding or removing a picture can still rebuild lines you never changed, without bringing the warning back. "Behandles" and "Ikke påbegyndt" say where the reading of a file is and stay. Receipts you have not saved keep their warning.
 
 ### Comparing shop names
 

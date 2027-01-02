@@ -684,6 +684,26 @@ test('Gem approves a receipt that asks to be checked, also when nothing was chan
  await expect(row).toBeHidden()
 })
 
+test('saving a receipt whose reading failed removes that it failed',async({page,request})=>{
+ await post(request,'/test/analysis/true')
+ await importFiles(page)
+ await post(request,'/test/fail')
+ await reading(page,'Syntetisk 02.png')
+ await page.getByRole('button',{name:'Send og aflæs'}).click()
+ await expect(page.getByText('Mislykkedes',{exact:true})).toBeVisible()
+ await page.getByRole('link',{name:'← Tilbage'}).click()
+ await page.getByLabel('Dato',{exact:true}).fill('03-01-2026')
+ await page.getByLabel('Total',{exact:true}).fill('45,00')
+ await page.getByRole('button',{name:'Gem og godkend kvittering'}).click()
+ await expect(page).toHaveURL(list+'/uidentificerede')
+ await page.goto(list)
+ const row=page.locator('#receipt-list tbody tr').filter({has:page.getByRole('link',{name:/Åbn kvittering Syntetisk 02/})})
+ await expect(row.locator('.status')).toHaveText('Behandlet')
+ await expect(row.locator('.amount')).toHaveText('45,00 kr.')
+ await row.getByRole('link').click()
+ await expect(page.locator('.processed')).toHaveText('Behandlet')
+})
+
 test('postings are boxed by date and can be narrowed by receipt, also across pages',async({page,request})=>{
  await post(request,'/test/overlap')
  await post(request,'/test/analysis/true')
