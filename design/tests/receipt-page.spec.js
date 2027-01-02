@@ -19,8 +19,9 @@ test('the pictures stand beside the information on a wide screen and above it on
   const picture=await page.locator('#receipt-view .photo').boundingBox(),values=await page.locator('#receipt-view .receipt-detail>div:not(.photo)').boundingBox()
   if(beside){
    expect(picture.x).toBeGreaterThanOrEqual(values.x+values.width)
-   // Wide enough to read without enlarging.
-   expect((await shown(page).boundingBox()).width).toBeGreaterThan(390)
+   // Wide enough to read without enlarging. At 1024 the item lines, each on one row, take the room first,
+   // so the picture is narrower there and a press enlarges it.
+   expect((await shown(page).boundingBox()).width).toBeGreaterThan(width>=1440?390:200)
   }else expect(values.y).toBeGreaterThanOrEqual(picture.y+picture.height)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false)
   // All four values are readable in full.

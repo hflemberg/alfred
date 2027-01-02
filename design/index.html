@@ -225,6 +225,14 @@ aside.open span{display:inline}
 .sum{font-size:20px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .list-note{display:block;margin:12px 4px}
 #receipt-list{background:white;border-radius:9px;overflow:hidden}
+#store-rename{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px;margin:10px 0}
+#store-rename label{display:grid;gap:3px;min-width:0;font-size:12px;color:#536988}
+#store-rename :is(select,input){width:100%;min-width:0;min-height:40px;margin:0;font:inherit;font-size:14px;color:#142c52;background:white;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
+#store-rename button{min-height:40px;margin:0;justify-content:center;border-radius:6px;padding:0 16px;background:#e1eaff;color:#164796}
+#store-rename button:hover:enabled{background:#285dc3;color:white}
+#store-rename button:disabled{opacity:.55;cursor:default}
+#store-rename[hidden]{display:none}
+@media(max-width:480px){#store-rename{grid-template-columns:minmax(0,1fr)}}
 /* One list look for receipts and postings: one line each and no header row. Only the columns differ. */
 .ledger.listbox{padding:8px 10px}
 .listbox table,.listbox tbody{display:block;width:100%}
@@ -362,10 +370,13 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 .lines th{font-size:12px;color:#536988}
 .lines .amount{text-align:right;white-space:nowrap;padding-right:0}
 .lines-box{container-type:inline-size}
-.lines th.note{width:28%}
-.lines th.line-item{width:24%}
-.lines th.quantity{width:76px}
-.lines th.price{width:104px}
+.lines th.quantity{width:58px}
+.lines th.price{width:90px}
+.lines th.amount{width:92px}
+.lines{table-layout:fixed}
+.lines th.note,.lines th.line-item{width:calc((100% - 276px)/2)}
+.lines th,.lines td{padding-right:6px}
+.lines tfoot .amount{padding-right:0}
 .lines .quantity,.lines .price{text-align:right}
 .receipt-detail .lines .quantity input,.receipt-detail .lines .price input{text-align:right}
 .lines .price input{min-width:76px}
@@ -419,7 +430,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 }
 .receipt-detail .lines textarea{display:block;font:inherit;width:100%;min-height:38px;margin:0;field-sizing:content;color:inherit;background:#f1f5fc;border:1px solid #daded6;border-radius:5px;padding:7px 10px}
 .lines tfoot td{font-weight:600}
-@container (max-width:620px){
+@container (max-width:519px){
  .lines,.lines thead,.lines tbody,.lines tfoot{display:block}
  .lines tr{display:grid;grid-template-columns:minmax(0,1fr) 52px 80px 84px 32px;column-gap:4px;border-bottom:1px solid #e1e9fa;padding:6px 0}
  .lines td,.lines th{border:0;padding:2px 0}
@@ -442,6 +453,8 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  .lines .price{grid-column:2;grid-row:2}
  .lines .amount{grid-column:3;grid-row:2}
  .lines .note{grid-row:3}
+ .lines tfoot .line-item{grid-column:1/3}
+ .lines tfoot .amount{grid-row:1}
 }
 /* A receipt picture is large enough to read. Of several, one shows at a time. */
 .receipt-detail .photo .picture img{max-width:600px}
@@ -452,7 +465,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 /* With room for two columns the pictures stand to the right of the information and stay in view beside it. */
 @media(min-width:1000px){
  body:has(#receipts:not([hidden]) #receipt-view:not([hidden]) .receipt-detail.stacked>.photo) :is(main,header){max-width:1400px}
- .receipt-detail.stacked:has(>:nth-child(2)){grid-template-columns:minmax(400px,1fr) minmax(0,1.15fr);align-items:start}
+ .receipt-detail.stacked:has(>:nth-child(2)){grid-template-columns:minmax(min(660px,70%),1.15fr) minmax(0,1fr);align-items:start}
  .receipt-detail.stacked:has(>:nth-child(2))>*{grid-column:1;grid-row:1}
  .receipt-detail.stacked:has(>:nth-child(2))>.photo{grid-column:2;position:sticky;top:12px}
  .receipt-detail.stacked:has(>:nth-child(2)) .picture-frame{max-height:max(360px,calc(100dvh - 240px));overflow:auto}
@@ -835,6 +848,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
    <tbody></tbody>
   </table>
  </div>
+ <form id="store-rename">
+  <label>Butik, der skal omdøbes<select id="store-from"></select></label>
+  <label>Nyt butiksnavn<input id="store-to" autocomplete="off"></label>
+  <button type="button" id="store-update" disabled>Opdater</button>
+ </form>
  <small class="list-note">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>
  </div>
  <div role="tabpanel" id="images-panel" aria-labelledby="images-tab" hidden>
@@ -1931,11 +1949,49 @@ function filterReceipts(){
   if(!row.hidden)count++;
  }
  band();
+ storeChoices();
  receiptList.hidden=!count;
  document.querySelector('#receipt-result').textContent=receiptError.textContent?'':count?
   count+(count===1?' kvittering':' kvitteringer'):'Ingen matchende kvitteringer.';
 }
 receiptFilters.oninput=filterReceipts;
+// Renaming a store: the choices are the names on the receipts the filters show, and only those are renamed.
+const storeForm=document.querySelector('#store-rename'), storeFrom=document.querySelector('#store-from'),
+ storeTo=document.querySelector('#store-to'), storeUpdate=document.querySelector('#store-update');
+const shownAs=name=>receipts.filter(receipt=>receipt.row&&!receipt.row.hidden&&receipt.row.isConnected&&receipt.shownStore===name);
+function storeChoices(){
+ const names=[...new Set(receipts.filter(receipt=>receipt.row?.isConnected&&!receipt.row.hidden&&receipt.shownStore).map(receipt=>receipt.shownStore))]
+  .sort((a,b)=>a.localeCompare(b,'da'));
+ const chosen=storeFrom.value;
+ storeFrom.replaceChildren(new Option('Vælg butik',''),...names.map(name=>new Option(name,name)));
+ storeFrom.value=names.includes(chosen)?chosen:'';
+ storeForm.hidden=!names.length;
+ readyToRename();
+}
+function readyToRename(){
+ const name=storeTo.value.trim();
+ storeUpdate.disabled=!storeFrom.value||!name||name===storeFrom.value;
+}
+// Only the store name changes. It is not a "Gem": nothing is approved and warnings stay.
+function renameStore(old,name){
+ const renamed=shownAs(old);
+ for(const receipt of renamed){
+  receipt.store=receipt.shownStore=name;
+  drawCard(receipt);
+  receiptRows.find(entry=>entry.row===receipt.row).text=(receipt.file+' '+receipt.files+' '+name).toLowerCase();
+ }
+ storeFrom.value=storeTo.value='';
+ filterReceipts();
+ announce(renamed.length===1?'Kvitteringen er omdøbt.':'Kvitteringerne er omdøbt.');
+}
+storeFrom.onchange=storeTo.oninput=readyToRename;
+storeTo.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();storeUpdate.click()}};
+storeForm.onsubmit=e=>e.preventDefault();
+storeUpdate.onclick=()=>{
+ const old=storeFrom.value, name=storeTo.value.trim(), count=shownAs(old).length;
+ confirmAction('Omdøb butik?','Omdøb '+count+(count===1?' kvittering':' kvitteringer')+' fra "'+old+'" til "'+name+'"?','Omdøb',
+  ()=>renameStore(old,name),'primary');
+};
 document.querySelector('#receipt-reset').onclick=resetReceipts;
 const receiptTabs=[...document.querySelectorAll('#receipt-tabs button')];
 function selectReceiptTab(index){
@@ -2486,7 +2542,7 @@ function lineTable(receipt,{total:totalField,currency:currencyField,written}){
    row.note.setAttribute('aria-label','Kommentar til '+item);
    row.amount.setAttribute('aria-label','Beløb for '+item);
    row.quantity.setAttribute('aria-label','Antal for '+item);
-   row.price.setAttribute('aria-label','Beløb pr. enhed for '+item);
+   row.price.setAttribute('aria-label','Stk. pris for '+item);
    remove.setAttribute('aria-label',remove.dataset.sure?'Fjern linjen '+item+' og dens kommentar':'Fjern linjen '+item);
   };
   const tr=make('tr',{},make('td',{className:'line-item'},row.name),make('td',{className:'note'},row.note),
@@ -2522,7 +2578,7 @@ function lineTable(receipt,{total:totalField,currency:currencyField,written}){
    for(const row of filled()){
     if(!row.name.value.trim())wrong(row.name,needed);
     if(row.quantity.value.trim()&&Number.isNaN(parseQuantity(row.quantity.value)))wrong(row.quantity,'Antal skal være et tal over 0, fx 2 eller 0,452.');
-    if(row.price.value.trim()&&Number.isNaN(parseAmount(row.price.value)))wrong(row.price,'Beløb pr. enhed skal være et beløb, fx 24,50.');
+    if(row.price.value.trim()&&Number.isNaN(parseAmount(row.price.value)))wrong(row.price,'Stk. pris skal være et beløb, fx 24,50.');
     if(Number.isNaN(parseAmount(row.amount.value)))wrong(row.amount,needed);
    }
    error.textContent=message;
@@ -2540,7 +2596,7 @@ function lineTable(receipt,{total:totalField,currency:currencyField,written}){
   }
  });
  const columns=['line-item','note','quantity','price','amount','del'];
- const head=make('tr',{},...['Vare','Kommentar','Antal','Beløb pr. enhed','Beløb',''].map((text,i)=>make(text?'th':'td',{textContent:text,className:columns[i]})));
+ const head=make('tr',{},...['Vare','Kommentar','Antal','Stk. pris','Beløb',''].map((text,i)=>make(text?'th':'td',{textContent:text,className:columns[i]})));
  return make('div',{className:'lines-box'},make('table',{className:'lines'},make('thead',{},head),body,
   make('tfoot',{},make('tr',{},make('td',{className:'line-item',textContent:'I alt'}),make('td',{className:'note'}),make('td',{className:'quantity'}),make('td',{className:'price'}),sum,make('td',{className:'del'})))),add,error);
 }
@@ -2832,10 +2888,10 @@ function deletePhotos(receipt){
  opened.goBack();
  announce('Kvitteringen er slettet.');
 }
-function confirmAction(title,text,label,run){
+function confirmAction(title,text,label,run,kind='danger'){
  const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
  cancel.onclick=()=>pictureDialog.close();
- const go=make('button',{type:'button',className:'danger',textContent:label});
+ const go=make('button',{type:'button',className:kind,textContent:label});
  go.dataset.op='';
  go.onclick=()=>{pictureDialog.close();run()};
  pictureDialog.replaceChildren(make('h2',{id:'picture-title',textContent:title}),make('p',{textContent:text}),make('div',{className:'row'},cancel,go));

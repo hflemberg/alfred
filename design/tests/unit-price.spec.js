@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test')
 const {pathToFileURL}=require('node:url')
 const {resolve}=require('node:path')
-// "Antal" and "Beløb pr. enhed" on the item lines. All data is the mockup's own.
+// "Antal" and "Stk. pris" on the item lines. All data is the mockup's own.
 let errors
 
 test.beforeEach(async({page})=>{
@@ -17,7 +17,7 @@ test.afterEach(()=>expect(errors).toEqual([]))
 const view=page=>page.locator('#receipt-view')
 const open=(page,store)=>page.locator('#receipt-list').getByRole('button',{name:new RegExp('Åbn kvittering .*'+store)}).first().click()
 const qty=(page,item)=>view(page).getByLabel('Antal for '+item,{exact:true})
-const price=(page,item)=>view(page).getByLabel('Beløb pr. enhed for '+item,{exact:true})
+const price=(page,item)=>view(page).getByLabel('Stk. pris for '+item,{exact:true})
 const amount=(page,item)=>view(page).getByLabel('Beløb for '+item,{exact:true})
 const line=async(page,item,values)=>{
  await expect(qty(page,item)).toHaveValue(values[0])
@@ -90,8 +90,8 @@ test('the review page of a picture has the same columns',async({page})=>{
  await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
  await page.getByRole('button',{name:'Vis IMG_8143.jpg',exact:true}).click()
  const head=view(page).locator('table.lines thead th')
- await expect(head).toHaveText(['Vare','Kommentar','Antal','Beløb pr. enhed','Beløb'])
- const quantities=view(page).getByLabel(/^Antal for /),amounts=view(page).getByLabel(/^Beløb for /),prices=view(page).getByLabel(/^Beløb pr\. enhed for /)
+ await expect(head).toHaveText(['Vare','Kommentar','Antal','Stk. pris','Beløb'])
+ const quantities=view(page).getByLabel(/^Antal for /),amounts=view(page).getByLabel(/^Beløb for /),prices=view(page).getByLabel(/^Stk\. pris for /)
  expect(await quantities.count()).toBeGreaterThan(0)
  for(let i=0;i<await quantities.count();i++){
   await expect(quantities.nth(i)).toHaveValue('1')
@@ -107,6 +107,8 @@ test('the lines can be read and reached at every width',async({page},info)=>{
   await open(page,'Kvickly')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width).toBe(true)
   const table=await view(page).locator('table.lines').boundingBox()
+  const foot=view(page).locator('table.lines tfoot')
+  expect(Math.abs((await foot.locator('.line-item').boundingBox()).y-(await foot.locator('.amount').boundingBox()).y),width+' the total stays on the line of I alt').toBeLessThanOrEqual(2)
   for(const field of await view(page).locator('table.lines tbody :is(input,textarea)').all()){
    const box=await field.boundingBox()
    expect(box.x,width).toBeGreaterThanOrEqual(table.x-1)
@@ -115,5 +117,33 @@ test('the lines can be read and reached at every width',async({page},info)=>{
    expect(await field.evaluate(e=>e.tagName==='TEXTAREA'||e.scrollWidth<=e.clientWidth),width+' '+await field.inputValue()).toBe(true)
   }
   await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
+ }
+})
+
+test('on a desktop a line is one row, also with the picture beside the form',async({page},info)=>{
+ test.skip(info.project.name==='360','desktop widths')
+ const oneRow=async(width,picture)=>{
+  const form=await view(page).locator('table.lines').boundingBox()
+  expect((await picture.boundingBox()).x,width+' picture beside').toBeGreaterThanOrEqual(form.x+form.width)
+  expect((await picture.boundingBox()).width,width+' picture').toBeGreaterThanOrEqual(200)
+  await expect(view(page).locator('table.lines thead th')).toHaveText(['Vare','Kommentar','Antal','Stk. pris','Beløb'])
+  for(const line of await view(page).locator('table.lines tbody tr').all()){
+   const boxes=await Promise.all((await line.locator('input,textarea,button').all()).map(field=>field.boundingBox()))
+   expect(boxes).toHaveLength(6)
+   expect(Math.max(...boxes.map(b=>b.y))-Math.min(...boxes.map(b=>b.y)),width+' one row').toBeLessThanOrEqual(8)
+   for(let i=1;i<boxes.length;i++)expect(boxes[i].x,width+' order').toBeGreaterThanOrEqual(boxes[i-1].x+boxes[i-1].width)
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),width).toBeLessThanOrEqual(0)
+ }
+ for(const width of [1024,1280,1440,1920]){
+  await page.setViewportSize({width,height:900})
+  await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
+  await open(page,'Kvickly')
+  await oneRow(width,view(page).locator('.photo'))
+  await page.getByRole('button',{name:'← Alle kvitteringer'}).click()
+  await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
+  await page.getByRole('button',{name:'Vis IMG_8143.jpg',exact:true}).click()
+  await oneRow(width,view(page).locator('.photo'))
+  await page.getByRole('button',{name:'← Uidentificerede billeder'}).click()
  }
 })
