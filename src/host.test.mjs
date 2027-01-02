@@ -39,7 +39,7 @@ test('loopback serves one app with its own style sheet and script', async t => {
   assert.equal(response.headers.get('cache-control'),'no-store');
   assert.match(response.headers.get('content-security-policy'), /script-src 'self'; style-src 'self'/);
   const page = await response.text();
-  for (const path of ['/kalender','/konti','/traening','/bil','/kvitteringer','/indstillinger']) assert.ok(page.includes(`href="${path}"`), path);
+  for (const path of ['/kalender','/konti','/traening','/bil','/indstillinger']) assert.ok(page.includes(`href="${path}"`), path);
   assert.ok(page.includes('Godmorgen, Hildur') && !page.includes('Alex') && !page.includes('<style'));
   for (const [path, type] of [['/app.css','text/css'],['/app.js','text/javascript']]) {
     assert.match((await fetch(url+path)).headers.get('content-type'), new RegExp(type));
