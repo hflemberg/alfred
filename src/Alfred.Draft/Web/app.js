@@ -1020,7 +1020,7 @@ try {
 // Receipt list filters.
 const receiptFilters = $('#receipt-filters');
 if (receiptFilters) {
- const rows = $$('#receipt-list tbody tr');
+ let rows = $$('#receipt-list tbody tr');
  const fields = $$('.ranges input:not(.native-date):not([role=combobox])', receiptFilters);
  const term = $('#receipt-term'), error = $('#receipt-error');
  const ticks = $$('.ticks input', receiptFilters);
@@ -1057,11 +1057,57 @@ if (receiptFilters) {
    if (!row.hidden) count++;
   }
   band();
+  storeChoices();
   $('#receipt-list').hidden = rows.length > 0 && !count;
   $('#receipt-result').textContent = error.textContent ? '' : count ?
    count + (count === 1 ? ' kvittering' : ' kvitteringer') : 'Ingen matchende kvitteringer.';
  };
+ // Renaming a store: the choices are the names on the receipts the filters show, and only those are renamed.
+ const storeForm = $('#store-rename'), storeFrom = $('#store-from'), storeTo = $('#store-to'), storeUpdate = $('#store-update');
+ const shownAs = name => rows.filter(row => !row.hidden && row.dataset.store === name);
+ const ready = () => {
+  const name = storeTo.value.trim();
+  storeUpdate.disabled = !storeFrom.value || !name || name === storeFrom.value;
+ };
+ function storeChoices() {
+  const names = [...new Set(rows.filter(row => !row.hidden && row.dataset.store).map(row => row.dataset.store))]
+   .sort((a, b) => a.localeCompare(b, 'da'));
+  const chosen = storeFrom.value;
+  storeFrom.replaceChildren(new Option('Vælg butik', ''), ...names.map(name => new Option(name, name)));
+  storeFrom.value = names.includes(chosen) ? chosen : '';
+  storeForm.hidden = !names.length;
+  ready();
+ }
+ storeFrom.onchange = storeTo.oninput = ready;
+ storeTo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); storeUpdate.click(); } };
+ storeForm.onsubmit = e => e.preventDefault();
+ storeUpdate.onclick = () => {
+  const dialog = $('#picture-dialog'), from = storeFrom.value, to = storeTo.value.trim(), found = shownAs(from);
+  const cancel = make('button', {type: 'button', textContent: 'Annuller', autofocus: true});
+  cancel.onclick = () => dialog.close();
+  const go = make('button', {type: 'button', className: 'primary', textContent: 'Omdøb'});
+  go.dataset.op = '';
+  go.onclick = async () => {
+   const body = new URLSearchParams({from, to});
+   for (const row of found) body.append('id', row.dataset.id);
+   const answer = await work(go, () => send(storeForm.getAttribute('action'), body));
+   if (!answer) return;
+   dialog.close();
+   if (!answer.ok) return announce(answer.text || failure);
+   const fresh = $$('#receipt-list tbody tr', answer.page);
+   $('#receipt-list tbody').replaceChildren(...fresh);
+   rows = fresh;
+   storeFrom.value = storeTo.value = '';
+   filter();
+   announce(found.length === 1 ? 'Kvitteringen er omdøbt.' : 'Kvitteringerne er omdøbt.');
+  };
+  dialog.replaceChildren(make('h2', {id: 'picture-title', textContent: 'Omdøb butik?'}),
+   make('p', {textContent: 'Omdøb ' + found.length + (found.length === 1 ? ' kvittering' : ' kvitteringer') + ' fra "' + from + '" til "' + to + '"?'}),
+   make('div', {className: 'row'}, cancel, go));
+  dialog.showModal();
+ };
  receiptFilters.oninput = filter;
+ storeChoices();
  $('#receipt-reset').onclick = () => {
   for (const field of [term, ...fields]) field.value = '';
   currency.value = '';
@@ -1137,7 +1183,8 @@ if ($('#receipt-view[data-home]')) {
  const matchDialog = $('#match-dialog'), pictureDialog = $('#picture-dialog'), unsaved = $('#unsaved');
  const names = ['merchant', 'date', 'total', 'currency', 'comment', 'match'];
  const rows = () => $$('tbody tr', $('table.lines', form()));
- const lineValues = row => ['line', 'text', 'note', 'amount'].map(name => $('[name="' + name + '"]', row).value);
+ const lineFields = ['line', 'text', 'note', 'quantity', 'price', 'amount'];
+ const lineValues = row => lineFields.map(name => $('[name="' + name + '"]', row).value);
  const filled = () => rows().filter(row => lineValues(row).slice(1).some(value => value.trim()));
  const snapshot = () => !form() ? null : {
   fields: Object.fromEntries(names.map(name => [name, form().elements[name].value.trim()])),
@@ -1167,6 +1214,8 @@ if ($('#receipt-view[data-home]')) {
   $('[name=text]', row).setAttribute('aria-label', 'Vare: ' + item);
   $('[name=note]', row).setAttribute('aria-label', 'Kommentar til ' + item);
   $('[name=amount]', row).setAttribute('aria-label', 'Beløb for ' + item);
+  $('[name=quantity]', row).setAttribute('aria-label', 'Antal for ' + item);
+  $('[name=price]', row).setAttribute('aria-label', 'Stk. pris for ' + item);
   remove.setAttribute('aria-label', remove.dataset.sure ? 'Fjern linjen ' + item + ' og dens kommentar' : 'Fjern linjen ' + item);
  };
 
@@ -1251,14 +1300,20 @@ if ($('#receipt-view[data-home]')) {
    'Skriv valutaen som tre bogstaver, fx DKK eller EUR.'];
   for (const [field, bad] of wrong) if (bad) field.setAttribute('aria-invalid', 'true');
   values.textContent = messages.filter((_, i) => wrong[i][1]).join(' ');
-  const badLines = [];
+  const badLines = [], said = new Set();
+  const needed = 'Udfyld vare og beløb, fx 24,50 eller -10,00.';
+  const wrongLine = (field, message) => { badLines.push(field); said.add(message); };
   for (const row of filled()) {
+   const quantity = $('[name=quantity]', row), price = $('[name=price]', row);
+   if (quantity.value.trim() && !(/^\d{1,9}(,\d{1,3})?$/.test(quantity.value.trim()) && Number(quantity.value.trim().replace(',', '.')) > 0))
+    wrongLine(quantity, 'Antal skal være et tal over 0, fx 2 eller 0,452.');
+   if (price.value.trim() && Number.isNaN(parseAmount(price.value))) wrongLine(price, 'Stk. pris skal være et beløb, fx 24,50.');
    const text = $('[name=text]', row), amount = $('[name=amount]', row);
-   if (!text.value.trim()) badLines.push(text);
-   if (!(amount.hasAttribute('data-unread') && !amount.value.trim()) && Number.isNaN(parseAmount(amount.value))) badLines.push(amount);
+   if (!text.value.trim()) wrongLine(text, needed);
+   if (!(amount.hasAttribute('data-unread') && !amount.value.trim()) && Number.isNaN(parseAmount(amount.value))) wrongLine(amount, needed);
   }
   for (const field of badLines) field.setAttribute('aria-invalid', 'true');
-  lines.textContent = badLines.length ? 'Udfyld vare og beløb, fx 24,50 eller -10,00.' : '';
+  lines.textContent = [...said].join(' ');
   const first = $('[aria-invalid]', form());
   if (focus) first?.focus();
   return !first;
@@ -1290,7 +1345,7 @@ if ($('#receipt-view[data-home]')) {
    const latest = now.rows[i].values;
    if (values.slice(1).some(value => value.trim())) {
     const place = fresh[next++];
-    for (const [at, name] of ['line', 'text', 'note', 'amount'].entries())
+    for (const [at, name] of lineFields.entries())
      if (latest[at] !== values[at]) $('[name="' + name + '"]', place).value = latest[at];
     label(place);
     places.set(row, place);

@@ -28,6 +28,16 @@ public static class ImportedReceiptRoutes
             Html(ReceiptPages.Frame(ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Pictures(ct), receipts, notice), !receipts), status);
 
         routes.MapGet("", (CancellationToken ct) => Tables(true, null, 200, ct));
+        // "Opdater" under the list, after its popup: the store's new name on the receipts shown. Answers with the list.
+        routes.MapPost("/omdoeb", async (HttpContext context, CancellationToken ct) =>
+        {
+            var form = await Form(context);
+            var (from, to) = (form["from"].ToString(), form["to"].ToString().ReplaceLineEndings(" ").Trim());
+            if (from.Length == 0 || to.Length == 0 || to.Length > 400)
+                return Results.Text("Skriv et butiksnavn på højst 400 tegn.", "text/plain; charset=utf-8", statusCode: 400);
+            await pipeline.Rename(form["id"].Select(v => long.TryParse(v, out var id) ? id : 0).ToList(), from, to, ct);
+            return await Tables(true, null, 200, ct);
+        });
         routes.MapGet("/uidentificerede", (string? done, CancellationToken ct) =>
             Tables(false, done == "dissolved" ? Shell.Announce("Kvitteringen er opløst.") : null, 200, ct));
         routes.MapPost("/import", async (CancellationToken ct) =>
@@ -288,6 +298,18 @@ public static class ImportedReceiptRoutes
         return true;
     }
 
+    // Above zero with up to three decimals, as weighed goods have. Empty is not stated.
+    static bool Quantity(string text, out decimal? value)
+    {
+        value = null;
+        text = text.Trim();
+        if (text.Length == 0) return true;
+        if (!Regex.IsMatch(text, @"\A\d{1,9}(,\d{1,3})?\z")) return false;
+        var parsed = decimal.Parse(text.Replace(',', '.'), CultureInfo.InvariantCulture);
+        value = parsed;
+        return parsed > 0;
+    }
+
     static ReceiptEdit? Edit(IFormCollection form)
     {
         string Value(string name) => form[name].ToString().Trim();
@@ -300,13 +322,20 @@ public static class ImportedReceiptRoutes
         if (!Amount(Value("total"), out var total)) return null;
         var (index, texts, notes, amounts) = (form["line"], form["text"], form["note"], form["amount"]);
         if (index.Count != texts.Count || index.Count != notes.Count || index.Count != amounts.Count) return null;
+        // A page from before the two columns sends neither.
+        var (quantities, prices) = (form["quantity"], form["price"]);
+        var units = quantities.Count > 0 || prices.Count > 0;
+        if (units && (quantities.Count != index.Count || prices.Count != index.Count)) return null;
         var lines = new List<EditLine>();
         for (var i = 0; i < index.Count; i++)
         {
             // A line left completely empty is not a line.
-            if (string.IsNullOrWhiteSpace(texts[i]) && string.IsNullOrWhiteSpace(notes[i]) && string.IsNullOrWhiteSpace(amounts[i])) continue;
+            if (string.IsNullOrWhiteSpace(texts[i]) && string.IsNullOrWhiteSpace(notes[i]) && string.IsNullOrWhiteSpace(amounts[i])
+                && (!units || string.IsNullOrWhiteSpace(quantities[i]) && string.IsNullOrWhiteSpace(prices[i]))) continue;
             if (!Amount(amounts[i] ?? "", out var amount) || !int.TryParse(index[i], out var at)) return null;
-            lines.Add(new(at, texts[i] ?? "", notes[i], amount));
+            decimal? quantity = null, price = null;
+            if (units && (!Quantity(quantities[i] ?? "", out quantity) || !Amount(prices[i] ?? "", out price))) return null;
+            lines.Add(new(at, texts[i] ?? "", notes[i], amount, quantity, price, units));
         }
         var changed = form["match"] != form["saved-match"];
         long? posting = long.TryParse(form["match"], out var chosen) ? chosen : null;

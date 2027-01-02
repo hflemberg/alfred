@@ -35,8 +35,10 @@ public sealed record PostingMatch(PostingChoice Posting, ReceiptChoice? Linked, 
 }
 // Every posting one receipt can be given by hand, newest first.
 public sealed record FreePostings(string Currency, List<PostingChoice> Postings, List<(long Id, string Name)> Accounts);
-// Index is the line's place before the edit, or -1 for an added line.
-public sealed record EditLine(int Index, string Text, string? Comment, decimal? Amount);
+// Index is the line's place before the edit, or -1 for an added line. Units says that the quantity and unit price were
+// sent; without it a line keeps what it has.
+public sealed record EditLine(int Index, string Text, string? Comment, decimal? Amount, decimal? Quantity = null,
+    decimal? UnitPrice = null, bool Units = false);
 // Posting is only read when MatchChanged. Lines null leaves the lines as they are.
 public sealed record ReceiptEdit(string? Merchant, DateOnly? Date, decimal? Total, string? Currency, string? Comment,
     List<EditLine>? Lines, bool MatchChanged = false, long? Posting = null);
@@ -567,14 +569,26 @@ public sealed partial class ReceiptPipeline
                 if (text == null || text.Length > 1000 || note?.Length > 1000 || line.Amount is { } a && Math.Abs(a) >= 1_000_000_000_000m
                     || line.Amount == null && (before == null || before.Amount != null)) return EditOutcome.Invalid;
                 var same = before != null && Clean(before.OriginalText) == text && before.Amount == line.Amount;
+                if (line.Quantity is <= 0 or >= 1_000_000_000m || line.UnitPrice is { } p && Math.Abs(p) >= 1_000_000_000_000m)
+                    return EditOutcome.Invalid;
+                // A unit price is never lost by a correction. What the page filled in by itself is only stored once the
+                // line or one of the two is changed.
+                var (quantity, price) = (before?.Quantity, before?.UnitPrice);
+                if (line.Units)
+                {
+                    var sent = LineUnits.Of(line.Amount, line.Quantity, line.UnitPrice);
+                    if (!same || !LineUnits.Same(sent, LineUnits.Of(before!.Amount, before.Quantity, before.UnitPrice)))
+                        (quantity, price) = (sent.Quantity, sent.UnitPrice);
+                }
                 next.Add(new ReceiptLine
                 {
                     OriginalText = same ? before!.OriginalText : text, Comment = note, Amount = line.Amount, Position = next.Count + 1,
-                    Quantity = before?.Quantity, UnitPrice = same ? before!.UnitPrice : null, SourceReferences = before?.SourceReferences
+                    Quantity = quantity, UnitPrice = price, SourceReferences = before?.SourceReferences
                 });
             }
             var unchanged = next.Count == lines.Count && next.Zip(lines).All(p => Clean(p.First.OriginalText) == Clean(p.Second.OriginalText)
-                && p.First.Amount == p.Second.Amount && p.First.Comment == p.Second.Comment);
+                && p.First.Amount == p.Second.Amount && p.First.Comment == p.Second.Comment
+                && p.First.Quantity == p.Second.Quantity && p.First.UnitPrice == p.Second.UnitPrice);
             if (!unchanged) changed = next;
         }
 
@@ -619,6 +633,43 @@ public sealed partial class ReceiptPipeline
         receipt.CurrentExtractionId = version.ExtractionId;
         return EditOutcome.Done;
     }
+
+    // Renames the store on those of the receipts that carry exactly this name. Only the name changes: it is kept as the
+    // owner's own, so a new reading does not bring the old one back, and nothing is approved by it.
+    public Task<int> Rename(IReadOnlyList<long> receipts, string from, string to, CancellationToken ct) => Locked(async db =>
+    {
+        var renamed = 0;
+        foreach (var receipt in await db.Receipts.Where(r => receipts.Contains(r.ReceiptId)).ToListAsync(ct))
+        {
+            if (!Accepted(receipt.GroupingState)) continue;
+            var id = receipt.ReceiptId;
+            var shown = await db.ReceiptExtractions.AsNoTracking().Where(e => e.ReceiptId == id)
+                .OrderByDescending(e => e.ExtractionId).FirstOrDefaultAsync(ct);
+            if (shown?.Merchant != from) continue;
+            var owner = Marks(await OwnerValues(db, id, ct));
+            var lines = await db.ReceiptLines.AsNoTracking().Where(l => l.ExtractionId == shown.ExtractionId).ToListAsync(ct);
+            var inputs = await db.ExtractionInputs.AsNoTracking().Where(i => i.ExtractionId == shown.ExtractionId).ToListAsync(ct);
+            receipt.GroupingRevision++;
+            var version = new ReceiptExtraction
+            {
+                ReceiptId = id, GroupingRevision = receipt.GroupingRevision, MergeVersion = OwnerMerge, ReviewState = shown.ReviewState,
+                MergedJson = JsonSerializer.Serialize(new { Merchant = to, Date = shown.PurchaseDate, shown.Total, shown.Currency,
+                    Cleared = (owner.Cleared ?? []).Where(f => f != "merchant").ToArray(), TotalTyped = Typed(shown),
+                    Lines = owner.Lines == true, Checked = Checked(shown) }),
+                Merchant = to, PurchaseDate = shown.PurchaseDate, Total = shown.Total, Currency = shown.Currency
+            };
+            db.Add(version);
+            await db.SaveChangesAsync(ct);
+            foreach (var line in lines) (line.ReceiptLineId, line.ExtractionId) = (0, version.ExtractionId);
+            foreach (var input in inputs) input.ExtractionId = version.ExtractionId;
+            db.AddRange(lines);
+            db.AddRange(inputs);
+            receipt.CurrentExtractionId = version.ExtractionId;
+            await db.SaveChangesAsync(ct);
+            renamed++;
+        }
+        return renamed;
+    }, ct);
 
     static async Task<List<decimal?>> Amounts(AlfredDb db, long? version, CancellationToken ct) =>
         await db.ReceiptLines.Where(l => l.ExtractionId == version).Select(l => l.Amount).ToListAsync(ct);
@@ -758,7 +809,7 @@ public sealed partial class ReceiptPipeline
         var files = (await Files(db, ct)).Where(f => f.Receipt?.ReceiptId == receiptId).OrderBy(f => f.Image.Position).ToList();
         var version = files[0].Version?.ExtractionId;
         var lines = await db.ReceiptLines.AsNoTracking().Where(l => l.ExtractionId == version).OrderBy(l => l.Position)
-            .Select(l => new ReceiptLineRow(l.OriginalText, l.Quantity, l.Amount, l.Comment)).ToListAsync(ct);
+            .Select(l => new ReceiptLineRow(l.OriginalText, l.Quantity, l.Amount, l.Comment, l.UnitPrice)).ToListAsync(ct);
         var linked = receipt.PostingId is { } posting
             ? await Postings(db, db.Postings.Where(p => p.PostingId == posting)).SingleOrDefaultAsync(ct) : null;
         // What the owner may choose: a free posting of the same amount and sign, booked on the purchase day or up to a
@@ -878,6 +929,6 @@ public sealed partial class ReceiptPipeline
         if (source == null) return new(row with { Merchant = null, Date = null, Total = null, Currency = null }, []);
         var parsed = ReceiptReading.Parse(source.RawJson, IsDocument(file.Image));
         return new(row with { Merchant = parsed.Merchant, Date = parsed.PurchaseDate, Total = parsed.Total, Currency = parsed.Currency },
-            parsed.Lines.Select(l => new ReceiptLineRow(l.Text, l.Quantity, l.Amount)).ToList());
+            parsed.Lines.Select(l => new ReceiptLineRow(l.Text, l.Quantity, l.Amount, null, l.UnitPrice)).ToList());
     }
 }

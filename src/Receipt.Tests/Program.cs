@@ -158,6 +158,7 @@ try
     await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
     await DeleteChecks.Run(client, factory, pipeline, options, drive, logs.Lines, Reset);
+    await LineChecks.Run(client, factory, pipeline, options, drive, Reset);
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await SecondPassChecks.Run(factory, pipeline, options, drive, azure, Reset);

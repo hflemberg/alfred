@@ -24,7 +24,7 @@ public sealed partial class ReceiptPipeline
             : all.Where(f => f.Receipt?.ReceiptId == own.Receipt.ReceiptId).OrderBy(f => f.Image.Position).ToList();
         var version = own.Version;
         var lines = version == null ? [] : await db.ReceiptLines.AsNoTracking().Where(l => l.ExtractionId == version.ExtractionId)
-            .OrderBy(l => l.Position).Select(l => new ReceiptLineRow(l.OriginalText, l.Quantity, l.Amount, l.Comment)).ToListAsync(ct);
+            .OrderBy(l => l.Position).Select(l => new ReceiptLineRow(l.OriginalText, l.Quantity, l.Amount, l.Comment, l.UnitPrice)).ToListAsync(ct);
         var status = new[] { Processing, Failed, Unsupported, Pending }.FirstOrDefault(s => files.Any(f => f.Status == s)) ?? Read;
         var summary = new ReceiptSummary(own.Receipt?.ReceiptId ?? 0, files[0].Image.ReceiptImageId, files[0].Image.FileName, files.Count,
             status, version?.Merchant, version?.PurchaseDate, version?.Total, version?.Currency?.Trim(), false, false);

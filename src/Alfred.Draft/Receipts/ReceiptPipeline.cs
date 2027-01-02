@@ -24,7 +24,7 @@ public sealed record ImportResult(int Added, int Replaced);
 public sealed record ReceiptRow(long Id, string FileName, string Status, string? Merchant, DateOnly? Date, decimal? Total, string? Currency,
     bool Document = false, int? Pages = null, long? ReceiptId = null, bool Accepted = false, string? Hold = null, string[]? With = null, string Picture = "",
     DateTime? Captured = null, DateTime? Uploaded = null);
-public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount, string? Comment = null);
+public sealed record ReceiptLineRow(string Text, decimal? Quantity, decimal? Amount, string? Comment = null, decimal? UnitPrice = null);
 public sealed record ReceiptDetail(ReceiptRow Row, List<ReceiptLineRow> Lines);
 
 // Imports Drive references, reads files, groups them into receipts and links those to bank postings.

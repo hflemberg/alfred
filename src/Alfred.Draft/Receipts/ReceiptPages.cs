@@ -119,13 +119,15 @@ public static class ReceiptPages
             var iso = r.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             // Processed means the green status; every other one is not.
             var done = State(r.Status, r.Review).Kind == "done";
-            html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\" data-currency=\"{H(r.Currency ?? "DKK")}\">")
+            html.Append($"<tr class=\"listrow\"{(r.Matched ? " data-matched" : "")}{(done ? " data-done" : "")} data-day=\"{iso}\" data-id=\"{r.Id}\" data-store=\"{H(r.Merchant ?? "")}\" data-text=\"{H((r.FileNames + " " + r.Merchant).Trim())}\" data-date=\"{iso}\" data-amount=\"{r.ShownTotal?.ToString(CultureInfo.InvariantCulture)}\" data-currency=\"{H(r.Currency ?? "DKK")}\">")
                 .Append($"<td class=\"date\">{date}</td><td class=\"name\"><a class=\"open\" href=\"/kvitteringer/r/{r.Id}\" aria-label=\"Åbn kvittering {H(r.FileName)}, {date}, {H(store)}, {sum}\">{H(store)}</a></td>")
                 .Append($"<td class=\"filetype\">{r.FileType}</td>")
                 .Append($"<td class=\"meta pictures\"><span>{r.Images} {(r.Images == 1 ? "billede" : "billeder")}</span><span>{(r.Matched ? "✓ Bank" : "")}</span></td>")
                 .Append($"<td class=\"status\">{Badge(r.Status, r.Review)}</td><td class=\"amount\">{sum}</td></tr>");
         }
-        html.Append("</tbody></table></div><small class=\"list-note\">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>");
+        html.Append("</tbody></table></div><form id=\"store-rename\" method=\"post\" action=\"/kvitteringer/omdoeb\" hidden>")
+            .Append("<label>Butik, der skal omdøbes<select id=\"store-from\"></select></label><label>Nyt butiksnavn<input id=\"store-to\" autocomplete=\"off\" maxlength=\"400\"></label>")
+            .Append("<button type=\"button\" id=\"store-update\" disabled>Opdater</button></form><dialog id=\"picture-dialog\" aria-labelledby=\"picture-title\"></dialog><small class=\"list-note\">— betyder, at feltet ikke er udlæst eller skal kontrolleres. ✓ Bank betyder matchet med en postering. Farven skifter, når datoen skifter. Tryk på en række for detaljer.</small>");
     }
 
     // One card for each receipt in the making: the most recently taken picture first, those without a capture date
@@ -284,11 +286,11 @@ public static class ReceiptPages
             .Append(Field("Valuta", "currency", s.Currency ?? "DKK", "maxlength=\"3\""))
             .Append("</div><p class=\"line-error\" role=\"alert\"></p></div>")
             .Append("<label>Kommentar til kvitteringen<textarea name=\"comment\" maxlength=\"10000\" placeholder=\"Fx: Jeg handlede ind til gæster på lørdag\">\n")
-            .Append(H(view.Comment ?? "")).Append("</textarea></label><h2>Varelinjer</h2><div>")
-            .Append("<table class=\"lines\"><thead><tr><th class=\"line-item\">Vare</th><th class=\"note\">Kommentar</th><th class=\"amount\">Beløb</th><td class=\"del\"></td></tr></thead><tbody>");
+            .Append(H(view.Comment ?? "")).Append("</textarea></label><h2>Varelinjer</h2><div class=\"lines-box\">")
+            .Append("<table class=\"lines\"><thead><tr><th class=\"line-item\">Vare</th><th class=\"note\">Kommentar</th><th class=\"quantity\">Antal</th><th class=\"price\">Stk. pris</th><th class=\"amount\">Beløb</th><td class=\"del\"></td></tr></thead><tbody>");
         for (var i = 0; i < view.Lines.Count; i++) Line(html, view.Lines[i], i);
         var sum = view.Lines.Sum(l => l.Amount ?? 0);
-        html.Append($"</tbody><tfoot><tr><td class=\"line-item\">I alt</td><td class=\"note\"></td><td class=\"amount\" data-unit=\"{unit}\">{Shell.Number(sum)} {unit}</td><td class=\"del\"></td></tr></tfoot></table>")
+        html.Append($"</tbody><tfoot><tr><td class=\"line-item\">I alt</td><td class=\"note\"></td><td class=\"quantity\"></td><td class=\"price\"></td><td class=\"amount\" data-unit=\"{unit}\">{Shell.Number(sum)} {unit}</td><td class=\"del\"></td></tr></tfoot></table>")
             .Append("<template id=\"new-line\"><table><tbody>");
         Line(html, new("", null, null), -1);
         html.Append("</tbody></table></template><button type=\"button\" class=\"add-line\">+ Tilføj linje</button><p class=\"line-error\" role=\"alert\"></p></div>");
@@ -364,8 +366,14 @@ public static class ReceiptPages
     {
         var text = H(line.Text.ReplaceLineEndings(" "));
         var item = index < 0 ? "ny linje" : text;
+        // A new line shows the quantity it will get; the price follows the amount when saved.
+        var units = index < 0 ? default : LineUnits.Of(line.Amount, line.Quantity, line.UnitPrice);
+        var quantity = index < 0 ? "" : units.Quantity.ToString("0.###", CultureInfo.GetCultureInfo("da-DK"));
+        var price = units.UnitPrice is { } each ? Shell.Number(each) : "";
         html.Append($"<tr><td class=\"line-item\"><input type=\"hidden\" name=\"line\" value=\"{index}\"><input name=\"text\" value=\"{text}\" maxlength=\"1000\" aria-label=\"Vare: {item}\"></td>")
             .Append($"<td class=\"note\"><textarea name=\"note\" rows=\"1\" maxlength=\"1000\" placeholder=\"Kommentar\" aria-label=\"Kommentar til {item}\">\n{H(line.Comment ?? "")}</textarea></td>")
+            .Append($"<td class=\"quantity\"><input name=\"quantity\" inputmode=\"decimal\" placeholder=\"1\" value=\"{quantity}\" aria-label=\"Antal for {item}\"></td>")
+            .Append($"<td class=\"price\"><input name=\"price\" class=\"money\" value=\"{price}\" aria-label=\"Stk. pris for {item}\"></td>")
             .Append($"<td class=\"amount\"><input name=\"amount\" class=\"money\" value=\"{(line.Amount is { } a ? Shell.Number(a) : "")}\" aria-label=\"Beløb for {item}\"{(index >= 0 && line.Amount == null ? " data-unread" : "")}></td>")
             .Append($"<td class=\"del\"><button type=\"button\" class=\"remove\" aria-label=\"Fjern linjen {item}\">×</button></td></tr>");
     }
