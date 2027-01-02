@@ -1719,6 +1719,9 @@ function hideTip(){
 function receiptFacts(receipt){
  const facts=[['Butik',receipt.shownStore||'—'],['Dato',receipt.shownDay==null?'Uden dato':fullDate(receipt.shownDay)],
   ['Beløb',receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal)]];
+ return factList(facts);
+}
+function factList(facts){
  return make('dl',{},...facts.flatMap(([name,value])=>[make('dt',{textContent:name}),make('dd',{textContent:value})]));
 }
 function showTip(button,content){
@@ -2169,6 +2172,7 @@ function linkTag(tx){
  tag.setAttribute('aria-label',other?'Linket med '+txText(other)+'. Vis linket fra '+txText(tx):'Link posteringen '+txText(tx));
  tag.setAttribute('aria-haspopup','dialog');
  tag.onclick=()=>openLink(tx);
+ if(other)describe(tag,()=>factList([['Dato',fullDate(other.day)],['Tekst',other.name],['Konto',accounts[other.account]]]));
  return tag;
 }
 // The linked posting, or the ones that can be linked, in the same popup look as the receipt match.

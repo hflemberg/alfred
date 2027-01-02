@@ -26,6 +26,7 @@ Plan written with the mockup change. `design/tests/receipt-page.spec.js`, synthe
 - Mockup only: a receipt not yet approved can be deleted from its review page, after a popup saying that its pictures go to the trash in Google Drive for 30 days. `design/tests/delete-unidentified.spec.js`.
 - Mockup only: a posting's attached "Kvittering" tag shows shop, date and amount in a tooltip on hover and keyboard focus. `design/tests/receipt-tip.spec.js`.
 - Mockup only: a filled comment icon shows its comment the same way, line breaks kept and cut off after 12 lines. `design/tests/comment-tip.spec.js`.
+- Mockup only: a "✓ Link" tag shows the linked posting's date, text and account the same way. A posting has at most one link. `design/tests/link-tip.spec.js`.
 
 ## Finding a match, comment keys and the kept receipt list
 
