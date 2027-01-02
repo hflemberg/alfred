@@ -267,6 +267,12 @@ aside.open span{display:inline}
 #entries .note button.filled{color:#285dc3}
 #entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #entries .note .filled svg{fill:currentColor}
+#tag-tip{pointer-events:none;z-index:6;width:max-content;max-width:min(280px,calc(100vw - 16px));font-size:14px}
+#tag-tip[hidden]{display:none}
+#tag-tip p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:12;overflow:hidden}
+#tag-tip dl{display:grid;grid-template-columns:auto auto;gap:4px 14px;margin:0}
+#tag-tip dt{color:#51658a}
+#tag-tip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
 .note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
 .note-pop[data-side=right] .arrow{left:-7px}
@@ -1672,6 +1678,7 @@ function renderTransactions(){
   button.dataset.tx=tx.id;
   button.setAttribute('aria-label',(receipt?'Matchet med kvittering '+receipt.file+': ':'Tilknyt kvittering til ')+txText(tx));
   button.onclick=()=>openMatch(tx);
+  if(receipt)describe(button,()=>receiptFacts(receipt));
   if(tx.day!==last){
    last=tx.day;
    rows=make('ul');
@@ -1687,12 +1694,63 @@ function renderTransactions(){
   rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,noteCell(tx),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
+ hideTip();
  for(const section of sections){
   const lines=section.querySelectorAll('li');
   if(lines.length===1)lines[0].classList.remove('band');
  }
  entries.replaceChildren(...sections);
 }
+// What a tag or icon holds, shown beside it while the pointer or the keyboard is on it. It takes no clicks itself,
+// and the button works as before.
+const tagTip=make('div',{id:'tag-tip',className:'note-pop',hidden:true});
+tagTip.setAttribute('role','tooltip');
+document.body.append(tagTip);
+let tipped=null;
+function hideTip(){
+ tagTip.hidden=true;
+ tipped?.removeAttribute('aria-describedby');
+ tipped=null;
+}
+function receiptFacts(receipt){
+ const facts=[['Butik',receipt.shownStore||'—'],['Dato',receipt.shownDay==null?'Uden dato':fullDate(receipt.shownDay)],
+  ['Beløb',receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal)]];
+ return factList(facts);
+}
+function factList(facts){
+ return make('dl',{},...facts.flatMap(([name,value])=>[make('dt',{textContent:name}),make('dd',{textContent:value})]));
+}
+function showTip(button,content){
+ hideTip();
+ // Not over the popup the button itself has open.
+ if(button.getAttribute('aria-expanded')==='true')return;
+ tagTip.replaceChildren(content());
+ tipped=button;
+ button.setAttribute('aria-describedby','tag-tip');
+ tagTip.hidden=false;
+ placeTip();
+}
+// Above the tag where there is room, otherwise below it, and always inside the window.
+function placeTip(){
+ if(!tipped)return;
+ const at=tipped.getBoundingClientRect(), view=document.documentElement.clientWidth;
+ const width=tagTip.offsetWidth, height=tagTip.offsetHeight;
+ const left=Math.max(8,Math.min(at.left+at.width/2-width/2,view-width-8));
+ const top=at.top-height-8>=8?at.top-height-8:Math.min(at.bottom+8,innerHeight-height-8);
+ tagTip.style.left=Math.round(left+scrollX)+'px';
+ tagTip.style.top=Math.round(top+scrollY)+'px';
+}
+function describe(button,content){
+ button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showTip(button,content)});
+ button.addEventListener('pointerleave',hideTip);
+ // Focus given back after a popup closes by pointer shows nothing.
+ button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))showTip(button,content)});
+ button.addEventListener('blur',hideTip);
+ button.addEventListener('click',hideTip);
+}
+addEventListener('resize',placeTip);
+addEventListener('scroll',placeTip,{passive:true,capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
 // The year is named only outside the current one.
 const weekday=day=>['søn','man','tirs','ons','tors','fre','lør'][dayDate(day).getUTCDay()];
 const weekdayDate=day=>weekday(day)+' '+shortDate(day);
@@ -1927,7 +1985,7 @@ function noteCell(tx){
  icon.setAttribute('aria-haspopup','dialog');
  icon.setAttribute('aria-expanded','false');
  icon.dataset.note=tx.id;
- if(comment)icon.title=comment;
+ if(comment)describe(icon,()=>make('p',{textContent:comment}));
  icon.onclick=()=>{
   const same=notePop?.icon===icon;
   closeNote();
@@ -2110,6 +2168,7 @@ function linkTag(tx){
  tag.setAttribute('aria-label',other?'Linket med '+txText(other)+'. Vis linket fra '+txText(tx):'Link posteringen '+txText(tx));
  tag.setAttribute('aria-haspopup','dialog');
  tag.onclick=()=>openLink(tx);
+ if(other)describe(tag,()=>factList([['Dato',fullDate(other.day)],['Tekst',other.name],['Konto',accounts[other.account]]]));
  return tag;
 }
 // The linked posting, or the ones that can be linked, in the same popup look as the receipt match.
@@ -2686,6 +2745,14 @@ function receiptPictures(receipt){
   renderInbox();
   redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
  });
+ // A receipt that is not approved yet can be deleted, and its pictures are then removed from Google Drive too.
+ const remove=make('button',{type:'button',className:'danger',textContent:'Slet kvittering'});
+ remove.onclick=()=>{
+  const {pictures}=receipt;
+  confirmAction('Slet kvitteringen?',(pictures.length>1?
+   'Alle '+pictures.length+' billeder slettes også fra Google Drev: de flyttes':
+   'Billedet slettes også fra Google Drev: det flyttes')+' til papirkurven og kan gendannes der i 30 dage. Det, du har skrevet på kvitteringen, slettes for altid.','Slet',()=>deletePhotos(receipt));
+ };
  const dissolve=make('button',{type:'button',className:'danger',textContent:'Opløs kvitteringen'});
  dissolve.onclick=()=>confirmAction('Opløs kvitteringen?',
   'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.','Opløs kvitteringen',()=>dissolveReceipt(receipt));
@@ -2697,9 +2764,17 @@ const unread=pictures.filter(shot=>shot.state==='Afventer'||shot.state==='Mislyk
  });
  box=pictureBox(many?'Én kvittering · '+pictures.length+' billeder':receipt.file,many?make('div',{className:'shots'},...shots):shots[0],...(nav?[nav]:[]),
   ...(receipt.photo?[]:[make('p',{className:'processed'},statusBadge(processing(receipt)))]),...unread,
-  make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[]:[dissolve])));
+  make('div',{className:'picture-actions picture-tools'},add,...(receipt.photo?[remove]:[dissolve])));
  box.prepend(...pictures.map(truncation).filter(Boolean));
  return box;
+}
+// Nothing of a deleted receipt is kept, and its pictures are no longer in the Drive folder to be fetched.
+function deletePhotos(receipt){
+ drafts=[];
+ available=available.filter(photo=>photo!==receipt.photo&&!receipt.pictures.includes(photo));
+ renderInbox();
+ opened.goBack();
+ announce('Kvitteringen er slettet.');
 }
 function confirmAction(title,text,label,run){
  const cancel=make('button',{type:'button',textContent:'Annuller',autofocus:true});
