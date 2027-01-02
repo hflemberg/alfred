@@ -790,3 +790,5 @@ Plan written before the mockup change. Built in the app too; the rules are under
 | A successful save returns to where the page was opened from, with its filters and scroll position, after the button's spinner; a blocked save stays. | `inbox-review.spec.js`, `shared-comment.spec.js` |
 | "Tilføj billede" combines pictures before approval and "Tag ud" takes one back to the list. | `inbox-review.spec.js` |
 | "Dato" has the date picker of the filters on both pages, writes dd-MM-yyyy, can be typed, stays empty when unread and can be read in full at every width. | `inbox-review.spec.js` |
+| The receipts are a part of Økonomi: its six tabs are Konti, Analyse, Budget, Budget status, Kvitteringer and Uidentificerede billeder, and the menu has no receipt section. The old addresses keep working, and all six fit a phone. | `economy-tabs.spec.js`, `app.live.js`, `receipt-pages.test.js` |
+| In the app a tag with something set and a filled comment icon show it beside them, by pointer and keyboard, inside the window, and their click is unchanged. | `pipeline.live.js` |

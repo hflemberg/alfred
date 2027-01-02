@@ -134,8 +134,11 @@ public static class SavedBankPages
     static string PostingText(Posting p, string? currency) =>
         $"{p.Description} {Shell.Short(p.BookingDate)} {Shell.Signed(p.Amount)} {Shell.Unit(currency)}";
 
-    static string Tag(string kind, long posting, bool set, string label, string name) =>
-        $"<button type=\"button\" class=\"state {(set ? "matched" : "none")}\" data-{kind}=\"{posting}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(set ? "✓" : "+")} {name}</button>";
+    // The facts of what is set show beside the tag while the pointer or the keyboard is on it.
+    static string Tag(string kind, long posting, bool set, string label, string name, (string Name, string Value)[]? facts = null) =>
+        $"<button type=\"button\" class=\"state {(set ? "matched" : "none")}\" data-{kind}=\"{posting}\""
+        + (facts == null ? "" : $" data-facts=\"{H(JsonSerializer.Serialize(facts.Select(f => new[] { f.Name, f.Value })))}\"")
+        + $" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(set ? "✓" : "+")} {name}</button>";
 
     static string CategoryTag(Posting p, string category, string text)
     {
@@ -144,19 +147,26 @@ public static class SavedBankPages
         return $"<button type=\"button\" class=\"state {(category.Length > 0 ? "matched" : "none")} category{(p.ManualCategory ? " manual" : "")}\" data-category=\"{p.PostingId}\" aria-haspopup=\"dialog\" aria-label=\"{H(label)}\">{(category.Length > 0 ? H(category) : "+ Kategori")}</button>";
     }
 
+    // The posting a line is linked to, with its account.
+    sealed record Linked(Posting Posting, string? Currency, string Account);
+
     // One line of the postings box. With a receipt the comment is the receipt's, stored once.
-    static string Entry(Posting p, string? currency, string category, ReceiptSummary? receipt, string? linked, bool band)
+    static string Entry(Posting p, string? currency, string category, ReceiptSummary? receipt, Linked? other, bool band)
     {
         var code = currency?.Trim() is null or "DKK" ? "" : " " + H(currency);
         var text = PostingText(p, currency);
+        var linked = other == null ? null : PostingText(other.Posting, other.Currency);
         var link = Tag("link", p.PostingId, linked != null,
-            linked == null ? $"Link posteringen {text}" : $"Linket med {linked}. Vis linket fra {text}", "Link");
+            linked == null ? $"Link posteringen {text}" : $"Linket med {linked}. Vis linket fra {text}", "Link",
+            other == null ? null : [("Dato", Shell.Full(other.Posting.BookingDate)), ("Tekst", other.Posting.Description), ("Konto", other.Account)]);
         var button = Tag("tx", p.PostingId, receipt != null,
-            (receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text, "Kvittering");
+            (receipt == null ? "Tilknyt kvittering til " : $"Matchet med kvittering {receipt.FileName}: ") + text, "Kvittering",
+            receipt == null ? null : [("Butik", receipt.Merchant ?? "—"), ("Dato", receipt.Date is { } day ? Shell.Full(day) : "Uden dato"),
+                ("Beløb", receipt.ShownTotal is { } total ? Money(total, receipt.Currency) : "—")]);
         var comment = receipt == null ? p.Comment : receipt.Comment;
         var note = $"<span class=\"note\"><button type=\"button\" data-note=\"{p.PostingId}\""
             + (receipt == null ? "" : $" data-receipt=\"{receipt.Id}\" data-revision=\"{receipt.Revision}\"")
-            + (comment == null ? "" : $" class=\"filled\" title=\"{H(comment)}\" data-comment=\"{H(comment)}\"")
+            + (comment == null ? "" : $" class=\"filled\" data-comment=\"{H(comment)}\"")
             + $" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"{H((comment == null ? "Tilføj kommentar til " : "Kommentar til ") + text)}\" data-text=\"{H(text)}\">"
             + "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4H20V16H10L5 20V16H4Z\"/></svg></button></span>";
         return $"<li class=\"tx listrow{(band ? " band" : "")}\" id=\"tx-{p.PostingId}\">"
@@ -536,7 +546,8 @@ public static class SavedBankPages
                 var links = await (from p in db.Postings.AsNoTracking()
                     join a in db.Accounts on p.AccountId equals a.AccountId
                     where others.Contains(p.PostingId)
-                    select new { Posting = p, a.Currency }).ToDictionaryAsync(o => o.Posting.PostingId, ct);
+                    select new { Posting = p, Account = a }).ToDictionaryAsync(o => o.Posting.PostingId,
+                        o => new Linked(o.Posting, o.Account.Currency, o.Account.DisplayName), ct);
                 // One box per date. A date that runs over two pages heads both.
                 foreach (var booked in items.GroupBy(p => p.BookingDate))
                 {
@@ -549,7 +560,7 @@ public static class SavedBankPages
                         // The colour changes at every second line and starts over under each date. A line alone is white.
                         var other = p.LinkedPostingId is { } l ? links.GetValueOrDefault(l) : null;
                         html.Append(Entry(p, account.Currency, p.CategoryId is { } c ? categories.GetValueOrDefault(c, "") : "",
-                            receipts.GetValueOrDefault(p.PostingId), other == null ? null : PostingText(other.Posting, other.Currency),
+                            receipts.GetValueOrDefault(p.PostingId), other,
                             lines.Count > 1 && i % 2 == 0));
                     }
                     html.Append("</ul></div></div>");

@@ -743,6 +743,57 @@ if (filters) {
   if (!leaving) (tag(addresses[kind], current) || $('#filter-toggle')).focus();
   leaving = false;
  });
+ // What a tag or the comment icon holds, shown beside it while the pointer or the keyboard is on it. It takes no
+ // clicks itself, and the button works as before.
+ // It is only in the page while it shows.
+ const tip = make('div', {id: 'tag-tip', className: 'note-pop'});
+ tip.setAttribute('role', 'tooltip');
+ let tipped = null;
+ const holder = target => target.closest?.('#entries button[data-facts], #entries button[data-comment]');
+ const hideTip = () => {
+  tip.remove();
+  tipped?.removeAttribute('aria-describedby');
+  tipped = null;
+ };
+ // Above the tag where there is room, otherwise below it, and always inside the window.
+ const placeTip = () => {
+  if (!tipped) return;
+  if (!tipped.isConnected) return hideTip();
+  const at = tipped.getBoundingClientRect(), view = document.documentElement.clientWidth;
+  const width = tip.offsetWidth, height = tip.offsetHeight;
+  const left = Math.max(8, Math.min(at.left + at.width / 2 - width / 2, view - width - 8));
+  const top = at.top - height - 8 >= 8 ? at.top - height - 8 : Math.min(at.bottom + 8, innerHeight - height - 8);
+  tip.style.left = Math.round(left + scrollX) + 'px';
+  tip.style.top = Math.round(top + scrollY) + 'px';
+ };
+ const showTip = button => {
+  hideTip();
+  // Not over the box the button itself has open.
+  if (button.getAttribute('aria-expanded') === 'true') return;
+  const {facts, comment} = button.dataset;
+  tip.replaceChildren(facts
+   ? make('dl', {}, ...JSON.parse(facts).flatMap(([name, value]) => [make('dt', {textContent: name}), make('dd', {textContent: value})]))
+   : make('p', {textContent: comment}));
+  tipped = button;
+  button.setAttribute('aria-describedby', 'tag-tip');
+  document.body.append(tip);
+  placeTip();
+ };
+ document.addEventListener('pointerover', e => {
+  const button = holder(e.target);
+  if (button && button !== tipped && e.pointerType !== 'touch') showTip(button);
+ });
+ document.addEventListener('pointerout', e => { if (tipped && holder(e.target) === tipped && !tipped.contains(e.relatedTarget)) hideTip(); });
+ // Focus given back after a popup closes by pointer shows nothing.
+ document.addEventListener('focusin', e => {
+  const button = holder(e.target);
+  if (button && button.matches(':focus-visible')) showTip(button);
+ });
+ document.addEventListener('focusout', e => { if (e.target === tipped) hideTip(); });
+ document.addEventListener('click', e => { if (holder(e.target)) hideTip(); });
+ document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+ addEventListener('resize', placeTip);
+ addEventListener('scroll', placeTip, {passive: true, capture: true});
  // The comment of a posting without a receipt, in a small box beside its icon.
  let pop = null;
  const closeNote = () => {
@@ -911,27 +962,30 @@ if (folder && !folder.disabled) {
  };
 }
 
-// Receipt tabs.
-const tabs = $$('#receipt-tabs [role=tab]');
-if (tabs.length) {
+// Receipt tabs: the last two of Økonomi. The other four are links to the account page, and so are these two when
+// the receipts could not be fetched.
+const tabs = $$('#econ-tabs [role=tab]');
+if ($('#receipts') && tabs.length) {
  const select = index => {
   tabs.forEach((tab, i) => {
    tab.setAttribute('aria-selected', String(index === i));
    tab.tabIndex = index === i ? 0 : -1;
-   document.getElementById(tab.getAttribute('aria-controls')).hidden = index !== i;
+   if (i > 3) document.getElementById(tab.getAttribute('aria-controls')).hidden = index !== i;
   });
+  $('h1').textContent = ['Kvitteringer', 'Uidentificerede billeder'][index - 4];
+  document.title = 'Alfred · ' + $('h1').textContent;
   history.replaceState(null, '', tabs[index].getAttribute('href'));
  };
  tabs.forEach((tab, i) => {
-  tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
-  tab.onclick = e => { e.preventDefault(); select(i); tab.focus(); };
+  const here = tab.hasAttribute('aria-controls');
+  if (here) tab.onclick = e => { e.preventDefault(); select(i); tab.focus(); };
   tab.onkeydown = e => {
-   if (e.key === ' ') { e.preventDefault(); select(i); return; }
-   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+   if (e.key === ' ') { e.preventDefault(); tab.click(); return; }
+   const to = {ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[e.key];
+   if (to === undefined) return;
    e.preventDefault();
-   const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : 1 - i;
-   select(next);
-   tabs[next].focus();
+   if (tabs[to].hasAttribute('aria-controls')) select(to);
+   tabs[to].focus();
   };
  });
 }

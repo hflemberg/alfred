@@ -11,10 +11,10 @@ beforeAll(()=>{
 },180000)
 const show=state=>{ document.documentElement.innerHTML=pages[state]; return within(document.body) }
 const menu=[['I dag','/'],['Alfred','/alfred'],['Kalender','/kalender'],['Aula','/aula'],['Økonomi','/konti'],['Træning','/traening'],['Bil','/bil'],
-  ['Kvitteringer','/kvitteringer'],['Indstillinger','/indstillinger']]
+  ['Indstillinger','/indstillinger']]
 
 describe('shared layout',()=>{
-  it.each([['drive','Kvitteringer'],['list','Kvitteringer'],['unidentified','Kvitteringer'],['receipt','Kvitteringer'],['read','Kvitteringer'],['folder','Indstillinger']])(
+  it.each([['drive','Økonomi'],['list','Økonomi'],['unidentified','Økonomi'],['receipt','Økonomi'],['read','Økonomi'],['folder','Indstillinger']])(
     'gives the %s page the mockup menu and only the app\'s own style sheet and script',(state,current)=>{
     const ui=show(state)
     const rail=within(ui.getByRole('navigation',{name:'Hovedmenu'}))
@@ -30,7 +30,9 @@ describe('receipt tabs',()=>{
     const ui=show('empty')
     expect(ui.getAllByRole('columnheader').map(c=>c.textContent)).toEqual(columns)
     expect(ui.getAllByRole('row')).toHaveLength(1)
-    const [records,images]=ui.getAllByRole('tab')
+    const tabs=ui.getAllByRole('tab')
+    expect(tabs.map(t=>t.getAttribute('href'))).toEqual(['/konti','/konti#analyse','/konti#budget','/konti#budgetstatus','/kvitteringer','/kvitteringer/uidentificerede'])
+    const [records,images]=tabs.slice(4)
     expect(records.getAttribute('aria-selected')).toBe('true')
     expect(images.getAttribute('href')).toBe('/kvitteringer/uidentificerede')
     expect(ui.queryByRole('button',{name:'Hent billedliste fra Drev'})).toBeNull()

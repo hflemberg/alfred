@@ -10,7 +10,7 @@ const outside=page=>page.mouse.click(2,2)
 async function account(page){await page.goto(mockup+'#konto')}
 async function match(page){
  await page.goto(mockup)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Åbn kvittering .*IKEA/}).click()
  await page.locator('.tag').click()
 }

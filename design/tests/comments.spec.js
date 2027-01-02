@@ -122,7 +122,7 @@ async function detach(page){
  await match(page).getByRole('button',{name:'Luk'}).click()
 }
 async function receiptPage(page){
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Kvickly/}).first().click()
 }
 const toAccount=page=>page.getByRole('link',{name:'Gå til posteringen'}).click()

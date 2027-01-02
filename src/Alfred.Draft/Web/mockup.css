@@ -328,11 +328,6 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
 #viewer img{display:block;width:100%}
-#receipt-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px}
-#receipt-tabs a{flex:1;justify-content:center;min-height:44px;text-align:center;border-radius:6px;color:#254778;padding:7px;overflow-wrap:anywhere}
-#receipt-tabs a:hover{background:#edf4ff}
-#receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
-#receipt-tabs a:last-child{flex-grow:1.7;gap:6px}
 #image-count{flex-shrink:0;min-width:22px;padding:2px 6px;border-radius:20px;background:#2159b6;color:white;font:600 12px/18px system-ui}
 #count-status,.busy-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #inbox-empty{padding:18px;border-radius:9px;background:white}
@@ -400,6 +395,11 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #entries .note button.filled{color:#285dc3}
 #entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #entries .note .filled svg{fill:currentColor}
+#tag-tip{pointer-events:none;z-index:6;width:max-content;max-width:min(280px,calc(100vw - 16px));font-size:14px}
+#tag-tip p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:12;overflow:hidden}
+#tag-tip dl{display:grid;grid-template-columns:auto auto;gap:4px 14px;margin:0}
+#tag-tip dt{color:#51658a}
+#tag-tip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
 .note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
 .note-pop[data-side=right] .arrow{left:-7px}

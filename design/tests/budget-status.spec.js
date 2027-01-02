@@ -145,7 +145,7 @@ test('the account chosen under Indstillinger is the one searched',async({page})=
 
 test('the four tabs are one size and stay put',async({page})=>{
  const tabs=page.getByRole('tablist',{name:'Økonomi'}).getByRole('tab')
- await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status'])
+ await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status','Kvitteringer',/^Uidentificerede billeder/])
  const boxes=await Promise.all([0,1,2,3].map(i=>tabs.nth(i).boundingBox()))
  for(const box of boxes){expect(box.width).toBeCloseTo(boxes[0].width,0);expect(box.height).toBeCloseTo(boxes[0].height,0)}
 })

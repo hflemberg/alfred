@@ -44,7 +44,10 @@ public static class ReceiptPages
         return row.With is { Length: > 0 } with ? $"{text} Muligvis sammen med {string.Join(", ", with)}." : text;
     }
 
-    static string Page(string body) => Shell.Render(Area.Receipts, "<div id=\"receipts\">" + body + "</div>");
+    // The receipts are a part of Økonomi, under the heading of their own tab.
+    public static string Frame(string body, bool images = false) =>
+        Shell.Render(Area.Finance, body, heading: images ? "Uidentificerede billeder" : "Kvitteringer");
+    static string Page(string body) => Frame("<div id=\"receipts\">" + body + "</div>");
     static string Form(string action, string content) => $"<form method=post action='{action}'>{content}</form>";
     static string Hidden(string name, object value) => $"<input type=hidden name={name} value='{H(Convert.ToString(value, CultureInfo.InvariantCulture)!)}'>";
 
@@ -73,10 +76,7 @@ public static class ReceiptPages
     public static string Unavailable(bool receipts, string message) => "<div id=\"receipts\"><div id=\"receipt-tables\">" + TabList(receipts, null)
         + Notice(message, true) + "</div></div>";
 
-    static string TabList(bool receipts, int? count) => "<div id=\"receipt-tabs\" role=\"tablist\" aria-label=\"Kvitteringer og billeder\">"
-        + $"<a id=\"records-tab\" role=\"tab\"{(count == null ? "" : " aria-controls=\"records\"")} aria-selected=\"{(receipts ? "true" : "false")}\" href=\"/kvitteringer\">Kvitteringer</a>"
-        + $"<a id=\"images-tab\" role=\"tab\"{(count == null ? "" : " aria-controls=\"images-panel\" aria-describedby=\"count-status\"")} aria-selected=\"{(receipts ? "false" : "true")}\" href=\"/kvitteringer/uidentificerede\">"
-        + $"Uidentificerede billeder{(count == null ? "" : $"<span id=\"image-count\" aria-hidden=\"true\">{count}</span>")}</a></div>";
+    static string TabList(bool receipts, int? count) => AnalysisRoutes.Tabs(receipts ? 4 : 5, count, count != null);
 
     // The two tabs of the design. Both panels are on the page, as in the mockup, and the address decides which shows.
     public static string Tabs(IReadOnlyList<ReceiptSummary> rows, IReadOnlyList<List<ReceiptRow>> loose, bool receipts, string? notice)

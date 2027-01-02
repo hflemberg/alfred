@@ -5,7 +5,7 @@ const {resolve}=require('node:path')
 const mockup=pathToFileURL(resolve('../index.html')).href
 async function receipts(page){
  await page.goto(mockup)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
 }
 const openReceipt=(page,store)=>page.locator('#receipt-list').getByRole('button',{name:new RegExp('Åbn kvittering .*'+store)}).first().click()
 const rows=page=>page.locator('#receipt-list tbody tr:not([hidden])')

@@ -12,7 +12,7 @@ const fits=async page=>expect(await dialog(page).evaluate(e=>e.scrollWidth-e.cli
 
 test('the receipt picker is narrowed by typed and picked dates, and reset clears them',async({page})=>{
  await page.goto(mockup)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Åbn kvittering .*IKEA/}).click()
  await page.locator('.tag').click()
  const found=dialog(page).locator('tbody tr'),from=dialog(page).getByLabel('Fra og med'),to=dialog(page).getByLabel('Til og med')

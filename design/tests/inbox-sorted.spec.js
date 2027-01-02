@@ -19,7 +19,7 @@ test.beforeEach(async({page})=>{
  await page.clock.setFixedTime(new Date('2026-12-19T10:00:00Z'))
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto(pathToFileURL(resolve('../index.html')).href)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.getByRole('tab',{name:'Uidentificerede billeder'}).click()
  await page.mouse.move(page.viewportSize().width-4,8)
 })

@@ -16,15 +16,16 @@ public static class ImportedReceiptRoutes
                 var access = e as DriveAccessException;
                 log.LogWarning("Receipt request failed {Type} {Code}", e.GetType().Name, access?.Code);
                 var path = context.HttpContext.Request.Path.Value;
-                return Html(Shell.Render(Area.Receipts, ReceiptPages.Unavailable(
+                return Html(ReceiptPages.Frame(ReceiptPages.Unavailable(
                     path != "/kvitteringer/uidentificerede",
-                    access?.Message ?? "Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen.")), 502);
+                    access?.Message ?? "Kvitteringerne kunne ikke hentes. Kontrollér adgangen og prøv igen."),
+                    path == "/kvitteringer/uidentificerede"), 502);
             }
         });
         static IResult Html(string page, int status = 200) => Results.Content(page, "text/html; charset=utf-8", statusCode: status);
 
         async Task<IResult> Tables(bool receipts, string? notice, int status, CancellationToken ct) =>
-            Html(Shell.Render(Area.Receipts, ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Pictures(ct), receipts, notice)), status);
+            Html(ReceiptPages.Frame(ReceiptPages.Tabs(await pipeline.Receipts(ct), await pipeline.Pictures(ct), receipts, notice), !receipts), status);
 
         routes.MapGet("", (CancellationToken ct) => Tables(true, null, 200, ct));
         routes.MapGet("/uidentificerede", (string? done, CancellationToken ct) =>

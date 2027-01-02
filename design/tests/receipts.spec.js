@@ -14,7 +14,7 @@ test('receipt page uses scoped previews, next-page links and keyboard navigation
  await expect(page.getByText('Ingen forhåndsvisning')).toBeVisible()
  await expect(page.getByRole('link',{name:'Næste side'})).toHaveAttribute('href','?cursor=page2')
  await page.locator('.drive img').evaluate(i=>i.decode())
- await livePage(page,'Kvitteringer')
+ await livePage(page,'Økonomi')
  await expect(page.locator('#city')).toHaveCount(0)
  await expect(page).toHaveScreenshot('receipt-preview.png')
  const image=page.getByRole('button',{name:'Vis Billede 01.jpg'})

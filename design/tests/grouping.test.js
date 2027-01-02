@@ -6,10 +6,10 @@ it('approves a picture only from its own page',()=>{
  const html=readFileSync('../index.html','utf8')
  document.body.innerHTML=html
  window.scrollTo=()=>{}
- new Function(document.querySelector('script').textContent)()
+ // The receipts are a tab of Økonomi that a later script adds, so the page itself is opened.
+ new Function(document.querySelector('script').textContent+';show(5)')()
  const ui=within(document.body)
  const button=name=>ui.getByRole('button',{name})
- fireEvent.click(button('Kvitteringer'))
  expect(ui.getByRole('tab',{selected:true}).textContent).toBe('Kvitteringer')
  // The box for showing states is the mockup's own and not part of the design.
  const checkboxes=()=>ui.queryAllByRole('checkbox').filter(box=>!box.closest('#demo'))

@@ -5,11 +5,34 @@ public static class AnalysisRoutes
 {
     const string Home = "/konti/analyse";
 
-    public const string Tabs = "<div id=\"econ-tabs\" role=\"tablist\" aria-label=\"Økonomi\">"
-        + "<button type=\"button\" role=\"tab\" id=\"econ-accounts\" aria-controls=\"bank\" aria-selected=\"true\">Konti</button>"
-        + "<button type=\"button\" role=\"tab\" id=\"econ-analysis\" aria-controls=\"analysis\" aria-selected=\"false\" tabindex=\"-1\">Analyse</button>"
-        + "<button type=\"button\" role=\"tab\" id=\"econ-budget\" aria-controls=\"budget\" aria-selected=\"false\" tabindex=\"-1\">Budget</button>"
-        + "<button type=\"button\" role=\"tab\" id=\"econ-status\" aria-controls=\"budget-status\" aria-selected=\"false\" tabindex=\"-1\">Budget status</button></div>";
+    // The six tabs of Økonomi. The first four are panels of the account page, the last two those of the receipt
+    // page; a tab of the other page is a link to it. The count is of the pictures not yet part of a receipt.
+    public static string Tabs(int selected, int? count, bool panels = true)
+    {
+        (string Id, string Name, string Address, string Panel)[] tabs =
+        [
+            ("econ-accounts", "Konti", "/konti", "bank"), ("econ-analysis", "Analyse", "/konti#analyse", "analysis"),
+            ("econ-budget", "Budget", "/konti#budget", "budget"), ("econ-status", "Budget status", "/konti#budgetstatus", "budget-status"),
+            ("records-tab", "Kvitteringer", "/kvitteringer", "records"), ("images-tab", "Uidentificerede billeder", "/kvitteringer/uidentificerede", "images-panel")
+        ];
+        var receipts = selected > 3;
+        var html = new System.Text.StringBuilder("<div id=\"econ-tabs\" role=\"tablist\" aria-label=\"Økonomi\">");
+        for (var i = 0; i < tabs.Length; i++)
+        {
+            var (id, name, address, panel) = tabs[i];
+            // On the page that holds its panel a tab controls it.
+            var here = receipts == i > 3;
+            var state = $" id=\"{id}\" role=\"tab\" aria-selected=\"{(i == selected ? "true" : "false")}\"{(i == selected ? "" : " tabindex=\"-1\"")}"
+                + (here && panels ? $" aria-controls=\"{panel}\"" : "");
+            if (i == 5 && count != null)
+            {
+                state += receipts ? " aria-describedby=\"count-status\"" : $" aria-description=\"{count} {(count == 1 ? "billede" : "billeder")}\"";
+                name += $"<span id=\"image-count\" aria-hidden=\"true\">{count}</span>";
+            }
+            html.Append(!receipts && here ? $"<button type=\"button\"{state}>{name}</button>" : $"<a{state} href=\"{address}\">{name}</a>");
+        }
+        return html.Append("</div>").ToString();
+    }
 
     public const string Panel = "<div id=\"analysis\" role=\"tabpanel\" aria-labelledby=\"econ-analysis\" hidden>"
         + "<div class=\"periods\" role=\"group\" aria-label=\"Periode\"></div>"

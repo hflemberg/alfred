@@ -18,8 +18,8 @@ public static class ReceiptRoutes
         var pipeline = app.Services.GetRequiredService<ReceiptPipeline>();
         app.MapImportedReceipts(pipeline);
         const string Closed = "Google Drev kunne ikke åbnes. Kontrollér adgangen til mappen.";
-        static IResult Trouble(string message) => Shell.Page(Area.Receipts, "<div id=\"receipts\"><a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
-            + ReceiptPages.Notice(message, true) + "<a class=\"button next\" href='/kvitteringer/drev'>Prøv igen</a></div>", 502);
+        static IResult Trouble(string message) => Shell.Page(Area.Finance, "<div id=\"receipts\"><a class=button id=receipt-back href='/kvitteringer'>← Alle kvitteringer</a>"
+            + ReceiptPages.Notice(message, true) + "<a class=\"button next\" href='/kvitteringer/drev'>Prøv igen</a></div>", 502, heading: "Kvitteringer");
         app.MapGet("/kvitteringer/drev", async (ReceiptDrive drive, string? cursor, CancellationToken ct) =>
         {
             try { return Results.Content(await drive.List(await pipeline.Folder(ct), cursor, ct), "text/html; charset=utf-8"); }
@@ -312,6 +312,6 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             (next!=null ? $"<a class=\"button next\" href='?cursor={next}'>Næste side →</a>" : "") + "</div>" + Shell.Viewer);
     }
 
-    static string Page(string body) => Shell.Render(Area.Receipts, body);
+    static string Page(string body) => ReceiptPages.Frame(body);
     public void Dispose() { handles.Dispose(); client.Dispose(); }
 }

@@ -281,13 +281,16 @@ function choose(index) {
  if (index === 1) { draw(); load(); }
  document.dispatchEvent(new CustomEvent('econ-tab', {detail: index}));
 }
+// The last two tabs are links to the receipt page. The arrows only focus those, so that another page is not
+// opened in passing.
 tabs.forEach((tab, i) => {
- tab.onclick = () => choose(i);
+ if (tab.tagName === 'BUTTON') tab.onclick = () => choose(i);
  tab.onkeydown = e => {
+  if (e.key === ' ' && tab.tagName === 'A') { e.preventDefault(); tab.click(); return; }
   const to = {ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[e.key];
   if (to === undefined) return;
   e.preventDefault();
-  choose(to);
+  if (tabs[to].tagName === 'BUTTON') choose(to);
   tabs[to].focus();
  };
 });

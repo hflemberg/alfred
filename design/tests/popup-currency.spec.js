@@ -36,7 +36,7 @@ test('the receipts for a posting can be narrowed to one currency',async({page})=
 
 test('the posting popup of a receipt has no currency field, as the bank gives none for a purchase',async({page})=>{
  await page.goto(mockup)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Åbn kvittering .*IKEA/}).click()
  await page.locator('.tag').click()
  await expect(reset(page)).toBeVisible()

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 
-public enum Area { Today, Alfred, Calendar, Aula, Finance, Training, Car, Receipts, Settings }
+public enum Area { Today, Alfred, Calendar, Aula, Finance, Training, Car, Settings }
 
 // The frame of every page, as in design/index.html: menu rail, heading and footer.
 // The content security policy allows only the app's own style sheet and script.
@@ -22,7 +22,6 @@ public static class Shell
         (Area.Finance, "Økonomi", "/konti", "<path d=\"M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21\"/>"),
         (Area.Training, "Træning", "/traening", "<path d=\"M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16\"/>"),
         (Area.Car, "Bil", "/bil", "<path d=\"M3 11L6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V21M19 18V21\"/>"),
-        (Area.Receipts, "Kvitteringer", "/kvitteringer", "<path d=\"M5 2L8 4 12 2 16 4 19 2V22L16 20 12 22 8 20 5 22ZM8 8H16M8 12H16M8 16H13\"/>"),
         (Area.Settings, "Indstillinger", "/indstillinger", "<path d=\"M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21\"/><circle cx=\"10\" cy=\"6\" r=\"2\"/><circle cx=\"16\" cy=\"12\" r=\"2\"/><circle cx=\"8\" cy=\"18\" r=\"2\"/>")
     ];
 
@@ -74,9 +73,9 @@ public static class Shell
             + $"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">{r.Icon}</svg><span>{r.Name}</span></a>"));
         var date = Now.ToString("dddd · d. MMMM yyyy", Danish).ToUpper(Danish);
         // The mockup's city comes from data the app does not have, so its place stays empty.
-        var city = area is Area.Aula or Area.Finance or Area.Receipts or Area.Settings ? "" : "<small id=\"city\"></small>";
+        var city = area is Area.Aula or Area.Finance or Area.Settings ? "" : "<small id=\"city\"></small>";
         return "<!doctype html><html lang=\"da\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            + $"<title>Alfred · {entry.Name}</title><link rel=\"stylesheet\" href=\"/app.css\"><script src=\"/app.js\" defer></script>"
+            + $"<title>Alfred · {H(area == Area.Finance && heading != null ? heading : entry.Name)}</title><link rel=\"stylesheet\" href=\"/app.css\"><script src=\"/app.js\" defer></script>"
             + "<aside><button id=\"menu\" aria-label=\"Vis eller skjul menu\" aria-expanded=\"false\">☰ <span>Alfred</span></button>"
             + $"<nav aria-label=\"Hovedmenu\">{links}</nav>"
             + "<button id=\"pin\" aria-label=\"Fastgør menu\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 3H17L15 5V11L19 15H5L9 11V5ZM12 15V22\"/></svg></button></aside>"

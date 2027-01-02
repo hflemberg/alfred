@@ -78,7 +78,7 @@ const link=async(page,name,text)=>{
 
 test('the app starts without a budget, and without anything made up',async({page})=>{
  await open(page)
- await expect(page.getByRole('tab')).toHaveText(['Konti','Analyse','Budget','Budget status'])
+ await expect(page.getByRole('tab')).toHaveText(['Konti','Analyse','Budget','Budget status','Kvitteringer',/^Uidentificerede billeder/])
  await expect(page.getByRole('heading',{level:1})).toHaveText('Budget')
  await expect(page.locator('#budget')).toContainText('Der er intet budget endnu')
  await expect(page.locator('#budget')).not.toContainText(/Eksempel|udkast/)
@@ -87,8 +87,8 @@ test('the app starts without a budget, and without anything made up',async({page
  await tab(page,'Konti')
  await expect(page.locator('#budget')).toBeHidden()
  await expect(status(page)).toBeHidden()
- await page.getByRole('tab',{name:'Konti'}).press('End')
- await expect(page.getByRole('heading',{level:1})).toHaveText('Budget status')
+ await page.getByRole('tab',{name:'Konti'}).press('ArrowLeft')
+ await expect(page.getByRole('tab',{name:/^Uidentificerede/})).toBeFocused()
 })
 
 test('years, sections, costs, parts and typed figures are kept',async({page},info)=>{

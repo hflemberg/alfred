@@ -124,7 +124,7 @@ test('every popup that lists receipts or postings shades every second line, and 
   await check()
   await close(page)
  }
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).first().click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
  await page.locator('#receipt-list').getByRole('button',{name:/Bageren/}).last().click()
  await page.getByRole('button',{name:/Tilføj match|Skift eller fjern/}).click()
  await expect(dialog(page).getByRole('heading',{name:'Vælg postering'})).toBeVisible()

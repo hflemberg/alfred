@@ -529,11 +529,6 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 #viewer button{background:#e4eeff;color:#174eae;border-radius:6px;min-height:42px}
 #viewer .canvas{overflow:auto;max-height:68dvh}
 #viewer img{display:block;width:100%}
-#receipt-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px}
-#receipt-tabs button{flex:1;justify-content:center;min-height:44px;text-align:center;border-radius:6px;color:#254778;padding:7px;overflow-wrap:anywhere}
-#receipt-tabs button:hover{background:#edf4ff}
-#receipt-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
-#receipt-tabs button:last-child{flex-grow:1.7;gap:6px}
 #image-count{flex-shrink:0;min-width:22px;padding:2px 6px;border-radius:20px;background:#2159b6;color:white;font:600 12px/18px system-ui}
 #count-status,.busy-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #inbox-empty{padding:18px;border-radius:9px;background:white}
@@ -652,7 +647,6 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
 <button aria-label="Økonomi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9L12 3 22 9ZM5 12V18M12 12V18M19 12V18M3 21H21"/></svg><span>Økonomi</span></button>
 <button aria-label="Træning" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12H22M5 6V18M8 8V16M19 6V18M16 8V16"/></svg><span>Træning</span></button>
 <button aria-label="Bil" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11L6 5H18L21 11V18H3ZM3 11H21M6 14H8M16 14H18M5 18V21M19 18V21"/></svg><span>Bil</span></button>
-<button aria-label="Kvitteringer" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2L8 4 12 2 16 4 19 2V22L16 20 12 22 8 20 5 22ZM8 8H16M8 12H16M8 16H13"/></svg><span>Kvitteringer</span></button>
 <button aria-label="Indstillinger" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Indstillinger</span></button>
 </nav>
 <button id="pin" aria-label="Fastgør menu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H17L15 5V11L19 15H5L9 11V5ZM12 15V22"/></svg></button>
@@ -973,7 +967,9 @@ document.addEventListener('cancel',e=>{if(running)e.preventDefault()},true);
  },true);
  document.body.addEventListener('click',()=>{});
 }
-const tabs=[...document.querySelectorAll('aside nav button:not(#nav-alfred)')], cards=[...document.querySelectorAll('article')];
+const railButtons=[...document.querySelectorAll('aside nav button:not(#nav-alfred)')], cards=[...document.querySelectorAll('article')];
+// Siderne er 0 I dag, 1 Kalender, 2 Økonomi, 3 Træning, 4 Bil, 5 kvitteringerne og 6 Indstillinger. Kvitteringerne hører til Økonomi.
+const tabs=[...railButtons.slice(0,5),railButtons[2],railButtons[5]];
 const rail=document.querySelector('aside'), pin=document.querySelector('#pin'), menu=document.querySelector('#menu');
 let pinned=false;
 try{pinned=localStorage.getItem('alfred.pin')==='yes'}catch{}
@@ -1018,13 +1014,13 @@ function show(n,keep){
  if(n===5){receiptBox.open(false);showReceipts()}
  document.querySelector('#bank').hidden=n!==2;
  document.title='Alfred · '+tabs[n].textContent;
- tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===n)));
+ tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab===tabs[n])));
  cards.forEach((card,i)=>{
  card.hidden=n!==0&&i!==n-1;
  card.querySelector('button').hidden=n!==0;
  card.querySelector('details').open=n!==0;
  });
- document.querySelector('h1').textContent=n===2?'Konti':n?tabs[n].textContent:'Godmorgen, Hildur';
+ document.querySelector('h1').textContent=n===2?'Konti':n===5?'Kvitteringer':n?tabs[n].textContent:'Godmorgen, Hildur';
  window.scrollTo(0,0);
 }
 // Each item of the settings menu has its own address, #indstillinger-<item>, so it can be linked and survives a reload.
@@ -1136,7 +1132,7 @@ document.querySelector('#calendar-settings button').onclick=()=>{
  cancel.onclick=()=>dialog.close();
  confirm.onclick=()=>{dialog.close();demo.aulaRemoved=true;connectionExpiry()};
 }
-tabs.forEach((tab,i)=>tab.onclick=()=>leave(()=>{if(i===6)settingsItem=firstSettingsItem();show(i)}));
+railButtons.forEach(button=>{const i=tabs.indexOf(button);button.onclick=()=>leave(()=>{if(i===6)settingsItem=firstSettingsItem();show(i)})});
 cards.forEach((card,i)=>card.querySelector('button').onclick=()=>show(i+1));
 const accounts=['','Budget','Løn','Opsparing','Opsparing (ferie)','Opsparing (bil)','Udlejning','Mad & husholdning','Diverse','Anskaffelser','Periodiske udg.','Lån til Dan'];
 const balances=[18432.50,12160,42000,12650,5670,9320,4250,1450,3800,2900,7500];
@@ -5080,11 +5076,14 @@ list();
 <!-- Slut Kalender-udkast 2 -->
 <!-- Analyse: start -->
 <style>
-#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px;max-width:480px}
+#econ-tabs{display:flex;gap:4px;padding:4px;margin-bottom:16px;background:#dfeafa;border-radius:9px}
 #econ-tabs[hidden]{display:none}
-#econ-tabs button{flex:1;justify-content:center;min-height:44px;border-radius:6px;color:#254778}
+#econ-tabs button{flex:1 1 0;min-width:0;justify-content:center;gap:6px;min-height:44px;padding:7px;text-align:center;border-radius:6px;color:#254778}
 #econ-tabs button:hover{background:#edf4ff}
 #econ-tabs [aria-selected=true]{background:white;color:#174eae;box-shadow:0 1px 4px #1437721a}
+#econ-tabs #images-tab{flex-grow:1.7;flex-wrap:wrap}
+@media(max-width:900px){#econ-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#econ-tabs button{padding:5px 2px;font-size:13px;line-height:1.25}#econ-tabs #images-tab{flex-wrap:wrap;gap:2px 4px}}
+@media(max-width:480px){#econ-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #analysis [hidden]{display:none!important}
 #analysis .periods{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 #analysis .periods button{background:#e1eaff;color:#164796;min-height:40px;border-radius:8px}
@@ -5247,6 +5246,10 @@ for(const [id,label,panel] of [['econ-accounts','Konti','bank'],['econ-analysis'
 }
 const bank=document.querySelector('#bank');
 main.insertBefore(tabsBar,bank);
+// Kvitteringernes to faner står efter de fire andre i samme bjælke.
+const receiptPages=document.querySelector('#receipts');
+tabsBar.append(...document.querySelectorAll('#receipt-tabs button'));
+document.querySelector('#receipt-tabs').remove();
 main.insertBefore(root,document.querySelector('#demo'));
 const budgetRoot=make('div',{id:'budget',hidden:true});
 main.insertBefore(budgetRoot,document.querySelector('#demo'));
@@ -5439,8 +5442,26 @@ root.querySelector('#analysis-today').onchange=event=>{
 };
 
 const tabList=[...tabsBar.children];
+const mark=index=>tabList.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1});
+const selectPanel=selectReceiptTab;
+selectReceiptTab=index=>{
+ selectPanel(index);
+ mark(4+index);
+ const name=['Kvitteringer','Uidentificerede billeder'][index];
+ document.querySelector('h1').textContent=name;
+ document.title='Alfred · '+name;
+};
+// Bjælken ligger øverst i kvitteringslisten, så den skjules, når en kvittering er åben.
+const overReceipts=()=>{
+ document.querySelector('#receipt-tables').prepend(tabsBar);
+ tabsBar.hidden=false;
+ selectReceiptTab(document.querySelector('#images-panel').hidden?0:1);
+};
+// En åbnet kvittering eller et billede hører under overskriften Kvitteringer.
+const detailBefore=showDetail;
+showDetail=(...content)=>{detailBefore(...content);document.querySelector('h1').textContent='Kvitteringer'};
 function choose(index){
- tabList.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1});
+ mark(index);
  bank.hidden=index!==0;
  root.hidden=index!==1;
  document.querySelector('#sync').hidden=index!==0;
@@ -5453,7 +5474,11 @@ function choose(index){
  if(index===3)window.drawStatus();
 }
 tabList.forEach((tab,i)=>{
- tab.onclick=()=>leave(()=>{if(!i)openAccount(0);choose(i)});
+ tab.onclick=()=>leave(()=>{
+  if(i>3){if(receiptPages.hidden)show(5);selectReceiptTab(i-4);return}
+  if(!receiptPages.hidden)show(2);else if(!i)openAccount(0);
+  choose(i);
+ });
  tab.onkeydown=e=>{
   const to={ArrowRight:(i+1)%tabList.length,ArrowLeft:(i+tabList.length-1)%tabList.length,Home:0,End:tabList.length-1}[e.key];
   if(to===undefined)return;
@@ -5463,7 +5488,9 @@ tabList.forEach((tab,i)=>{
 const showBefore=show;
 show=(n,keep)=>{
  showBefore(n,keep);
- // The tabs stand only over the overview of accounts.
+ // The tabs stand over the overview of accounts and over the receipt lists.
+ if(n===5){overReceipts();return}
+ if(bank.previousElementSibling!==tabsBar)main.insertBefore(tabsBar,bank);
  tabsBar.hidden=n!==2||!!(keep&&selected);
  root.hidden=budgetRoot.hidden=statusRoot.hidden=true;
  if(n===2)choose(0);
@@ -5474,6 +5501,8 @@ openAccount=index=>{openBefore(index);tabsBar.hidden=!!index};
 // ... og ikke mens grupperne redigeres.
 const groupingBefore=setGrouping;
 setGrouping=active=>{groupingBefore(active);tabsBar.hidden=active||!!selected||!tabs[2].matches('[aria-pressed=true]')};
+// En adresse kan have vist kvitteringerne, før fanerne var samlet.
+if(!receiptPages.hidden)overReceipts();
 if(location.hash==='#analyse'){show(2);choose(1)}
 // The account with the posting comments.
 if(location.hash==='#konto'||location.hash==='#mange'){show(2);openAccount(7)}
@@ -5493,7 +5522,7 @@ body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#ec
 @media(max-width:640px){body:has(#budget:not([hidden])) main>.title,main:has(>#budget:not([hidden]))>#econ-tabs{width:calc(92% + 18.4px);margin-left:calc(4% - 9.2px)}}
 body:has(#budget:not([hidden])) #demo,body:has(#budget:not([hidden])) footer{display:none}
 /* En rullebjælke må ikke skubbe fanerne, når man skifter mellem dem. */
-html:has(#econ-tabs:not([hidden])){scrollbar-gutter:stable}
+html:has(#econ-tabs:not([hidden])):not(:has(#receipt-tables[hidden])){scrollbar-gutter:stable}
 @media(min-width:601px){#budget .bud-bar .bud-btn{min-height:30px;padding-block:3px}.bud-bar select,.bud-bar label{min-height:30px!important}}
 #budget{margin-bottom:2px}
 #budget[hidden]{display:none}

@@ -12,7 +12,7 @@ const noOverflow=async page=>{
 }
 async function receipts(page){
  await page.goto(mockup)
- await page.getByRole('button',{name:'Kvitteringer',exact:true}).click()
+ await page.getByRole('button',{name:'Økonomi',exact:true}).click(); await page.getByRole('tab',{name:'Kvitteringer',exact:true}).click()
 }
 const openReceipt=(page,store)=>page.locator('#receipt-list').getByRole('button',{name:new RegExp('Åbn kvittering .*'+store)}).click()
 async function account(page){

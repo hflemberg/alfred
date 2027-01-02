@@ -22,7 +22,7 @@ public static class BankRoutes
     static string Id() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     static IResult Page(string body, int status = 200, string tool = "") => Shell.Page(Area.Finance, "<div id=\"bank\">"+body+"</div>", status, tool);
     // The account list shares its page with the analysis, each under a tab.
-    static IResult Overview(string body, string tool = Shell.Refresh) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel+BudgetRoutes.Panels, tool: tool);
+    static IResult Overview(string body, int? pictures, string tool = Shell.Refresh) => Shell.Page(Area.Finance, AnalysisRoutes.Tabs(0,pictures)+"<div id=\"bank\">"+body+"</div>"+AnalysisRoutes.Panel+BudgetRoutes.Panels, tool: tool);
 
     // Only codes travel in the address; the page writes the words.
     static Dictionary<long,Refreshed>? Outcomes(string text) => text.Length == 0 ? null : text.Split(',')
@@ -89,12 +89,19 @@ public static class BankRoutes
             (cache.TryGetValue("directory",out Dictionary<string,int>? known) && known!=null ? known : await Directory(ct)).Keys;
 
         var log=app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategory);
+        // The tab of the unidentified pictures carries their number. The accounts are shown without it if that fails.
+        async Task<int?> Pictures(CancellationToken ct) {
+            var pipeline=app.Services.GetService<ReceiptPipeline>();
+            if(pipeline==null) return null;
+            try { return (await pipeline.Pictures(ct)).Sum(g=>g.Count); }
+            catch(Exception e) when(!ct.IsCancellationRequested) { log.LogWarning("Picture count error {Type}",e.GetType().Name); return null; }
+        }
         var routes=app.MapGroup("");
         routes.AddEndpointFilter(async (ctx,next) => {
             // Without a configured bank the accounts keep their layout and have nothing to show.
             // The list without accounts keeps the design's frame.
             if(store==null) return HttpMethods.IsGet(ctx.HttpContext.Request.Method) && ctx.HttpContext.Request.Path==Home
-                ? Overview(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink), Shell.NoRefresh)
+                ? Overview(SavedBankPages.Overview("",[("Konti","")],null,SavedBankPages.ConnectLink), await Pictures(ctx.HttpContext.RequestAborted), Shell.NoRefresh)
                 : Page("<p class=notice>Banken er ikke tilsluttet. Konfigurér Enable Banking for at hente dine konti.</p><a class=button href='/konti'>← Alle konti</a>",404);
             try { return await next(ctx); }
             catch(Exception e) {
@@ -114,7 +121,7 @@ public static class BankRoutes
         routes.MapGet(Home,async Task<IResult> (HttpContext c) => {
             var connections=await store!.Connections(c.RequestAborted);
             var page=await SavedBankPages.Accounts(factory,connections,c.RequestAborted,Outcomes(c.Request.Query["opdatering"].ToString()));
-            return Overview(page,connections.Count==0 ? Shell.NoRefresh : Shell.Refresh);
+            return Overview(page,await Pictures(c.RequestAborted),connections.Count==0 ? Shell.NoRefresh : Shell.Refresh);
         });
         // "Opdater": new data now. A slow bank carries on after the answer.
         routes.MapPost("/konti/opdater",async (HttpContext c) => {

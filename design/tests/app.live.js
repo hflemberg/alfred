@@ -6,7 +6,7 @@ const {tiles,mapReady}=require('./tiles')
 const app='http://127.0.0.1:53217'
 const mockup=pathToFileURL(resolve('../index.html')).href
 const sections=[['I dag','/','Godmorgen, Hildur','today'],['Alfred','/alfred','Alfred','alfred'],['Kalender','/kalender','Kalender','calendar'],['Aula','/aula','Aula','aula-empty'],['Økonomi','/konti','Konti','accounts-empty'],
- ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Kvitteringer','/kvitteringer','Kvitteringer','receipts-empty'],
+ ['Træning','/traening','Træning','training'],['Bil','/bil','Bil','car'],['Økonomi','/kvitteringer','Kvitteringer','receipts-empty'],
  ['Indstillinger','/indstillinger','Indstillinger','settings']]
 // Names, appointments, amounts and places that exist only as examples in the mockup.
 const demo=/Alex|Torvehall|Familiemiddag|Styrketræning|Østerbro|Lyngby|København|Frederiksberg|8\.460|15\.000|6\.540|72,5|14,2|112,6|Netto|Matas|REMA|Eksempeldata|Fiktive|Demo/
@@ -160,12 +160,71 @@ test('nothing shows example data and undeveloped controls do nothing',async({pag
  await expect(page.getByLabel('Mappe med kvitteringer')).toBeDisabled()
 })
 
+const economy=['Konti','Analyse','Budget','Budget status','Kvitteringer','Uidentificerede billeder']
+const bar=page=>page.getByRole('tablist',{name:'Økonomi'})
+const chosen=async(page,name,address)=>{
+ await expect(page).toHaveURL(app+address)
+ await expect(page.getByRole('heading',{level:1})).toHaveText(name)
+ await expect(bar(page).getByRole('tab',{selected:true})).toHaveCount(1)
+ await expect(bar(page).getByRole('tab',{selected:true})).toHaveText(new RegExp('^'+name))
+ await expect(page.getByRole('navigation',{name:'Hovedmenu'}).getByRole('link',{name:'Økonomi'})).toHaveAttribute('aria-current','page')
+}
+const pages=[['Konti','/konti'],['Analyse','/konti#analyse'],['Budget','/konti#budget'],['Budget status','/konti#budgetstatus'],
+ ['Kvitteringer','/kvitteringer'],['Uidentificerede billeder','/kvitteringer/uidentificerede']]
+
+test('Økonomi holds six tabs, and each leads to its page from any other',async({page})=>{
+ await page.goto(app+'/konti')
+ await expect(page.getByRole('navigation',{name:'Hovedmenu'}).getByRole('link',{name:'Kvitteringer'})).toHaveCount(0)
+ for(const from of [0,4]){
+  await page.goto(app+pages[from][1])
+  await expect(bar(page).getByRole('tab')).toHaveText([...economy.slice(0,5),/^Uidentificerede billeder ?\d*$/])
+  for(const [name,address] of [...pages.slice(from+1),...pages.slice(0,from+1)]){
+   await bar(page).getByRole('tab',{name:new RegExp('^'+name+(name==='Budget'?'$':''))}).click()
+   await chosen(page,name,address)
+  }
+ }
+ // An old address still opens its tab.
+ await page.goto(app+'/live/receipts/unidentified')
+ await chosen(page,'Uidentificerede billeder','/kvitteringer/uidentificerede')
+})
+
+test('the arrow keys run through all six, and another page opens only when asked for',async({page})=>{
+ await page.goto(app+'/konti')
+ const tab=name=>bar(page).getByRole('tab',{name,exact:true})
+ await tab('Konti').focus()
+ await page.keyboard.press('End')
+ await expect(bar(page).getByRole('tab',{name:/^Uidentificerede/})).toBeFocused()
+ await page.keyboard.press('ArrowLeft')
+ await expect(tab('Kvitteringer')).toBeFocused()
+ await expect(page).toHaveURL(app+'/konti')
+ await page.keyboard.press('Enter')
+ await chosen(page,'Kvitteringer','/kvitteringer')
+ await tab('Kvitteringer').focus()
+ await page.keyboard.press('ArrowLeft')
+ await expect(tab('Budget status')).toBeFocused()
+ await page.keyboard.press('Space')
+ await chosen(page,'Budget status','/konti#budgetstatus')
+})
+
+test('all six tabs fit the window',async({page})=>{
+ for(const [,address] of [pages[0],pages[4]]){
+  await page.goto(app+address)
+  for(const each of await bar(page).getByRole('tab').all()){
+   const box=await each.boundingBox()
+   expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width+.5)
+   expect(box.height).toBeGreaterThanOrEqual(44)
+   expect(await each.evaluate(e=>e.scrollWidth<=e.clientWidth?'':e.textContent)).toBe('')
+  }
+  await livePage(page,'Økonomi')
+ }
+})
+
 test('the receipt section has the mockup tabs, filters and columns when empty',async({page})=>{
  await page.goto(app+'/kvitteringer')
  await expect(page.getByRole('columnheader')).toHaveText(['Dato','Butiksnavn','Filtype','Billeder og bank','Status','Totalbeløb'])
  await expect(page.getByText('Ingen matchende kvitteringer.')).toBeVisible()
  const images=page.getByRole('tab',{name:'Uidentificerede billeder'})
- await page.getByRole('tab',{name:'Kvitteringer'}).focus()
+ await page.getByRole('tab',{name:'Kvitteringer',exact:true}).focus()
  await page.keyboard.press('ArrowRight')
  await expect(images).toBeFocused()
  await expect(images).toHaveAttribute('aria-selected','true')

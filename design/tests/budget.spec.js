@@ -38,13 +38,16 @@ const type=async(page,name,month,text,key='Enter')=>{
  await page.keyboard.press(key)
 }
 
-test('the four tabs are reached by click and keys',async({page})=>{
+test('the tabs are reached by click and keys',async({page})=>{
  const tabs=page.getByRole('tablist',{name:'Økonomi'}).getByRole('tab')
- await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status'])
- await tabs.nth(3).press('ArrowRight')
+ await expect(tabs).toHaveText(['Konti','Analyse','Budget','Budget status','Kvitteringer',/^Uidentificerede billeder/])
+ await tabs.nth(5).press('ArrowRight')
  await expect(tabs.nth(0)).toHaveAttribute('aria-selected','true')
  await expect(page.locator('#budget')).toBeHidden()
  await tabs.nth(0).press('End')
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Uidentificerede billeder')
+ await tabs.nth(5).press('ArrowLeft')
+ await tabs.nth(4).press('ArrowLeft')
  await expect(page.getByRole('heading',{level:1})).toHaveText('Budget status')
  await expect(page.locator('#budget-status')).toBeVisible()
 })
