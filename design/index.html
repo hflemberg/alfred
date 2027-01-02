@@ -919,7 +919,7 @@ button[aria-busy=true]::after{content:'';position:absolute;inset:0;margin:auto;w
  </select></label>
  <label>Aflæsning<select id="demo-reading"><option value="">Slået til</option><option value="off">Slået fra</option><option value="status">Status kan ikke hentes</option></select></label>
  <label>Næste "Send og aflæs"<select id="demo-result"><option value="">Lykkes</option><option value="failed">Mislykkes</option><option value="quota">Månedens grænse er nået</option><option value="refused">Azure afviser</option></select></label>
- <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option></select></label>
+ <label>Google Drev<select id="demo-drive"><option value="">Virker</option><option value="folder">Mappen kan ikke åbnes</option><option value="pictures">Billederne kan ikke hentes</option><option value="receipts">Kvitteringerne kan ikke hentes</option><option value="move">Billederne kan ikke flyttes</option></select></label>
  <label>Google Kalender<select id="demo-calendar"><option value="">Forbundet · dato ukendt (som i dag)</option><option value="date">Forbundet · dato gemt (kræver ændring i appen)</option><option value="soon">Udløber snart (kræver ændring i appen)</option><option value="expired">Udløbet</option></select></label>
  <label>Aula-forbindelsen<select id="demo-aula"><option value="">Virker</option><option value="stale">Ikke fornyet længe</option><option value="expired">Udløbet</option></select></label>
  <p><button type="button" id="demo-match" data-op>Kør automatisk match</button> <span id="demo-matched" role="status"></span></p>
@@ -2745,13 +2745,18 @@ function receiptPictures(receipt){
   renderInbox();
   redraw('add',chosen.length===1?'Billedet er tilføjet.':'Billederne er tilføjet.');
  });
- // A receipt that is not approved yet can be deleted, and its pictures are then removed from Google Drive too.
+ // A receipt that is not approved yet can be deleted, and its pictures are then moved to the folder "Slettet" there.
  const remove=make('button',{type:'button',className:'danger',textContent:'Slet kvittering'});
  remove.onclick=()=>{
   const {pictures}=receipt;
   confirmAction('Slet kvitteringen?',(pictures.length>1?
-   'Alle '+pictures.length+' billeder slettes også fra Google Drev: de flyttes':
-   'Billedet slettes også fra Google Drev: det flyttes')+' til papirkurven og kan gendannes der i 30 dage. Det, du har skrevet på kvitteringen, slettes for altid.','Slet',()=>deletePhotos(receipt));
+   'Alle '+pictures.length+' billeder flyttes':
+   'Billedet flyttes')+' til mappen "Slettet" i Google Drev. Det, du har skrevet på kvitteringen, slettes for altid.','Slet',()=>{
+   // A picture that Drive will not move stays, with everything written about it.
+   if(demo.drive!=='move')return deletePhotos(receipt);
+   remove.parentElement.querySelector(':scope>.notice')?.remove();
+   remove.before(make('p',{className:'notice',role:'alert',textContent:'Kvitteringen blev ikke slettet. '+(pictures.length>1?'Billederne':'Billedet')+' kunne ikke flyttes til mappen "Slettet" i Google Drev. Kontrollér, at mappen findes, og at Alfreds tjenestekonto er redaktør på kvitteringsmappen.'}));
+  });
  };
  const dissolve=make('button',{type:'button',className:'danger',textContent:'Opløs kvitteringen'});
  dissolve.onclick=()=>confirmAction('Opløs kvitteringen?',
