@@ -91,6 +91,8 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
                 foreach (var file in files.DistinctBy(f => f.Id))
                 {
                     var revisions = known.GetValueOrDefault(file.Id) ?? [];
+                    // A deleted picture stays deleted, also when it is moved back or changed.
+                    if (revisions.Any(i => i.DeletedUtc != null)) continue;
                     var image = revisions.SingleOrDefault(i => i.Revision == file.Revision);
                     var outdated = revisions.Where(i => i != image && i.IsCurrent).ToList();
                     foreach (var old in outdated)
@@ -401,6 +403,13 @@ public sealed partial class ReceiptPipeline(IDbContextFactory<AlfredDb> factory,
             await Write(async db =>
             {
                 var image = await db.ReceiptImages.SingleAsync(i => i.ReceiptImageId == imageId, ct);
+                // Deleted while it was being read: the result is dropped.
+                if (image.DeletedUtc != null)
+                {
+                    await db.ReceiptSubmissions.Where(s => s.ReceiptSubmissionId == submission)
+                        .ExecuteUpdateAsync(u => u.SetProperty(s => s.Result, "Read"), ct);
+                    return true;
+                }
                 db.Add(new ImageExtraction { ReceiptImageId = imageId, EngineVersion = parsed.Engine, RawJson = raw, Confidence = parsed.Confidence });
                 var receipt = image.ReceiptId is { } id ? await db.Receipts.SingleAsync(r => r.ReceiptId == id, ct) : null;
                 if (receipt == null) db.Add(receipt = new Receipt());

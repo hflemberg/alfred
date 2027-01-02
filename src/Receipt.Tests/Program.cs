@@ -20,7 +20,8 @@ builder.Logging.AddProvider(logs);
 builder.Logging.AddFilter(AlfredLogging.Allows);
 builder.Configuration["Alfred:Database"] = $@"Server=(localdb)\MSSQLLocalDB;Database={database};Integrated Security=true";
 builder.Services.AddAlfredData(builder.Configuration, cloud: false);
-builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic")));
+builder.Services.AddSingleton(_ => new ReceiptDrive(new HttpClient(drive), "folder", _ => Task.FromResult("synthetic"),
+    _ => Task.FromResult("synthetic-write")));
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(provider => new DocumentAnalyzer(new HttpClient(azure), new Uri(FakeAnalyzer.Endpoint),
     _ => azure.TokenFails ? throw new InvalidOperationException("secret-detail") : Task.FromResult("synthetic-ai"), TimeSpan.Zero, provider.GetRequiredService<ILogger<ReceiptPipeline>>()));
@@ -72,6 +73,8 @@ if (browser)
         return Results.Ok();
     });
     app.MapPost("/test/fail", () => { azure.FailNext = 1; return Results.Ok(); });
+    // No folder "Slettet", so a picture cannot be moved.
+    app.MapPost("/test/no-removed", () => { drive.Folders.RemoveAll(f => f.Id == "removed"); return Results.Ok(); });
     // A long receipt in two overlapping halves beside a complete one.
     // A receipt in another currency.
     app.MapPost("/test/foreign", () => { drive.Files = [FakeDrive.Image("foreign", "Rejse.png")]; return Results.Ok(); });
@@ -154,6 +157,7 @@ try
     await SafetyChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await ResilienceChecks.Run(client, factory, pipeline, app.Services.GetRequiredService<DocumentAnalyzer>(), options, drive, azure, Reset);
     await PictureChecks.Run(client, factory, pipeline, drive, logs.Lines, Reset);
+    await DeleteChecks.Run(client, factory, pipeline, options, drive, logs.Lines, Reset);
     await FolderChecks.Run(client, factory, pipeline, options, drive, Reset);
     await ConfirmChecks.Run(factory, pipeline, options, drive, azure, Reset);
     await SecondPassChecks.Run(factory, pipeline, options, drive, azure, Reset);

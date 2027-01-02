@@ -12,7 +12,11 @@ public sealed class FakeDrive : HttpMessageHandler
     public List<string> Requests = [];
     public List<FakeFile> Files = [];
     // The folders the service account has been given. "folder" is the configured one.
-    public List<(string Id, string Name, string? Parent)> Folders = [("folder", "Testmappen", null), ("trip", "Rejser", "folder")];
+    public List<(string Id, string Name, string? Parent)> Folders = DefaultFolders();
+    static List<(string Id, string Name, string? Parent)> DefaultFolders() =>
+        [("folder", "Testmappen", null), ("trip", "Rejser", "folder"), ("removed", "Slettet", "folder")];
+    // Moving needs the write token. These moves are refused, as when the account may only view.
+    public HashSet<string> Immovable = [];
     public int PageSize = 2;
     // Downloads of these files break off without any HTTP status.
     public HashSet<string> Broken = [];
@@ -53,7 +57,7 @@ public sealed class FakeDrive : HttpMessageHandler
 
     public void Reset() => Files = Clear() ?? [Image("a", "Syntetisk 01.png"), Image("b", "Syntetisk 02.png"), Image("c", "Syntetisk 03.png")];
 
-    List<FakeFile>? Clear() { Broken.Clear(); Erroring.Clear(); Thumbnails = false; ThumbnailStatus = null; ThumbnailHost = "synthetic.googleusercontent.com"; return null; }
+    List<FakeFile>? Clear() { Immovable.Clear(); Folders = DefaultFolders(); Broken.Clear(); Erroring.Clear(); Thumbnails = false; ThumbnailStatus = null; ThumbnailHost = "synthetic.googleusercontent.com"; return null; }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
     {
@@ -69,9 +73,11 @@ public sealed class FakeDrive : HttpMessageHandler
 
     HttpResponseMessage Answer(HttpRequestMessage req)
     {
-        if (req.Headers.Authorization?.Parameter != "synthetic") throw new Exception("Unauthorized");
+        var moving = req.Method == HttpMethod.Patch;
+        if (req.Headers.Authorization?.Parameter != (moving ? "synthetic-write" : "synthetic")) throw new Exception("Unauthorized");
+        if (!moving && req.Method != HttpMethod.Get) throw new Exception("Nothing but a move may change Drive");
         var url = Uri.UnescapeDataString(req.RequestUri!.PathAndQuery);
-        lock (Requests) Requests.Add(url);
+        lock (Requests) Requests.Add(moving ? "PATCH " + url : url);
         HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
         object Meta(FakeFile f) => new { id = f.Id, name = f.Name, mimeType = f.Mime, headRevisionId = f.Revision,
             md5Checksum = Convert.ToHexStringLower(MD5.HashData(f.Bytes)), parents = new[] { f.Folder }, trashed = false,
@@ -85,6 +91,21 @@ public sealed class FakeDrive : HttpMessageHandler
             rendition.Headers.ContentType = new("image/jpeg");
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = rendition };
         }
+        if (moving)
+        {
+            var moved = req.RequestUri.AbsolutePath.Split('/')[^1];
+            var at = Files.FindIndex(f => f.Id == moved);
+            if (at < 0) return new HttpResponseMessage(HttpStatusCode.NotFound);
+            if (Immovable.Contains(moved)) return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            var query = System.Web.HttpUtility.ParseQueryString(req.RequestUri.Query);
+            if (query["removeParents"] != Files[at].Folder || query["addParents"] is not { } to) return new HttpResponseMessage(HttpStatusCode.BadRequest);
+            Files[at] = Files[at] with { Folder = to };
+            return Json(new { id = moved });
+        }
+        // A subfolder asked for by name.
+        if (System.Text.RegularExpressions.Regex.Match(url, "'([A-Za-z0-9_-]+)' in parents and name = '([^']+)'") is { Success: true } named0)
+            return Json(new { files = Folders.Where(f => f.Parent == named0.Groups[1].Value && f.Name == named0.Groups[2].Value)
+                .Select(f => new { id = f.Id }) });
         if (url.Contains("mimeType = 'application/vnd.google-apps.folder'"))
             return Json(new { files = Folders.Select(f => new { id = f.Id, name = f.Name,
                 parents = f.Parent == null ? Array.Empty<string>() : [f.Parent] }) });

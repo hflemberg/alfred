@@ -83,6 +83,8 @@ public class ReceiptImage
     public string FileName {get;set;} = "";
     public string? ContentHash {get;set;}
     public string? MimeType {get;set;}
+    // The owner deleted it. The row only remembers the file, so that it is never imported again.
+    public DateTime? DeletedUtc {get;set;}
     // When the camera took the picture, if the file says, and when it reached Drive.
     public DateTime? CapturedUtc {get;set;}
     public DateTime? UploadedUtc {get;set;}

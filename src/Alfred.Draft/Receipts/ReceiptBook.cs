@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
-public enum EditOutcome { Done, NotFound, Stale, Invalid, Taken }
+public enum EditOutcome { Done, NotFound, Stale, Invalid, Taken, NotMoved }
 // Review: the lines do not add up, and the owner has neither typed the total nor saved the receipt. The total is then
 // neither shown nor matched, unless the bank has confirmed it.
 public sealed record ReceiptSummary(long Id, long FirstImageId, string FileName, int Images, string Status, string? Merchant,

@@ -1778,6 +1778,9 @@ namespace Alfred.Draft.Data.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<DateTime?>("DeletedUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("FileId")
                         .IsRequired()
                         .HasMaxLength(256)

@@ -58,6 +58,103 @@ public sealed partial class ReceiptPipeline
         return outcome;
     }
 
+    // Deletes pictures that are not approved: their files are moved to "Slettet" in Drive, and only when all of them
+    // are there is what was read and written removed. Nothing is ever deleted on Drive.
+    public async Task<EditOutcome> Delete(long imageId, int revision, CancellationToken ct)
+    {
+        await editing.WaitAsync(ct);
+        try
+        {
+            List<ReceiptImage> images;
+            await using (var db = await factory.CreateDbContextAsync(ct))
+            {
+                var image = await db.ReceiptImages.AsNoTracking().SingleOrDefaultAsync(i => i.ReceiptImageId == imageId && i.IsCurrent, ct);
+                if (image == null) return EditOutcome.NotFound;
+                var receipt = image.ReceiptId is { } id ? await db.Receipts.AsNoTracking().SingleAsync(r => r.ReceiptId == id, ct) : null;
+                if (receipt != null && Accepted(receipt.GroupingState) || (receipt?.GroupingRevision ?? 0) != revision)
+                    return EditOutcome.Stale;
+                images = receipt == null ? [image]
+                    : await db.ReceiptImages.AsNoTracking().Where(i => i.ReceiptId == receipt.ReceiptId).ToListAsync(ct);
+            }
+            var moved = new List<(string Id, string From, string To)>();
+            var done = false;
+            try
+            {
+                if (!await Remove(images, moved, ct)) return EditOutcome.NotMoved;
+                await Write(async db =>
+                {
+                    await Erase(db, images.Select(i => i.ReceiptImageId).ToList(), ct);
+                    return true;
+                }, ct);
+                done = true;
+            }
+            finally
+            {
+                // What was moved goes back when not everything could be done, also when the owner stopped waiting.
+                if (!done) await PutBack(moved);
+            }
+        }
+        finally { editing.Release(); }
+        await Reconcile(ct);
+        return EditOutcome.Done;
+    }
+
+    async Task<bool> Remove(List<ReceiptImage> images, List<(string Id, string From, string To)> moved, CancellationToken ct)
+    {
+        try
+        {
+            // Every folder must be there before anything is moved.
+            var folders = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var from in images.Select(From).Distinct())
+            {
+                if (await drive.RemovedFolder(from, ct) is not { } to) return false;
+                folders[from] = to;
+            }
+            foreach (var file in images.DistinctBy(i => i.FileId))
+            {
+                var from = From(file);
+                // Noted first: a request that breaks off may still have moved the file.
+                moved.Add((file.FileId, from, folders[from]));
+                if (!await drive.Move(file.FileId, from, folders[from], ct)) return false;
+            }
+            return true;
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning("Moving a receipt file failed {Type}", e.GetType().Name);
+            return false;
+        }
+    }
+
+    async Task PutBack(List<(string Id, string From, string To)> moved)
+    {
+        foreach (var (id, from, to) in moved)
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            try { await drive.Move(id, to, from, limit.Token); }
+            catch (Exception e) { log.LogWarning("Putting a receipt file back failed {Type}", e.GetType().Name); }
+        }
+    }
+
+    // Everything read from these pictures and written about them goes. Their rows stay, without anything but what
+    // names the file, so that it is not imported again.
+    static async Task Erase(AlfredDb db, List<long> files, CancellationToken ct)
+    {
+        var receipts = await db.ReceiptImages.Where(i => files.Contains(i.ReceiptImageId) && i.ReceiptId != null)
+            .Select(i => i.ReceiptId!.Value).Distinct().ToListAsync(ct);
+        foreach (var receipt in await db.Receipts.Where(r => receipts.Contains(r.ReceiptId)).ToListAsync(ct))
+            await Delete(db, receipt, ct);
+        var readings = db.ImageExtractions.Where(e => files.Contains(e.ReceiptImageId));
+        await db.ExtractionInputs.Where(i => readings.Any(e => e.ImageExtractionId == i.ImageExtractionId)).ExecuteDeleteAsync(ct);
+        await readings.ExecuteDeleteAsync(ct);
+        foreach (var image in await db.ReceiptImages.Where(i => files.Contains(i.ReceiptImageId)).ToListAsync(ct))
+        {
+            (image.IsCurrent, image.DeletedUtc) = (false, DateTime.UtcNow);
+            (image.FileName, image.ContentHash, image.MimeType) = ("", null, null);
+            (image.CapturedUtc, image.UploadedUtc, image.PageCount) = (null, null, null);
+        }
+    }
+
     // Other waiting pictures join after those already there, in the order chosen.
     public Task<EditOutcome> Gather(long imageId, int revision, IReadOnlyList<long> imageIds, CancellationToken ct) => Locked(async db =>
     {

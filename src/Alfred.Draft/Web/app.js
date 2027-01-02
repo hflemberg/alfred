@@ -1431,6 +1431,23 @@ if ($('#receipt-view[data-home]')) {
    pictures(go, body.getAttribute('action'), new URLSearchParams(new FormData(body)), 'add', 'Billedet er taget ud.');
   });
  };
+ // Pictures not yet approved. Their files are moved to "Slettet" in Drive; a refusal keeps everything.
+ const remove = control => {
+  const many = $$('#receipt-view figure[data-file]').length;
+  confirmPictures('Slet kvitteringen?', (many > 1 ? 'Alle ' + many + ' billeder flyttes' : 'Billedet flyttes')
+   + ' til mappen "Slettet" i Google Drev. Det, du har skrevet på kvitteringen, slettes for altid.', 'Slet', async go => {
+   const body = templateForm('delete-form');
+   const answer = await work(go, () => send(body.getAttribute('action'), new URLSearchParams(new FormData(body))));
+   if (!answer) return;
+   if (!answer.ok) {
+    pictureDialog.close();
+    control.parentElement.querySelector(':scope>.notice')?.remove();
+    control.before(make('p', {className: 'notice', role: 'alert', textContent: answer.text || failure}));
+    return;
+   }
+   leaveFor($('#receipt-back').href, 'Kvitteringen er slettet.');
+  });
+ };
  const dissolve = () => confirmPictures('Opløs kvitteringen?',
   'Kvitteringen slettes, og billederne lægges tilbage under Uidentificerede billeder. Rettelser, varelinjer, kommentarer og match slettes for altid og kan ikke gendannes. Samler du billederne igen, læses de forfra.',
   'Opløs kvitteringen', async go => {
@@ -1493,6 +1510,7 @@ if ($('#receipt-view[data-home]')) {
   else if (control.dataset.turn) turn(Number(control.dataset.turn));
   else if (control.dataset.take) take(control);
   else if (control.hasAttribute('data-dissolve')) dissolve();
+  else if (control.hasAttribute('data-delete')) remove(control);
   else if (control.classList.contains('add-picture')) add();
   else if (control.classList.contains('add-line')) {
    const row = $('#new-line').content.querySelector('tr').cloneNode(true);

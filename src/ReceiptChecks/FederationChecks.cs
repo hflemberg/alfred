@@ -17,6 +17,10 @@ sealed class FederationChecks : HttpMessageHandler
         var auth = Create();
         var answers = await Task.WhenAll(Enumerable.Range(0,8).Select(_=>auth.Token(default)));
         if(answers.Any(a=>a!="readonly") || handler.calls!=3) throw new Exception("Cache failure");
+        // Writing is asked for by itself, and never answered from the reading token.
+        if(await auth.WriteToken(default)!="write" || await auth.Token(default)!="readonly" || handler.calls!=6)
+            throw new Exception("Write scope failure");
+        handler.calls=3;
         handler.deny=true;
         try { await Create().Token(default); throw new Exception("Denied exchange accepted"); }
         catch(HttpRequestException) { if(handler.calls!=5) throw new Exception("Unexpected API call"); }
@@ -37,9 +41,12 @@ sealed class FederationChecks : HttpMessageHandler
             payload.GetProperty("audience").GetString()==Audience && payload.GetProperty("subjectToken").GetString()=="assertion")
             return deny ? new HttpResponseMessage(HttpStatusCode.Forbidden) : Reply(new {access_token="federated"});
         if(uri.AbsoluteUri=="https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/sample@demo.iam.gserviceaccount.com:generateAccessToken"
-            && !platform && bearer=="federated" && payload.GetProperty("scope").GetArrayLength()==1 &&
-            payload.GetProperty("scope")[0].GetString()=="https://www.googleapis.com/auth/drive.readonly")
-            return Reply(new {accessToken="readonly",expireTime=DateTimeOffset.UtcNow.AddMinutes(50)});
+            && !platform && bearer=="federated" && payload.GetProperty("scope").GetArrayLength()==1)
+        {
+            var scope=payload.GetProperty("scope")[0].GetString();
+            if(scope is "https://www.googleapis.com/auth/drive.readonly" or "https://www.googleapis.com/auth/drive")
+                return Reply(new {accessToken=scope.EndsWith(".readonly") ? "readonly" : "write",expireTime=DateTimeOffset.UtcNow.AddMinutes(50)});
+        }
         throw new Exception("Unexpected token exchange");
     }
     static HttpResponseMessage Reply(object data) => new(HttpStatusCode.OK) {Content=JsonContent.Create(data)};

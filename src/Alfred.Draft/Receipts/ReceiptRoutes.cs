@@ -77,8 +77,11 @@ public sealed record DriveImage(string Id, string Name, string MimeType, string 
     DateTime? Captured = null, DateTime? Uploaded = null);
 public sealed record DriveFolder(string Id, string Name);
 
-public sealed class ReceiptDrive(HttpClient client, string folder, Func<CancellationToken,Task<string>> token) : IDisposable
+public sealed class ReceiptDrive(HttpClient client, string folder, Func<CancellationToken,Task<string>> token,
+    Func<CancellationToken,Task<string>>? writeToken = null) : IDisposable
 {
+    // The subfolder that deleted pictures are moved to. Listing a folder leaves its subfolders out.
+    public const string Removed = "Slettet";
     const string Files = "https://www.googleapis.com/drive/v3/files";
     readonly MemoryCache handles = new(new MemoryCacheOptions { SizeLimit = 2000 });
     static readonly string[] Types = ["image/jpeg","image/png","image/webp","image/gif"];
@@ -100,16 +103,23 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             var cloud = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));
             var id = cloud ? Environment.GetEnvironmentVariable("ALFRED_DRIVE_FOLDER") : File.ReadAllText(Path.Combine(dir,"folder.txt")).Trim();
             if (!Valid(id)) throw new InvalidDataException();
-            if (cloud) return new ReceiptDrive(http,id!,DriveFederation.FromEnvironment(http).Token);
+            if (cloud)
+            {
+                var federation = DriveFederation.FromEnvironment(http);
+                return new ReceiptDrive(http,id!,federation.Token,federation.WriteToken);
+            }
             var bytes = File.ReadAllBytes(Path.Combine(dir,"service-account.json"));
             using var json = JsonDocument.Parse(bytes);
             var data = json.RootElement;
             if (data.GetProperty("type").GetString() != "service_account") throw new InvalidDataException();
             var email = data.GetProperty("client_email").GetString()!;
             if (!email.EndsWith(".iam.gserviceaccount.com",StringComparison.Ordinal)) throw new InvalidDataException();
-            var credential = new ServiceAccountCredential(new ServiceAccountCredential.Initializer(email)
-            { Scopes = ["https://www.googleapis.com/auth/drive.readonly"] }.FromPrivateKey(data.GetProperty("private_key").GetString()));
-            return new ReceiptDrive(http,id!,ct => credential.GetAccessTokenForRequestAsync(null,ct));
+            var key = data.GetProperty("private_key").GetString();
+            ServiceAccountCredential Scoped(string scope) => new(new ServiceAccountCredential.Initializer(email) { Scopes = [scope] }.FromPrivateKey(key));
+            var credential = Scoped("https://www.googleapis.com/auth/drive.readonly");
+            var writer = Scoped("https://www.googleapis.com/auth/drive");
+            return new ReceiptDrive(http,id!,ct => credential.GetAccessTokenForRequestAsync(null,ct),
+                ct => writer.GetAccessTokenForRequestAsync(null,ct));
         }
         catch { return new ReceiptDrive(http,"",_ => throw new InvalidOperationException()); }
     }
@@ -182,6 +192,8 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
             next = doc.RootElement.TryGetProperty("nextPageToken",out var more) ? more.GetString() : null;
             if (next == null) break;
         }
+        // The folders of deleted pictures are never offered.
+        foreach (var gone in found.Where(f => f.Value.Name == Removed && f.Value.Parent != null).Select(f => f.Key).ToList()) found.Remove(gone);
         if (!found.ContainsKey(folder)) found[folder] = (await FolderName(folder,ct),null);
         string Path(string id)
         {
@@ -243,6 +255,35 @@ public sealed class ReceiptDrive(HttpClient client, string folder, Func<Cancella
     // Drive gives the camera's own clock, without a zone. It is taken as Danish time.
     static DateTime? Taken(string? text) => DateTime.TryParseExact(text,"yyyy:MM:dd HH:mm:ss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var local)
         && local.Year >= 1990 ? Shell.Utc(local) : null;
+
+    // The folder "Slettet" in a folder, or null when there is none.
+    public async Task<string?> RemovedFolder(string from,CancellationToken ct)
+    {
+        if (!Valid(from)) return null;
+        var query = $"'{from}' in parents and name = '{Removed}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+        using var response = await Get($"?q={Uri.EscapeDataString(query)}&pageSize=1&fields=files(id)",ct);
+        using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
+        var first = doc.RootElement.GetProperty("files").EnumerateArray().FirstOrDefault();
+        return first.ValueKind == JsonValueKind.Object && first.GetProperty("id").GetString() is { } id && Valid(id) ? id : null;
+    }
+
+    // The one change ever made on Drive: a file changes folder. True when it is in "to" afterwards.
+    public async Task<bool> Move(string id,string from,string to,CancellationToken ct)
+    {
+        if (writeToken == null || !Valid(id) || !Valid(from) || !Valid(to)) return false;
+        using (var metadata = await Get($"/{id}?fields=parents",ct))
+        {
+            using var doc = await JsonDocument.ParseAsync(await metadata.Content.ReadAsStreamAsync(ct),cancellationToken:ct);
+            var parents = doc.RootElement.TryGetProperty("parents",out var all) ? all.EnumerateArray().Select(p => p.GetString()).ToList() : [];
+            if (parents.Contains(to)) return true;
+            if (!parents.Contains(from)) return false;
+        }
+        using var request = new HttpRequestMessage(HttpMethod.Patch,$"{Files}/{id}?addParents={to}&removeParents={from}&fields=id")
+        { Content = new StringContent("{}",System.Text.Encoding.UTF8,"application/json") };
+        request.Headers.Authorization = new("Bearer",await writeToken(ct));
+        using var response = await client.SendAsync(request,ct);
+        return response.IsSuccessStatusCode;
+    }
 
     public async Task<IResult?> Read(string id,string from,CancellationToken ct) =>
         await Content(id,from,ct) is var (bytes, type) ? Results.Bytes(bytes,type) : null;

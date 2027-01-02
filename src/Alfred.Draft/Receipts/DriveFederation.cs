@@ -46,6 +46,19 @@ public sealed class DriveFederation
         try
         {
             if(cached!=null && expires>DateTimeOffset.UtcNow.AddMinutes(2)) return cached;
+            var made=await Mint("https://www.googleapis.com/auth/drive.readonly",ct);
+            expires=made.Expires;
+            return cached=made.Token;
+        }
+        finally { refresh.Release(); }
+    }
+
+    // Only for moving a deleted picture. It is asked for each time and never kept, so reading stays read-only.
+    public async Task<string> WriteToken(CancellationToken ct) =>
+        (await Mint("https://www.googleapis.com/auth/drive",ct)).Token;
+
+    async Task<(string Token,DateTimeOffset Expires)> Mint(string scope,CancellationToken ct)
+    {
             using var azure = new HttpRequestMessage(HttpMethod.Get,managedIdentity);
             azure.Headers.Add("X-IDENTITY-HEADER",header);
             var assertion=(await Send(azure,ct)).GetProperty("access_token").GetString();
@@ -61,14 +74,11 @@ public sealed class DriveFederation
                 $"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{account}:generateAccessToken");
             generate.Headers.Authorization=new AuthenticationHeaderValue("Bearer",federated);
             generate.Content=JsonContent.Create(new {
-                scope=new[]{"https://www.googleapis.com/auth/drive.readonly"}, lifetime="3600s"
+                scope=new[]{scope}, lifetime="3600s"
             });
             var result=await Send(generate,ct);
             var token=result.GetProperty("accessToken").GetString();
             if(string.IsNullOrEmpty(token)) throw new InvalidDataException();
-            expires=result.GetProperty("expireTime").GetDateTimeOffset();
-            return cached=token;
-        }
-        finally { refresh.Release(); }
+            return (token,result.GetProperty("expireTime").GetDateTimeOffset());
     }
 }

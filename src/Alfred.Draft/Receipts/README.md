@@ -2,7 +2,7 @@
 
 ## Azure test
 
-Use the App Service system-assigned managed identity. A dedicated, single-tenant Entra API registration supplies a unique application ID URI. There is no client secret. Configure a Google Cloud workload identity pool with a tenant-specific OIDC issuer and exactly that audience. Map `google.subject` to `assertion.oid`, restrict the provider condition to the test managed identity object ID and grant only that subject `roles/iam.workloadIdentityUser` on a dedicated Google service account. Give the service account Viewer access to the receipt folder only, without domain delegation or Google Cloud project roles. Enable Drive, IAM Service Account Credentials and Security Token Service APIs.
+Use the App Service system-assigned managed identity. A dedicated, single-tenant Entra API registration supplies a unique application ID URI. There is no client secret. Configure a Google Cloud workload identity pool with a tenant-specific OIDC issuer and exactly that audience. Map `google.subject` to `assertion.oid`, restrict the provider condition to the test managed identity object ID and grant only that subject `roles/iam.workloadIdentityUser` on a dedicated Google service account. Give the service account Editor access to the receipt folder only (Viewer is enough until pictures are to be deleted), without domain delegation or Google Cloud project roles. Enable Drive, IAM Service Account Credentials and Security Token Service APIs.
 
 Set the following protected App Service settings:
 
@@ -11,7 +11,7 @@ Set the following protected App Service settings:
 - `ALFRED_DRIVE_WIF_AUDIENCE` uses `//iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID`.
 - `ALFRED_DRIVE_SERVICE_ACCOUNT` is the restricted account email.
 
-Azure provides the identity endpoint and header. The host exchanges the identity token at Google STS, then requests a short-lived Drive read-only token. It never writes tokens to disk. Preserve the system identity and all settings on redeployment. Changing the identity requires changing the Google provider condition and principal grant. Remove the grant and folder share when testing ends.
+Azure provides the identity endpoint and header. The host exchanges the identity token at Google STS, then requests a short-lived Drive read-only token. Only to move a deleted picture it requests a token with the `drive` scope, which it does not keep. It never writes tokens to disk. Preserve the system identity and all settings on redeployment. Changing the identity requires changing the Google provider condition and principal grant. Remove the grant and folder share when testing ends.
 
 See [App Service identity](https://learn.microsoft.com/en-us/azure/app-service/overview-managed-identity), [Google federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds), [STS](https://cloud.google.com/iam/docs/reference/sts/rest/v1/TopLevel/token) and [service account impersonation](https://cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/generateAccessToken).
 
@@ -37,6 +37,16 @@ The settings list every folder the service account can see; to add one, share it
 - A file that cannot be fetched or converted (also for lack of memory or disk), or that gets a 400 with an unknown code, waits 30 minutes, doubling up to a day, while the others are read. Three such files in a row end the round. A restart forgets these waits.
 - The raw result is kept with the file's reading. It is then deleted from Document Intelligence. A failed deletion is logged with its status code or error type only; the service removes results after 24 hours.
 
+## Deleting pictures
+
+"Slet kvittering" on a picture that is not approved moves its files to the folder `Slettet` in the folder they were imported from, and then removes what was read and written. Nothing is ever deleted or trashed on Drive, and moving a file is the only change Alfred makes there.
+
+- The owner makes the folder `Slettet` in the receipt folder and shares the receipt folder with the service account as Editor. The service account cannot own files, so it does not make the folder itself. Each folder chosen under Indstillinger needs its own `Slettet`.
+- Without the folder or the permission nothing changes and the page says why. When one of several files cannot be moved, those already moved are moved back.
+- The `ReceiptImage` row stays with the file ID and `DeletedUtc`, so the file is not imported again, also when it is moved back or changed. A copy of it is a new file and is imported.
+- The move needs the full `drive` scope: `drive.file` covers only files the app made or the user opened with it. What the account can reach is still only what is shared with it.
+- The local preview with real data has no write token, so it cannot move anything.
+
 ## Grouping and matching
 
 See [how receipts are read and matched](../../../docs/receipts.md).
@@ -47,6 +57,6 @@ Run the checks with `dotnet run --project src/Receipt.Tests` (SQL Server LocalDB
 
 If organisation policy prohibits keys, use the authenticated Azure site for the Drive preview. Never relax that policy. Only where an existing user-approved key is permitted, run `./infra/Set-ReceiptDrive.ps1 -KeyPath '<private path>' -FolderId '<folder identifier>'` from the repository root. This saves the key and folder in the Windows profile under %LOCALAPPDATA%\Alfred\Drive. Keep it outside Git. The app needs a database as [described for the host](../../README.md). Restart it, then visit /indstillinger. Keep the local preview on a trusted single-user PC.
 
-The server requests read-only Drive access. The folder view lists the images and PDFs directly in the chosen folder, up to 24 per page. Short-lived random handles expire after 30 minutes. Reload the page for new links. Folder membership is checked before every picture fetch.
+The server requests read-only Drive access, except for the move described under Deleting pictures. The folder view lists the images and PDFs directly in the chosen folder, up to 24 per page. Short-lived random handles expire after 30 minutes. Reload the page for new links. Folder membership is checked before every picture fetch.
 
 Run synthetic integration checks with `dotnet run --project src/ReceiptChecks`. No Google account is required.

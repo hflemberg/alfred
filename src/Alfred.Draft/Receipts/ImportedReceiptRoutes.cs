@@ -143,6 +143,17 @@ public static class ImportedReceiptRoutes
             var outcome = await pipeline.Turn(id, (int)Number(form, "revision"), Number(form, "image"), (int)Number(form, "step"), ct);
             return await Pictured(id, outcome, "Rækkefølgen er ændret.", ct);
         });
+        // "Slet kvittering". A refusal is plain text, shown on the page.
+        routes.MapPost("/u/{id:long}/delete", async (HttpContext context, long id, CancellationToken ct) =>
+        {
+            var several = (await pipeline.Draft(id, ct))?.Files.Count > 1;
+            var outcome = await pipeline.Delete(id, (int)Number(await Form(context), "revision"), ct);
+            if (outcome == EditOutcome.Done) return Results.Ok();
+            var (status, text) = outcome == EditOutcome.NotMoved
+                ? (502, $"Kvitteringen blev ikke slettet. {(several ? "Billederne" : "Billedet")} kunne ikke flyttes til mappen \"{ReceiptDrive.Removed}\" i Google Drev. Kontrollér, at mappen findes, og at Alfreds tjenestekonto er redaktør på kvitteringsmappen.")
+                : Refusal(outcome);
+            return Results.Text(text, "text/plain; charset=utf-8", statusCode: status);
+        });
         // "Gem og godkend kvittering". A refusal is plain text, as for Gem.
         routes.MapPost("/u/{id:long}/approve", async (HttpContext context, long id, CancellationToken ct) =>
         {

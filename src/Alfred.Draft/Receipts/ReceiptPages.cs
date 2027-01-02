@@ -235,7 +235,8 @@ public static class ReceiptPages
         foreach (var file in view.Files.Where(f => f.Status is ReceiptPipeline.Pending or ReceiptPipeline.Failed))
             html.Append($"<p><a href='/kvitteringer/{file.Id}' aria-label=\"Aflæsning af {H(file.FileName)}\">Aflæsning →</a></p>");
         html.Append("<div class=\"picture-actions picture-tools\"><button type=\"button\" class=\"add-picture\" data-focus=\"add\">+ Tilføj billede</button>")
-            .Append(draft ? "" : "<button type=\"button\" class=\"danger\" data-dissolve>Opløs kvitteringen</button>").Append("</div></div>");
+            .Append(draft ? "<button type=\"button\" class=\"danger\" data-delete>Slet kvittering</button>"
+                : "<button type=\"button\" class=\"danger\" data-dissolve>Opløs kvitteringen</button>").Append("</div></div>");
 
         // Pictures not yet approved can be filled in also when nothing was read.
         var waiting = view.Files.All(f => f.Status is ReceiptPipeline.Pending or ReceiptPipeline.Processing);
@@ -244,6 +245,7 @@ public static class ReceiptPages
 
         // What the dialogs show. Their buttons send these forms.
         html.Append("<template id=\"take-form\">").Append(Form(action + "remove", revision + Hidden("image", 0))).Append("</template>")
+            .Append(draft ? $"<template id=\"delete-form\">{Form(action + "delete", revision)}</template>" : "")
             .Append("<template id=\"dissolve-form\">").Append(Form(action + "dissolve", revision)).Append("</template>")
             .Append("<template id=\"add-form\"><form method=post action='").Append(action).Append("add'>").Append(revision)
             .Append(loose.Count == 0 ? "<p>Der er ingen uidentificerede billeder.</p><ul></ul>"
