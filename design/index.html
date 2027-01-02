@@ -267,6 +267,11 @@ aside.open span{display:inline}
 #entries .note button.filled{color:#285dc3}
 #entries .note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #entries .note .filled svg{fill:currentColor}
+#receipt-tip{pointer-events:none;z-index:6;width:max-content;max-width:min(280px,calc(100vw - 16px));font-size:14px}
+#receipt-tip[hidden]{display:none}
+#receipt-tip dl{display:grid;grid-template-columns:auto auto;gap:4px 14px;margin:0}
+#receipt-tip dt{color:#51658a}
+#receipt-tip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .note-pop{position:absolute;inset:auto;margin:0;z-index:5;box-sizing:border-box;padding:12px;border:1px solid #b4c4e4;border-radius:10px;background:white;color:#142c52;box-shadow:0 8px 28px #10284933}
 .note-pop .arrow{position:absolute;width:12px;height:12px;box-sizing:border-box;background:white;border:solid #b4c4e4;border-width:0 0 1px 1px;transform:rotate(45deg)}
 .note-pop[data-side=right] .arrow{left:-7px}
@@ -1676,6 +1681,7 @@ function renderTransactions(){
   button.dataset.tx=tx.id;
   button.setAttribute('aria-label',(receipt?'Matchet med kvittering '+receipt.file+': ':'Tilknyt kvittering til ')+txText(tx));
   button.onclick=()=>openMatch(tx);
+  if(receipt)describe(button,receipt);
   if(tx.day!==last){
    last=tx.day;
    rows=make('ul');
@@ -1691,12 +1697,55 @@ function renderTransactions(){
   rows.append(make('li',{className:rows.children.length%2?'tx listrow':'tx listrow band'},make('span',{className:'name',textContent:tx.name}),make('span',{className:'meta'},category),cell,noteCell(tx),
    make('span',{className:'amount '+(tx.value>0?'pos':'neg'),textContent:signed(tx.value)})));
  }
+ hideTip();
  for(const section of sections){
   const lines=section.querySelectorAll('li');
   if(lines.length===1)lines[0].classList.remove('band');
  }
  entries.replaceChildren(...sections);
 }
+// A few details of the attached receipt beside its tag, while the pointer or the keyboard is on it. It takes no
+// clicks itself, and the tag opens the receipt as before.
+const receiptTip=make('div',{id:'receipt-tip',className:'note-pop',hidden:true});
+receiptTip.setAttribute('role','tooltip');
+document.body.append(receiptTip);
+let tipped=null;
+function hideTip(){
+ receiptTip.hidden=true;
+ tipped?.removeAttribute('aria-describedby');
+ tipped=null;
+}
+function showTip(button,receipt){
+ hideTip();
+ const facts=[['Butik',receipt.shownStore||'—'],['Dato',receipt.shownDay==null?'Uden dato':fullDate(receipt.shownDay)],
+  ['Beløb',receipt.shownTotal==null?'—':money(receipt,receipt.shownTotal)]];
+ receiptTip.replaceChildren(make('dl',{},...facts.flatMap(([name,value])=>[make('dt',{textContent:name}),make('dd',{textContent:value})])));
+ tipped=button;
+ button.setAttribute('aria-describedby','receipt-tip');
+ receiptTip.hidden=false;
+ placeTip();
+}
+// Above the tag where there is room, otherwise below it, and always inside the window.
+function placeTip(){
+ if(!tipped)return;
+ const at=tipped.getBoundingClientRect(), view=document.documentElement.clientWidth;
+ const width=receiptTip.offsetWidth, height=receiptTip.offsetHeight;
+ const left=Math.max(8,Math.min(at.left+at.width/2-width/2,view-width-8));
+ const top=at.top-height-8>=8?at.top-height-8:Math.min(at.bottom+8,innerHeight-height-8);
+ receiptTip.style.left=Math.round(left+scrollX)+'px';
+ receiptTip.style.top=Math.round(top+scrollY)+'px';
+}
+function describe(button,receipt){
+ button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')showTip(button,receipt)});
+ button.addEventListener('pointerleave',hideTip);
+ // Focus given back after a popup closes by pointer shows nothing.
+ button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))showTip(button,receipt)});
+ button.addEventListener('blur',hideTip);
+ button.addEventListener('click',hideTip);
+}
+addEventListener('resize',placeTip);
+addEventListener('scroll',placeTip,{passive:true,capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
 // The year is named only outside the current one.
 const weekday=day=>['søn','man','tirs','ons','tors','fre','lør'][dayDate(day).getUTCDay()];
 const weekdayDate=day=>weekday(day)+' '+shortDate(day);
